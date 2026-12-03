@@ -7,6 +7,7 @@
   "scripts": {
     "build": "node scripts/bundle.mjs",
     "bundle:check": "node scripts/check-bundles.mjs",
+    "package": "node scripts/package.mjs",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json",
     "test:unit": "node scripts/check-bundles.mjs && vitest run",

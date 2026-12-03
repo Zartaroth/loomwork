@@ -71,16 +71,16 @@ La sincronización mantiene en GitHub un **espejo de solo lectura** del backlog 
    - **Repo → GitHub:** omite los tickets en `propuesta`; para el resto crea o actualiza únicamente lo que difiere en issue (`[FIV-NNNN] <título>`, aviso + enlace a `blob/backlog/tickets/FIV-NNNN.md` + spec, etiquetas, milestone), estado (`hecho` → _completed_, `descartado` → _not planned_, reapertura si vuelve atrás) e item/campos del Project v2. Guarda `github: { issue, item }` en el ticket con un commit del núcleo (actor `sistema`).
 3. **Automatización programada en Orca (cada 10 minutos):**
 
-```bash
-$ORCA_CLI_COMMAND automations create \
-  --name "Backlog GitHub Sync" \
-  --trigger "*/10 * * * *" \
-  --provider claude \
-  --extra-agent-args="--model claude-haiku-5-5 --effort low" \
-  --repo fivold-platform \
-  --setup skip \
-  --prompt "Ejecuta \`pnpm backlog sync\` y reporta solo si hay avisos (p. ej. PR fusionado en estado en-curso) o errores."
-```
+> La automatización «Backlog · sync con GitHub» de Orca se ejecuta cada 10 minutos
+> sobre el checkout principal (`--workspace-mode existing`). La sincronización va
+> en el `--precheck`: si `pnpm backlog sync --json` termina bien y sin avisos, el
+> precheck sale con 1 y Orca **no lanza ningún agente**, así que no gasta tokens.
+> Solo si hay avisos o error se despierta un agente Haiku (`--effort low`) que los
+> resume sin cambiar nada. La crea el coordinador con
+> `orca automations create --name "Backlog · sync con GitHub" --trigger "*/10 * * * *" --workspace "path:<checkout principal>" --workspace-mode existing --provider claude --extra-agent-args="--model claude-haiku-5-5 --effort low" --precheck "<comando>" --precheck-timeout 120 --prompt "<resumen de avisos>"`,
+> donde `<comando>` es
+> `pnpm -s backlog sync --json 2>/dev/null | node -e "…process.exit(r.ok&&r.result.warnings.length===0?1:0)…"`
+> (el texto exacto se ve con `orca automations show --id <id>`).
 
 ## API pública (`@fivold/backlog`)
 

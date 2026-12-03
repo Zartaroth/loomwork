@@ -30,8 +30,21 @@ de Fivold (`.backlog/`) sobre el núcleo único `@fivold/backlog`.
 
 ## Instalación
 
+El plugin se instala desde un paquete autocontenido. Orca no admite enlaces
+simbólicos dentro del plugin, y pnpm enlaza el workspace con ellos, así que
+`plugin install` sobre la carpeta fuente falla. El paquete lleva el núcleo en
+`vendor/` y no necesita `node_modules`.
+
 ```bash
-$ORCA_CLI_COMMAND plugin install tools/orca-backlog
+# Genera tools/orca-backlog/dist/fivold-backlog/ (sin node_modules, .orca, dist ni coverage)
+pnpm --filter @fivold/orca-backlog run package
+
+# Instalar por primera vez (Orca imprime la huella que hay que aprobar)
+$ORCA_CLI_COMMAND plugin install ./tools/orca-backlog/dist/fivold-backlog
+$ORCA_CLI_COMMAND plugin install ./tools/orca-backlog/dist/fivold-backlog --approve <fingerprint>
+
+# Actualizar una instalación existente tras regenerar el paquete
+$ORCA_CLI_COMMAND plugin update
 ```
 
 Al instalar o cargar el plugin, Orca pedirá aprobar la ejecución `trusted-worker`
