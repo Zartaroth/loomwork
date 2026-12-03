@@ -23,6 +23,7 @@ import { createTitularBacklogService } from './worker/identity.ts';
 import { BacklogDirectoryWatcher, locateBacklog } from './worker/location.ts';
 import { PrStatusCache } from './worker/pr-cache.ts';
 import { createBacklogSnapshot } from './worker/snapshot.ts';
+import { triggerDetachedBacklogSync } from './worker/sync.ts';
 
 const UI_STATE_STORAGE_KEY = 'panel-ui-state-v1';
 
@@ -193,6 +194,7 @@ class BacklogWorkerController {
       }
       this.suppressWatchUntil = Date.now() + 500;
       await fn();
+      triggerDetachedBacklogSync({ repoRootDir: this.lastMainWorktreeDir });
       const snapshot = await this.buildSnapshot(false);
       this.orca.panels.post('backlog.updated', snapshot);
       return { ok: true, snapshot };

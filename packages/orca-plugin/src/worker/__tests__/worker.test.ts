@@ -136,6 +136,8 @@ afterEach(async () => {
   deactivate();
   delete process.env.ORCA_AGENT_SESSION_ID;
   delete process.env.ORCA_TERMINAL_HANDLE;
+  delete process.env.BACKLOG_DISABLE_PUSH;
+  delete process.env.BACKLOG_DISABLE_SYNC;
   while (tempDirs.length > 0) {
     const dir = tempDirs.pop();
     if (dir) {
@@ -149,6 +151,7 @@ describe('worker activation and handlers', () => {
     process.env.ORCA_AGENT_SESSION_ID = 'inherited-worker-session';
     process.env.ORCA_TERMINAL_HANDLE = 'structworker_inherited';
     process.env.BACKLOG_DISABLE_PUSH = '1';
+    process.env.BACKLOG_DISABLE_SYNC = '1';
 
     const { repoDir } = await createTempBacklogRepo();
     const mock = createMockOrcaWorker(repoDir);

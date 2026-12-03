@@ -6,10 +6,11 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/bundle.mjs",
+    "bundle:check": "node scripts/check-bundles.mjs",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json",
-    "test:unit": "vitest run",
-    "test": "vitest run"
+    "test:unit": "node scripts/check-bundles.mjs && vitest run",
+    "test": "node scripts/check-bundles.mjs && vitest run"
   },
   "prettier": "@fivold/config/prettier",
   "devDependencies": {

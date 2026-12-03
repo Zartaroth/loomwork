@@ -70,11 +70,21 @@ sesión de agente, `src/worker/identity.ts`:
 El worker importa el núcleo desde `vendor/backlog-core.mjs` (bundle ESM
 autocontenido generado con `esbuild` a partir de `@fivold/backlog`, para que el
 plugin funcione al instalarse fuera del monorepo sin `node_modules/`). El panel
-se compila en `panel/app.js` desde `src/panel/main.ts`.
+se compila en `panel/app.js` desde `src/panel/main.ts` y sus estilos en
+`panel/styles.css` desde `src/panel/styles/index.css`. Tras cada mutación con
+éxito, el worker lanza en segundo plano `pnpm backlog sync --quiet` (se puede
+desactivar con `BACKLOG_DISABLE_SYNC=1`).
+
+El script `bundle:check` (incluido en `test:unit` / `pnpm test`) recompila los
+artefactos en un directorio temporal y falla si alguno está desfasado respecto a
+`@fivold/backlog` o las fuentes del panel.
 
 ```bash
-# Regenerar vendor/backlog-core.mjs y panel/app.js tras editar @fivold/backlog o src/panel/
+# Regenerar vendor/backlog-core.mjs, panel/app.js y panel/styles.css
 pnpm --filter @fivold/orca-backlog run build
+
+# Comprobar que los bundles versionados coinciden byte a byte con las fuentes
+pnpm --filter @fivold/orca-backlog run bundle:check
 
 # Comprobaciones del paquete
 pnpm --filter @fivold/orca-backlog run lint

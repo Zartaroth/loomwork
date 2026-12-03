@@ -128,6 +128,10 @@ export function resolveTicketLiveAgent(
   records: readonly TrackedAgentRecord[],
   workspaces: readonly WorkspaceListItem[],
 ): LiveAgentInfo | null {
+  if (ticket.status === 'hecho' || ticket.status === 'descartado') {
+    return null;
+  }
+
   const targetSession = ticket.assignee?.session ?? null;
   if (targetSession) {
     const bySession = records

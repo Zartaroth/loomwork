@@ -146,4 +146,25 @@ describe('resolveTicketLiveAgent y resolveTicketLinks', () => {
     expect(live?.state).toBe('working');
     expect(live?.workspaceId).toBe('ws_1');
   });
+
+  it('no muestra estado en vivo para tickets en estado hecho o descartado', () => {
+    const records = [
+      agentSummaryToRecord(
+        {
+          terminalId: 'term_1',
+          title: 'Agy',
+          agent: 'antigravity',
+          state: 'working',
+          stateStartedAt: 100,
+          sessionId: 'sess_abc',
+        },
+        'ws_1',
+      ),
+    ];
+
+    expect(resolveTicketLiveAgent(makeTicket({ status: 'hecho' }), records, WORKSPACES)).toBeNull();
+    expect(
+      resolveTicketLiveAgent(makeTicket({ status: 'descartado' }), records, WORKSPACES),
+    ).toBeNull();
+  });
 });
