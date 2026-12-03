@@ -197,26 +197,35 @@ mano se ve en `git log`. Todas las llamadas a Orca usan `$ORCA_CLI_COMMAND`
 
 - **Repo → GitHub.** Cada ticket que no es `propuesta` tiene su issue:
   - título `[FIV-0007] …`;
-  - el cuerpo es la spec, con una cabecera que avisa de que se edita desde el
-    backlog;
+  - el cuerpo lleva una cabecera que avisa de que se edita desde el backlog y
+    se sobrescribe, el enlace a `blob/backlog/tickets/FIV-0007.md` en la rama
+    `backlog`, y la spec;
   - etiquetas `tipo:*`, `area:*` y `agente:*`;
-  - milestone `Fase N`.
-  Además, un item en el Project «fivold · Backlog» con los campos `Estado`,
-  `Fase`, `Agente`, `Área`, `Tamaño` y `Prioridad`. `descartado` cierra el
-  issue como *not planned*, y `hecho` como *completed*.
-- **GitHub → repo**, solo una cosa: el estado del PR enlazado. Si está
-  fusionado, el ticket pasa a `hecho`.
+  - milestone `Fase N · <nombre>` (sin milestone si `phase: null`).
+  Además, un item en el Project «fivold · Backlog» con los campos de selección
+  única `Estado` (los nombres de columna de `backlog.yaml`), `Fase`
+  (`Fase N · <nombre>` o `Sin fase`), `Agente`, `Tamaño` y `Prioridad`, y el
+  campo de texto `Áreas` (lista separada por comas). `descartado` cierra el
+  issue como *not planned*, `hecho` como *completed*, y si vuelve atrás se
+  reabre. Solo se actualizan en GitHub los campos que difieren.
+- **GitHub → repo**, solo una cosa: el estado del PR enlazado. Si un ticket en
+  `en-revision` tiene su PR fusionado, pasa a `hecho` con el actor `sistema` a
+  través del núcleo. Si un ticket en `en-curso` tiene su PR fusionado, la
+  sincronización no lo mueve y emite un aviso para que el coordinador lo pase a
+  `en-revision`.
 - **Lo editado a mano en GitHub se sobrescribe** en la siguiente
   sincronización.
-- **Cuándo se sincroniza:** después de cada operación (en segundo plano, sin
-  bloquear la CLI) y con una automatización de Orca cada 10 minutos
+- **Cuándo se sincroniza:** después de cada operación de escritura de la CLI
+  (`sync --quiet` desacoplado en segundo plano, desactivable con
+  `BACKLOG_DISABLE_SYNC=1`) y con una automatización de Orca cada 10 minutos
   (`orca automations create`), que además recoge los PR fusionados.
-- **Coste:** usa la API de GitHub con el token de `gh` (`gh auth token`), sin
-  GitHub Actions: no gasta minutos del plan gratuito.
+- **Coste:** usa la API de GitHub (`fetch` a REST y GraphQL v2) con el token de
+  `gh` (`gh auth token`, nunca guardado en disco ni en logs), sin GitHub
+  Actions: no gasta minutos del plan gratuito.
 - **Requisito:** el token necesita el scope `project`. Lo concede el titular
   una vez con `gh auth refresh -s project`.
-- `sync --init` crea el Project, sus campos, las etiquetas y los milestones si
-  faltan. Guarda sus ids en `backlog.yaml`.
+- `sync --init` crea o enlaza de forma idempotente el Project, sus campos, las
+  etiquetas y los milestones si faltan, y guarda sus ids en `backlog.yaml`.
 
 ## 7. Plugin de Orca
 

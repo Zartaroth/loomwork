@@ -14,6 +14,7 @@ export type BacklogErrorCode =
   | 'VALIDATION_ERROR'
   | 'ACTOR_RESOLUTION_FAILED'
   | 'GIT_ERROR'
+  | 'GITHUB_ERROR'
   | 'NOT_IMPLEMENTED';
 
 /**

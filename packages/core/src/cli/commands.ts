@@ -1,15 +1,26 @@
 import type { Command } from 'commander';
 import type { BacklogService } from '../core/service.ts';
+import type { GitHubPort } from '../github/port.ts';
+import { triggerBackgroundSync } from './auto-sync.ts';
 import { registerMutationCommands } from './mutation-commands.ts';
 import { registerQueryCommands } from './query-commands.ts';
 
 export { addJsonOption, isJsonMode } from './cli-parsers.ts';
 
+export interface RegisterCommandsOptions {
+  githubFactory?: () => GitHubPort;
+  onAfterWrite?: () => void;
+}
+
 export function registerCommands(
   program: Command,
   getService: () => BacklogService,
   callerCwd: string,
+  getGitHub: () => GitHubPort,
+  options: RegisterCommandsOptions = {},
 ): void {
-  registerQueryCommands(program, getService);
-  registerMutationCommands(program, getService, callerCwd);
+  const onAfterWrite =
+    options.onAfterWrite ?? (() => triggerBackgroundSync({ cwd: callerCwd, env: process.env }));
+  registerQueryCommands(program, getService, getGitHub);
+  registerMutationCommands(program, getService, callerCwd, onAfterWrite);
 }

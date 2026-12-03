@@ -1,8 +1,10 @@
 import type {
   AgentName,
+  BacklogConfig,
   ProposeType,
   Ticket,
   TicketArea,
+  TicketGithubRef,
   TicketId,
   TicketPhase,
   TicketPriority,
@@ -81,4 +83,23 @@ export interface InitBacklogResult {
   createdFiles: string[];
   commitSha: string | null;
   alreadyInitialized: boolean;
+}
+
+export interface SaveGithubConfigResult {
+  config: BacklogConfig;
+  commitSha: string | null;
+  pushStarted: boolean;
+  retriedPendingPush: boolean;
+}
+
+export interface TicketGithubRefUpdate {
+  id: TicketId;
+  github: TicketGithubRef;
+}
+
+export interface SaveTicketGithubRefsResult {
+  updatedIds: TicketId[];
+  commitSha: string | null;
+  pushStarted: boolean;
+  retriedPendingPush: boolean;
 }

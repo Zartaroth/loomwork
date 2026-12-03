@@ -1,0 +1,52 @@
+import type { GitPort } from '../infra/git.ts';
+import { withBacklogLock, type LockOptions } from '../infra/lock.ts';
+import { ensureBaseFiles } from '../infra/storage.ts';
+import type { BacklogLocations } from '../infra/worktree.ts';
+import { DEFAULT_BACKLOG_CONFIG, DEFAULT_BACKLOG_README } from './init-config.ts';
+import type { InitBacklogResult } from './service-types.ts';
+
+export async function runInitBacklog(options: {
+  locations: BacklogLocations;
+  git: GitPort;
+  disablePush?: boolean;
+  lockOptions?: LockOptions;
+}): Promise<InitBacklogResult> {
+  const { locations, git, disablePush, lockOptions } = options;
+  const { createdWorktree, createdBranch } = await git.ensureWorktree({
+    mainWorktreeDir: locations.mainWorktreeDir,
+    backlogDir: locations.backlogDir,
+  });
+
+  return withBacklogLock(
+    locations.backlogDir,
+    async () => {
+      const createdFiles = await ensureBaseFiles(locations.backlogDir, {
+        config: DEFAULT_BACKLOG_CONFIG,
+        readme: DEFAULT_BACKLOG_README,
+      });
+      let commitSha: string | null = null;
+      if (createdFiles.length > 0) {
+        const commitRes = await git.commit({
+          backlogDir: locations.backlogDir,
+          paths: createdFiles,
+          message: 'inicializar rama y configuración del backlog',
+        });
+        commitSha = commitRes.sha;
+      }
+      await git.triggerPush({
+        backlogDir: locations.backlogDir,
+        disablePush,
+      });
+      return {
+        backlogDir: locations.backlogDir,
+        mainWorktreeDir: locations.mainWorktreeDir,
+        createdWorktree,
+        createdBranch,
+        createdFiles,
+        commitSha,
+        alreadyInitialized: !createdWorktree && !createdBranch && createdFiles.length === 0,
+      };
+    },
+    { ...lockOptions, owner: 'init' },
+  );
+}

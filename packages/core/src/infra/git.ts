@@ -40,6 +40,7 @@ export interface GitPort {
     retriedPending: boolean;
   }>;
   hasPendingPush(backlogDir: string): boolean;
+  getOriginUrl?(cwd: string): Promise<string | null>;
 }
 
 async function runGit(cwd: string, args: readonly string[]): Promise<string> {
@@ -159,6 +160,16 @@ export class CliGitAdapter implements GitPort {
 
   hasPendingPush(backlogDir: string): boolean {
     return existsSync(path.join(backlogDir, PUSH_PENDING_FILE));
+  }
+
+  async getOriginUrl(cwd: string): Promise<string | null> {
+    try {
+      const url = await runGit(cwd, ['remote', 'get-url', 'origin']);
+      const trimmed = url.trim();
+      return trimmed.length > 0 ? trimmed : null;
+    } catch {
+      return null;
+    }
   }
 
   async triggerPush(options: { backlogDir: string; disablePush?: boolean }): Promise<{
