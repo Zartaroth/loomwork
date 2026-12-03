@@ -1,0 +1,260 @@
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { BacklogError } from '../../domain/errors.ts';
+import type { TicketFrontmatter } from '../../domain/types.ts';
+import {
+  OrcaActorResolver,
+  parseWorkerShowResponse,
+  type OrcaCliPort,
+  type OrcaWorkerDetail,
+  type OrcaWorkerSummary,
+} from '../actor.ts';
+import { allocateNextTicketId } from '../id-allocator.ts';
+import { withBacklogLock } from '../lock.ts';
+
+const tempDirs: string[] = [];
+
+async function makeTempDir(): Promise<string> {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'backlog-unit-'));
+  tempDirs.push(dir);
+  return dir;
+}
+
+afterEach(async () => {
+  await Promise.all(tempDirs.splice(0).map((dir) => fs.rm(dir, { recursive: true, force: true })));
+});
+
+class FakeOrcaCli implements OrcaCliPort {
+  private readonly workers: OrcaWorkerSummary[];
+  private readonly details: Map<string, OrcaWorkerDetail>;
+
+  constructor(workers: OrcaWorkerSummary[] = [], details: OrcaWorkerDetail[] = []) {
+    this.workers = workers;
+    this.details = new Map(details.map((d) => [d.dispatchId, d]));
+  }
+
+  isAvailable(): boolean {
+    return true;
+  }
+
+  async listWorkers(): Promise<OrcaWorkerSummary[]> {
+    return this.workers;
+  }
+
+  async showWorker(dispatchId: string): Promise<OrcaWorkerDetail | null> {
+    return this.details.get(dispatchId) ?? null;
+  }
+}
+
+function makeTicketStub(
+  id: `FIV-${string}`,
+  session: string | null,
+  dispatch: string | null,
+): TicketFrontmatter {
+  return {
+    id,
+    title: 'Stub',
+    type: 'feature',
+    phase: 1,
+    area: ['tools'],
+    agent: 'agy',
+    size: 'M',
+    priority: 'media',
+    status: 'en-curso',
+    deps: [],
+    parent: null,
+    assignee: session || dispatch ? { dispatch, session } : null,
+    branch: null,
+    pr: null,
+    github: null,
+    created: { at: '2026-12-03T10:00:00.000Z', by: 'opus' },
+    history: [{ at: '2026-12-03T10:00:00.000Z', by: 'opus', action: 'create', to: 'backlog' }],
+    comments: [],
+  };
+}
+
+describe('Asignación de identificadores y bloqueo concurrente', () => {
+  it('asigna identificadores secuenciales FIV-0001, FIV-0002… dentro del bloqueo', async () => {
+    const dir = await makeTempDir();
+    await fs.writeFile(path.join(dir, 'next-id'), '1\n', 'utf8');
+
+    const ids = await Promise.all([
+      withBacklogLock(dir, () => allocateNextTicketId(dir)),
+      withBacklogLock(dir, () => allocateNextTicketId(dir)),
+      withBacklogLock(dir, () => allocateNextTicketId(dir)),
+    ]);
+
+    expect(ids.sort()).toEqual(['FIV-0001', 'FIV-0002', 'FIV-0003']);
+    const nextContent = await fs.readFile(path.join(dir, 'next-id'), 'utf8');
+    expect(nextContent.trim()).toBe('4');
+  });
+
+  it('serializa dos escrituras concurrentes sin pérdida de actualizaciones', async () => {
+    const dir = await makeTempDir();
+    const counterPath = path.join(dir, 'counter.txt');
+    await fs.writeFile(counterPath, '0', 'utf8');
+
+    const increment = () =>
+      withBacklogLock(dir, async () => {
+        const current = Number(await fs.readFile(counterPath, 'utf8'));
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        await fs.writeFile(counterPath, String(current + 1), 'utf8');
+      });
+
+    await Promise.all([increment(), increment(), increment()]);
+    expect(await fs.readFile(counterPath, 'utf8')).toBe('3');
+  });
+
+  it('recupera bloqueos huérfanos caducados y falla con LOCK_TIMEOUT si el bloqueo sigue vigente', async () => {
+    const dir = await makeTempDir();
+    const lockPath = path.join(dir, '.lock');
+    await fs.writeFile(
+      lockPath,
+      JSON.stringify({
+        token: 'orphan',
+        pid: 999999,
+        owner: 'dead',
+        acquiredAt: '2026-12-03T00:00:00.000Z',
+        expiresAt: Date.now() - 1000,
+      }),
+      'utf8',
+    );
+
+    const recovered = await withBacklogLock(dir, async () => 'ok', { staleMs: 5000 });
+    expect(recovered).toBe('ok');
+
+    // Bloqueo vivo no caducado -> timeout
+    await fs.writeFile(
+      lockPath,
+      JSON.stringify({
+        token: 'live',
+        pid: process.pid,
+        owner: 'other',
+        acquiredAt: new Date().toISOString(),
+        expiresAt: Date.now() + 60_000,
+      }),
+      'utf8',
+    );
+
+    await expect(
+      withBacklogLock(dir, async () => 'never', {
+        timeoutMs: 80,
+        retryDelayMs: 15,
+        staleMs: 60_000,
+      }),
+    ).rejects.toThrowError(BacklogError);
+  });
+});
+
+describe('Resolución del actor Orca (OrcaActorResolver)', () => {
+  it('deduce titular cuando no hay variables de sesión Orca', async () => {
+    const resolver = new OrcaActorResolver({ env: {}, orca: new FakeOrcaCli() });
+    const actor = await resolver.resolveActor([]);
+    expect(actor.role).toBe('titular');
+    expect(actor.actor).toBe('titular');
+  });
+
+  it('deduce worker por coincidencia con ORCA_TERMINAL_HANDLE en worker-list', async () => {
+    const orca = new FakeOrcaCli([
+      {
+        dispatchId: 'ctx_abc',
+        taskId: 'task_1',
+        state: 'ready',
+        liveness: 'live',
+        agent: 'claude/claude-sonnet-5-5',
+        terminal: 'structworker_sonnet',
+      },
+    ]);
+    const resolver = new OrcaActorResolver({
+      env: {
+        ORCA_AGENT_SESSION_ID: 'sess-s1',
+        ORCA_TERMINAL_HANDLE: 'structworker_sonnet',
+      },
+      orca,
+    });
+    const actor = await resolver.resolveActor([]);
+    expect(actor.role).toBe('worker');
+    expect(actor.actor).toBe('sonnet');
+    expect(actor.dispatchId).toBe('ctx_abc');
+  });
+
+  it('deduce worker por assignee.session o worker-show cuando falta ORCA_TERMINAL_HANDLE', async () => {
+    const orca = new FakeOrcaCli(
+      [
+        {
+          dispatchId: 'ctx_agy',
+          taskId: 'task_2',
+          state: 'ready',
+          liveness: 'live',
+          agent: 'antigravity/gemini-4-hydrogen',
+        },
+      ],
+      [
+        {
+          dispatchId: 'ctx_agy',
+          sessionId: 'sess-agy-1',
+          terminalHandle: 'structworker_agy',
+          agent: 'antigravity',
+          model: 'gemini-4-hydrogen',
+        },
+      ],
+    );
+    const resolver = new OrcaActorResolver({
+      env: { ORCA_AGENT_SESSION_ID: 'sess-agy-1' },
+      orca,
+    });
+    const actor = await resolver.resolveActor([
+      makeTicketStub('FIV-0001', 'sess-agy-1', 'ctx_agy'),
+    ]);
+    expect(actor.role).toBe('worker');
+    expect(actor.actor).toBe('agy');
+    expect(actor.dispatchId).toBe('ctx_agy');
+  });
+
+  it('deduce opus cuando ORCA_AGENT_SESSION_ID está activo pero no es un worker', async () => {
+    const resolver = new OrcaActorResolver({
+      env: { ORCA_AGENT_SESSION_ID: 'sess-coordinator' },
+      orca: new FakeOrcaCli([]),
+    });
+    const actor = await resolver.resolveActor([makeTicketStub('FIV-0001', 'sess-other', 'ctx_1')]);
+    expect(actor.role).toBe('opus');
+    expect(actor.actor).toBe('opus');
+  });
+
+  it('parsea la respuesta real de worker-show --full', () => {
+    const parsed = parseWorkerShowResponse(
+      {
+        ok: true,
+        result: {
+          dispatch: {
+            id: 'ctx_6bb3c3885086',
+            processIncarnation: 'structured:70f89e3f-2bed-42b3-8e30-0e82b20a4686',
+          },
+          worker: {
+            effects: [
+              {
+                kind: 'terminal',
+                role: 'agent',
+                id: 'structworker_6f6854aa',
+                sessionId: '70f89e3f-2bed-42b3-8e30-0e82b20a4686',
+              },
+            ],
+          },
+          projection: {
+            provider: { id: 'antigravity', model: 'gemini-4-hydrogen' },
+          },
+        },
+      },
+      'ctx_6bb3c3885086',
+    );
+    expect(parsed).toEqual({
+      dispatchId: 'ctx_6bb3c3885086',
+      sessionId: '70f89e3f-2bed-42b3-8e30-0e82b20a4686',
+      terminalHandle: 'structworker_6f6854aa',
+      agent: 'antigravity',
+      model: 'gemini-4-hydrogen',
+    });
+  });
+});

@@ -1,0 +1,35 @@
+{
+  "name": "@fivold/backlog",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Núcleo, validador y CLI del backlog de tickets en la rama backlog (.backlog/)",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "bin": {
+    "backlog": "./src/cli/main.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json",
+    "test:unit": "vitest run --project=unit",
+    "test:integration": "vitest run --project=integration",
+    "test": "vitest run"
+  },
+  "prettier": "@fivold/config/prettier",
+  "dependencies": {
+    "commander": "^13.1.0",
+    "tsx": "^4.23.13",
+    "yaml": "^2.9.1",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@fivold/config": "workspace:*",
+    "@types/node": "^26.6.1",
+    "eslint": "^10.16.0",
+    "prettier": "^3.9.7",
+    "typescript": "^6.0.3",
+    "vitest": "^5.0.1"
+  }
+}
