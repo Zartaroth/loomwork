@@ -205,17 +205,11 @@ export class CliOrcaAdapter implements OrcaCliPort {
   }
 }
 
-/**
- * Traduce el nombre de agente/modelo reportado por Orca al nombre corto del backlog.
- */
-export function mapOrcaAgentToActorName(
-  orcaAgent: string | null | undefined,
-  fallback: ActorName = 'agy',
-): ActorName {
-  if (!orcaAgent) {
-    return fallback;
+function matchKnownActorName(value: string | null | undefined): ActorName | null {
+  if (!value) {
+    return null;
   }
-  const normalized = orcaAgent.toLowerCase();
+  const normalized = value.toLowerCase();
   if (
     normalized.includes('antigravity') ||
     normalized.includes('gemini') ||
@@ -232,7 +226,17 @@ export function mapOrcaAgentToActorName(
   if (normalized.includes('opus')) {
     return 'opus';
   }
-  return fallback;
+  return null;
+}
+
+/**
+ * Traduce el nombre de agente/modelo reportado por Orca al nombre corto del backlog.
+ */
+export function mapOrcaAgentToActorName(
+  orcaAgent: string | null | undefined,
+  fallback: ActorName = 'agy',
+): ActorName {
+  return matchKnownActorName(orcaAgent) ?? fallback;
 }
 
 /**
@@ -278,12 +282,14 @@ export class OrcaActorResolver implements ActorResolutionPort {
       matchedWorker = workers.find((w) => w.dispatchId === assignedTicket.assignee?.dispatch);
     }
 
+    let matchedDetail: OrcaWorkerDetail | null = null;
     if (!matchedWorker && sessionId && this.orca.isAvailable()) {
       const liveWorkers = workers.filter((w) => w.liveness === 'live');
       for (const candidate of liveWorkers) {
         const detail = await this.orca.showWorker(candidate.dispatchId);
         if (detail?.sessionId === sessionId) {
           matchedWorker = candidate;
+          matchedDetail = detail;
           break;
         }
       }
@@ -297,14 +303,28 @@ export class OrcaActorResolver implements ActorResolutionPort {
           assignedTicket.agent === 'haiku')
           ? assignedTicket.agent
           : 'agy';
-      const actor = mapOrcaAgentToActorName(matchedWorker?.agent, fallbackAgent);
+
+      let actor = matchKnownActorName(matchedWorker?.agent);
+      if (!actor && matchedWorker && this.orca.isAvailable()) {
+        matchedDetail ??= await this.orca.showWorker(matchedWorker.dispatchId);
+        actor =
+          matchKnownActorName(matchedDetail?.model) ?? matchKnownActorName(matchedDetail?.agent);
+      }
+      const resolvedActor = actor ?? fallbackAgent;
+      const resolvedOrcaAgent =
+        matchedWorker?.agent && matchKnownActorName(matchedWorker.agent)
+          ? matchedWorker.agent
+          : matchedDetail?.agent && matchedDetail?.model
+            ? `${matchedDetail.agent}/${matchedDetail.model}`
+            : (matchedWorker?.agent ?? matchedDetail?.model ?? null);
+
       const reasons: string[] = [];
       if (assignedTicket) {
         reasons.push(`coincide con assignee.session de ${assignedTicket.id}`);
       }
       if (matchedWorker) {
         reasons.push(
-          `worker vivo en Orca (${matchedWorker.dispatchId}, agente ${matchedWorker.agent ?? actor})`,
+          `worker vivo en Orca (${matchedWorker.dispatchId}, agente ${resolvedOrcaAgent ?? resolvedActor})`,
         );
       } else if (terminalHandle?.startsWith('structworker_')) {
         reasons.push(`ORCA_TERMINAL_HANDLE de worker estructurado (${terminalHandle})`);
@@ -312,12 +332,24 @@ export class OrcaActorResolver implements ActorResolutionPort {
 
       return {
         role: 'worker',
-        actor,
+        actor: resolvedActor,
         sessionId,
         dispatchId: matchedWorker?.dispatchId ?? assignedTicket?.assignee?.dispatch ?? null,
         terminalHandle,
-        orcaAgent: matchedWorker?.agent ?? null,
-        reason: `Identificado como worker (${actor}): ${reasons.join('; ')}.`,
+        orcaAgent: resolvedOrcaAgent,
+        reason: `Identificado como worker (${resolvedActor}): ${reasons.join('; ')}.`,
+      };
+    }
+
+    if (!sessionId) {
+      return {
+        role: 'titular',
+        actor: 'titular',
+        sessionId: null,
+        dispatchId: null,
+        terminalHandle,
+        orcaAgent: null,
+        reason: `Sin ORCA_AGENT_SESSION_ID y terminal (${terminalHandle}) no corresponde a un worker: sesión del titular.`,
       };
     }
 

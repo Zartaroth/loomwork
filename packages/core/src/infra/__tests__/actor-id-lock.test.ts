@@ -223,6 +223,79 @@ describe('Resolución del actor Orca (OrcaActorResolver)', () => {
     expect(actor.actor).toBe('opus');
   });
 
+  it('deduce titular cuando solo hay un ORCA_TERMINAL_HANDLE de terminal normal sin ORCA_AGENT_SESSION_ID', async () => {
+    const resolver = new OrcaActorResolver({
+      env: { ORCA_TERMINAL_HANDLE: 'term_titular_123' },
+      orca: new FakeOrcaCli([]),
+    });
+    const actor = await resolver.resolveActor([]);
+    expect(actor.role).toBe('titular');
+    expect(actor.actor).toBe('titular');
+    expect(actor.terminalHandle).toBe('term_titular_123');
+  });
+
+  it('deduce worker cuando solo hay un ORCA_TERMINAL_HANDLE structworker_ sin ORCA_AGENT_SESSION_ID', async () => {
+    const resolver = new OrcaActorResolver({
+      env: { ORCA_TERMINAL_HANDLE: 'structworker_standalone' },
+      orca: new FakeOrcaCli([]),
+    });
+    const actor = await resolver.resolveActor([]);
+    expect(actor.role).toBe('worker');
+    expect(actor.actor).toBe('agy');
+  });
+
+  it('consulta showWorker(dispatchId) cuando matchedWorker.agent no incluye el modelo', async () => {
+    const orca = new FakeOrcaCli(
+      [
+        {
+          dispatchId: 'ctx_sonnet',
+          taskId: 'task_s',
+          state: 'ready',
+          liveness: 'live',
+          agent: 'claude',
+          terminal: 'structworker_s',
+        },
+        {
+          dispatchId: 'ctx_haiku',
+          taskId: 'task_h',
+          state: 'succeeded',
+          liveness: 'exited',
+          terminal: 'structworker_h',
+        },
+      ],
+      [
+        {
+          dispatchId: 'ctx_sonnet',
+          sessionId: 'sess-s',
+          terminalHandle: 'structworker_s',
+          agent: 'claude',
+          model: 'claude-sonnet-5-5',
+        },
+        {
+          dispatchId: 'ctx_haiku',
+          sessionId: 'sess-h',
+          terminalHandle: 'structworker_h',
+          agent: 'claude',
+          model: 'claude-haiku-5-5',
+        },
+      ],
+    );
+
+    const sonnetActor = await new OrcaActorResolver({
+      env: { ORCA_TERMINAL_HANDLE: 'structworker_s' },
+      orca,
+    }).resolveActor([]);
+    expect(sonnetActor.role).toBe('worker');
+    expect(sonnetActor.actor).toBe('sonnet');
+
+    const haikuActor = await new OrcaActorResolver({
+      env: { ORCA_TERMINAL_HANDLE: 'structworker_h' },
+      orca,
+    }).resolveActor([]);
+    expect(haikuActor.role).toBe('worker');
+    expect(haikuActor.actor).toBe('haiku');
+  });
+
   it('parsea la respuesta real de worker-show --full', () => {
     const parsed = parseWorkerShowResponse(
       {
