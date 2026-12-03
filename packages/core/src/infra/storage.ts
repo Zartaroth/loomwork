@@ -17,6 +17,13 @@ const GITIGNORE_FILE = '.gitignore';
 const NEXT_ID_FILE = 'next-id';
 const TICKETS_DIR = 'tickets';
 
+const REQUIRED_GITIGNORE_ENTRIES = [
+  '.lock',
+  '.push-pending',
+  '.sync.lock',
+  '.sync-requested',
+] as const;
+
 export function ticketRelativePath(id: TicketId): string {
   return path.posix.join(TICKETS_DIR, `${id}.md`);
 }
@@ -145,8 +152,24 @@ export async function ensureBaseFiles(
 
   const gitignorePath = path.join(backlogDir, GITIGNORE_FILE);
   if (!existsSync(gitignorePath)) {
-    await fs.writeFile(gitignorePath, '.lock\n.push-pending\n', 'utf8');
+    await fs.writeFile(gitignorePath, `${REQUIRED_GITIGNORE_ENTRIES.join('\n')}\n`, 'utf8');
     createdPaths.push(GITIGNORE_FILE);
+  } else {
+    const existingRaw = await fs.readFile(gitignorePath, 'utf8');
+    const existingLines = new Set(
+      existingRaw
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0),
+    );
+    const missing = REQUIRED_GITIGNORE_ENTRIES.filter((entry) => !existingLines.has(entry));
+    if (missing.length > 0) {
+      const normalized = existingRaw.replace(/\r\n/g, '\n');
+      const prefix =
+        normalized.length === 0 || normalized.endsWith('\n') ? normalized : `${normalized}\n`;
+      await fs.writeFile(gitignorePath, `${prefix}${missing.join('\n')}\n`, 'utf8');
+      createdPaths.push(GITIGNORE_FILE);
+    }
   }
 
   const configPath = path.join(backlogDir, CONFIG_FILE);

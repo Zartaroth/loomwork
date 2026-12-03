@@ -3,6 +3,8 @@ import { Command } from 'commander';
 import { ZodError } from 'zod';
 import { BacklogService } from '../core/service.ts';
 import { BacklogError } from '../domain/errors.ts';
+import { FetchGitHubAdapter } from '../github/github-adapter.ts';
+import type { GitHubPort } from '../github/port.ts';
 import { addJsonOption, registerCommands } from './commands.ts';
 import { printJson, writeStderr } from './formatters.ts';
 
@@ -26,11 +28,21 @@ function formatErrorMessage(error: unknown): { code: string; message: string } {
   return { code: 'UNEXPECTED_ERROR', message: String(error) };
 }
 
+export interface RunCliOptions {
+  serviceFactory?: () => BacklogService;
+  githubFactory?: () => GitHubPort;
+  onAfterWrite?: () => void;
+}
+
 export async function runCli(
   argv: string[] = process.argv,
-  serviceFactory?: () => BacklogService,
+  serviceFactoryOrOptions?: (() => BacklogService) | RunCliOptions,
 ): Promise<void> {
   const callerCwd = process.env.INIT_CWD ?? process.cwd();
+  const options: RunCliOptions =
+    typeof serviceFactoryOrOptions === 'function'
+      ? { serviceFactory: serviceFactoryOrOptions }
+      : (serviceFactoryOrOptions ?? {});
   const program = new Command();
 
   program
@@ -41,9 +53,12 @@ export async function runCli(
   addJsonOption(program);
 
   const getService =
-    serviceFactory ?? (() => new BacklogService({ cwd: callerCwd, env: process.env }));
+    options.serviceFactory ?? (() => new BacklogService({ cwd: callerCwd, env: process.env }));
+  const getGitHub = options.githubFactory ?? (() => new FetchGitHubAdapter());
 
-  registerCommands(program, getService, callerCwd);
+  registerCommands(program, getService, callerCwd, getGitHub, {
+    onAfterWrite: options.onAfterWrite,
+  });
 
   try {
     await program.parseAsync(argv);

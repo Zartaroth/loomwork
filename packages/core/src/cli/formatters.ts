@@ -2,6 +2,7 @@ import type { BoardSummary } from '../core/board.ts';
 import type { CheckResult } from '../core/check.ts';
 import type { InitBacklogResult, MutationResult } from '../core/service-types.ts';
 import type { ActorContext, Ticket, TicketFrontmatter } from '../domain/types.ts';
+import type { SyncInitResult, SyncResult } from '../github/sync.ts';
 
 export function writeStdout(text: string): void {
   process.stdout.write(text.endsWith('\n') ? text : `${text}\n`);
@@ -108,4 +109,68 @@ export function formatMutationResult(result: MutationResult, verb: string): stri
   const fm = result.ticket.frontmatter;
   const sha = result.commitSha ? ` [commit ${result.commitSha.slice(0, 7)}]` : '';
   return `${fm.id}: ${verb} (${fm.status})${sha}`;
+}
+
+export function formatSyncInitResult(result: SyncInitResult): string {
+  const prefix = result.dryRun ? '[DRY-RUN] ' : '';
+  const lines = [
+    `${prefix}Inicialización GitHub Projects (${result.owner}/${result.repo})`,
+    `Project v2 "${result.projectTitle}": ${
+      result.projectId
+        ? `#${result.projectNumber ?? '?'} (${result.projectId})${result.createdProject ? ' [creado]' : ' [existente]'}`
+        : 'se creará al ejecutar sin --dry-run'
+    }`,
+    `Repositorio enlazado: ${result.linkedRepository ? (result.dryRun ? 'se enlazará' : 'enlazado ahora') : 'ya enlazado'}`,
+    `Campos creados: ${result.createdFields.length > 0 ? result.createdFields.join(', ') : 'ninguno'}`,
+    `Campos actualizados: ${result.updatedFields.length > 0 ? result.updatedFields.join(', ') : 'ninguno'}`,
+    `Etiquetas creadas: ${result.createdLabels.length > 0 ? result.createdLabels.join(', ') : 'ninguna'}`,
+    `Etiquetas actualizadas: ${result.updatedLabels.length > 0 ? result.updatedLabels.join(', ') : 'ninguna'}`,
+    `Milestones creados: ${result.createdMilestones.length > 0 ? result.createdMilestones.join(', ') : 'ninguno'}`,
+    `Milestones actualizados: ${result.updatedMilestones.length > 0 ? result.updatedMilestones.join(', ') : 'ninguno'}`,
+    `backlog.yaml: ${result.configUpdated ? (result.dryRun ? 'se actualizará' : 'actualizado') : 'sin cambios'}${result.commitSha ? ` [commit ${result.commitSha.slice(0, 7)}]` : ''}`,
+  ];
+  return lines.join('\n');
+}
+
+export function formatSyncResult(result: SyncResult): string {
+  if (result.coalesced) {
+    return `Sincronización GitHub (${result.owner}/${result.repo}): ya hay una sincronización en curso (.sync.lock); petición registrada en .sync-requested.`;
+  }
+  const prefix = result.dryRun ? '[DRY-RUN] ' : '';
+  const extraSuffix = result.extraPasses > 0 ? ` (pasadas extra: ${result.extraPasses})` : '';
+  const lines: string[] = [
+    `${prefix}Sincronización GitHub (${result.owner}/${result.repo})${extraSuffix}`,
+    `Project v2: ${
+      result.projectInitialized && result.projectId
+        ? `#${result.projectNumber ?? '?'} (${result.projectId})`
+        : 'sin inicializar (ejecuta sync --init)'
+    }`,
+    `Resumen: hecho=${result.transitionedToDone.length} | creados=${result.createdIssues.length} | actualizados=${result.updatedIssues.length} | cerrados=${result.closedIssues.length} | reabiertos=${result.reopenedIssues.length} | items+=${result.addedProjectItems.length} | campos=${result.updatedProjectItems.length} | refs=${result.savedTicketRefs.length} | sin cambios=${result.unchangedCount} | propuestas omitidas=${result.skippedProposals.length}`,
+  ];
+
+  if (result.commitSha) {
+    lines.push(`Commit en backlog: ${result.commitSha.slice(0, 7)}`);
+  }
+
+  if (result.skippedProposals.length > 0) {
+    lines.push(`Propuestas omitidas: ${result.skippedProposals.join(', ')}`);
+  }
+
+  if (result.warnings.length > 0) {
+    lines.push('Avisos:');
+    for (const warning of result.warnings) {
+      lines.push(`  - ${warning}`);
+    }
+  }
+
+  if (result.actions.length === 0) {
+    lines.push('Acciones: ninguna (todo sincronizado).');
+  } else {
+    lines.push('Acciones:');
+    for (const action of result.actions) {
+      lines.push(`  - [${action.ticketId}] ${action.summary}`);
+    }
+  }
+
+  return lines.join('\n');
 }

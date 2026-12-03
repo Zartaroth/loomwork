@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { runCli } from '../../cli/main.ts';
 import { BacklogError } from '../../domain/errors.ts';
 import type { ActorContext } from '../../domain/types.ts';
+import { FakeGitHubPort } from '../../github/__tests__/fake-github-port.ts';
 import { BacklogService } from '../service.ts';
 
 const execFileAsync = promisify(execFile);
@@ -198,23 +199,92 @@ describe('Integración Git del backlog contra repositorio temporal', () => {
     expect(check.ticketCount).toBe(5);
   });
 
-  it('sync devuelve pendiente de BK-2 con código de salida distinto de 0', async () => {
-    const prevExit = process.exitCode;
-    const chunks: string[] = [];
-    const origWrite = process.stdout.write.bind(process.stdout);
-    process.stdout.write = ((chunk: string | Uint8Array) => {
-      chunks.push(typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString('utf8'));
-      return true;
-    }) as typeof process.stdout.write;
+  it('CLI sync --init, sync --dry-run, sync y disparo de auto-sync tras mutaciones', async () => {
+    const { mainDir } = await createTempGitWorkspace();
+    const svc = new BacklogService({
+      cwd: mainDir,
+      actorOverride: OPUS_ACTOR,
+      disablePush: true,
+    });
+    await svc.init();
+    const fakeGh = new FakeGitHubPort();
+    let afterWriteCalls = 0;
 
+    const runWithCapture = async (argv: string[]) => {
+      const chunks: string[] = [];
+      const origWrite = process.stdout.write.bind(process.stdout);
+      process.stdout.write = ((chunk: string | Uint8Array) => {
+        chunks.push(typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString('utf8'));
+        return true;
+      }) as typeof process.stdout.write;
+      try {
+        await runCli(argv, {
+          serviceFactory: () => svc,
+          githubFactory: () => fakeGh,
+          onAfterWrite: () => {
+            afterWriteCalls += 1;
+          },
+        });
+        return chunks.join('');
+      } finally {
+        process.stdout.write = origWrite;
+      }
+    };
+
+    const prevExit = process.exitCode;
     try {
-      await runCli(['node', 'backlog', 'sync', '--json']);
+      // Sin --init, sync normal falla con NOT_INITIALIZED
+      const notInitJson = JSON.parse(
+        await runWithCapture(['node', 'backlog', 'sync', '--json']),
+      ) as {
+        ok: boolean;
+        error: { code: string };
+      };
       expect(process.exitCode).toBe(1);
-      const out = JSON.parse(chunks.join('')) as { ok: boolean; error: { message: string } };
-      expect(out.ok).toBe(false);
-      expect(out.error.message).toContain('pendiente de BK-2');
+      expect(notInitJson.ok).toBe(false);
+      expect(notInitJson.error.code).toBe('NOT_INITIALIZED');
+      process.exitCode = undefined;
+
+      // Crear ticket por CLI dispara onAfterWrite exactamente una vez
+      await runWithCapture([
+        'node',
+        'backlog',
+        'create',
+        '--title',
+        'Ticket CLI sync',
+        '--type',
+        'feature',
+        '--phase',
+        '0',
+        '--area',
+        'tools',
+        '--json',
+      ]);
+      expect(afterWriteCalls).toBe(1);
+
+      // sync --init --json
+      const initOut = JSON.parse(
+        await runWithCapture(['node', 'backlog', 'sync', '--init', '--json']),
+      ) as { ok: boolean; mode: string; result: { createdProject: boolean } };
+      expect(initOut.ok).toBe(true);
+      expect(initOut.mode).toBe('init');
+      expect(initOut.result.createdProject).toBe(true);
+
+      // sync --dry-run --json no escribe en GitHub
+      fakeGh.resetWriteCount();
+      const dryOut = JSON.parse(
+        await runWithCapture(['node', 'backlog', 'sync', '--dry-run', '--json']),
+      ) as { ok: boolean; result: { createdIssues: string[] } };
+      expect(dryOut.ok).toBe(true);
+      expect(dryOut.result.createdIssues).toEqual(['FIV-0001']);
+      expect(fakeGh.writeCallCount).toBe(0);
+
+      // sync --quiet no imprime nada y sincroniza realmente
+      const quietText = await runWithCapture(['node', 'backlog', 'sync', '--quiet']);
+      expect(quietText).toBe('');
+      expect(fakeGh.issues.size).toBe(1);
+      expect(afterWriteCalls).toBe(1); // sync no dispara otro background sync
     } finally {
-      process.stdout.write = origWrite;
       process.exitCode = prevExit;
     }
   });

@@ -44,8 +44,9 @@ pnpm backlog propose --parent FIV-0007 --type bug --title "Limpiar índice huér
 # Transición genérica
 pnpm backlog move FIV-0007 listo [--reason "..."] [--pr 26]
 
-# Sincronización GitHub (pendiente de BK-2)
-pnpm backlog sync [--dry-run]
+# Sincronización GitHub Projects
+pnpm backlog sync --init [--dry-run] [--owner Zartaroth] [--repo fivold-platform]
+pnpm backlog sync [--dry-run] [--quiet]
 ```
 
 ### Variables de entorno relevantes
@@ -54,6 +55,32 @@ pnpm backlog sync [--dry-run]
 - `ORCA_TERMINAL_HANDLE`: manejador de terminal/worker en Orca (p. ej. `structworker_...`).
 - `ORCA_CLI_COMMAND`: ruta exacta al ejecutable `orca` usado para consultar `worker-list` y `worker-show`.
 - `BACKLOG_DISABLE_PUSH=1`: desactiva el `git push origin backlog` en segundo plano (útil en pruebas o trabajo offline).
+- `BACKLOG_DISABLE_SYNC=1`: desactiva la ejecución automática de `backlog sync --quiet` en segundo plano tras las operaciones que escriben en `.backlog/`.
+
+## Sincronización con GitHub Projects (`sync`)
+
+La sincronización mantiene en GitHub un **espejo de solo lectura** del backlog sin usar GitHub Actions. Usa `fetch` contra las APIs REST y GraphQL v2 de GitHub con el token devuelto por `gh auth token` (que nunca se escribe en disco ni en los logs). El token requiere el scope `project` (`gh auth refresh -s project`).
+
+1. **Inicialización idempotente (`pnpm backlog sync --init`):**
+   - Crea o enlaza el Project v2 `fivold · Backlog` del usuario `Zartaroth` con el repositorio `Zartaroth/fivold-platform`.
+   - Crea los campos de selección única `Estado` (8 columnas), `Fase` (`Fase N · <nombre>` y `Sin fase`), `Agente`, `Tamaño` y `Prioridad`, y el campo de texto `Áreas`.
+   - Crea las etiquetas `tipo:*`, `area:*` y `agente:*`, y los milestones `Fase N · <nombre>`.
+   - Guarda los identificadores en la sección `github:` de `.backlog/backlog.yaml`.
+2. **Sincronización (`pnpm backlog sync [--dry-run] [--quiet]`):**
+   - **GitHub → repo:** consulta los PR de tickets en `en-revision`; si el PR está fusionado, ejecuta la transición a `hecho` con actor `sistema` a través del núcleo. Si un ticket en `en-curso` tiene su PR fusionado, emite un aviso sin moverlo para que el coordinador lo pase a `en-revision`.
+   - **Repo → GitHub:** omite los tickets en `propuesta`; para el resto crea o actualiza únicamente lo que difiere en issue (`[FIV-NNNN] <título>`, aviso + enlace a `blob/backlog/tickets/FIV-NNNN.md` + spec, etiquetas, milestone), estado (`hecho` → _completed_, `descartado` → _not planned_, reapertura si vuelve atrás) e item/campos del Project v2. Guarda `github: { issue, item }` en el ticket con un commit del núcleo (actor `sistema`).
+3. **Automatización programada en Orca (cada 10 minutos):**
+
+```bash
+$ORCA_CLI_COMMAND automations create \
+  --name "Backlog GitHub Sync" \
+  --trigger "*/10 * * * *" \
+  --provider claude \
+  --extra-agent-args="--model claude-haiku-5-5 --effort low" \
+  --repo fivold-platform \
+  --setup skip \
+  --prompt "Ejecuta \`pnpm backlog sync\` y reporta solo si hay avisos (p. ej. PR fusionado en estado en-curso) o errores."
+```
 
 ## API pública (`@fivold/backlog`)
 

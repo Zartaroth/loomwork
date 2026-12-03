@@ -95,7 +95,13 @@ export {
 } from './infra/actor.ts';
 export { CliGitAdapter, formatBacklogCommitMessage, type GitPort } from './infra/git.ts';
 export { allocateNextTicketId, formatTicketId, readNextIdNumber } from './infra/id-allocator.ts';
-export { withBacklogLock, type LockOptions } from './infra/lock.ts';
+export {
+  withBacklogLock,
+  withSyncLockOrCoalesce,
+  type LockOptions,
+  type SyncLockOptions,
+  type SyncLockResult,
+} from './infra/lock.ts';
 export {
   ensureBaseFiles,
   listTicketFiles,
@@ -119,7 +125,11 @@ export {
 export { buildBoardSummary, type BoardColumn, type BoardSummary } from './core/board.ts';
 export { runBacklogCheck, type CheckIssue, type CheckResult } from './core/check.ts';
 export { DEFAULT_BACKLOG_CONFIG, DEFAULT_BACKLOG_README } from './core/init-config.ts';
-export { BacklogService, type BacklogServiceOptions } from './core/service.ts';
+export {
+  BacklogService,
+  createSystemActorContext,
+  type BacklogServiceOptions,
+} from './core/service.ts';
 export type {
   CreateTicketInput,
   EditTicketInput,
@@ -128,4 +138,62 @@ export type {
   MoveTicketOptions,
   MutationResult,
   ProposeTicketInput,
+  SaveGithubConfigResult,
+  SaveTicketGithubRefsResult,
+  TicketGithubRefUpdate,
 } from './core/service-types.ts';
+export {
+  FetchGitHubAdapter,
+  resolveGhAuthToken,
+  type FetchGitHubAdapterOptions,
+} from './github/github-adapter.ts';
+export {
+  DEFAULT_GITHUB_OWNER,
+  DEFAULT_GITHUB_REPO,
+  GITHUB_PROJECT_TITLE,
+  NO_PHASE_OPTION,
+  PROJECT_FIELD_NAMES,
+  buildDesiredIssueSnapshot,
+  buildExpectedProjectFieldSpecs,
+  buildExpectedRepoLabels,
+  buildTicketLabels,
+  computeIssueDiff,
+  computeProjectItemFieldUpdates,
+  formatIssueBody,
+  formatIssueTitle,
+  formatPhaseForTicket,
+  formatPhaseName,
+  formatStatusColumn,
+  getExpectedIssueState,
+  parseGitHubRemoteUrl,
+  type DesiredIssueSnapshot,
+  type DesiredProjectFieldUpdate,
+  type ProjectFieldKey,
+  type ProjectFieldSpec,
+} from './github/mapping.ts';
+export type {
+  GitHubIssue,
+  GitHubIssueCreateInput,
+  GitHubIssueUpdateInput,
+  GitHubLabel,
+  GitHubMilestone,
+  GitHubPort,
+  GitHubProjectDetails,
+  GitHubProjectField,
+  GitHubProjectItem,
+  GitHubProjectItemFieldValue,
+  GitHubProjectSummary,
+  GitHubPullRequest,
+  GitHubSingleSelectOption,
+  GitHubSingleSelectOptionInput,
+  ProjectOptionColor,
+} from './github/port.ts';
+export {
+  runGithubSync,
+  runGithubSyncInit,
+  type SyncActionKind,
+  type SyncInitResult,
+  type SyncOptions,
+  type SyncResult,
+  type SyncTicketAction,
+} from './github/sync.ts';

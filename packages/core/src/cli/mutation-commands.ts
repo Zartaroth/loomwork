@@ -1,5 +1,6 @@
 import type { Command } from 'commander';
 import type { BacklogService } from '../core/service.ts';
+import type { MutationResult } from '../core/service-types.ts';
 import { BacklogError } from '../domain/errors.ts';
 import {
   AgentNameSchema,
@@ -21,10 +22,25 @@ import {
 } from './cli-parsers.ts';
 import { formatMutationResult, printJson, writeStdout } from './formatters.ts';
 
+function emitMutation(
+  result: MutationResult,
+  verb: string,
+  cmd: Command,
+  onAfterWrite?: () => void,
+): void {
+  onAfterWrite?.();
+  if (isJsonMode(cmd)) {
+    printJson({ ok: true, ...result });
+    return;
+  }
+  writeStdout(formatMutationResult(result, verb));
+}
+
 export function registerMutationCommands(
   program: Command,
   getService: () => BacklogService,
   callerCwd: string,
+  onAfterWrite?: () => void,
 ): void {
   addJsonOption(
     program
@@ -56,11 +72,7 @@ export function registerMutationCommands(
       branch: opts.branch ?? null,
       body,
     });
-    if (isJsonMode(cmd)) {
-      printJson({ ok: true, ...result });
-      return;
-    }
-    writeStdout(formatMutationResult(result, 'ticket creado'));
+    emitMutation(result, 'ticket creado', cmd, onAfterWrite);
   });
 
   addJsonOption(
@@ -96,22 +108,14 @@ export function registerMutationCommands(
       priority: opts.priority !== undefined ? TicketPrioritySchema.parse(opts.priority) : undefined,
       body,
     });
-    if (isJsonMode(cmd)) {
-      printJson({ ok: true, ...result });
-      return;
-    }
-    writeStdout(formatMutationResult(result, 'propuesta creada'));
+    emitMutation(result, 'propuesta creada', cmd, onAfterWrite);
   });
 
   addJsonOption(
     program.command('approve <id>').description('Aprueba una propuesta (propuesta → backlog)'),
   ).action(async (rawId: string, _opts, cmd: Command) => {
     const result = await getService().approve(parseTicketId(rawId));
-    if (isJsonMode(cmd)) {
-      printJson({ ok: true, ...result });
-      return;
-    }
-    writeStdout(formatMutationResult(result, 'propuesta aprobada'));
+    emitMutation(result, 'propuesta aprobada', cmd, onAfterWrite);
   });
 
   addJsonOption(
@@ -121,11 +125,7 @@ export function registerMutationCommands(
       .requiredOption('--reason <motivo>', 'Motivo del rechazo'),
   ).action(async (rawId: string, opts: { reason: string }, cmd: Command) => {
     const result = await getService().reject(parseTicketId(rawId), opts.reason);
-    if (isJsonMode(cmd)) {
-      printJson({ ok: true, ...result });
-      return;
-    }
-    writeStdout(formatMutationResult(result, 'propuesta rechazada'));
+    emitMutation(result, 'propuesta rechazada', cmd, onAfterWrite);
   });
 
   addJsonOption(
@@ -170,11 +170,7 @@ export function registerMutationCommands(
           : undefined,
       body,
     });
-    if (isJsonMode(cmd)) {
-      printJson({ ok: true, ...result });
-      return;
-    }
-    writeStdout(formatMutationResult(result, 'ticket actualizado'));
+    emitMutation(result, 'ticket actualizado', cmd, onAfterWrite);
   });
 
   addJsonOption(
@@ -184,11 +180,7 @@ export function registerMutationCommands(
       .requiredOption('--dispatch <ctx>', 'ID de dispatch de Orca (ctx_...)'),
   ).action(async (rawId: string, opts: { dispatch: string }, cmd: Command) => {
     const result = await getService().assign(parseTicketId(rawId), opts.dispatch);
-    if (isJsonMode(cmd)) {
-      printJson({ ok: true, ...result });
-      return;
-    }
-    writeStdout(formatMutationResult(result, `asignado a ${opts.dispatch}`));
+    emitMutation(result, `asignado a ${opts.dispatch}`, cmd, onAfterWrite);
   });
 
   addJsonOption(
@@ -211,11 +203,7 @@ export function registerMutationCommands(
         pr: opts.pr !== undefined ? parsePositiveInt(opts.pr, 'pr') : undefined,
         branch: opts.branch,
       });
-      if (isJsonMode(cmd)) {
-        printJson({ ok: true, ...result });
-        return;
-      }
-      writeStdout(formatMutationResult(result, `movido a ${toStatus}`));
+      emitMutation(result, `movido a ${toStatus}`, cmd, onAfterWrite);
     },
   );
 
@@ -226,11 +214,7 @@ export function registerMutationCommands(
       .option('--branch <rama>', 'Rama de trabajo'),
   ).action(async (rawId: string, opts: { branch?: string }, cmd: Command) => {
     const result = await getService().start(parseTicketId(rawId), { branch: opts.branch });
-    if (isJsonMode(cmd)) {
-      printJson({ ok: true, ...result });
-      return;
-    }
-    writeStdout(formatMutationResult(result, 'iniciado'));
+    emitMutation(result, 'iniciado', cmd, onAfterWrite);
   });
 
   addJsonOption(
@@ -240,21 +224,13 @@ export function registerMutationCommands(
       .requiredOption('--reason <motivo>', 'Motivo del bloqueo'),
   ).action(async (rawId: string, opts: { reason: string }, cmd: Command) => {
     const result = await getService().block(parseTicketId(rawId), opts.reason);
-    if (isJsonMode(cmd)) {
-      printJson({ ok: true, ...result });
-      return;
-    }
-    writeStdout(formatMutationResult(result, 'bloqueado'));
+    emitMutation(result, 'bloqueado', cmd, onAfterWrite);
   });
 
   addJsonOption(program.command('unblock <id>').description('Atajo: bloqueado → en-curso')).action(
     async (rawId: string, _opts, cmd: Command) => {
       const result = await getService().unblock(parseTicketId(rawId));
-      if (isJsonMode(cmd)) {
-        printJson({ ok: true, ...result });
-        return;
-      }
-      writeStdout(formatMutationResult(result, 'desbloqueado'));
+      emitMutation(result, 'desbloqueado', cmd, onAfterWrite);
     },
   );
 
@@ -270,11 +246,7 @@ export function registerMutationCommands(
       parsePositiveInt(opts.pr, 'pr'),
       opts.branch,
     );
-    if (isJsonMode(cmd)) {
-      printJson({ ok: true, ...result });
-      return;
-    }
-    writeStdout(formatMutationResult(result, `en revisión (PR #${opts.pr})`));
+    emitMutation(result, `en revisión (PR #${opts.pr})`, cmd, onAfterWrite);
   });
 
   addJsonOption(
@@ -284,11 +256,7 @@ export function registerMutationCommands(
       .requiredOption('--reason <motivo>', 'Motivo de los cambios solicitados'),
   ).action(async (rawId: string, opts: { reason: string }, cmd: Command) => {
     const result = await getService().requestChanges(parseTicketId(rawId), opts.reason);
-    if (isJsonMode(cmd)) {
-      printJson({ ok: true, ...result });
-      return;
-    }
-    writeStdout(formatMutationResult(result, 'cambios solicitados'));
+    emitMutation(result, 'cambios solicitados', cmd, onAfterWrite);
   });
 
   addJsonOption(
@@ -298,11 +266,7 @@ export function registerMutationCommands(
       .requiredOption('--reason <motivo>', 'Motivo del descarte'),
   ).action(async (rawId: string, opts: { reason: string }, cmd: Command) => {
     const result = await getService().discard(parseTicketId(rawId), opts.reason);
-    if (isJsonMode(cmd)) {
-      printJson({ ok: true, ...result });
-      return;
-    }
-    writeStdout(formatMutationResult(result, 'descartado'));
+    emitMutation(result, 'descartado', cmd, onAfterWrite);
   });
 
   addJsonOption(
@@ -312,10 +276,6 @@ export function registerMutationCommands(
       .requiredOption('--text <texto>', 'Texto del comentario'),
   ).action(async (rawId: string, opts: { text: string }, cmd: Command) => {
     const result = await getService().comment(parseTicketId(rawId), opts.text);
-    if (isJsonMode(cmd)) {
-      printJson({ ok: true, ...result });
-      return;
-    }
-    writeStdout(formatMutationResult(result, 'comentario añadido'));
+    emitMutation(result, 'comentario añadido', cmd, onAfterWrite);
   });
 }

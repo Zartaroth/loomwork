@@ -1,12 +1,15 @@
 import type { Command } from 'commander';
 import type { BacklogService } from '../core/service.ts';
-import { BacklogError } from '../domain/errors.ts';
 import { AgentNameSchema, TicketAreaSchema, TicketStatusSchema } from '../domain/schema.ts';
+import type { GitHubPort } from '../github/port.ts';
+import { runGithubSync, runGithubSyncInit } from '../github/sync.ts';
 import { addJsonOption, isJsonMode, parsePhase, parseTicketId } from './cli-parsers.ts';
 import {
   formatBoard,
   formatCheck,
   formatInitResult,
+  formatSyncInitResult,
+  formatSyncResult,
   formatTicketDetail,
   formatTicketRow,
   formatWhoami,
@@ -14,7 +17,11 @@ import {
   writeStdout,
 } from './formatters.ts';
 
-export function registerQueryCommands(program: Command, getService: () => BacklogService): void {
+export function registerQueryCommands(
+  program: Command,
+  getService: () => BacklogService,
+  getGitHub: () => GitHubPort,
+): void {
   addJsonOption(
     program
       .command('init')
@@ -117,16 +124,54 @@ export function registerQueryCommands(program: Command, getService: () => Backlo
   addJsonOption(
     program
       .command('sync')
-      .description('Sincroniza el backlog con GitHub Projects (pendiente de BK-2)')
-      .option('--dry-run', 'Simular sincronización')
-      .option('--init', 'Inicializar estructura en GitHub'),
-  ).action((_opts, cmd: Command) => {
-    const error = new BacklogError('NOT_IMPLEMENTED', 'pendiente de BK-2');
-    if (isJsonMode(cmd)) {
-      printJson({ ok: false, error: { code: error.code, message: error.message } });
-      process.exitCode = 1;
-      return;
-    }
-    throw error;
-  });
+      .description('Sincroniza el backlog con GitHub Projects (espejo de solo lectura)')
+      .option('--dry-run', 'Simula la sincronización sin escribir en GitHub ni en el backlog')
+      .option(
+        '--init',
+        'Inicializa de forma idempotente el Project v2, campos, etiquetas y milestones',
+      )
+      .option('--quiet', 'Suprime la salida estándar si la sincronización termina sin errores')
+      .option('--owner <owner>', 'Propietario del repositorio/Project en GitHub')
+      .option('--repo <repo>', 'Nombre del repositorio en GitHub'),
+  ).action(
+    async (
+      opts: {
+        dryRun?: boolean;
+        init?: boolean;
+        quiet?: boolean;
+        owner?: string;
+        repo?: string;
+      },
+      cmd: Command,
+    ) => {
+      const service = getService();
+      const github = getGitHub();
+      const syncOptions = {
+        dryRun: Boolean(opts.dryRun),
+        owner: opts.owner,
+        repo: opts.repo,
+      };
+
+      if (opts.init) {
+        const result = await runGithubSyncInit(service, github, syncOptions);
+        if (isJsonMode(cmd)) {
+          printJson({ ok: true, mode: 'init', result });
+          return;
+        }
+        if (!opts.quiet) {
+          writeStdout(formatSyncInitResult(result));
+        }
+        return;
+      }
+
+      const result = await runGithubSync(service, github, syncOptions);
+      if (isJsonMode(cmd)) {
+        printJson({ ok: true, mode: 'sync', result });
+        return;
+      }
+      if (!opts.quiet) {
+        writeStdout(formatSyncResult(result));
+      }
+    },
+  );
 }
