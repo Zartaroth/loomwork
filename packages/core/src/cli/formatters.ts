@@ -133,9 +133,13 @@ export function formatSyncInitResult(result: SyncInitResult): string {
 }
 
 export function formatSyncResult(result: SyncResult): string {
+  if (result.coalesced) {
+    return `Sincronización GitHub (${result.owner}/${result.repo}): ya hay una sincronización en curso (.sync.lock); petición registrada en .sync-requested.`;
+  }
   const prefix = result.dryRun ? '[DRY-RUN] ' : '';
+  const extraSuffix = result.extraPasses > 0 ? ` (pasadas extra: ${result.extraPasses})` : '';
   const lines: string[] = [
-    `${prefix}Sincronización GitHub (${result.owner}/${result.repo})`,
+    `${prefix}Sincronización GitHub (${result.owner}/${result.repo})${extraSuffix}`,
     `Project v2: ${
       result.projectInitialized && result.projectId
         ? `#${result.projectNumber ?? '?'} (${result.projectId})`

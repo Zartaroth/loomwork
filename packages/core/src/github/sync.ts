@@ -1,22 +1,24 @@
 import { BacklogError } from '../domain/errors.ts';
-import type { BacklogConfig, Ticket, TicketGithubRef, TicketId } from '../domain/types.ts';
+import type { BacklogConfig, TicketGithubRef, TicketId } from '../domain/types.ts';
 import { createSystemActorContext, type BacklogService } from '../core/service.ts';
 import type { TicketGithubRefUpdate } from '../core/service-types.ts';
+import { withSyncLockOrCoalesce } from '../infra/lock.ts';
+import { assertBacklogInitialized } from '../infra/worktree.ts';
 import {
   buildDesiredIssueSnapshot,
   computeIssueDiff,
   computeProjectItemFieldUpdates,
-  formatPhaseName,
   GITHUB_PROJECT_TITLE,
 } from './mapping.ts';
-import type {
-  GitHubIssue,
-  GitHubMilestone,
-  GitHubPort,
-  GitHubProjectDetails,
-  GitHubProjectItem,
-} from './port.ts';
+import type { GitHubIssue, GitHubPort, GitHubProjectDetails, GitHubProjectItem } from './port.ts';
 import {
+  indexIssuesByTicketId,
+  indexMilestonesByPhase,
+  syncPullRequestsToBacklog,
+} from './sync-pr.ts';
+import {
+  createCoalescedSyncResult,
+  mergeSyncPassResults,
   resolveGitHubTarget,
   type SyncOptions,
   type SyncResult,
@@ -32,115 +34,14 @@ export type {
   SyncTicketAction,
 } from './sync-types.ts';
 
-const TICKET_TITLE_PREFIX_REGEX = /^\[(FIV-\d{4,})\]\s/;
-
-function indexMilestonesByPhase(
-  config: BacklogConfig,
-  milestones: readonly GitHubMilestone[],
-): Map<number, number> {
-  const byTitle = new Map(milestones.map((m) => [m.title, m.number]));
-  const result = new Map<number, number>();
-  for (const phase of config.phases) {
-    const num = byTitle.get(formatPhaseName(phase));
-    if (num !== undefined) {
-      result.set(phase.id, num);
-    }
-  }
-  return result;
-}
-
-function indexIssuesByTicketId(issues: readonly GitHubIssue[]): Map<TicketId, GitHubIssue> {
-  const byTicketId = new Map<TicketId, GitHubIssue>();
-  for (const issue of issues) {
-    const match = TICKET_TITLE_PREFIX_REGEX.exec(issue.title);
-    if (match?.[1]) {
-      const id = match[1] as TicketId;
-      if (!byTicketId.has(id)) {
-        byTicketId.set(id, issue);
-      }
-    }
-  }
-  return byTicketId;
-}
-
-async function syncPullRequestsToBacklog(
+async function runSingleSyncPass(
   service: BacklogService,
   github: GitHubPort,
+  dryRun: boolean,
+  config: BacklogConfig,
   owner: string,
   repo: string,
-  tickets: Ticket[],
-  dryRun: boolean,
-  actions: SyncTicketAction[],
-  transitionedToDone: TicketId[],
-  warnings: string[],
-): Promise<Ticket[]> {
-  const systemService = service.asActor(
-    createSystemActorContext('Sincronización automática de PR fusionado'),
-  );
-  const updatedTickets: Ticket[] = [];
-
-  for (const ticket of tickets) {
-    const fm = ticket.frontmatter;
-    if ((fm.status !== 'en-revision' && fm.status !== 'en-curso') || fm.pr === null) {
-      updatedTickets.push(ticket);
-      continue;
-    }
-
-    const pr = await github.getPullRequest(owner, repo, fm.pr);
-    if (!pr) {
-      warnings.push(
-        `${fm.id}: no se encontró el PR #${fm.pr} en ${owner}/${repo} al consultar su estado.`,
-      );
-      updatedTickets.push(ticket);
-      continue;
-    }
-
-    if (!pr.merged) {
-      updatedTickets.push(ticket);
-      continue;
-    }
-
-    if (fm.status === 'en-curso') {
-      warnings.push(
-        `${fm.id}: el PR #${pr.number} ya está fusionado en GitHub, pero el ticket sigue en "en-curso" (pásalo a "en-revision" para que la siguiente sincronización lo cierre como "hecho").`,
-      );
-      updatedTickets.push(ticket);
-      continue;
-    }
-
-    transitionedToDone.push(fm.id);
-    actions.push({
-      ticketId: fm.id,
-      kind: 'transition-hecho',
-      summary: `PR #${pr.number} fusionado → hecho (actor sistema)`,
-    });
-
-    if (dryRun) {
-      updatedTickets.push({
-        frontmatter: { ...fm, status: 'hecho' },
-        body: ticket.body,
-      });
-    } else {
-      const moved = await systemService.move(fm.id, 'hecho');
-      updatedTickets.push(moved.ticket);
-    }
-  }
-
-  return updatedTickets;
-}
-
-/**
- * Ejecuta la sincronización acotada entre el backlog local y GitHub Projects.
- */
-export async function runGithubSync(
-  service: BacklogService,
-  github: GitHubPort,
-  options: SyncOptions = {},
 ): Promise<SyncResult> {
-  const dryRun = Boolean(options.dryRun);
-  const config = await service.getConfig();
-  const { owner, repo } = await resolveGitHubTarget(service, config, options.owner, options.repo);
-
   const warnings: string[] = [];
   let projectDetails: GitHubProjectDetails | null = null;
 
@@ -414,6 +315,8 @@ export async function runGithubSync(
 
   return {
     dryRun,
+    coalesced: false,
+    extraPasses: 0,
     owner,
     repo,
     projectInitialized: projectDetails !== null,
@@ -433,4 +336,50 @@ export async function runGithubSync(
     unchangedCount,
     commitSha,
   };
+}
+
+/**
+ * Ejecuta la sincronización acotada entre el backlog local y GitHub Projects.
+ * En modo real adquiere `.backlog/.sync.lock` y coalescea peticiones concurrentes vía `.sync-requested`.
+ */
+export async function runGithubSync(
+  service: BacklogService,
+  github: GitHubPort,
+  options: SyncOptions = {},
+): Promise<SyncResult> {
+  const dryRun = Boolean(options.dryRun);
+  const config = await service.getConfig();
+  const { owner, repo } = await resolveGitHubTarget(service, config, options.owner, options.repo);
+
+  if (dryRun) {
+    return runSingleSyncPass(service, github, true, config, owner, repo);
+  }
+
+  if (!config.github.projectId) {
+    throw new BacklogError(
+      'NOT_INITIALIZED',
+      'Falta inicializar la sección github de backlog.yaml. Ejecuta "pnpm backlog sync --init" primero.',
+    );
+  }
+
+  const locations = await service.resolveLocations();
+  assertBacklogInitialized(locations.backlogDir);
+
+  const passes: SyncResult[] = [];
+  const lockRes = await withSyncLockOrCoalesce(
+    locations.backlogDir,
+    async () => {
+      const passConfig = await service.getConfig();
+      const passResult = await runSingleSyncPass(service, github, false, passConfig, owner, repo);
+      passes.push(passResult);
+      return passResult;
+    },
+    options.syncLockOptions,
+  );
+
+  if (lockRes.coalesced) {
+    return createCoalescedSyncResult(owner, repo, config);
+  }
+
+  return mergeSyncPassResults(passes);
 }

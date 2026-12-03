@@ -95,7 +95,13 @@ export {
 } from './infra/actor.ts';
 export { CliGitAdapter, formatBacklogCommitMessage, type GitPort } from './infra/git.ts';
 export { allocateNextTicketId, formatTicketId, readNextIdNumber } from './infra/id-allocator.ts';
-export { withBacklogLock, type LockOptions } from './infra/lock.ts';
+export {
+  withBacklogLock,
+  withSyncLockOrCoalesce,
+  type LockOptions,
+  type SyncLockOptions,
+  type SyncLockResult,
+} from './infra/lock.ts';
 export {
   ensureBaseFiles,
   listTicketFiles,
