@@ -1,0 +1,339 @@
+import {
+  findTransitionSpec,
+  getOutgoingTransitions,
+  type TransitionSpec,
+} from './state-machine.ts';
+import type {
+  ActorContext,
+  ActorName,
+  ActorRole,
+  TicketFrontmatter,
+  TicketId,
+  TicketStatus,
+} from './types.ts';
+
+/**
+ * Acciones de la matriz declarativa de roles (§4.2).
+ */
+export type BacklogAction =
+  | 'create'
+  | 'propose'
+  | 'approve'
+  | 'reject'
+  | 'edit'
+  | 'assign'
+  | 'start'
+  | 'block'
+  | 'unblock'
+  | 'review'
+  | 'request-changes'
+  | 'complete'
+  | 'discard'
+  | 'reopen'
+  | 'unassign'
+  | 'comment';
+
+/**
+ * Regla declarativa de permiso para una acción.
+ */
+export interface ActionPermissionSpec {
+  readonly action: BacklogAction;
+  readonly allowedRoles: readonly ActorRole[];
+  readonly workerRequiresOwnTicket: boolean;
+  readonly description: string;
+}
+
+/**
+ * Matriz declarativa de permisos por acción (§4.2).
+ */
+export const ACTION_PERMISSIONS: Readonly<Record<BacklogAction, ActionPermissionSpec>> = {
+  create: {
+    action: 'create',
+    allowedRoles: ['titular', 'opus'],
+    workerRequiresOwnTicket: false,
+    description: 'Crear un ticket en estado backlog',
+  },
+  propose: {
+    action: 'propose',
+    allowedRoles: ['titular', 'opus', 'worker'],
+    workerRequiresOwnTicket: true,
+    description: 'Proponer un ticket nuevo con parent (worker: solo su propio ticket)',
+  },
+  approve: {
+    action: 'approve',
+    allowedRoles: ['titular', 'opus'],
+    workerRequiresOwnTicket: false,
+    description: 'Aprobar una propuesta (propuesta → backlog)',
+  },
+  reject: {
+    action: 'reject',
+    allowedRoles: ['titular', 'opus'],
+    workerRequiresOwnTicket: false,
+    description: 'Rechazar una propuesta (propuesta → descartado)',
+  },
+  edit: {
+    action: 'edit',
+    allowedRoles: ['titular', 'opus'],
+    workerRequiresOwnTicket: false,
+    description: 'Editar spec, campos, prioridad o dependencias',
+  },
+  assign: {
+    action: 'assign',
+    allowedRoles: ['titular', 'opus'],
+    workerRequiresOwnTicket: false,
+    description: 'Asignar agente y dispatch de Orca',
+  },
+  start: {
+    action: 'start',
+    allowedRoles: ['titular', 'opus', 'worker'],
+    workerRequiresOwnTicket: true,
+    description: 'Iniciar un ticket (listo → en-curso)',
+  },
+  block: {
+    action: 'block',
+    allowedRoles: ['titular', 'opus', 'worker'],
+    workerRequiresOwnTicket: true,
+    description: 'Bloquear un ticket con motivo (en-curso → bloqueado)',
+  },
+  unblock: {
+    action: 'unblock',
+    allowedRoles: ['titular', 'opus', 'worker'],
+    workerRequiresOwnTicket: true,
+    description: 'Desbloquear un ticket (bloqueado → en-curso)',
+  },
+  review: {
+    action: 'review',
+    allowedRoles: ['titular', 'opus', 'worker'],
+    workerRequiresOwnTicket: true,
+    description: 'Enviar un ticket a revisión con PR (en-curso → en-revision)',
+  },
+  'request-changes': {
+    action: 'request-changes',
+    allowedRoles: ['titular', 'opus'],
+    workerRequiresOwnTicket: false,
+    description: 'Solicitar cambios en revisión (en-revision → en-curso)',
+  },
+  complete: {
+    action: 'complete',
+    allowedRoles: ['titular', 'sistema'],
+    workerRequiresOwnTicket: false,
+    description: 'Marcar un ticket como hecho (en-revision/en-curso → hecho)',
+  },
+  discard: {
+    action: 'discard',
+    allowedRoles: ['titular', 'opus'],
+    workerRequiresOwnTicket: false,
+    description: 'Descartar un ticket con motivo (→ descartado)',
+  },
+  reopen: {
+    action: 'reopen',
+    allowedRoles: ['titular', 'opus'],
+    workerRequiresOwnTicket: false,
+    description: 'Reabrir un ticket descartado con motivo (descartado → backlog)',
+  },
+  unassign: {
+    action: 'unassign',
+    allowedRoles: ['titular', 'opus'],
+    workerRequiresOwnTicket: false,
+    description: 'Devolver a listo con motivo y borrar asignación',
+  },
+  comment: {
+    action: 'comment',
+    allowedRoles: ['titular', 'opus', 'worker'],
+    workerRequiresOwnTicket: true,
+    description: 'Añadir un comentario al ticket',
+  },
+};
+
+/**
+ * Mapea el nombre de actor almacenado en YAML (`history[].by`) al rol de autorización.
+ */
+export function actorNameToRole(actor: ActorName): ActorRole {
+  if (actor === 'titular') {
+    return 'titular';
+  }
+  if (actor === 'opus') {
+    return 'opus';
+  }
+  if (actor === 'sistema') {
+    return 'sistema';
+  }
+  return 'worker';
+}
+
+/**
+ * Comprueba si un worker es el propietario asignado de un ticket.
+ */
+export function isTicketOwnedByActor(ticket: TicketFrontmatter, actor: ActorContext): boolean {
+  if (actor.role !== 'worker') {
+    return true;
+  }
+  if (!ticket.assignee) {
+    return false;
+  }
+  if (actor.sessionId && ticket.assignee.session === actor.sessionId) {
+    return true;
+  }
+  if (actor.dispatchId && ticket.assignee.dispatch === actor.dispatchId) {
+    return true;
+  }
+  return false;
+}
+
+export type PermissionCheckResult = { allowed: true } | { allowed: false; reason: string };
+
+/**
+ * Evalúa si `actor` puede ejecutar `action` sobre `ticket` (cuando la acción aplica a un ticket).
+ */
+export function canActorPerformAction(
+  action: BacklogAction,
+  actor: ActorContext,
+  ticket?: TicketFrontmatter,
+): PermissionCheckResult {
+  const spec = ACTION_PERMISSIONS[action];
+  if (!spec.allowedRoles.includes(actor.role)) {
+    return {
+      allowed: false,
+      reason: `El rol "${actor.role}" (${actor.actor}) no tiene permiso para "${action}" (${spec.description}). Roles permitidos: ${spec.allowedRoles.join(', ')}.`,
+    };
+  }
+  if (actor.role === 'worker' && spec.workerRequiresOwnTicket) {
+    if (!ticket) {
+      return {
+        allowed: false,
+        reason: `Un worker necesita un ticket asignado para ejecutar "${action}".`,
+      };
+    }
+    if (!isTicketOwnedByActor(ticket, actor)) {
+      return {
+        allowed: false,
+        reason: `El worker "${actor.actor}" solo puede ejecutar "${action}" sobre su propio ticket asignado (${ticket.id} no coincide con su sesión/dispatch).`,
+      };
+    }
+  }
+  return { allowed: true };
+}
+
+export type TransitionEvaluation =
+  | { allowed: true; spec: TransitionSpec }
+  | { allowed: false; reason: string; spec?: TransitionSpec };
+
+export interface TransitionEvaluationOptions {
+  /** Mapa de tickets del backlog para verificar dependencias en `listo`/`en-curso`. */
+  ticketsById?: ReadonlyMap<TicketId, TicketFrontmatter>;
+  /** Motivo proporcionado para la transición (si se evalúa antes de ejecutar). */
+  reason?: string;
+  /** Número de PR proporcionado o ya presente en el ticket. */
+  pr?: number | null;
+  /** Si se deben ignorar comprobaciones de parámetros aún no introducidos (p. ej. modal en BK-3). */
+  ignoreInputRequirements?: boolean;
+}
+
+/**
+ * Evalúa si `actor` puede mover `ticket` al estado `to`, devolviendo el motivo exacto si se rechaza.
+ */
+export function evaluateTransition(
+  ticket: TicketFrontmatter,
+  to: TicketStatus,
+  actor: ActorContext,
+  options: TransitionEvaluationOptions = {},
+): TransitionEvaluation {
+  if (ticket.status === to) {
+    return {
+      allowed: false,
+      reason: `El ticket ${ticket.id} ya se encuentra en estado "${to}".`,
+    };
+  }
+
+  const spec = findTransitionSpec(ticket.status, to);
+  if (!spec) {
+    return {
+      allowed: false,
+      reason: `Transición no permitida por la máquina de estados: "${ticket.status}" → "${to}".`,
+    };
+  }
+
+  if (!spec.allowedRoles.includes(actor.role)) {
+    return {
+      allowed: false,
+      spec,
+      reason: `El rol "${actor.role}" (${actor.actor}) no puede mover un ticket de "${ticket.status}" a "${to}". Roles permitidos: ${spec.allowedRoles.join(', ')}.`,
+    };
+  }
+
+  if (actor.role === 'worker' && !isTicketOwnedByActor(ticket, actor)) {
+    return {
+      allowed: false,
+      spec,
+      reason: `El worker "${actor.actor}" solo puede mover su propio ticket asignado (${ticket.id} no está asignado a su sesión ni dispatch).`,
+    };
+  }
+
+  if (spec.requiresDepsDone && options.ticketsById) {
+    const pendingDeps: string[] = [];
+    for (const depId of ticket.deps) {
+      const dep = options.ticketsById.get(depId);
+      if (!dep) {
+        pendingDeps.push(`${depId} (no existe)`);
+      } else if (dep.status !== 'hecho') {
+        pendingDeps.push(`${depId} (${dep.status})`);
+      }
+    }
+    if (pendingDeps.length > 0) {
+      return {
+        allowed: false,
+        spec,
+        reason: `No se puede pasar ${ticket.id} a "${to}" porque tiene dependencias sin terminar: ${pendingDeps.join(', ')}.`,
+      };
+    }
+  }
+
+  if (!options.ignoreInputRequirements) {
+    if (spec.requiresReason && (!options.reason || options.reason.trim().length === 0)) {
+      return {
+        allowed: false,
+        spec,
+        reason: `La transición "${ticket.status}" → "${to}" requiere indicar un motivo (--reason).`,
+      };
+    }
+    const effectivePr = options.pr ?? ticket.pr;
+    if (spec.requiresPr && (!effectivePr || effectivePr <= 0)) {
+      return {
+        allowed: false,
+        spec,
+        reason: `La transición "${ticket.status}" → "${to}" requiere indicar un número de PR válido (--pr).`,
+      };
+    }
+  }
+
+  return { allowed: true, spec };
+}
+
+export interface AllowedTransitionOption {
+  readonly to: TicketStatus;
+  readonly allowed: boolean;
+  readonly reason?: string;
+  readonly spec: TransitionSpec;
+}
+
+/**
+ * Consulta pensada para el panel Kanban (BK-3): devuelve todas las transiciones posibles
+ * desde el estado actual del ticket indicando cuáles puede hacer este actor y por qué motivo
+ * están desactivadas las demás.
+ */
+export function getAllowedTransitions(
+  ticket: TicketFrontmatter,
+  actor: ActorContext,
+  ticketsById?: ReadonlyMap<TicketId, TicketFrontmatter>,
+): readonly AllowedTransitionOption[] {
+  return getOutgoingTransitions(ticket.status).map((spec) => {
+    const result = evaluateTransition(ticket, spec.to, actor, {
+      ticketsById,
+      ignoreInputRequirements: true,
+    });
+    if (result.allowed) {
+      return { to: spec.to, allowed: true, spec };
+    }
+    return { to: spec.to, allowed: false, reason: result.reason, spec };
+  });
+}

@@ -56,8 +56,10 @@ flowchart LR
 - `pnpm backlog init` crea la rama, el worktree, `backlog.yaml` y el
   `README.md`, si no existen. Es idempotente.
 - Cada operación es **un commit** en `backlog`, con el mensaje
-  `backlog(FIV-0007): en-curso → en-revision [agy]`. El push a `origin/backlog`
-  va en segundo plano, y si falla se reintenta en la siguiente operación.
+  `chore(backlog): FIV-0007 en-curso → en-revision [agy]` (y `chore(backlog): <resumen>`
+  para `init` o cambios múltiples), cumpliendo `commitlint.config.cjs`. El push a
+  `origin/backlog` va en segundo plano, y si falla se deja marca `.push-pending` y
+  se reintenta en la siguiente operación.
 - **Concurrencia:** las operaciones se serializan con un fichero de bloqueo
   (`.backlog/.lock`, creado con `O_EXCL`, con caducidad para bloqueos
   huérfanos). Todos los agentes trabajan en la misma máquina.
@@ -136,32 +138,34 @@ El núcleo deduce el rol de quien llama. **No se declara**:
 
 | Rol | Cómo se reconoce |
 |---|---|
-| `worker` | `ORCA_AGENT_SESSION_ID` coincide con el `assignee.session` de algún ticket, o con un worker vivo de `orca orchestration worker-list`. El nombre (`agy`, `sonnet`, `haiku`) sale de su agente y su modelo |
-| `opus` (coordinador) | Una sesión de agente de Orca (`ORCA_AGENT_SESSION_ID`) que no es un worker |
-| `titular` | Sin sesión de agente: la terminal del titular o el panel de Orca |
+| `worker` | `ORCA_AGENT_SESSION_ID` coincide con `assignee.session` de algún ticket, `ORCA_TERMINAL_HANDLE` coincide con `terminal` de `orca orchestration worker-list --environment local --json`, o `ORCA_AGENT_SESSION_ID` coincide con la sesión devuelta por `worker-show --dispatch … --json --full` (si falta `ORCA_TERMINAL_HANDLE`). Orca no expone `ORCA_DISPATCH_ID` directo en el entorno, pero sí `ORCA_AGENT_SESSION_ID`, `ORCA_TERMINAL_HANDLE` (`structworker_…`) y `ORCA_CLI_COMMAND`. El nombre (`agy`, `sonnet`, `haiku`) sale del campo `agent` del worker o del ticket asignado |
+| `opus` (coordinador) | Una sesión de agente de Orca (`ORCA_AGENT_SESSION_ID`) que no coincide con ningún worker ni ticket asignado |
+| `titular` | Sin `ORCA_AGENT_SESSION_ID` ni `ORCA_TERMINAL_HANDLE`: la terminal del titular o el panel de Orca |
 
 Esta comprobación es **cooperativa**: en una sola máquina, un agente podría
 editar los ficheros a mano. Lo cubren tres cosas: las guías prohíben editar
 `.backlog/` sin la CLI; `check` revisa el historial y señala las transiciones
 que el rol no podía hacer; y cada commit lo hace el núcleo, así que un cambio a
-mano se ve en `git log`. Si BK-1 encuentra que Orca expone el dispatch del
-worker en el entorno, se usa además como prueba más fuerte.
+mano se ve en `git log`. Todas las llamadas a Orca usan `$ORCA_CLI_COMMAND`
+(nunca `orca` a secas) detrás del puerto `ActorResolutionPort` / `OrcaCliPort`.
 
 ### 4.2 Matriz
 
 | Acción | Titular | Opus | Worker (solo su ticket) |
 |---|---|---|---|
 | Crear ticket (`create`) | ✓ | ✓ | — |
-| Proponer (`propose`: bug, fix o falta, con `parent`) | ✓ | ✓ | ✓ → `propuesta` |
+| Proponer (`propose`: `feature`, `bug`, `fix`, `chore`, `docs`, con `parent`; para worker `parent` debe ser su ticket asignado) | ✓ | ✓ | ✓ → `propuesta` |
 | Aprobar o rechazar una propuesta | ✓ | ✓ | — |
 | Editar spec, campos, prioridad, dependencias | ✓ | ✓ | — |
 | Asignar agente y dispatch (`assign`) | ✓ | ✓ | — |
 | `listo → en-curso` (`start`) | ✓ | ✓ | ✓ |
-| `en-curso → bloqueado` (`block`, con motivo) y vuelta | ✓ | ✓ | ✓ |
+| `en-curso → bloqueado` (`block`, con motivo) y vuelta (`unblock`) | ✓ | ✓ | ✓ |
+| `en-curso → listo` y `bloqueado → listo` (desasignar: borra `assignee`, con motivo) | ✓ | ✓ | — |
 | `en-curso → en-revision` (`review`, con PR) | ✓ | ✓ | ✓ |
 | `en-revision → en-curso` (`request-changes`, con motivo) | ✓ | ✓ | — |
-| `→ hecho` | ✓ | — | — |
+| `→ hecho` (solo desde `en-curso` para `titular`, o desde `en-revision` para `titular`/`sistema`) | ✓ | — | — |
 | `→ descartado` (con motivo) | ✓ | ✓ | — |
+| `descartado → backlog` (reabrir, con motivo) | ✓ | ✓ | — |
 | Comentar | ✓ | ✓ | ✓ |
 
 `hecho` lo pone **la sincronización** cuando el PR del ticket está fusionado
@@ -177,7 +181,7 @@ worker en el entorno, se usa además como prueba más fuerte.
 | `list [--phase N] [--status s] [--agent a] [--area x] [--mine]` | Listar |
 | `show FIV-N` | Ticket completo |
 | `create --title … --type … --phase … [--body-file f]` | Ticket nuevo en `backlog` |
-| `propose --parent FIV-N --type bug\|fix\|falta --title … --body-file f` | Propuesta de un worker |
+| `propose --parent FIV-N --type feature\|bug\|fix\|chore\|docs --title … --body-file f` | Propuesta de un worker (lo que falta es `feature`) |
 | `approve FIV-N` · `reject FIV-N --reason …` | Resolver una propuesta |
 | `edit FIV-N [--field valor…] [--body-file f]` | Editar |
 | `assign FIV-N --dispatch ctx_…` | Vincular el worker (resuelve su sesión con `worker-show`) |
