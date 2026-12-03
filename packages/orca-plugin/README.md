@@ -1,0 +1,92 @@
+# `@fivold/orca-backlog` — Plugin Kanban de Orca
+
+Panel lateral Kanban para Orca que permite al titular ver y gestionar el backlog
+de Fivold (`.backlog/`) sobre el núcleo único `@fivold/backlog`.
+
+## Qué ofrece
+
+- **Tablero Kanban de 8 estados** (`Propuestas`, `Backlog`, `Listo`, `En curso`,
+  `Bloqueado`, `En revisión`, `Hecho`, y `Descartado` plegada por defecto).
+- **Pestañas por fase** (`Todas`, `Fase 0..5`) con barra de progreso y conteo por
+  estado.
+- **Filtros combinables** por agente, área, tipo, prioridad y búsqueda de texto.
+- **Tarjetas informativas**: identificador, título, prioridad por color, icono del
+  agente, chips de área y tamaño, insignia de PR con estado cacheado vía
+  `gh pr view` (sin bloquear el panel), indicador de dependencias pendientes y
+  punto de estado en vivo del agente asignado (`agent.status.changed`).
+- **Detalle lateral**: spec en Markdown con checklist «Hecho cuando» interactivo,
+  cronología unificada de historial y comentarios, enlaces a PR, worktree y chat
+  del worker en Orca, y acciones permitidas calculadas por `@fivold/backlog`.
+- **Bandeja de propuestas**: contador en cabecera para aprobar, rechazar con
+  motivo o convertir en subticket.
+- **Arrastrar y soltar** validado contra el núcleo (`getAllowedTransitions`):
+  las columnas no permitidas se muestran desactivadas con el motivo exacto del
+  núcleo y solicitan diálogo cuando una transición exige motivo o número de PR.
+- **Creación y edición de tickets** desde el panel y **atajos de teclado**:
+  `/` (buscar), `n` (nuevo ticket), `j`/`k` (navegar tarjetas) y `Enter` (abrir
+  detalle), más `Esc` para cerrar.
+- **Tiempo real y tema**: vigila `.backlog/` ante cambios de la CLI y adapta su
+  paleta a los tokens `--orca-*` (claro y oscuro).
+
+## Instalación
+
+```bash
+$ORCA_CLI_COMMAND plugin install tools/orca-backlog
+```
+
+Al instalar o cargar el plugin, Orca pedirá aprobar la ejecución `trusted-worker`
+y las siguientes capacidades:
+
+| Capacidad | Por qué se solicita |
+|---|---|
+| `workspace:read` | Leer el workspace enfocado (`workspace.readContext`) y listar worktrees (`workspace.list`) para localizar `.backlog/` y detectar qué worktree corresponde a cada rama. |
+| `workspace:write` | Abrir el worktree asociado a un ticket (`workspace.open`) o enfocar el chat/terminal de un worker (`terminal.focus`) desde el detalle lateral. |
+| `agent:read` | Suscribirse a `agent.status.changed` y consultar `agents.list` para mostrar el estado en vivo de cada worker en su tarjeta. |
+| `settings:own` | Leer el ajuste `backlogPath` como ruta manual o respaldo cuando el workspace activo no pertenece a un repositorio con `.backlog/`. |
+| `storage:own` | Persistir la caché de estados de PR (`gh pr view`) y el estado visual del panel entre recargas. |
+
+### Ajuste `backlogPath`
+
+Por defecto (`""`), el worker localiza `.backlog/` automáticamente a partir del
+workspace activo en Orca mediante `resolveBacklogLocations` de `@fivold/backlog`.
+Si se configura `backlogPath` en **Ajustes → Fivold Backlog**, se usa esa ruta
+(útil para abrir un backlog alternativo o de demostración).
+
+## Identidad (`titular`)
+
+Todas las mutaciones del panel pertenecen al rol `titular` (`.agents/backlog.md`
+§4.1 y §7.2). Para evitar que el proceso worker del plugin herede variables como
+`ORCA_AGENT_SESSION_ID` u `ORCA_TERMINAL_HANDLE` si Orca fue lanzado desde una
+sesión de agente, `src/worker/identity.ts`:
+
+1. Construye explícitamente `TITULAR_ACTOR` (`role: 'titular'`, `actor: 'titular'`)
+   y lo pasa como `actorOverride` a `BacklogService` y a las consultas puras
+   (`getAllowedTransitions`, `canActorPerformAction`).
+2. Sanea `ORCA_AGENT_SESSION_ID` y `ORCA_TERMINAL_HANDLE` de la copia del entorno
+   pasada al servicio mediante `buildSanitizedPluginEnv`.
+
+## Desarrollo
+
+El worker importa el núcleo desde `vendor/backlog-core.mjs` (bundle ESM
+autocontenido generado con `esbuild` a partir de `@fivold/backlog`, para que el
+plugin funcione al instalarse fuera del monorepo sin `node_modules/`). El panel
+se compila en `panel/app.js` desde `src/panel/main.ts`.
+
+```bash
+# Regenerar vendor/backlog-core.mjs y panel/app.js tras editar @fivold/backlog o src/panel/
+pnpm --filter @fivold/orca-backlog run build
+
+# Comprobaciones del paquete
+pnpm --filter @fivold/orca-backlog run lint
+pnpm --filter @fivold/orca-backlog run typecheck
+pnpm --filter @fivold/orca-backlog run test
+
+# Validación y pruebas con Orca CLI
+$ORCA_CLI_COMMAND plugin validate tools/orca-backlog --json
+$ORCA_CLI_COMMAND plugin check tools/orca-backlog --json
+$ORCA_CLI_COMMAND plugin test tools/orca-backlog --json
+
+# Carga temporal en desarrollo (descargar al terminar con dev unload)
+$ORCA_CLI_COMMAND plugin dev load tools/orca-backlog --json
+$ORCA_CLI_COMMAND plugin dev unload tools/orca-backlog --json
+```

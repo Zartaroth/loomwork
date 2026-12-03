@@ -1,0 +1,1960 @@
+"use strict";
+(() => {
+  // src/domain/board-logic.ts
+  var KANBAN_STATUS_ORDER = [
+    "propuesta",
+    "backlog",
+    "listo",
+    "en-curso",
+    "bloqueado",
+    "en-revision",
+    "hecho",
+    "descartado"
+  ];
+  var DEFAULT_FILTERS = {
+    phase: "all",
+    agent: "all",
+    area: "all",
+    type: "all",
+    priority: "all",
+    search: ""
+  };
+  var PRIORITY_RANK = {
+    alta: 0,
+    media: 1,
+    baja: 2
+  };
+  function createEmptyStatusCounts() {
+    return {
+      propuesta: 0,
+      backlog: 0,
+      listo: 0,
+      "en-curso": 0,
+      bloqueado: 0,
+      "en-revision": 0,
+      hecho: 0,
+      descartado: 0
+    };
+  }
+  function filterTickets(tickets, filters, options = {}) {
+    const includePhase = options.includePhase ?? true;
+    const query = filters.search.trim().toLowerCase();
+    return tickets.filter((item) => {
+      const fm = item.frontmatter;
+      if (includePhase && filters.phase !== "all" && fm.phase !== filters.phase) {
+        return false;
+      }
+      if (filters.agent !== "all" && fm.agent !== filters.agent) {
+        return false;
+      }
+      if (filters.area !== "all" && !fm.area.includes(filters.area)) {
+        return false;
+      }
+      if (filters.type !== "all" && fm.type !== filters.type) {
+        return false;
+      }
+      if (filters.priority !== "all" && fm.priority !== filters.priority) {
+        return false;
+      }
+      if (query.length > 0) {
+        const haystack = [
+          fm.id,
+          fm.title,
+          fm.agent,
+          fm.type,
+          fm.branch ?? "",
+          ...fm.area,
+          item.body
+        ].join(" ").toLowerCase();
+        if (!haystack.includes(query)) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }
+  function sortColumnTickets(tickets) {
+    return [...tickets].sort((a, b) => {
+      const prioDiff = PRIORITY_RANK[a.frontmatter.priority] - PRIORITY_RANK[b.frontmatter.priority];
+      if (prioDiff !== 0) {
+        return prioDiff;
+      }
+      return a.frontmatter.id.localeCompare(b.frontmatter.id);
+    });
+  }
+  function groupTicketsByStatus(tickets) {
+    const grouped = {
+      propuesta: [],
+      backlog: [],
+      listo: [],
+      "en-curso": [],
+      bloqueado: [],
+      "en-revision": [],
+      hecho: [],
+      descartado: []
+    };
+    for (const ticket of tickets) {
+      grouped[ticket.frontmatter.status].push(ticket);
+    }
+    for (const status of KANBAN_STATUS_ORDER) {
+      grouped[status] = sortColumnTickets(grouped[status]);
+    }
+    return grouped;
+  }
+  function computePhaseSummaries(tickets, phases) {
+    const buildSummary = (key, phase, label, shortLabel, subset) => {
+      const countsByStatus = createEmptyStatusCounts();
+      for (const item of subset) {
+        countsByStatus[item.frontmatter.status] += 1;
+      }
+      const activeTotal = subset.filter(
+        (item) => item.frontmatter.status !== "descartado" && item.frontmatter.status !== "propuesta"
+      ).length;
+      const doneCount = countsByStatus.hecho;
+      const denominator = activeTotal > 0 ? activeTotal : subset.length;
+      const percent = denominator > 0 ? Math.round(doneCount / denominator * 100) : 0;
+      return {
+        key,
+        phase,
+        label,
+        shortLabel,
+        total: subset.length,
+        doneCount,
+        percent,
+        countsByStatus
+      };
+    };
+    const summaries = [
+      buildSummary("all", "all", "Todas las fases", "Todas", tickets)
+    ];
+    for (const phase of phases) {
+      const subset = tickets.filter((item) => item.frontmatter.phase === phase.id);
+      summaries.push(
+        buildSummary(
+          `phase-${phase.id}`,
+          phase.id,
+          `Fase ${phase.id} \xB7 ${phase.name}`,
+          `F${phase.id}`,
+          subset
+        )
+      );
+    }
+    const unassigned = tickets.filter((item) => item.frontmatter.phase === null);
+    if (unassigned.length > 0) {
+      summaries.push(buildSummary("phase-null", null, "Sin fase", "Sin fase", unassigned));
+    }
+    return summaries;
+  }
+  function extractChecklistStats(body) {
+    const items = [];
+    const lines = body.split(/\r?\n/);
+    let index = 0;
+    for (const line of lines) {
+      const match = /^\s*[-*]\s+\[([ xX])\]\s+(.+)$/.exec(line);
+      if (match) {
+        items.push({
+          index,
+          checked: match[1]?.toLowerCase() === "x",
+          text: match[2]?.trim() ?? ""
+        });
+        index += 1;
+      }
+    }
+    const done = items.filter((item) => item.checked).length;
+    return { total: items.length, done, items };
+  }
+  function toggleMarkdownChecklistItem(body, targetIndex) {
+    const lines = body.split(/\r?\n/);
+    let index = 0;
+    const updated = lines.map((line) => {
+      const match = /^(\s*[-*]\s+\[)([ xX])(\]\s+.+)$/.exec(line);
+      if (!match) {
+        return line;
+      }
+      const current = index;
+      index += 1;
+      if (current !== targetIndex) {
+        return line;
+      }
+      const nextMark = match[2]?.toLowerCase() === "x" ? " " : "x";
+      return `${match[1]}${nextMark}${match[3]}`;
+    });
+    return updated.join("\n");
+  }
+
+  // src/domain/constants.ts
+  var PANEL_TICKET_TYPES = [
+    "feature",
+    "bug",
+    "fix",
+    "chore",
+    "docs",
+    "spike"
+  ];
+  var PANEL_PROPOSE_TYPES = [
+    "feature",
+    "bug",
+    "fix",
+    "chore",
+    "docs"
+  ];
+  var PANEL_TICKET_AREAS = [
+    "api",
+    "panel",
+    "portal",
+    "packages",
+    "e2e",
+    "docs",
+    "tools"
+  ];
+  var PANEL_AGENT_NAMES = [
+    "agy",
+    "sonnet",
+    "haiku",
+    "opus",
+    "titular"
+  ];
+  var PANEL_TICKET_SIZES = ["S", "M", "L", "XL"];
+  var PANEL_TICKET_PRIORITIES = ["alta", "media", "baja"];
+
+  // src/panel/icons.ts
+  var STATUS_META = {
+    propuesta: { label: "Propuestas", shortLabel: "Prop.", tone: "violet" },
+    backlog: { label: "Backlog", shortLabel: "Backlog", tone: "neutral" },
+    listo: { label: "Listo", shortLabel: "Listo", tone: "blue" },
+    "en-curso": { label: "En curso", shortLabel: "En curso", tone: "accent" },
+    bloqueado: { label: "Bloqueado", shortLabel: "Bloq.", tone: "danger" },
+    "en-revision": { label: "En revisi\xF3n", shortLabel: "Revisi\xF3n", tone: "amber" },
+    hecho: { label: "Hecho", shortLabel: "Hecho", tone: "success" },
+    descartado: { label: "Descartado", shortLabel: "Desc.", tone: "muted" }
+  };
+  var TRANSITION_ACTION_LABELS = {
+    "propuesta->backlog": "Aprobar",
+    "propuesta->descartado": "Rechazar",
+    "backlog->listo": "Marcar listo",
+    "listo->backlog": "Devolver a backlog",
+    "listo->en-curso": "Iniciar",
+    "en-curso->listo": "Devolver a listo",
+    "en-curso->bloqueado": "Bloquear",
+    "bloqueado->en-curso": "Reanudar",
+    "bloqueado->listo": "Devolver a listo",
+    "en-curso->en-revision": "Enviar a revisi\xF3n",
+    "en-revision->en-curso": "Pedir cambios",
+    "en-revision->hecho": "Marcar hecho",
+    "en-curso->hecho": "Marcar hecho",
+    "descartado->backlog": "Reabrir"
+  };
+  function transitionButtonLabel(from, to) {
+    if (to === "descartado" && from !== "propuesta") {
+      return "Descartar";
+    }
+    return TRANSITION_ACTION_LABELS[`${from}->${to}`] ?? `Mover a ${STATUS_META[to].label}`;
+  }
+  var PRIORITY_LABELS = {
+    alta: "Alta",
+    media: "Media",
+    baja: "Baja"
+  };
+  var AGENT_LABELS = {
+    agy: "Agy",
+    sonnet: "Sonnet",
+    haiku: "Haiku",
+    opus: "Opus",
+    titular: "Titular"
+  };
+  function renderAgentIconSvg(agent) {
+    switch (agent) {
+      case "agy":
+        return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><path d="M8 1.5l1.8 4.7L14.5 8l-4.7 1.8L8 14.5l-1.8-4.7L1.5 8l4.7-1.8z" fill="currentColor"/></svg>';
+      case "opus":
+        return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg>';
+      case "sonnet":
+        return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><path d="M3 4.5h10M3 8h7M3 11.5h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+      case "haiku":
+        return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><path d="M9.5 1.5L4 9h4l-1.5 5.5L12 7H8z" fill="currentColor"/></svg>';
+      case "titular":
+        return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><circle cx="8" cy="5.2" r="2.7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 13.5c.8-2.4 2.7-3.5 5-3.5s4.2 1.1 5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+    }
+  }
+  function escapeHtmlText(value) {
+    return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+  }
+  function formatShortDate(iso) {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) {
+      return iso;
+    }
+    return new Intl.DateTimeFormat("es-ES", {
+      day: "2-digit",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit"
+    }).format(date);
+  }
+
+  // src/panel/card-view.ts
+  function getColumnDropEvaluation(draggedCard, targetStatus) {
+    const fromStatus = draggedCard.frontmatter.status;
+    if (fromStatus === targetStatus) {
+      return { allowed: false, reason: "El ticket ya est\xE1 en esta columna." };
+    }
+    const match = draggedCard.allowedTransitions.find((item) => item.to === targetStatus);
+    if (!match) {
+      return {
+        allowed: false,
+        reason: `Transici\xF3n no permitida por la m\xE1quina de estados: "${fromStatus}" \u2192 "${targetStatus}".`
+      };
+    }
+    if (!match.allowed) {
+      return {
+        allowed: false,
+        reason: match.reason ?? "Transici\xF3n no permitida por el n\xFAcleo.",
+        spec: match.spec
+      };
+    }
+    return {
+      allowed: true,
+      reason: match.spec.description,
+      spec: match.spec
+    };
+  }
+  function renderKanbanCard(card, state2) {
+    const fm = card.frontmatter;
+    const isFocused = state2.focusedTicketId === fm.id;
+    const isSelected = state2.selectedTicketId === fm.id;
+    const isDragging = state2.draggingTicketId === fm.id;
+    const classes = [
+      "kanban-card",
+      `prio-${fm.priority}`,
+      isFocused ? "is-focused" : "",
+      isSelected ? "is-selected" : "",
+      isDragging ? "is-dragging" : ""
+    ].filter(Boolean).join(" ");
+    const liveDot = card.liveAgent ? `<span class="live-agent-pill tone-${card.liveAgent.tone}" title="${escapeHtmlText(`${card.liveAgent.title ?? AGENT_LABELS[fm.agent]}: ${card.liveAgent.label}`)}"><span class="live-dot ${card.liveAgent.pulse ? "is-pulsing" : ""}"></span><span>${escapeHtmlText(card.liveAgent.label)}</span></span>` : "";
+    const prBadge = fm.pr ? `<span class="chip chip-pr pr-${card.prStatus?.state ?? "open"}" title="PR #${fm.pr}${card.prStatus ? ` (${card.prStatus.label})` : ""}">#${fm.pr}${card.prStatus ? ` \xB7 ${escapeHtmlText(card.prStatus.label)}` : ""}</span>` : "";
+    const depsBadge = card.pendingDepsCount > 0 ? `<span class="chip chip-deps-pending" title="Dependencias pendientes de finalizar">${card.pendingDepsCount} dep.</span>` : fm.deps.length > 0 ? `<span class="chip chip-deps-ok" title="Todas las dependencias est\xE1n hechas">${fm.deps.length} dep. \u2713</span>` : "";
+    const areasHtml = fm.area.map((area) => `<span class="chip chip-area">${escapeHtmlText(area)}</span>`).join("");
+    return `
+    <article
+      class="${classes}"
+      draggable="true"
+      tabindex="0"
+      data-ticket-id="${escapeHtmlText(fm.id)}"
+      aria-label="${escapeHtmlText(`${fm.id} ${fm.title}`)}"
+    >
+      <div class="card-top">
+        <div class="card-id-group">
+          <span class="card-id">${escapeHtmlText(fm.id)}</span>
+          <span class="prio-dot prio-${fm.priority}" title="Prioridad ${PRIORITY_LABELS[fm.priority]}"></span>
+        </div>
+        ${liveDot}
+      </div>
+      <h3 class="card-title">${escapeHtmlText(fm.title)}</h3>
+      <div class="card-meta">
+        <span class="chip chip-agent" title="Agente asignado: ${AGENT_LABELS[fm.agent]}">
+          ${renderAgentIconSvg(fm.agent)}
+          <span>${AGENT_LABELS[fm.agent]}</span>
+        </span>
+        <span class="chip chip-size">${escapeHtmlText(fm.size)}</span>
+        ${areasHtml}
+        ${prBadge}
+        ${depsBadge}
+      </div>
+    </article>
+  `;
+  }
+
+  // src/panel/state.ts
+  function createInitialPanelState() {
+    return {
+      loading: true,
+      busy: false,
+      snapshot: null,
+      filters: { ...DEFAULT_FILTERS },
+      discardedExpanded: false,
+      focusedTicketId: null,
+      selectedTicketId: null,
+      proposalsOpen: false,
+      draggingTicketId: null,
+      dragOverColumn: null,
+      rejectedDrag: null,
+      errorBanner: null,
+      modal: { kind: "none" }
+    };
+  }
+  function findTicketCard(state2, id) {
+    if (!id || !state2.snapshot) {
+      return null;
+    }
+    return state2.snapshot.tickets.find((item) => item.frontmatter.id === id) ?? null;
+  }
+  function applyUiStatePatch(state2, patch) {
+    if (patch.selectedTicketId !== void 0) {
+      state2.selectedTicketId = patch.selectedTicketId;
+    }
+    if (patch.proposalsOpen !== void 0) {
+      state2.proposalsOpen = patch.proposalsOpen;
+    }
+    if (patch.discardedExpanded !== void 0) {
+      state2.discardedExpanded = patch.discardedExpanded;
+    }
+    if (patch.rejectedDragNotice !== void 0) {
+      state2.rejectedDrag = patch.rejectedDragNotice;
+    }
+  }
+  function applyPrUpdateToSnapshot(snapshot, event) {
+    if (!snapshot) {
+      return;
+    }
+    for (const ticket of snapshot.tickets) {
+      const pr = ticket.frontmatter.pr;
+      if (pr && event.prStates[pr]) {
+        const updatedPr = event.prStates[pr];
+        ticket.prStatus = updatedPr;
+        if (updatedPr.url) {
+          ticket.links = { ...ticket.links, prUrl: updatedPr.url };
+        }
+      }
+    }
+  }
+  function applyAgentUpdateToSnapshot(snapshot, event) {
+    if (!snapshot) {
+      return;
+    }
+    for (const ticket of snapshot.tickets) {
+      const id = ticket.frontmatter.id;
+      if (id in event.agentsByTicketId) {
+        ticket.liveAgent = event.agentsByTicketId[id] ?? null;
+      }
+      if (id in event.linksByTicketId) {
+        const nextLinks = event.linksByTicketId[id];
+        if (nextLinks) {
+          ticket.links = nextLinks;
+        }
+      }
+    }
+  }
+  function getVisibleTicketOrder(grouped, statuses, discardedExpanded) {
+    const ids = [];
+    for (const status of statuses) {
+      if (status === "descartado" && !discardedExpanded) {
+        continue;
+      }
+      for (const card of grouped[status]) {
+        ids.push(card.frontmatter.id);
+      }
+    }
+    return ids;
+  }
+
+  // src/panel/board-view.ts
+  function renderFiltersBar(state2) {
+    const f = state2.filters;
+    const hasFilters = f.agent !== "all" || f.area !== "all" || f.type !== "all" || f.priority !== "all" || f.search.trim().length > 0;
+    const agentOpts = PANEL_AGENT_NAMES.map(
+      (a) => `<option value="${a}"${f.agent === a ? " selected" : ""}>${AGENT_LABELS[a]}</option>`
+    ).join("");
+    const areaOpts = PANEL_TICKET_AREAS.map(
+      (a) => `<option value="${a}"${f.area === a ? " selected" : ""}>${a}</option>`
+    ).join("");
+    const typeOpts = PANEL_TICKET_TYPES.map(
+      (t) => `<option value="${t}"${f.type === t ? " selected" : ""}>${t}</option>`
+    ).join("");
+    const prioOpts = PANEL_TICKET_PRIORITIES.map(
+      (p) => `<option value="${p}"${f.priority === p ? " selected" : ""}>${PRIORITY_LABELS[p]}</option>`
+    ).join("");
+    return `
+    <div class="filters-bar">
+      <div class="search-wrap">
+        <input
+          id="board-search"
+          type="search"
+          class="input search-input"
+          value="${escapeHtmlText(f.search)}"
+          placeholder="Buscar por ID, t\xEDtulo, rama o spec\u2026"
+          aria-label="Buscar tickets"
+        />
+        <kbd class="kbd-hint">/</kbd>
+      </div>
+      <select id="filter-agent" class="select" aria-label="Filtrar por agente">
+        <option value="all">Agente: Todos</option>
+        ${agentOpts}
+      </select>
+      <select id="filter-area" class="select" aria-label="Filtrar por \xE1rea">
+        <option value="all">\xC1rea: Todas</option>
+        ${areaOpts}
+      </select>
+      <select id="filter-type" class="select" aria-label="Filtrar por tipo">
+        <option value="all">Tipo: Todos</option>
+        ${typeOpts}
+      </select>
+      <select id="filter-priority" class="select" aria-label="Filtrar por prioridad">
+        <option value="all">Prioridad: Todas</option>
+        ${prioOpts}
+      </select>
+      ${hasFilters ? '<button type="button" id="btn-clear-filters" class="btn btn-ghost btn-sm">Limpiar</button>' : ""}
+      <div class="shortcuts-legend" title="Atajos de teclado">
+        <span><kbd>n</kbd> nuevo</span>
+        <span><kbd>j</kbd>/<kbd>k</kbd> navegar</span>
+        <span><kbd>\u21B5</kbd> abrir</span>
+      </div>
+    </div>
+  `;
+  }
+  function renderPhaseBar(state2) {
+    const snapshot = state2.snapshot;
+    if (!snapshot || !snapshot.config) {
+      return "";
+    }
+    const filteredWithoutPhase = filterTickets(snapshot.tickets, state2.filters, {
+      includePhase: false
+    });
+    const summaries = computePhaseSummaries(filteredWithoutPhase, snapshot.config.phases);
+    const activeSummary = summaries.find((item) => item.phase === state2.filters.phase) ?? summaries[0];
+    const tabsHtml = summaries.map((summary) => {
+      const isActive = summary.phase === state2.filters.phase;
+      const phaseValue = summary.phase === "all" ? "all" : summary.phase === null ? "null" : String(summary.phase);
+      return `
+        <button
+          type="button"
+          class="phase-tab${isActive ? " is-active" : ""}"
+          data-phase-select="${phaseValue}"
+          title="${escapeHtmlText(summary.label)}"
+        >
+          <span>${escapeHtmlText(summary.shortLabel)}</span>
+          <span class="phase-count">${summary.doneCount}/${summary.total}</span>
+        </button>
+      `;
+    }).join("");
+    const activeCounts = activeSummary?.countsByStatus;
+    const breakdownHtml = activeCounts ? ["listo", "en-curso", "bloqueado", "en-revision", "hecho"].filter((s) => activeCounts[s] > 0).map(
+      (s) => `<span class="status-pill tone-${STATUS_META[s].tone}">${STATUS_META[s].shortLabel}: ${activeCounts[s]}</span>`
+    ).join("") : "";
+    return `
+    <div class="phase-strip">
+      <div class="phase-tabs" role="tablist" aria-label="Fases del proyecto">
+        ${tabsHtml}
+      </div>
+      ${activeSummary ? `
+        <div class="phase-progress-wrap">
+          <div class="phase-progress-meta">
+            <span class="phase-progress-label">${escapeHtmlText(activeSummary.label)}</span>
+            <span class="phase-progress-pct">${activeSummary.percent}% completado</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuenow="${activeSummary.percent}" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-fill" style="width: ${activeSummary.percent}%"></div>
+          </div>
+          ${breakdownHtml ? `<div class="phase-breakdown">${breakdownHtml}</div>` : ""}
+        </div>` : ""}
+    </div>
+  `;
+  }
+  function renderBoardHtml(state2) {
+    const snapshot = state2.snapshot;
+    const proposalsCount = snapshot?.tickets.filter((item) => item.frontmatter.status === "propuesta").length ?? 0;
+    const headerHtml = `
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <span class="brand-title">Backlog</span>
+          ${snapshot?.status === "ready" ? `<span class="repo-badge" title="${escapeHtmlText(snapshot.backlogDir ?? "")}">${snapshot.source === "setting" ? "Ruta manual" : escapeHtmlText(snapshot.config?.project.name ?? "fivold")}</span>` : ""}
+          ${snapshot && snapshot.checkIssuesCount > 0 ? `<span class="badge-warn" title="Problemas detectados por backlog check">${snapshot.checkIssuesCount} avisos</span>` : ""}
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button
+          type="button"
+          id="btn-proposals"
+          class="btn btn-secondary btn-sm${state2.proposalsOpen ? " is-active" : ""}"
+        >
+          <span>Propuestas</span>
+          <span class="count-pill${proposalsCount > 0 ? " is-accent" : ""}">${proposalsCount}</span>
+        </button>
+        <button type="button" id="btn-new-ticket" class="btn btn-primary btn-sm" ${snapshot?.status !== "ready" ? "disabled" : ""}>
+          + Nuevo
+        </button>
+        <button type="button" id="btn-refresh" class="btn btn-ghost btn-icon" title="Actualizar backlog" aria-label="Actualizar">
+          \u21BB
+        </button>
+      </div>
+    </header>
+  `;
+    if (state2.loading && !snapshot) {
+      return `
+      ${headerHtml}
+      <div class="skeleton-board">
+        ${Array.from({ length: 4 }).map(
+        () => `
+          <div class="skeleton-col">
+            <div class="skeleton-line w-60"></div>
+            <div class="skeleton-card"></div>
+            <div class="skeleton-card"></div>
+          </div>`
+      ).join("")}
+      </div>
+    `;
+    }
+    if (!snapshot || snapshot.status !== "ready") {
+      const isError = snapshot?.status === "error";
+      return `
+      ${headerHtml}
+      <section class="empty-screen">
+        <div class="empty-card">
+          <h2>${isError ? "No se pudo cargar el backlog" : "Backlog no inicializado"}</h2>
+          <p>${escapeHtmlText(snapshot?.errorMessage ?? "Abre un workspace de Fivold con .backlog/ inicializado (pnpm backlog init) o configura una ruta en Ajustes \u2192 Fivold Backlog \u2192 backlogPath.")}</p>
+          <div class="empty-actions">
+            <button type="button" id="btn-retry-load" class="btn btn-primary btn-sm">Reintentar</button>
+          </div>
+        </div>
+      </section>
+    `;
+    }
+    const filtered = filterTickets(snapshot.tickets, state2.filters);
+    const grouped = groupTicketsByStatus(filtered);
+    const draggedCard = findTicketCard(state2, state2.draggingTicketId);
+    const bannersHtml = [
+      state2.rejectedDrag ? `<div class="banner banner-danger" role="alert">
+          <div class="banner-body">
+            <strong>Arrastre rechazado (${escapeHtmlText(state2.rejectedDrag.ticketId)}: ${escapeHtmlText(STATUS_META[state2.rejectedDrag.from].label)} \u2192 ${escapeHtmlText(STATUS_META[state2.rejectedDrag.to].label)})</strong>
+            <span>${escapeHtmlText(state2.rejectedDrag.reason)}</span>
+          </div>
+          <button type="button" class="btn-close-banner" data-dismiss-banner="drag" aria-label="Cerrar aviso">\xD7</button>
+        </div>` : "",
+      state2.errorBanner ? `<div class="banner banner-danger" role="alert">
+          <div class="banner-body">
+            <strong>Operaci\xF3n rechazada</strong>
+            <span>${escapeHtmlText(state2.errorBanner)}</span>
+          </div>
+          <button type="button" class="btn-close-banner" data-dismiss-banner="error" aria-label="Cerrar aviso">\xD7</button>
+        </div>` : ""
+    ].join("");
+    const noMatches = snapshot.tickets.length > 0 && filtered.length === 0 ? `<div class="empty-filtered">
+          <p>Ning\xFAn ticket coincide con los filtros actuales.</p>
+          <button type="button" id="btn-reset-empty" class="btn btn-secondary btn-sm">Restablecer filtros</button>
+        </div>` : "";
+    const columnsHtml = KANBAN_STATUS_ORDER.map((status) => {
+      const meta = STATUS_META[status];
+      const items = grouped[status];
+      const isCollapsed = status === "descartado" && !state2.discardedExpanded;
+      let dropClass = "";
+      let dropOverlay = "";
+      if (draggedCard) {
+        const evalRes = getColumnDropEvaluation(draggedCard, status);
+        if (draggedCard.frontmatter.status === status) {
+          dropClass = "drop-origin";
+        } else if (evalRes.allowed) {
+          dropClass = state2.dragOverColumn === status ? "drop-allowed is-over" : "drop-allowed";
+          const hint = evalRes.spec?.requiresReason ? "Soltar (pedir\xE1 motivo)" : evalRes.spec?.requiresPr ? "Soltar (pedir\xE1 PR)" : "Soltar aqu\xED";
+          dropOverlay = `<div class="drop-hint drop-hint-ok">${hint}</div>`;
+        } else {
+          dropClass = state2.dragOverColumn === status ? "drop-disabled is-over" : "drop-disabled";
+          dropOverlay = `<div class="drop-hint drop-hint-no" title="${escapeHtmlText(evalRes.reason)}">${escapeHtmlText(evalRes.reason)}</div>`;
+        }
+      }
+      if (isCollapsed) {
+        return `
+        <section
+          class="kanban-col is-collapsed ${dropClass}"
+          data-status-col="${status}"
+          aria-label="Columna ${meta.label} (plegada)"
+        >
+          <button
+            type="button"
+            id="btn-toggle-discarded"
+            class="collapsed-rail"
+            title="Expandir columna Descartado (${items.length})"
+          >
+            <span class="col-count">${items.length}</span>
+            <span class="collapsed-title">${meta.label}</span>
+          </button>
+        </section>
+      `;
+      }
+      const cardsHtml = items.length > 0 ? items.map((card) => renderKanbanCard(card, state2)).join("") : '<div class="col-empty">Sin tickets</div>';
+      return `
+      <section class="kanban-col ${dropClass}" data-status-col="${status}" aria-label="${meta.label}">
+        <div class="col-header">
+          <div class="col-title-wrap">
+            <span class="status-dot tone-${meta.tone}"></span>
+            <h2 class="col-title">${meta.label}</h2>
+          </div>
+          <div class="col-header-right">
+            <span class="col-count">${items.length}</span>
+            ${status === "descartado" ? '<button type="button" id="btn-toggle-discarded" class="btn btn-ghost btn-xs" title="Plegar columna">Plegar</button>' : ""}
+          </div>
+        </div>
+        ${dropOverlay}
+        <div class="col-cards">
+          ${cardsHtml}
+        </div>
+      </section>
+    `;
+    }).join("");
+    return `
+    ${headerHtml}
+    ${renderPhaseBar(state2)}
+    ${renderFiltersBar(state2)}
+    ${bannersHtml}
+    ${noMatches}
+    <main class="kanban-board">
+      ${columnsHtml}
+    </main>
+  `;
+  }
+
+  // src/domain/markdown.ts
+  function escapeHtml(text) {
+    return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+  }
+  function sanitizeHref(raw) {
+    const trimmed = raw.trim();
+    if (trimmed.startsWith("https://") || trimmed.startsWith("http://") || trimmed.startsWith("mailto:")) {
+      return trimmed;
+    }
+    return null;
+  }
+  function renderInline(raw) {
+    let html = escapeHtml(raw);
+    html = html.replace(/`([^`]+)`/g, "<code>$1</code>");
+    html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    html = html.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+    html = html.replace(
+      /\[([^\]]+)\]\(((?:[^()\s]+|\([^)]*\))+)\)/g,
+      (_m, label, url) => {
+        const safeUrl = sanitizeHref(url);
+        if (!safeUrl) {
+          return label;
+        }
+        return `<a href="${escapeHtml(safeUrl)}" data-external-href="${escapeHtml(safeUrl)}">${label}</a>`;
+      }
+    );
+    return html;
+  }
+  function renderMarkdownToHtml(markdown, options = {}) {
+    const interactive = options.interactiveChecklist ?? true;
+    const lines = markdown.split(/\r?\n/);
+    const out = [];
+    let inCodeBlock = false;
+    let codeLines = [];
+    let listType = null;
+    let checklistIndex = 0;
+    const closeList = () => {
+      if (listType) {
+        out.push(`</${listType}>`);
+        listType = null;
+      }
+    };
+    for (const line of lines) {
+      if (line.trim().startsWith("```")) {
+        closeList();
+        if (!inCodeBlock) {
+          inCodeBlock = true;
+          codeLines = [];
+        } else {
+          out.push(`<pre class="md-code"><code>${escapeHtml(codeLines.join("\n"))}</code></pre>`);
+          inCodeBlock = false;
+          codeLines = [];
+        }
+        continue;
+      }
+      if (inCodeBlock) {
+        codeLines.push(line);
+        continue;
+      }
+      const trimmed = line.trim();
+      if (trimmed.length === 0) {
+        closeList();
+        continue;
+      }
+      if (/^---+$/.test(trimmed)) {
+        closeList();
+        out.push("<hr />");
+        continue;
+      }
+      const headingMatch = /^(#{1,4})\s+(.+)$/.exec(trimmed);
+      if (headingMatch) {
+        closeList();
+        const level = headingMatch[1]?.length ?? 2;
+        const content = headingMatch[2] ?? "";
+        out.push(`<h${level}>${renderInline(content)}</h${level}>`);
+        continue;
+      }
+      const quoteMatch = /^>\s?(.*)$/.exec(trimmed);
+      if (quoteMatch) {
+        closeList();
+        out.push(`<blockquote>${renderInline(quoteMatch[1] ?? "")}</blockquote>`);
+        continue;
+      }
+      const checkMatch = /^[-*]\s+\[([ xX])\]\s+(.+)$/.exec(trimmed);
+      if (checkMatch) {
+        if (listType !== "ul") {
+          closeList();
+          listType = "ul";
+          out.push('<ul class="md-list">');
+        }
+        const checked = checkMatch[1]?.toLowerCase() === "x";
+        const idx = checklistIndex;
+        checklistIndex += 1;
+        const disabledAttr = interactive ? "" : " disabled";
+        const checkedAttr = checked ? " checked" : "";
+        const doneClass = checked ? " is-checked" : "";
+        out.push(
+          `<li class="md-check-item${doneClass}"><label><input type="checkbox" data-checklist-index="${idx}"${checkedAttr}${disabledAttr} /><span>${renderInline(checkMatch[2] ?? "")}</span></label></li>`
+        );
+        continue;
+      }
+      const ulMatch = /^[-*]\s+(.+)$/.exec(trimmed);
+      if (ulMatch) {
+        if (listType !== "ul") {
+          closeList();
+          listType = "ul";
+          out.push('<ul class="md-list">');
+        }
+        out.push(`<li>${renderInline(ulMatch[1] ?? "")}</li>`);
+        continue;
+      }
+      const olMatch = /^\d+\.\s+(.+)$/.exec(trimmed);
+      if (olMatch) {
+        if (listType !== "ol") {
+          closeList();
+          listType = "ol";
+          out.push('<ol class="md-list">');
+        }
+        out.push(`<li>${renderInline(olMatch[1] ?? "")}</li>`);
+        continue;
+      }
+      closeList();
+      out.push(`<p>${renderInline(trimmed)}</p>`);
+    }
+    if (inCodeBlock) {
+      out.push(`<pre class="md-code"><code>${escapeHtml(codeLines.join("\n"))}</code></pre>`);
+    }
+    closeList();
+    return out.join("\n");
+  }
+
+  // src/panel/detail-drawer.ts
+  function buildTimeline(card) {
+    const entries = [];
+    for (const h of card.frontmatter.history) {
+      let title = h.action;
+      if (h.action === "create") {
+        title = `cre\xF3 el ticket en ${h.to ?? "backlog"}`;
+      } else if (h.action === "propose") {
+        title = `propuso el ticket`;
+      } else if (h.action === "move") {
+        title = `movi\xF3 ${h.from ?? "?"} \u2192 ${h.to ?? "?"}`;
+      } else if (h.action === "approve") {
+        title = `aprob\xF3 la propuesta`;
+      } else if (h.action === "reject") {
+        title = `rechaz\xF3 la propuesta`;
+      } else if (h.action === "assign") {
+        title = `asign\xF3 el worker`;
+      } else if (h.action === "edit") {
+        title = `edit\xF3 la ficha`;
+      }
+      if (h.pr) {
+        title += ` (PR #${h.pr})`;
+      }
+      entries.push({
+        at: h.at,
+        by: h.by,
+        kind: "history",
+        title,
+        detail: h.reason
+      });
+    }
+    for (const c of card.frontmatter.comments) {
+      entries.push({
+        at: c.at,
+        by: c.by,
+        kind: "comment",
+        title: "coment\xF3",
+        detail: c.text
+      });
+    }
+    entries.sort((a, b) => a.at.localeCompare(b.at));
+    return entries;
+  }
+  function renderDetailDrawerHtml(state2) {
+    const card = findTicketCard(state2, state2.selectedTicketId);
+    if (!card) {
+      return "";
+    }
+    const fm = card.frontmatter;
+    const statusMeta = STATUS_META[fm.status];
+    const checklist = extractChecklistStats(card.body);
+    const timeline = buildTimeline(card);
+    const byId = new Map(state2.snapshot?.tickets.map((t) => [t.frontmatter.id, t]) ?? []);
+    const allowedActionsHtml = card.allowedTransitions.filter((tr) => tr.allowed).map((tr) => {
+      const toneClass = tr.to === "descartado" ? "btn-danger-outline" : tr.to === "hecho" || tr.to === "en-curso" || tr.to === "backlog" ? "btn-primary" : "btn-secondary";
+      return `<button
+        type="button"
+        class="btn ${toneClass} btn-sm"
+        data-transition-to="${tr.to}"
+        data-requires-reason="${tr.spec.requiresReason ? "1" : "0"}"
+        data-requires-pr="${tr.spec.requiresPr ? "1" : "0"}"
+        title="${escapeHtmlText(tr.spec.description)}"
+      >${escapeHtmlText(transitionButtonLabel(fm.status, tr.to))}</button>`;
+    }).join("");
+    const blockedTransitionsHtml = card.allowedTransitions.filter((tr) => !tr.allowed).map(
+      (tr) => `
+      <div class="blocked-transition-row" title="${escapeHtmlText(tr.reason ?? "")}">
+        <span class="blocked-target">\u2192 ${escapeHtmlText(STATUS_META[tr.to].label)}</span>
+        <span class="blocked-reason">${escapeHtmlText(tr.reason ?? "No permitido")}</span>
+      </div>`
+    ).join("");
+    const depsHtml = fm.deps.length > 0 ? fm.deps.map((depId) => {
+      const dep = byId.get(depId);
+      const done = dep?.frontmatter.status === "hecho";
+      const statusText = dep ? STATUS_META[dep.frontmatter.status].label : "No encontrada";
+      return `<button type="button" class="dep-chip${done ? " is-done" : " is-pending"}" data-open-ticket="${escapeHtmlText(depId)}">
+              <span>${done ? "\u2713" : "\u23F3"}</span>
+              <span>${escapeHtmlText(depId)}</span>
+              <span class="dep-status">${escapeHtmlText(statusText)}</span>
+            </button>`;
+    }).join("") : '<span class="muted-text">Ninguna</span>';
+    const linksHtml = `
+    <div class="drawer-links">
+      <button
+        type="button"
+        class="btn btn-secondary btn-xs"
+        data-open-pr="${escapeHtmlText(card.links.prUrl ?? "")}"
+        ${card.links.prUrl ? "" : 'disabled title="Sin PR enlazado"'}
+      >
+        ${fm.pr ? `Abrir PR #${fm.pr}` : "Sin PR"}
+      </button>
+      <button
+        type="button"
+        class="btn btn-secondary btn-xs"
+        data-open-worktree="${escapeHtmlText(card.links.worktreeWorkspaceId ?? "")}"
+        ${card.links.worktreeWorkspaceId ? "" : 'disabled title="No hay worktree activo en Orca para esta rama"'}
+      >
+        Abrir worktree
+      </button>
+      <button
+        type="button"
+        class="btn btn-secondary btn-xs"
+        data-focus-chat="${escapeHtmlText(card.links.workerTerminalId ?? "")}"
+        ${card.links.workerTerminalId ? "" : 'disabled title="No hay terminal activa del worker en Orca"'}
+      >
+        Chat del worker
+      </button>
+    </div>
+  `;
+    const timelineHtml = timeline.length > 0 ? timeline.map(
+      (entry) => `
+          <div class="timeline-item kind-${entry.kind}">
+            <div class="timeline-dot"></div>
+            <div class="timeline-content">
+              <div class="timeline-head">
+                <strong>${escapeHtmlText(entry.by)}</strong>
+                <span>${escapeHtmlText(entry.title)}</span>
+                <time>${escapeHtmlText(formatShortDate(entry.at))}</time>
+              </div>
+              ${entry.detail ? `<p class="timeline-detail">${escapeHtmlText(entry.detail)}</p>` : ""}
+            </div>
+          </div>`
+    ).join("") : '<p class="muted-text">Sin entradas registradas a\xFAn.</p>';
+    return `
+    <aside class="side-drawer" role="dialog" aria-label="Detalle del ticket ${escapeHtmlText(fm.id)}">
+      <div class="drawer-header">
+        <div class="drawer-header-top">
+          <div class="drawer-badges">
+            <span class="card-id">${escapeHtmlText(fm.id)}</span>
+            <span class="status-badge tone-${statusMeta.tone}">${escapeHtmlText(statusMeta.label)}</span>
+            ${card.liveAgent ? `<span class="live-agent-pill tone-${card.liveAgent.tone}"><span class="live-dot ${card.liveAgent.pulse ? "is-pulsing" : ""}"></span><span>${escapeHtmlText(card.liveAgent.label)}</span></span>` : ""}
+          </div>
+          <div class="drawer-header-actions">
+            <button type="button" id="btn-edit-ticket" class="btn btn-ghost btn-xs">Editar</button>
+            <button type="button" id="btn-close-drawer" class="btn btn-ghost btn-icon" aria-label="Cerrar detalle">\xD7</button>
+          </div>
+        </div>
+        <h2 class="drawer-title">${escapeHtmlText(fm.title)}</h2>
+      </div>
+
+      <div class="drawer-body">
+        ${linksHtml}
+
+        <div class="drawer-section">
+          <div class="section-label">Acciones permitidas (titular)</div>
+          <div class="action-buttons">${allowedActionsHtml || '<span class="muted-text">Sin transiciones salientes disponibles</span>'}</div>
+          ${blockedTransitionsHtml ? `<div class="blocked-transitions">${blockedTransitionsHtml}</div>` : ""}
+        </div>
+
+        <div class="meta-grid">
+          <div><span class="meta-k">Fase</span><span class="meta-v">${fm.phase === null ? "Sin fase" : `Fase ${fm.phase}`}</span></div>
+          <div><span class="meta-k">Agente</span><span class="meta-v inline-v">${renderAgentIconSvg(fm.agent)} ${AGENT_LABELS[fm.agent]}</span></div>
+          <div><span class="meta-k">Tipo</span><span class="meta-v">${escapeHtmlText(fm.type)}</span></div>
+          <div><span class="meta-k">Tama\xF1o</span><span class="meta-v">${escapeHtmlText(fm.size)}</span></div>
+          <div><span class="meta-k">Prioridad</span><span class="meta-v">${PRIORITY_LABELS[fm.priority]}</span></div>
+          <div><span class="meta-k">Rama</span><span class="meta-v mono">${escapeHtmlText(fm.branch ?? "\u2014")}</span></div>
+          <div><span class="meta-k">\xC1reas</span><span class="meta-v">${escapeHtmlText(fm.area.join(", "))}</span></div>
+          <div><span class="meta-k">Parent</span><span class="meta-v">${fm.parent ? `<button type="button" class="link-inline" data-open-ticket="${escapeHtmlText(fm.parent)}">${escapeHtmlText(fm.parent)}</button>` : "\u2014"}</span></div>
+        </div>
+
+        <div class="drawer-section">
+          <div class="section-label">Dependencias</div>
+          <div class="deps-list">${depsHtml}</div>
+        </div>
+
+        <div class="drawer-section">
+          <div class="section-label-row">
+            <span class="section-label">Especificaci\xF3n</span>
+            ${checklist.total > 0 ? `<span class="checklist-counter">Hecho cuando: ${checklist.done}/${checklist.total}</span>` : ""}
+          </div>
+          <div class="markdown-body">
+            ${card.body.trim().length > 0 ? renderMarkdownToHtml(card.body, { interactiveChecklist: card.permissions.edit }) : '<p class="muted-text">Este ticket no tiene cuerpo Markdown todav\xEDa.</p>'}
+          </div>
+        </div>
+
+        <div class="drawer-section">
+          <div class="section-label">Cronolog\xEDa (${timeline.length})</div>
+          <div class="timeline">${timelineHtml}</div>
+          <form id="comment-form" class="comment-form">
+            <input
+              id="comment-input"
+              type="text"
+              class="input"
+              placeholder="A\xF1adir comentario como titular\u2026"
+              required
+            />
+            <button type="submit" class="btn btn-primary btn-sm">Comentar</button>
+          </form>
+        </div>
+      </div>
+    </aside>
+  `;
+  }
+
+  // src/panel/actions.ts
+  function parsePhaseInput(raw) {
+    if (raw === "null" || raw === "") {
+      return null;
+    }
+    const num = Number(raw);
+    if (num >= 0 && num <= 5 && Number.isInteger(num)) {
+      return num;
+    }
+    return null;
+  }
+  function parseDepsInput(raw) {
+    return raw.split(/[\s,]+/).map((item) => item.trim().toUpperCase()).filter((item) => /^FIV-\d{4,}$/.test(item));
+  }
+  function parseTicketFormPayload(form) {
+    const data = new FormData(form);
+    const mode = form.dataset.mode === "edit" ? "edit" : "create";
+    const areas = data.getAll("area").map(String);
+    const branchRaw = String(data.get("branch") ?? "").trim();
+    const base = {
+      title: String(data.get("title") ?? "").trim(),
+      type: String(data.get("type") ?? "feature"),
+      phase: parsePhaseInput(String(data.get("phase") ?? "0")),
+      area: areas.length > 0 ? areas : ["api"],
+      agent: String(data.get("agent") ?? "agy"),
+      size: String(data.get("size") ?? "M"),
+      priority: String(data.get("priority") ?? "media"),
+      deps: parseDepsInput(String(data.get("deps") ?? "")),
+      branch: branchRaw.length > 0 ? branchRaw : null,
+      body: String(data.get("body") ?? "")
+    };
+    if (mode === "edit") {
+      return {
+        ...base,
+        id: form.dataset.ticketId
+      };
+    }
+    return base;
+  }
+  function parseConvertProposalPayload(form) {
+    const data = new FormData(form);
+    const areas = data.getAll("area").map(String);
+    const parentRaw = String(data.get("parent") ?? "").trim().toUpperCase();
+    return {
+      id: form.dataset.ticketId,
+      parent: /^FIV-\d{4,}$/.test(parentRaw) ? parentRaw : null,
+      type: String(data.get("type") ?? "feature"),
+      phase: parsePhaseInput(String(data.get("phase") ?? "0")),
+      area: areas.length > 0 ? areas : ["api"],
+      agent: String(data.get("agent") ?? "agy"),
+      size: String(data.get("size") ?? "M"),
+      priority: String(data.get("priority") ?? "media"),
+      markReady: data.get("markReady") === "on"
+    };
+  }
+  function applyDragStylesOnDom(root, state2) {
+    const draggedCard = findTicketCard(state2, state2.draggingTicketId);
+    if (!draggedCard) {
+      return;
+    }
+    const cols = root.querySelectorAll("[data-status-col]");
+    for (const col of cols) {
+      const status = col.dataset.statusCol;
+      if (!status) {
+        continue;
+      }
+      const existingHint = col.querySelector(".drop-hint");
+      existingHint?.remove();
+      col.classList.remove("drop-origin", "drop-allowed", "drop-disabled", "is-over");
+      if (draggedCard.frontmatter.status === status) {
+        col.classList.add("drop-origin");
+        continue;
+      }
+      const match = draggedCard.allowedTransitions.find((item) => item.to === status);
+      const allowed = Boolean(match?.allowed);
+      const reason = match ? match.reason ?? match.spec.description : `Transici\xF3n no permitida por la m\xE1quina de estados: "${draggedCard.frontmatter.status}" \u2192 "${status}".`;
+      const hintEl = document.createElement("div");
+      if (allowed) {
+        col.classList.add("drop-allowed");
+        hintEl.className = "drop-hint drop-hint-ok";
+        hintEl.textContent = match?.spec.requiresReason ? "Soltar (pedir\xE1 motivo)" : match?.spec.requiresPr ? "Soltar (pedir\xE1 PR)" : "Soltar aqu\xED";
+      } else {
+        col.classList.add("drop-disabled");
+        hintEl.className = "drop-hint drop-hint-no";
+        hintEl.textContent = reason;
+        hintEl.title = reason;
+      }
+      const header = col.querySelector(".col-header");
+      if (header && header.parentElement === col) {
+        header.insertAdjacentElement("afterend", hintEl);
+      } else if (!col.classList.contains("is-collapsed")) {
+        col.prepend(hintEl);
+      }
+    }
+  }
+  function clearDragStylesOnDom(root) {
+    const cols = root.querySelectorAll("[data-status-col]");
+    for (const col of cols) {
+      col.classList.remove("drop-origin", "drop-allowed", "drop-disabled", "is-over");
+      col.querySelector(".drop-hint")?.remove();
+    }
+    const draggingCards = root.querySelectorAll(".kanban-card.is-dragging");
+    for (const card of draggingCards) {
+      card.classList.remove("is-dragging");
+    }
+  }
+
+  // src/panel/input-events.ts
+  function bindDragAndKeyboardEvents(root, state2, handlers) {
+    const { render: render2, triggerTransition: triggerTransition2, syncUiState: syncUiState2 } = handlers;
+    root.addEventListener("dragstart", (event) => {
+      const cardEl = event.target?.closest(
+        ".kanban-card[data-ticket-id]"
+      );
+      if (!cardEl) {
+        return;
+      }
+      const ticketId = cardEl.dataset.ticketId;
+      if (!ticketId) {
+        return;
+      }
+      state2.draggingTicketId = ticketId;
+      cardEl.classList.add("is-dragging");
+      if (event.dataTransfer) {
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", ticketId);
+      }
+      requestAnimationFrame(() => applyDragStylesOnDom(root, state2));
+    });
+    root.addEventListener("dragover", (event) => {
+      const colEl = event.target?.closest("[data-status-col]");
+      if (!colEl || !state2.draggingTicketId) {
+        return;
+      }
+      event.preventDefault();
+      const status = colEl.dataset.statusCol;
+      if (!status || state2.dragOverColumn === status) {
+        return;
+      }
+      state2.dragOverColumn = status;
+      for (const col of root.querySelectorAll("[data-status-col]")) {
+        col.classList.toggle("is-over", col.dataset.statusCol === status);
+      }
+    });
+    root.addEventListener("drop", (event) => {
+      const colEl = event.target?.closest("[data-status-col]");
+      if (!colEl || !state2.draggingTicketId) {
+        return;
+      }
+      event.preventDefault();
+      const targetStatus = colEl.dataset.statusCol;
+      const ticketId = state2.draggingTicketId;
+      state2.draggingTicketId = null;
+      state2.dragOverColumn = null;
+      clearDragStylesOnDom(root);
+      if (targetStatus) {
+        triggerTransition2(ticketId, targetStatus);
+      }
+    });
+    root.addEventListener("dragend", () => {
+      state2.draggingTicketId = null;
+      state2.dragOverColumn = null;
+      clearDragStylesOnDom(root);
+    });
+    document.addEventListener("keydown", (event) => {
+      const target = event.target;
+      const isTyping = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || Boolean(target?.isContentEditable);
+      if (event.key === "Escape") {
+        if (state2.modal.kind !== "none") {
+          state2.modal = { kind: "none" };
+          render2();
+        } else if (state2.selectedTicketId || state2.proposalsOpen) {
+          state2.selectedTicketId = null;
+          state2.proposalsOpen = false;
+          void syncUiState2({});
+          render2();
+        } else if (isTyping && target) {
+          target.blur();
+        }
+        return;
+      }
+      if (isTyping || state2.modal.kind !== "none") {
+        return;
+      }
+      if (event.key === "/") {
+        event.preventDefault();
+        document.getElementById("board-search")?.focus();
+        return;
+      }
+      if (event.key === "n") {
+        event.preventDefault();
+        if (state2.snapshot?.status === "ready") {
+          state2.modal = { kind: "create" };
+          render2();
+        }
+        return;
+      }
+      if (event.key === "j" || event.key === "k" || event.key === "ArrowDown" || event.key === "ArrowUp") {
+        if (!state2.snapshot) {
+          return;
+        }
+        event.preventDefault();
+        const filtered = filterTickets(state2.snapshot.tickets, state2.filters);
+        const grouped = groupTicketsByStatus(filtered);
+        const order = getVisibleTicketOrder(grouped, KANBAN_STATUS_ORDER, state2.discardedExpanded);
+        if (order.length === 0) {
+          return;
+        }
+        const delta = event.key === "j" || event.key === "ArrowDown" ? 1 : -1;
+        const currentIdx = state2.focusedTicketId ? order.indexOf(state2.focusedTicketId) : -1;
+        const nextIdx = currentIdx === -1 ? delta > 0 ? 0 : order.length - 1 : (currentIdx + delta + order.length) % order.length;
+        state2.focusedTicketId = order[nextIdx] ?? null;
+        render2();
+        if (state2.focusedTicketId) {
+          root.querySelector(`.kanban-card[data-ticket-id="${state2.focusedTicketId}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+        }
+        return;
+      }
+      if (event.key === "Enter" && state2.focusedTicketId) {
+        event.preventDefault();
+        state2.selectedTicketId = state2.focusedTicketId;
+        state2.proposalsOpen = false;
+        void syncUiState2({});
+        render2();
+      }
+    });
+  }
+
+  // src/panel/events.ts
+  function bindPanelEvents(root, state2, orcaApi, handlers) {
+    const { render: render2, refreshBacklog: refreshBacklog2, executeMutation: executeMutation2, triggerTransition: triggerTransition2, syncUiState: syncUiState2 } = handlers;
+    root.addEventListener("click", (event) => {
+      const target = event.target;
+      if (!target) {
+        return;
+      }
+      const externalLink = target.closest("[data-external-href]");
+      if (externalLink) {
+        event.preventDefault();
+        const href = externalLink.dataset.externalHref;
+        if (href && orcaApi.shell) {
+          void orcaApi.shell.openExternal(href);
+        }
+        return;
+      }
+      if (target.closest("#btn-refresh") || target.closest("#btn-retry-load")) {
+        void refreshBacklog2();
+        return;
+      }
+      if (target.closest("#btn-new-ticket")) {
+        state2.modal = { kind: "create" };
+        render2();
+        return;
+      }
+      if (target.closest("#btn-proposals")) {
+        state2.proposalsOpen = !state2.proposalsOpen;
+        if (state2.proposalsOpen) {
+          state2.selectedTicketId = null;
+        }
+        void syncUiState2({});
+        render2();
+        return;
+      }
+      if (target.closest("#btn-close-proposals")) {
+        state2.proposalsOpen = false;
+        void syncUiState2({});
+        render2();
+        return;
+      }
+      if (target.closest("#btn-clear-filters") || target.closest("#btn-reset-empty")) {
+        state2.filters = { ...DEFAULT_FILTERS };
+        render2();
+        return;
+      }
+      if (target.closest("#btn-toggle-discarded")) {
+        state2.discardedExpanded = !state2.discardedExpanded;
+        void syncUiState2({});
+        render2();
+        return;
+      }
+      const dismiss = target.closest("[data-dismiss-banner]");
+      if (dismiss) {
+        if (dismiss.dataset.dismissBanner === "drag") {
+          state2.rejectedDrag = null;
+          void syncUiState2({ rejectedDragNotice: null });
+        } else {
+          state2.errorBanner = null;
+        }
+        render2();
+        return;
+      }
+      const phaseBtn = target.closest("[data-phase-select]");
+      if (phaseBtn) {
+        const val = phaseBtn.dataset.phaseSelect ?? "all";
+        state2.filters.phase = val === "all" ? "all" : parsePhaseInput(val);
+        render2();
+        return;
+      }
+      if (target.closest("#btn-close-drawer")) {
+        state2.selectedTicketId = null;
+        void syncUiState2({});
+        render2();
+        return;
+      }
+      if (target.closest("#btn-edit-ticket") && state2.selectedTicketId) {
+        state2.modal = { kind: "edit", ticketId: state2.selectedTicketId };
+        render2();
+        return;
+      }
+      if (target.closest("[data-close-modal]") || target.matches("[data-modal-backdrop]")) {
+        state2.modal = { kind: "none" };
+        render2();
+        return;
+      }
+      const openTicketBtn = target.closest("[data-open-ticket]");
+      if (openTicketBtn) {
+        const id = openTicketBtn.dataset.openTicket;
+        if (id) {
+          state2.selectedTicketId = id;
+          state2.focusedTicketId = id;
+          state2.proposalsOpen = false;
+          void syncUiState2({});
+          render2();
+        }
+        return;
+      }
+      const openPrBtn = target.closest("[data-open-pr]");
+      if (openPrBtn) {
+        const url = openPrBtn.dataset.openPr;
+        if (url && orcaApi.shell) {
+          void orcaApi.shell.openExternal(url);
+        }
+        return;
+      }
+      const openWtBtn = target.closest("[data-open-worktree]");
+      if (openWtBtn) {
+        const wsId = openWtBtn.dataset.openWorktree;
+        if (wsId) {
+          void orcaApi.plugin.request("backlog.openWorktree", { workspaceId: wsId });
+        }
+        return;
+      }
+      const focusChatBtn = target.closest("[data-focus-chat]");
+      if (focusChatBtn) {
+        const termId = focusChatBtn.dataset.focusChat;
+        if (termId) {
+          void orcaApi.plugin.request("backlog.focusWorkerChat", { terminalId: termId });
+        }
+        return;
+      }
+      const transitionBtn = target.closest("[data-transition-to]");
+      if (transitionBtn && state2.selectedTicketId) {
+        const to = transitionBtn.dataset.transitionTo;
+        if (to) {
+          triggerTransition2(state2.selectedTicketId, to);
+        }
+        return;
+      }
+      const approveBtn = target.closest("[data-proposal-approve]");
+      if (approveBtn) {
+        const id = approveBtn.dataset.proposalApprove;
+        if (id) {
+          void executeMutation2("backlog.approve", { id });
+        }
+        return;
+      }
+      const rejectBtn = target.closest("[data-proposal-reject]");
+      if (rejectBtn) {
+        const id = rejectBtn.dataset.proposalReject;
+        if (id) {
+          state2.modal = {
+            kind: "transition",
+            ticketId: id,
+            from: "propuesta",
+            to: "descartado",
+            requiresReason: true,
+            requiresPr: false,
+            defaultPr: null,
+            defaultBranch: null
+          };
+          render2();
+        }
+        return;
+      }
+      const convertBtn = target.closest("[data-proposal-convert]");
+      if (convertBtn) {
+        const id = convertBtn.dataset.proposalConvert;
+        if (id) {
+          state2.modal = { kind: "convert-proposal", ticketId: id };
+          render2();
+        }
+        return;
+      }
+      const cardEl = target.closest(".kanban-card[data-ticket-id]");
+      if (cardEl) {
+        const id = cardEl.dataset.ticketId;
+        if (id) {
+          state2.focusedTicketId = id;
+          state2.selectedTicketId = id;
+          state2.proposalsOpen = false;
+          void syncUiState2({});
+          render2();
+        }
+      }
+    });
+    root.addEventListener("input", (event) => {
+      const target = event.target;
+      if (target?.id === "board-search") {
+        state2.filters.search = target.value;
+        const cursorPos = target.selectionStart ?? target.value.length;
+        render2();
+        const restored = document.getElementById("board-search");
+        if (restored) {
+          restored.focus();
+          restored.setSelectionRange(cursorPos, cursorPos);
+        }
+      }
+    });
+    root.addEventListener("change", (event) => {
+      const target = event.target;
+      if (!target) {
+        return;
+      }
+      if (target instanceof HTMLSelectElement) {
+        if (target.id === "filter-agent") {
+          state2.filters.agent = target.value;
+        } else if (target.id === "filter-area") {
+          state2.filters.area = target.value;
+        } else if (target.id === "filter-type") {
+          state2.filters.type = target.value;
+        } else if (target.id === "filter-priority") {
+          state2.filters.priority = target.value;
+        }
+        render2();
+        return;
+      }
+      if (target instanceof HTMLInputElement && target.type === "checkbox" && target.dataset.checklistIndex !== void 0 && state2.selectedTicketId) {
+        const card = findTicketCard(state2, state2.selectedTicketId);
+        const idx = Number(target.dataset.checklistIndex);
+        if (card && Number.isInteger(idx)) {
+          const nextBody = toggleMarkdownChecklistItem(card.body, idx);
+          void executeMutation2("backlog.edit", { id: card.frontmatter.id, body: nextBody });
+        }
+      }
+    });
+    root.addEventListener("submit", (event) => {
+      const form = event.target;
+      if (!form) {
+        return;
+      }
+      event.preventDefault();
+      if (form.id === "comment-form" && state2.selectedTicketId) {
+        const input = form.querySelector("#comment-input");
+        const text = input?.value.trim() ?? "";
+        if (text.length > 0) {
+          void executeMutation2("backlog.comment", { id: state2.selectedTicketId, text });
+        }
+        return;
+      }
+      if (form.id === "modal-transition-form" && state2.modal.kind === "transition") {
+        const data = new FormData(form);
+        const reason = String(data.get("reason") ?? "").trim();
+        const prRaw = String(data.get("pr") ?? "").trim();
+        const branchRaw = String(data.get("branch") ?? "").trim();
+        const prNum = prRaw ? Number(prRaw) : void 0;
+        void executeMutation2(
+          "backlog.move",
+          {
+            id: state2.modal.ticketId,
+            to: state2.modal.to,
+            reason: reason || void 0,
+            pr: prNum,
+            branch: branchRaw || void 0
+          },
+          { closeModal: true }
+        );
+        return;
+      }
+      if (form.id === "modal-ticket-form") {
+        const payload = parseTicketFormPayload(form);
+        const method = form.dataset.mode === "edit" ? "backlog.edit" : "backlog.create";
+        void executeMutation2(method, payload, { closeModal: true });
+        return;
+      }
+      if (form.id === "modal-convert-form") {
+        const payload = parseConvertProposalPayload(form);
+        void executeMutation2("backlog.convertProposal", payload, { closeModal: true });
+      }
+    });
+    bindDragAndKeyboardEvents(root, state2, { render: render2, triggerTransition: triggerTransition2, syncUiState: syncUiState2 });
+  }
+
+  // src/panel/modals.ts
+  var DEFAULT_SPEC_TEMPLATE = `## Objetivo
+Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
+
+## Contexto que leer
+- 
+
+## Cambios
+1. 
+
+## Hecho cuando
+- [ ] Lint, typecheck y pruebas en verde
+- [ ] PR abierto contra develop
+`;
+  function renderPhaseOptions(selected, phasesCount = 6) {
+    const opts = [`<option value="null"${selected === null ? " selected" : ""}>Sin fase</option>`];
+    for (let i = 0; i < phasesCount; i += 1) {
+      opts.push(
+        `<option value="${i}"${selected === i ? " selected" : ""}>Fase ${i}</option>`
+      );
+    }
+    return opts.join("");
+  }
+  function renderAreaCheckboxes(selected) {
+    return PANEL_TICKET_AREAS.map(
+      (area) => `
+    <label class="area-check">
+      <input type="checkbox" name="area" value="${area}"${selected.includes(area) ? " checked" : ""} />
+      <span>${area}</span>
+    </label>`
+    ).join("");
+  }
+  function renderModalHtml(state2) {
+    const modal = state2.modal;
+    if (modal.kind === "none") {
+      return "";
+    }
+    if (modal.kind === "transition") {
+      return `
+      <div class="modal-backdrop" data-modal-backdrop="1">
+        <div class="modal-card" role="dialog" aria-label="Confirmar transici\xF3n">
+          <div class="modal-header">
+            <h3>${escapeHtmlText(modal.ticketId)}: ${escapeHtmlText(STATUS_META[modal.from].label)} \u2192 ${escapeHtmlText(STATUS_META[modal.to].label)}</h3>
+            <button type="button" class="btn btn-ghost btn-icon" data-close-modal="1">\xD7</button>
+          </div>
+          <form id="modal-transition-form" class="modal-form">
+            ${modal.requiresReason ? `<label class="field">
+                    <span>Motivo obligatorio</span>
+                    <textarea name="reason" class="textarea" rows="3" required placeholder="Explica el motivo de esta transici\xF3n\u2026"></textarea>
+                  </label>` : ""}
+            ${modal.requiresPr ? `<label class="field">
+                    <span>N\xFAmero de PR</span>
+                    <input name="pr" type="number" min="1" class="input" required value="${modal.defaultPr ?? ""}" placeholder="Ej. 26" />
+                  </label>
+                  <label class="field">
+                    <span>Rama (opcional)</span>
+                    <input name="branch" type="text" class="input" value="${escapeHtmlText(modal.defaultBranch ?? "")}" placeholder="feature/..." />
+                  </label>` : ""}
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary btn-sm" data-close-modal="1">Cancelar</button>
+              <button type="submit" class="btn btn-primary btn-sm">Confirmar</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    `;
+    }
+    if (modal.kind === "create" || modal.kind === "edit") {
+      const existing = modal.kind === "edit" ? findTicketCard(state2, modal.ticketId) : null;
+      const fm = existing?.frontmatter;
+      const defaultPhase = fm?.phase !== void 0 ? fm.phase : typeof state2.filters.phase === "number" ? state2.filters.phase : 0;
+      return `
+      <div class="modal-backdrop" data-modal-backdrop="1">
+        <div class="modal-card modal-lg" role="dialog" aria-label="${modal.kind === "create" ? "Nuevo ticket" : `Editar ${fm?.id ?? ""}`}">
+          <div class="modal-header">
+            <h3>${modal.kind === "create" ? "Crear ticket en backlog" : `Editar ${escapeHtmlText(fm?.id ?? "")}`}</h3>
+            <button type="button" class="btn btn-ghost btn-icon" data-close-modal="1">\xD7</button>
+          </div>
+          <form id="modal-ticket-form" data-mode="${modal.kind}" data-ticket-id="${escapeHtmlText(fm?.id ?? "")}" class="modal-form">
+            <label class="field">
+              <span>T\xEDtulo</span>
+              <input name="title" type="text" class="input" required value="${escapeHtmlText(fm?.title ?? "")}" placeholder="T\xEDtulo breve y claro del ticket" />
+            </label>
+            <div class="form-grid-3">
+              <label class="field">
+                <span>Tipo</span>
+                <select name="type" class="select">
+                  ${PANEL_TICKET_TYPES.map((t) => `<option value="${t}"${(fm?.type ?? "feature") === t ? " selected" : ""}>${t}</option>`).join("")}
+                </select>
+              </label>
+              <label class="field">
+                <span>Fase</span>
+                <select name="phase" class="select">
+                  ${renderPhaseOptions(defaultPhase)}
+                </select>
+              </label>
+              <label class="field">
+                <span>Agente</span>
+                <select name="agent" class="select">
+                  ${PANEL_AGENT_NAMES.map((a) => `<option value="${a}"${(fm?.agent ?? "agy") === a ? " selected" : ""}>${AGENT_LABELS[a]}</option>`).join("")}
+                </select>
+              </label>
+              <label class="field">
+                <span>Tama\xF1o</span>
+                <select name="size" class="select">
+                  ${PANEL_TICKET_SIZES.map((s) => `<option value="${s}"${(fm?.size ?? "M") === s ? " selected" : ""}>${s}</option>`).join("")}
+                </select>
+              </label>
+              <label class="field">
+                <span>Prioridad</span>
+                <select name="priority" class="select">
+                  ${PANEL_TICKET_PRIORITIES.map((p) => `<option value="${p}"${(fm?.priority ?? "media") === p ? " selected" : ""}>${PRIORITY_LABELS[p]}</option>`).join("")}
+                </select>
+              </label>
+              <label class="field">
+                <span>Rama (opcional)</span>
+                <input name="branch" type="text" class="input" value="${escapeHtmlText(fm?.branch ?? "")}" placeholder="feature/..." />
+              </label>
+            </div>
+            <div class="field">
+              <span>\xC1reas</span>
+              <div class="area-checks">${renderAreaCheckboxes(fm?.area ?? ["api"])}</div>
+            </div>
+            <label class="field">
+              <span>Dependencias (IDs separados por coma)</span>
+              <input name="deps" type="text" class="input" value="${escapeHtmlText((fm?.deps ?? []).join(", "))}" placeholder="FIV-0001, FIV-0002" />
+            </label>
+            <label class="field">
+              <span>Spec (Markdown)</span>
+              <textarea name="body" class="textarea mono-textarea" rows="8">${escapeHtmlText(existing ? existing.body : DEFAULT_SPEC_TEMPLATE)}</textarea>
+            </label>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary btn-sm" data-close-modal="1">Cancelar</button>
+              <button type="submit" class="btn btn-primary btn-sm">${modal.kind === "create" ? "Crear ticket" : "Guardar cambios"}</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    `;
+    }
+    if (modal.kind === "convert-proposal") {
+      const card = findTicketCard(state2, modal.ticketId);
+      if (!card) {
+        return "";
+      }
+      const fm = card.frontmatter;
+      return `
+      <div class="modal-backdrop" data-modal-backdrop="1">
+        <div class="modal-card" role="dialog" aria-label="Convertir propuesta en subticket">
+          <div class="modal-header">
+            <h3>Convertir ${escapeHtmlText(fm.id)} en subticket</h3>
+            <button type="button" class="btn btn-ghost btn-icon" data-close-modal="1">\xD7</button>
+          </div>
+          <form id="modal-convert-form" data-ticket-id="${escapeHtmlText(fm.id)}" class="modal-form">
+            <label class="field">
+              <span>Ticket padre (parent)</span>
+              <input name="parent" type="text" class="input" value="${escapeHtmlText(fm.parent ?? "")}" placeholder="FIV-0003" />
+            </label>
+            <div class="form-grid-3">
+              <label class="field">
+                <span>Tipo</span>
+                <select name="type" class="select">
+                  ${PANEL_PROPOSE_TYPES.map((t) => `<option value="${t}"${fm.type === t ? " selected" : ""}>${t}</option>`).join("")}
+                </select>
+              </label>
+              <label class="field">
+                <span>Fase</span>
+                <select name="phase" class="select">
+                  ${renderPhaseOptions(fm.phase)}
+                </select>
+              </label>
+              <label class="field">
+                <span>Agente</span>
+                <select name="agent" class="select">
+                  ${PANEL_AGENT_NAMES.map((a) => `<option value="${a}"${fm.agent === a ? " selected" : ""}>${AGENT_LABELS[a]}</option>`).join("")}
+                </select>
+              </label>
+              <label class="field">
+                <span>Tama\xF1o</span>
+                <select name="size" class="select">
+                  ${PANEL_TICKET_SIZES.map((s) => `<option value="${s}"${fm.size === s ? " selected" : ""}>${s}</option>`).join("")}
+                </select>
+              </label>
+              <label class="field">
+                <span>Prioridad</span>
+                <select name="priority" class="select">
+                  ${PANEL_TICKET_PRIORITIES.map((p) => `<option value="${p}"${fm.priority === p ? " selected" : ""}>${PRIORITY_LABELS[p]}</option>`).join("")}
+                </select>
+              </label>
+            </div>
+            <div class="field">
+              <span>\xC1reas</span>
+              <div class="area-checks">${renderAreaCheckboxes(fm.area)}</div>
+            </div>
+            <label class="area-check">
+              <input type="checkbox" name="markReady" />
+              <span>Marcar directamente como <strong>Listo</strong> tras aprobar</span>
+            </label>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary btn-sm" data-close-modal="1">Cancelar</button>
+              <button type="submit" class="btn btn-primary btn-sm">Aprobar y convertir</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    `;
+    }
+    return "";
+  }
+
+  // src/panel/proposals-tray.ts
+  function renderProposalsTrayHtml(state2) {
+    if (!state2.proposalsOpen || !state2.snapshot) {
+      return "";
+    }
+    const proposals = state2.snapshot.tickets.filter(
+      (item) => item.frontmatter.status === "propuesta"
+    );
+    const itemsHtml = proposals.length > 0 ? proposals.map((card) => {
+      const fm = card.frontmatter;
+      const excerpt = card.body.replace(/^#+\s*/gm, "").replace(/^\s*[-*]\s+\[[ xX]\]\s+/gm, "\u2022 ").replace(/\s+/g, " ").trim().slice(0, 180);
+      return `
+            <article class="proposal-item">
+              <div class="proposal-top">
+                <div class="proposal-ids">
+                  <span class="card-id">${escapeHtmlText(fm.id)}</span>
+                  <span class="chip">${escapeHtmlText(fm.type)}</span>
+                  <span class="chip">${PRIORITY_LABELS[fm.priority]}</span>
+                  ${fm.parent ? `<button type="button" class="link-inline" data-open-ticket="${escapeHtmlText(fm.parent)}">desde ${escapeHtmlText(fm.parent)}</button>` : ""}
+                </div>
+                <span class="muted-text">${escapeHtmlText(fm.created.by)} \xB7 ${escapeHtmlText(formatShortDate(fm.created.at))}</span>
+              </div>
+              <h3 class="proposal-title">${escapeHtmlText(fm.title)}</h3>
+              <div class="proposal-meta">
+                <span>Agente sugerido: <strong>${AGENT_LABELS[fm.agent]}</strong></span>
+                <span>\xC1reas: ${escapeHtmlText(fm.area.join(", "))}</span>
+                <span>Tama\xF1o: ${escapeHtmlText(fm.size)}</span>
+              </div>
+              ${excerpt ? `<p class="proposal-excerpt">${escapeHtmlText(excerpt)}${card.body.length > 180 ? "\u2026" : ""}</p>` : ""}
+              <div class="proposal-actions">
+                <button type="button" class="btn btn-primary btn-xs" data-proposal-approve="${escapeHtmlText(fm.id)}">Aprobar</button>
+                <button type="button" class="btn btn-secondary btn-xs" data-proposal-convert="${escapeHtmlText(fm.id)}">Convertir en subticket</button>
+                <button type="button" class="btn btn-danger-outline btn-xs" data-proposal-reject="${escapeHtmlText(fm.id)}">Rechazar</button>
+                <button type="button" class="btn btn-ghost btn-xs" data-open-ticket="${escapeHtmlText(fm.id)}">Ver spec</button>
+              </div>
+            </article>
+          `;
+    }).join("") : `<div class="empty-proposals">
+          <p>No hay propuestas pendientes de revisi\xF3n.</p>
+          <span class="muted-text">Cuando un worker ejecute <code>pnpm backlog propose</code> aparecer\xE1n aqu\xED.</span>
+        </div>`;
+    return `
+    <aside class="side-drawer proposals-drawer" role="dialog" aria-label="Bandeja de propuestas">
+      <div class="drawer-header">
+        <div class="drawer-header-top">
+          <div class="drawer-badges">
+            <h2 class="drawer-title">Bandeja de propuestas</h2>
+            <span class="count-pill${proposals.length > 0 ? " is-accent" : ""}">${proposals.length}</span>
+          </div>
+          <button type="button" id="btn-close-proposals" class="btn btn-ghost btn-icon" aria-label="Cerrar bandeja">\xD7</button>
+        </div>
+        <p class="drawer-subtitle">Revisa ideas o deuda detectada por los workers: aprueba, rechaza con motivo o convierte en subticket.</p>
+      </div>
+      <div class="drawer-body">
+        ${itemsHtml}
+      </div>
+    </aside>
+  `;
+  }
+
+  // src/panel/main.ts
+  var state = createInitialPanelState();
+  function getRoot() {
+    const el = document.getElementById("app");
+    if (!el) {
+      throw new Error("Falta el contenedor #app del panel.");
+    }
+    return el;
+  }
+  function render() {
+    const root = getRoot();
+    const scrollPositions = /* @__PURE__ */ new Map();
+    for (const col of root.querySelectorAll(".col-cards")) {
+      const status = col.closest("[data-status-col]")?.dataset.statusCol;
+      if (status) {
+        scrollPositions.set(status, col.scrollTop);
+      }
+    }
+    const boardEl = root.querySelector(".kanban-board");
+    const boardScrollLeft = boardEl?.scrollLeft ?? 0;
+    root.innerHTML = [
+      renderBoardHtml(state),
+      renderDetailDrawerHtml(state),
+      renderProposalsTrayHtml(state),
+      renderModalHtml(state)
+    ].join("");
+    const nextBoardEl = root.querySelector(".kanban-board");
+    if (nextBoardEl) {
+      nextBoardEl.scrollLeft = boardScrollLeft;
+    }
+    for (const col of root.querySelectorAll(".col-cards")) {
+      const status = col.closest("[data-status-col]")?.dataset.statusCol;
+      if (status && scrollPositions.has(status)) {
+        col.scrollTop = scrollPositions.get(status) ?? 0;
+      }
+    }
+  }
+  async function syncUiState(patch) {
+    try {
+      await orca.plugin.request("backlog.setUiState", {
+        selectedTicketId: state.selectedTicketId,
+        proposalsOpen: state.proposalsOpen,
+        discardedExpanded: state.discardedExpanded,
+        rejectedDragNotice: state.rejectedDrag,
+        ...patch
+      });
+    } catch {
+    }
+  }
+  async function loadInitial() {
+    state.loading = true;
+    render();
+    try {
+      const [snapshot, uiState] = await Promise.all([
+        orca.plugin.request("backlog.snapshot"),
+        orca.plugin.request("backlog.getUiState").catch(() => ({}))
+      ]);
+      state.snapshot = snapshot;
+      applyUiStatePatch(state, uiState);
+    } catch (error) {
+      state.errorBanner = error instanceof Error ? error.message : String(error);
+    } finally {
+      state.loading = false;
+      render();
+    }
+  }
+  async function refreshBacklog() {
+    state.busy = true;
+    try {
+      state.snapshot = await orca.plugin.request("backlog.refresh");
+      state.errorBanner = null;
+    } catch (error) {
+      state.errorBanner = error instanceof Error ? error.message : String(error);
+    } finally {
+      state.busy = false;
+      render();
+    }
+  }
+  async function executeMutation(method, payload, options = {}) {
+    state.busy = true;
+    state.errorBanner = null;
+    try {
+      const res = await orca.plugin.request(method, payload);
+      if (!res.ok) {
+        state.errorBanner = res.errorMessage ?? "No se pudo completar la operaci\xF3n.";
+        render();
+        return false;
+      }
+      if (res.snapshot) {
+        state.snapshot = res.snapshot;
+      }
+      if (options.closeModal) {
+        state.modal = { kind: "none" };
+      }
+      state.rejectedDrag = null;
+      render();
+      return true;
+    } catch (error) {
+      state.errorBanner = error instanceof Error ? error.message : String(error);
+      render();
+      return false;
+    } finally {
+      state.busy = false;
+    }
+  }
+  function triggerTransition(ticketId, to) {
+    const card = findTicketCard(state, ticketId);
+    if (!card) {
+      return;
+    }
+    const evalRes = getColumnDropEvaluation(card, to);
+    if (!evalRes.allowed) {
+      state.rejectedDrag = {
+        ticketId,
+        from: card.frontmatter.status,
+        to,
+        reason: evalRes.reason
+      };
+      render();
+      return;
+    }
+    if (evalRes.spec?.requiresReason || evalRes.spec?.requiresPr) {
+      state.modal = {
+        kind: "transition",
+        ticketId,
+        from: card.frontmatter.status,
+        to,
+        requiresReason: evalRes.spec.requiresReason,
+        requiresPr: evalRes.spec.requiresPr,
+        defaultPr: card.frontmatter.pr,
+        defaultBranch: card.frontmatter.branch
+      };
+      render();
+      return;
+    }
+    void executeMutation("backlog.move", { id: ticketId, to });
+  }
+  function subscribeWorkerPosts() {
+    orca.plugin.on("backlog.updated", (snapshot) => {
+      state.snapshot = snapshot;
+      state.loading = false;
+      render();
+    });
+    orca.plugin.on("backlog.prUpdated", (event) => {
+      applyPrUpdateToSnapshot(state.snapshot, event);
+      render();
+    });
+    orca.plugin.on("backlog.agentUpdated", (event) => {
+      applyAgentUpdateToSnapshot(state.snapshot, event);
+      render();
+    });
+    orca.plugin.on("backlog.uiState", (uiState) => {
+      applyUiStatePatch(state, uiState);
+      render();
+    });
+    orca.on("theme", () => {
+      render();
+    });
+  }
+  bindPanelEvents(getRoot(), state, orca, {
+    render,
+    refreshBacklog,
+    executeMutation,
+    triggerTransition,
+    syncUiState
+  });
+  subscribeWorkerPosts();
+  void loadInitial();
+})();

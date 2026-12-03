@@ -1,0 +1,5 @@
+import { createConfig } from '@fivold/config/eslint';
+
+export default createConfig({
+  ignores: ['.orca/**', 'vendor/**', 'panel/app.js'],
+});
