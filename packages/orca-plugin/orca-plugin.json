@@ -1,0 +1,49 @@
+{
+  "manifestVersion": 2,
+  "id": "fivold-backlog",
+  "name": "Fivold Backlog",
+  "version": "0.1.0",
+  "description": "Tablero Kanban en la barra lateral de Orca para ver y gestionar el backlog de Fivold (@fivold/backlog).",
+  "author": {
+    "name": "Fivold"
+  },
+  "license": "UNLICENSED",
+  "engines": {
+    "orca": ">=1.4.259"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "kanban",
+        "title": "Backlog",
+        "icon": "layers",
+        "entry": "panel/index.html",
+        "ui": "html"
+      }
+    ],
+    "events": [
+      { "on": "agent.status.changed" },
+      { "on": "workspace.changed" }
+    ],
+    "settings": [
+      {
+        "key": "backlogPath",
+        "title": "Ruta manual de .backlog/",
+        "description": "Ruta absoluta opcional a una carpeta .backlog/ o repositorio Git para usarla en lugar de la detección automática desde el workspace activo de Orca.",
+        "type": "string",
+        "default": "",
+        "placeholder": "/ruta/al/repo/.backlog"
+      }
+    ]
+  },
+  "capabilities": [
+    { "kind": "workspace:read" },
+    { "kind": "workspace:write" },
+    { "kind": "agent:read" },
+    { "kind": "settings:own" },
+    { "kind": "storage:own" }
+  ]
+}

@@ -1,0 +1,20 @@
+:root {
+  --tone-accent: var(--orca-primary);
+  --tone-success: color-mix(in srgb, #16a34a 85%, var(--orca-foreground) 15%);
+  --tone-warning: color-mix(in srgb, #d97706 85%, var(--orca-foreground) 15%);
+  --tone-danger: var(--orca-destructive);
+  --tone-violet: color-mix(in srgb, #7c3aed 82%, var(--orca-primary) 18%);
+  --tone-blue: var(--orca-primary);
+  --tone-neutral: var(--orca-muted-foreground);
+  --surface-subtle: color-mix(in srgb, var(--orca-muted) 65%, transparent);
+  --surface-card: var(--orca-card, var(--orca-background));
+  --border-subtle: color-mix(in srgb, var(--orca-border) 82%, transparent);
+  --shadow-sm: 0 1px 2px color-mix(in srgb, var(--orca-foreground) 10%, transparent);
+  --shadow-lg: 0 16px 40px color-mix(in srgb, var(--orca-foreground) 24%, transparent);
+}
+
+html.dark {
+  --tone-success: color-mix(in srgb, #4ade80 88%, var(--orca-foreground) 12%);
+  --tone-warning: color-mix(in srgb, #fbbf24 88%, var(--orca-foreground) 12%);
+  --tone-violet: color-mix(in srgb, #a78bfa 86%, var(--orca-primary) 14%);
+}
