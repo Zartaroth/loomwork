@@ -1,6 +1,6 @@
 # ADR-0059 · Backlog de tickets en ficheros del repositorio, con espejo en GitHub Projects y panel en Orca
 
-- **Estado:** Propuesta
+- **Estado:** Aceptada
 - **Fecha:** 2026-12-03
 
 ## Contexto
