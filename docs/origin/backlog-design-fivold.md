@@ -4,7 +4,8 @@ Diseño del backlog con el que se planifica y se sigue el trabajo de los agentes
 ([orquestacion.md](orquestacion.md)). Decisión y alternativas en
 [ADR-0059](../docs/decisiones/0059-backlog-en-ficheros-con-espejo-en-github.md).
 
-> **Estado:** propuesto (2026-12-03). Decisiones del titular: ficheros en una
+> **Estado:** en uso desde el 2026-12-03: núcleo y CLI hechos (FIV-0001), GitHub
+> (FIV-0002) y plugin de Orca (FIV-0003) en curso. Diseño original del 2026-12-03. Decisiones del titular: ficheros en una
 > rama `backlog` dedicada, la matriz de roles de §4, GitHub Projects como espejo
 > de solo lectura, y el backlog se construye **antes** que la fase 1.
 
