@@ -98,6 +98,21 @@ describe('Integración Git del backlog contra repositorio temporal', () => {
     const secondInit = await opusSvc.init();
     expect(secondInit.alreadyInitialized).toBe(true);
 
+    // Simular un .gitignore existente sin tablero.fivoldboard ni newline final y verificar idempotencia
+    const gitignorePath = path.join(mainDir, '.backlog', '.gitignore');
+    await fs.writeFile(gitignorePath, '.lock\n.push-pending', 'utf8');
+    await opusSvc.init();
+    await opusSvc.init();
+    const gitignoreLines = (await fs.readFile(gitignorePath, 'utf8'))
+      .split(/\r?\n/)
+      .filter(Boolean);
+    expect(gitignoreLines.filter((line) => line === 'tablero.fivoldboard')).toHaveLength(1);
+    expect(gitignoreLines).toContain('.sync.lock');
+    expect(gitignoreLines).toContain('.sync-requested');
+    expect(await git(path.join(mainDir, '.backlog'), ['check-ignore', 'tablero.fivoldboard'])).toBe(
+      'tablero.fivoldboard',
+    );
+
     // Creamos un worktree secundario como los de Orca y operamos desde ahí
     const childWorktree = path.join(path.dirname(mainDir), 'wt-feature');
     await git(mainDir, ['worktree', 'add', '-b', 'feature/test-wt', childWorktree, 'develop']);

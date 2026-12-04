@@ -3,6 +3,7 @@ import {
   filterTickets,
   groupTicketsByStatus,
   KANBAN_STATUS_ORDER,
+  resolveViewMode,
 } from '../domain/board-logic.ts';
 import type { PanelUiState } from '../protocol.ts';
 import { applyDragStylesOnDom, clearDragStylesOnDom } from './actions.ts';
@@ -14,10 +15,11 @@ export function bindDragAndKeyboardEvents(
   handlers: {
     render: () => void;
     triggerTransition: (ticketId: TicketId, to: TicketStatus) => void;
+    selectTicket: (ticketId: TicketId | null) => void;
     syncUiState: (patch: PanelUiState) => Promise<void>;
   },
 ): void {
-  const { render, triggerTransition, syncUiState } = handlers;
+  const { render, triggerTransition, selectTicket, syncUiState } = handlers;
 
   root.addEventListener('dragstart', (event) => {
     const cardEl = (event.target as HTMLElement | null)?.closest<HTMLElement>(
@@ -89,8 +91,9 @@ export function bindDragAndKeyboardEvents(
       if (state.modal.kind !== 'none') {
         state.modal = { kind: 'none' };
         render();
-      } else if (state.selectedTicketId || state.proposalsOpen) {
-        state.selectedTicketId = null;
+      } else if (state.selectedTicketId) {
+        selectTicket(null);
+      } else if (state.proposalsOpen) {
         state.proposalsOpen = false;
         void syncUiState({});
         render();
@@ -131,7 +134,12 @@ export function bindDragAndKeyboardEvents(
       event.preventDefault();
       const filtered = filterTickets(state.snapshot.tickets, state.filters);
       const grouped = groupTicketsByStatus(filtered);
-      const order = getVisibleTicketOrder(grouped, KANBAN_STATUS_ORDER, state.discardedExpanded);
+      const mode = resolveViewMode(state.surface, state.viewportWidth);
+      const order = getVisibleTicketOrder(grouped, KANBAN_STATUS_ORDER, {
+        mode,
+        discardedExpanded: state.discardedExpanded,
+        collapsedListGroups: state.collapsedListGroups,
+      });
       if (order.length === 0) {
         return;
       }
@@ -147,7 +155,7 @@ export function bindDragAndKeyboardEvents(
       render();
       if (state.focusedTicketId) {
         root
-          .querySelector<HTMLElement>(`.kanban-card[data-ticket-id="${state.focusedTicketId}"]`)
+          .querySelector<HTMLElement>(`[data-ticket-id="${state.focusedTicketId}"]`)
           ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       }
       return;
@@ -155,10 +163,7 @@ export function bindDragAndKeyboardEvents(
 
     if (event.key === 'Enter' && state.focusedTicketId) {
       event.preventDefault();
-      state.selectedTicketId = state.focusedTicketId;
-      state.proposalsOpen = false;
-      void syncUiState({});
-      render();
+      selectTicket(state.focusedTicketId);
     }
   });
 }

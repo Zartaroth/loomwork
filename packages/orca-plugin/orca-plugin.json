@@ -24,6 +24,24 @@
         "ui": "html"
       }
     ],
+    "customEditors": [
+      {
+        "id": "board",
+        "title": "Tablero Backlog",
+        "extensions": [".fivoldboard"],
+        "filenames": ["tablero.fivoldboard"],
+        "entry": "editor/index.html",
+        "priority": "default",
+        "contentKind": "text"
+      }
+    ],
+    "commands": [
+      {
+        "id": "openBoard",
+        "title": "Backlog: abrir tablero",
+        "when": "global"
+      }
+    ],
     "events": [
       { "on": "agent.status.changed" },
       { "on": "workspace.changed" }

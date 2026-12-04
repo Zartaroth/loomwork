@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -43,12 +44,20 @@ async function createTempBacklogRepo(): Promise<{ repoDir: string; backlogDir: s
 
 function createMockOrcaWorker(repoDir: string, backlogPath = '') {
   const handlers = new Map<string, (input: unknown, ctx: unknown) => Promise<unknown>>();
+  const commands = new Map<string, (args: unknown, ctx: { signal: AbortSignal }) => unknown>();
   const posts: Array<{ event: string; payload: unknown }> = [];
+  const editorOpens: Array<{ workspaceId: string; path: string }> = [];
   const storageMap = new Map<string, JsonValue>();
   const settingsMap = new Map<string, JsonValue>([['backlogPath', backlogPath]]);
 
   const orca: OrcaWorkerApi = {
     api: { major: 1, minor: 10 },
+    commands: {
+      register: (id, fn) => {
+        commands.set(id, fn);
+        return { dispose: () => commands.delete(id) };
+      },
+    },
     events: {
       on: () => ({ dispose: () => {} }),
     },
@@ -58,8 +67,9 @@ function createMockOrcaWorker(repoDir: string, backlogPath = '') {
         m === 'workspace.list' ||
         m === 'agents.list' ||
         m === 'workspace.open' ||
+        m === 'editor.open' ||
         m === 'terminal.focus',
-      call: async (method: string) => {
+      call: async (method: string, params?: unknown) => {
         if (method === 'workspace.readContext') {
           return { workspaceId: 'ws_1', branch: 'develop', displayName: 'develop', terminals: [] };
         }
@@ -80,6 +90,10 @@ function createMockOrcaWorker(repoDir: string, backlogPath = '') {
         }
         if (method === 'agents.list') {
           return { agents: [] };
+        }
+        if (method === 'editor.open') {
+          editorOpens.push(params as { workspaceId: string; path: string });
+          return { opened: true };
         }
         return {};
       },
@@ -119,6 +133,14 @@ function createMockOrcaWorker(repoDir: string, backlogPath = '') {
   return {
     orca,
     posts,
+    editorOpens,
+    runCommand: async (id: string) => {
+      const fn = commands.get(id);
+      if (!fn) {
+        throw new Error(`Missing command ${id}`);
+      }
+      return fn(undefined, { signal: new AbortController().signal });
+    },
     request: async <T>(name: string, input?: unknown): Promise<T> => {
       const fn = handlers.get(name);
       if (!fn) {
@@ -207,5 +229,51 @@ describe('worker activation and handlers', () => {
     expect(commented.ok).toBe(true);
     const fiv1 = commented.snapshot?.tickets.find((t) => t.frontmatter.id === 'FIV-0001');
     expect(fiv1?.frontmatter.comments[0]?.by).toBe('titular');
+
+    // Abrir tablero en grande crea .backlog/tablero.fivoldboard (ignorado por git) y llama a editor.open
+    const boardRes = await mock.request<{ ok: boolean; path?: string }>('backlog.openBoard');
+    expect(boardRes.ok).toBe(true);
+    expect(existsSync(path.join(repoDir, '.backlog', 'tablero.fivoldboard'))).toBe(true);
+    expect(mock.editorOpens).toEqual([
+      { workspaceId: 'ws_1', path: '.backlog/tablero.fivoldboard' },
+    ]);
+
+    const { stdout: backlogGitStatus } = await execFileAsync('git', ['status', '--short'], {
+      cwd: path.join(repoDir, '.backlog'),
+    });
+    expect(backlogGitStatus.trim()).toBe('');
+
+    // Comando de paleta openBoard también abre el editor
+    await mock.runCommand('openBoard');
+    expect(mock.editorOpens).toHaveLength(2);
+
+    // Persistencia y fusión de collapsedListGroups en storage
+    await mock.request('backlog.setUiState', { collapsedListGroups: { hecho: true } });
+    await mock.request('backlog.setUiState', { discardedExpanded: true });
+    const savedUiState = await mock.request<{
+      collapsedListGroups?: Record<string, boolean>;
+      discardedExpanded?: boolean;
+    }>('backlog.getUiState');
+    expect(savedUiState.collapsedListGroups).toEqual({ hecho: true });
+    expect(savedUiState.discardedExpanded).toBe(true);
+
+    // Selección desde editor sin panel visible -> panelVisible: false y evento ticketSelected emitido
+    const noPanelRes = await mock.request<{ ok: boolean; selectedTicketId: string | null; panelVisible: boolean }>(
+      'backlog.selectTicket',
+      { ticketId: 'FIV-0001', fromSurface: 'editor' },
+    );
+    expect(noPanelRes).toEqual({ ok: true, selectedTicketId: 'FIV-0001', panelVisible: false });
+
+    // Selección desde editor con panel visible respondiendo panelAck -> panelVisible: true
+    const ackPromise = mock.request<{ ok: boolean; selectedTicketId: string | null; panelVisible: boolean }>(
+      'backlog.selectTicket',
+      { ticketId: 'FIV-0002', fromSurface: 'editor' },
+    );
+    await new Promise((r) => setTimeout(r, 15));
+    const lastSelectPost = [...mock.posts].reverse().find((p) => p.event === 'backlog.ticketSelected');
+    const probeId = (lastSelectPost?.payload as { probeId?: string } | undefined)?.probeId;
+    expect(probeId).toBeTruthy();
+    await mock.request('backlog.panelAck', { probeId, visible: true });
+    expect(await ackPromise).toEqual({ ok: true, selectedTicketId: 'FIV-0002', panelVisible: true });
   });
 });

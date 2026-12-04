@@ -10,11 +10,14 @@ export const BUNDLE_OUTPUTS = [
   'vendor/backlog-core.mjs',
   'panel/app.js',
   'panel/styles.css',
+  'editor/app.js',
+  'editor/styles.css',
 ];
 
 export async function buildAllBundles(outRoot = PLUGIN_ROOT) {
   mkdirSync(path.join(outRoot, 'vendor'), { recursive: true });
   mkdirSync(path.join(outRoot, 'panel'), { recursive: true });
+  mkdirSync(path.join(outRoot, 'editor'), { recursive: true });
 
   await esbuild.build({
     entryPoints: [path.join(MONOREPO_ROOT, 'tools/backlog/src/index.ts')],
@@ -44,8 +47,29 @@ export async function buildAllBundles(outRoot = PLUGIN_ROOT) {
   });
 
   await esbuild.build({
+    entryPoints: [path.join(PLUGIN_ROOT, 'src/editor/main.ts')],
+    outfile: path.join(outRoot, 'editor/app.js'),
+    absWorkingDir: PLUGIN_ROOT,
+    bundle: true,
+    minify: false,
+    sourcemap: false,
+    platform: 'browser',
+    format: 'iife',
+    target: 'es2022',
+  });
+
+  await esbuild.build({
     entryPoints: [path.join(PLUGIN_ROOT, 'src/panel/styles/index.css')],
     outfile: path.join(outRoot, 'panel/styles.css'),
+    absWorkingDir: PLUGIN_ROOT,
+    bundle: true,
+    minify: false,
+    sourcemap: false,
+  });
+
+  await esbuild.build({
+    entryPoints: [path.join(PLUGIN_ROOT, 'src/panel/styles/index.css')],
+    outfile: path.join(outRoot, 'editor/styles.css'),
     absWorkingDir: PLUGIN_ROOT,
     bundle: true,
     minify: false,

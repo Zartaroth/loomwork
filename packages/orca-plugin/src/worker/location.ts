@@ -146,7 +146,15 @@ export class BacklogDirectoryWatcher {
 
     const scheduleRefresh = (_eventType: string, filename: string | Buffer | null) => {
       const name = typeof filename === 'string' ? filename : filename?.toString('utf8');
-      if (name && (name === '.lock' || name === '.push-pending' || name.startsWith('.git'))) {
+      if (
+        name &&
+        (name === '.lock' ||
+          name === '.push-pending' ||
+          name === '.sync.lock' ||
+          name === '.sync-requested' ||
+          name === 'tablero.fivoldboard' ||
+          name.startsWith('.git'))
+      ) {
         return;
       }
       if (this.debounceTimer) {

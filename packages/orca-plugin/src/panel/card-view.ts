@@ -37,22 +37,13 @@ export function getColumnDropEvaluation(
   };
 }
 
-export function renderKanbanCard(card: TicketCardDto, state: PanelAppState): string {
+function buildTicketBadges(card: TicketCardDto): {
+  liveDot: string;
+  prBadge: string;
+  depsBadge: string;
+  areasHtml: string;
+} {
   const fm = card.frontmatter;
-  const isFocused = state.focusedTicketId === fm.id;
-  const isSelected = state.selectedTicketId === fm.id;
-  const isDragging = state.draggingTicketId === fm.id;
-
-  const classes = [
-    'kanban-card',
-    `prio-${fm.priority}`,
-    isFocused ? 'is-focused' : '',
-    isSelected ? 'is-selected' : '',
-    isDragging ? 'is-dragging' : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
-
   const liveDot = card.liveAgent
     ? `<span class="live-agent-pill tone-${card.liveAgent.tone}" title="${escapeHtmlText(`${card.liveAgent.title ?? AGENT_LABELS[fm.agent]}: ${card.liveAgent.label}`)}"><span class="live-dot ${card.liveAgent.pulse ? 'is-pulsing' : ''}"></span><span>${escapeHtmlText(card.liveAgent.label)}</span></span>`
     : '';
@@ -71,6 +62,27 @@ export function renderKanbanCard(card: TicketCardDto, state: PanelAppState): str
   const areasHtml = fm.area
     .map((area) => `<span class="chip chip-area">${escapeHtmlText(area)}</span>`)
     .join('');
+
+  return { liveDot, prBadge, depsBadge, areasHtml };
+}
+
+export function renderKanbanCard(card: TicketCardDto, state: PanelAppState): string {
+  const fm = card.frontmatter;
+  const isFocused = state.focusedTicketId === fm.id;
+  const isSelected = state.selectedTicketId === fm.id;
+  const isDragging = state.draggingTicketId === fm.id;
+
+  const classes = [
+    'kanban-card',
+    `prio-${fm.priority}`,
+    isFocused ? 'is-focused' : '',
+    isSelected ? 'is-selected' : '',
+    isDragging ? 'is-dragging' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  const { liveDot, prBadge, depsBadge, areasHtml } = buildTicketBadges(card);
 
   return `
     <article
@@ -95,6 +107,48 @@ export function renderKanbanCard(card: TicketCardDto, state: PanelAppState): str
         </span>
         <span class="chip chip-size">${escapeHtmlText(fm.size)}</span>
         ${areasHtml}
+        ${prBadge}
+        ${depsBadge}
+      </div>
+    </article>
+  `;
+}
+
+export function renderCompactListRow(card: TicketCardDto, state: PanelAppState): string {
+  const fm = card.frontmatter;
+  const isFocused = state.focusedTicketId === fm.id;
+  const isSelected = state.selectedTicketId === fm.id;
+
+  const classes = [
+    'list-row',
+    `prio-${fm.priority}`,
+    isFocused ? 'is-focused' : '',
+    isSelected ? 'is-selected' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  const { liveDot, prBadge, depsBadge } = buildTicketBadges(card);
+
+  return `
+    <article
+      class="${classes}"
+      tabindex="0"
+      data-ticket-id="${escapeHtmlText(fm.id)}"
+      aria-label="${escapeHtmlText(`${fm.id} ${fm.title}`)}"
+    >
+      <div class="list-row-line1">
+        <span class="prio-dot prio-${fm.priority}" title="Prioridad ${PRIORITY_LABELS[fm.priority]}"></span>
+        <span class="card-id">${escapeHtmlText(fm.id)}</span>
+        <span class="list-row-title">${escapeHtmlText(fm.title)}</span>
+        ${liveDot}
+      </div>
+      <div class="list-row-line2">
+        <span class="chip chip-agent" title="Agente asignado: ${AGENT_LABELS[fm.agent]}">
+          ${renderAgentIconSvg(fm.agent)}
+          <span>${AGENT_LABELS[fm.agent]}</span>
+        </span>
+        <span class="chip chip-size">${escapeHtmlText(fm.size)}</span>
         ${prBadge}
         ${depsBadge}
       </div>

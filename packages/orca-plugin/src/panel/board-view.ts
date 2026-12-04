@@ -1,9 +1,12 @@
 import type { TicketStatus } from '../../vendor/backlog-core.d.mts';
 import {
   computePhaseSummaries,
+  countActiveDropdownFilters,
   filterTickets,
   groupTicketsByStatus,
   KANBAN_STATUS_ORDER,
+  resolveViewMode,
+  type BoardViewMode,
 } from '../domain/board-logic.ts';
 import {
   PANEL_AGENT_NAMES,
@@ -12,18 +15,30 @@ import {
   PANEL_TICKET_TYPES,
 } from '../domain/constants.ts';
 import { getColumnDropEvaluation, renderKanbanCard } from './card-view.ts';
-import { AGENT_LABELS, escapeHtmlText, PRIORITY_LABELS, STATUS_META } from './icons.ts';
+import {
+  AGENT_LABELS,
+  escapeHtmlText,
+  PRIORITY_LABELS,
+  renderExpandIconSvg,
+  renderFilterIconSvg,
+  STATUS_META,
+} from './icons.ts';
+import { renderCompactListHtml } from './list-view.ts';
 import { findTicketCard, type PanelAppState } from './state.ts';
 
-function renderFiltersBar(state: PanelAppState): string {
+function hasAnyFilter(state: PanelAppState): boolean {
   const f = state.filters;
-  const hasFilters =
+  return (
     f.agent !== 'all' ||
     f.area !== 'all' ||
     f.type !== 'all' ||
     f.priority !== 'all' ||
-    f.search.trim().length > 0;
+    f.search.trim().length > 0
+  );
+}
 
+function renderFilterSelectsHtml(state: PanelAppState): string {
+  const f = state.filters;
   const agentOpts = PANEL_AGENT_NAMES.map(
     (a) =>
       `<option value="${a}"${f.agent === a ? ' selected' : ''}>${AGENT_LABELS[a]}</option>`,
@@ -40,36 +55,83 @@ function renderFiltersBar(state: PanelAppState): string {
   ).join('');
 
   return `
-    <div class="filters-bar">
-      <div class="search-wrap">
-        <input
-          id="board-search"
-          type="search"
-          class="input search-input"
-          value="${escapeHtmlText(f.search)}"
-          placeholder="Buscar por ID, título, rama o spec…"
-          aria-label="Buscar tickets"
-        />
-        <kbd class="kbd-hint">/</kbd>
+    <select id="filter-agent" class="select" aria-label="Filtrar por agente">
+      <option value="all">Agente: Todos</option>
+      ${agentOpts}
+    </select>
+    <select id="filter-area" class="select" aria-label="Filtrar por área">
+      <option value="all">Área: Todas</option>
+      ${areaOpts}
+    </select>
+    <select id="filter-type" class="select" aria-label="Filtrar por tipo">
+      <option value="all">Tipo: Todos</option>
+      ${typeOpts}
+    </select>
+    <select id="filter-priority" class="select" aria-label="Filtrar por prioridad">
+      <option value="all">Prioridad: Todas</option>
+      ${prioOpts}
+    </select>
+  `;
+}
+
+function renderSearchInputHtml(state: PanelAppState, compact: boolean): string {
+  return `
+    <div class="search-wrap">
+      <input
+        id="board-search"
+        type="search"
+        class="input search-input"
+        value="${escapeHtmlText(state.filters.search)}"
+        placeholder="${compact ? 'Buscar tickets…' : 'Buscar por ID, título, rama o spec…'}"
+        aria-label="Buscar tickets"
+      />
+      <kbd class="kbd-hint">/</kbd>
+    </div>
+  `;
+}
+
+function renderFiltersBar(state: PanelAppState, viewMode: BoardViewMode): string {
+  const activeAny = hasAnyFilter(state);
+  const selectsHtml = renderFilterSelectsHtml(state);
+
+  if (viewMode === 'list') {
+    const activeDropdowns = countActiveDropdownFilters(state.filters);
+    return `
+      <div class="compact-filters-wrap">
+        <div class="compact-filters-row">
+          ${renderSearchInputHtml(state, true)}
+          <button
+            type="button"
+            id="btn-toggle-filters"
+            class="btn btn-secondary btn-sm btn-filters-toggle${state.compactFiltersOpen ? ' is-active' : ''}"
+            aria-expanded="${state.compactFiltersOpen ? 'true' : 'false'}"
+            title="Mostrar u ocultar filtros"
+          >
+            ${renderFilterIconSvg()}
+            <span>Filtros</span>
+            ${activeDropdowns > 0 ? `<span class="count-pill is-accent">${activeDropdowns}</span>` : ''}
+          </button>
+          ${
+            activeAny
+              ? '<button type="button" id="btn-clear-filters" class="btn btn-ghost btn-sm" title="Limpiar filtros">Limpiar</button>'
+              : ''
+          }
+        </div>
+        ${
+          state.compactFiltersOpen
+            ? `<div class="compact-filters-drawer">${selectsHtml}</div>`
+            : ''
+        }
       </div>
-      <select id="filter-agent" class="select" aria-label="Filtrar por agente">
-        <option value="all">Agente: Todos</option>
-        ${agentOpts}
-      </select>
-      <select id="filter-area" class="select" aria-label="Filtrar por área">
-        <option value="all">Área: Todas</option>
-        ${areaOpts}
-      </select>
-      <select id="filter-type" class="select" aria-label="Filtrar por tipo">
-        <option value="all">Tipo: Todos</option>
-        ${typeOpts}
-      </select>
-      <select id="filter-priority" class="select" aria-label="Filtrar por prioridad">
-        <option value="all">Prioridad: Todas</option>
-        ${prioOpts}
-      </select>
+    `;
+  }
+
+  return `
+    <div class="filters-bar">
+      ${renderSearchInputHtml(state, false)}
+      ${selectsHtml}
       ${
-        hasFilters
+        activeAny
           ? '<button type="button" id="btn-clear-filters" class="btn btn-ghost btn-sm">Limpiar</button>'
           : ''
       }
@@ -149,9 +211,25 @@ function renderPhaseBar(state: PanelAppState): string {
 }
 
 export function renderBoardHtml(state: PanelAppState): string {
+  const viewMode = resolveViewMode(state.surface, state.viewportWidth);
   const snapshot = state.snapshot;
   const proposalsCount =
     snapshot?.tickets.filter((item) => item.frontmatter.status === 'propuesta').length ?? 0;
+
+  const openBoardBtn =
+    state.surface === 'panel'
+      ? `<button
+          type="button"
+          id="btn-open-board"
+          class="btn btn-secondary btn-sm btn-open-board"
+          title="Abrir en grande (pestaña)"
+          aria-label="Abrir en grande"
+          ${snapshot?.status !== 'ready' ? 'disabled' : ''}
+        >
+          ${renderExpandIconSvg()}
+          <span class="btn-open-board-label">Abrir en grande</span>
+        </button>`
+      : '';
 
   const headerHtml = `
     <header class="topbar">
@@ -182,6 +260,7 @@ export function renderBoardHtml(state: PanelAppState): string {
         <button type="button" id="btn-new-ticket" class="btn btn-primary btn-sm" ${snapshot?.status !== 'ready' ? 'disabled' : ''}>
           + Nuevo
         </button>
+        ${openBoardBtn}
         <button type="button" id="btn-refresh" class="btn btn-ghost btn-icon" title="Actualizar backlog" aria-label="Actualizar">
           ↻
         </button>
@@ -193,7 +272,7 @@ export function renderBoardHtml(state: PanelAppState): string {
     return `
       ${headerHtml}
       <div class="skeleton-board">
-        ${Array.from({ length: 4 })
+        ${Array.from({ length: viewMode === 'list' ? 2 : 4 })
           .map(
             () => `
           <div class="skeleton-col">
@@ -255,6 +334,17 @@ export function renderBoardHtml(state: PanelAppState): string {
           <button type="button" id="btn-reset-empty" class="btn btn-secondary btn-sm">Restablecer filtros</button>
         </div>`
       : '';
+
+  if (viewMode === 'list') {
+    return `
+      ${headerHtml}
+      ${renderPhaseBar(state)}
+      ${renderFiltersBar(state, viewMode)}
+      ${bannersHtml}
+      ${noMatches}
+      ${renderCompactListHtml(state, grouped)}
+    `;
+  }
 
   const columnsHtml = KANBAN_STATUS_ORDER.map((status: TicketStatus) => {
     const meta = STATUS_META[status];
@@ -333,7 +423,7 @@ export function renderBoardHtml(state: PanelAppState): string {
   return `
     ${headerHtml}
     ${renderPhaseBar(state)}
-    ${renderFiltersBar(state)}
+    ${renderFiltersBar(state, viewMode)}
     ${bannersHtml}
     ${noMatches}
     <main class="kanban-board">

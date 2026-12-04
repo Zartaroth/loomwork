@@ -1,0 +1,51 @@
+import type { TicketStatus } from '../../vendor/backlog-core.d.mts';
+import {
+  isListGroupCollapsed,
+  KANBAN_STATUS_ORDER,
+  type filterTickets,
+} from '../domain/board-logic.ts';
+import { renderCompactListRow } from './card-view.ts';
+import { renderChevronIconSvg, STATUS_META } from './icons.ts';
+import type { PanelAppState } from './state.ts';
+
+export function renderCompactListHtml(
+  state: PanelAppState,
+  grouped: Record<TicketStatus, ReturnType<typeof filterTickets>>,
+): string {
+  const groupsHtml = KANBAN_STATUS_ORDER.map((status: TicketStatus) => {
+    const meta = STATUS_META[status];
+    const items = grouped[status];
+    const isCollapsed = isListGroupCollapsed(status, state.collapsedListGroups);
+
+    const rowsHtml = !isCollapsed
+      ? items.length > 0
+        ? `<div class="list-group-rows">${items.map((card) => renderCompactListRow(card, state)).join('')}</div>`
+        : '<div class="list-group-empty">Sin tickets</div>'
+      : '';
+
+    return `
+      <section
+        class="list-group${isCollapsed ? ' is-collapsed' : ''}"
+        data-status-group="${status}"
+        aria-label="${meta.label}"
+      >
+        <button
+          type="button"
+          class="list-group-header"
+          data-toggle-list-group="${status}"
+          aria-expanded="${isCollapsed ? 'false' : 'true'}"
+        >
+          <span class="list-group-left">
+            ${renderChevronIconSvg()}
+            <span class="status-dot tone-${meta.tone}"></span>
+            <span class="list-group-title">${meta.label}</span>
+          </span>
+          <span class="col-count">${items.length}</span>
+        </button>
+        ${rowsHtml}
+      </section>
+    `;
+  }).join('');
+
+  return `<main class="compact-list">${groupsHtml}</main>`;
+}

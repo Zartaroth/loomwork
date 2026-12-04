@@ -87,6 +87,10 @@ export interface WorkerHostApi {
     params?: { includeStatus?: boolean },
   ): Promise<{ workspaces: WorkspaceListItem[]; truncated: boolean; statusTruncated?: boolean }>;
   call(method: 'workspace.open', params: { workspaceId: string }): Promise<{ opened: true }>;
+  call(
+    method: 'editor.open',
+    params: { workspaceId: string; path: string },
+  ): Promise<{ opened: true }>;
   call(method: 'agents.list', params?: { workspaceId?: string }): Promise<{ agents: OrcaAgentSummary[] }>;
   call(
     method: 'terminal.list',
@@ -109,6 +113,12 @@ export interface PanelRequestContext {
 
 export interface OrcaWorkerApi {
   readonly api: HostApiVersion;
+  readonly commands: {
+    register(
+      commandId: string,
+      handler: (args: unknown, context: { signal: AbortSignal }) => unknown,
+    ): Disposable;
+  };
   readonly events: {
     on(
       event: 'agent.status.changed',
@@ -156,5 +166,15 @@ export interface OrcaFrameApi {
     openExternal(
       url: string,
     ): Promise<{ opened: boolean; reason?: 'cancelled' | 'consent-unavailable' }>;
+  };
+  readonly document?: {
+    get(): Promise<{ version: number; readOnly: boolean; content: { kind: 'text'; text: string } | { kind: 'bytes'; bytes: ArrayBuffer } }>;
+    onDidChange(
+      handler: (doc: {
+        version: number;
+        readOnly: boolean;
+        content: { kind: 'text'; text: string } | { kind: 'bytes'; bytes: ArrayBuffer };
+      }) => void,
+    ): Disposable;
   };
 }
