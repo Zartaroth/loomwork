@@ -1,7 +1,24 @@
-# `@fivold/orca-backlog` — Plugin Kanban de Orca
+# `@fivold/orca-backlog` — Plugin de Orca (Panel + Vista grande)
 
-Panel lateral Kanban para Orca que permite al titular ver y gestionar el backlog
-de Fivold (`.backlog/`) sobre el núcleo único `@fivold/backlog`.
+Plugin para Orca que ofrece dos vistas sincronizadas del backlog de Fivold
+(`.backlog/`) sobre el núcleo único `@fivold/backlog`:
+
+1. **Panel lateral adaptable**:
+   - Por debajo de **720 px**, muestra una **lista compacta agrupada por estado**
+     (con grupos plegables persistidos en `storage`, filas de dos líneas con
+     identificador, título, agente, tamaño, PR, dependencias y estado en vivo, y
+     filtros plegados tras un botón).
+   - A partir de **720 px**, muestra el tablero Kanban completo.
+2. **Vista grande en pestaña (`customEditors`)**:
+   - Editor personalizado para `.backlog/tablero.fivoldboard` (`.fivoldboard`)
+     que abre el tablero Kanban completo a todo el ancho con filtros en una
+     sola fila y columnas anchas.
+   - Se abre con el botón **«Abrir en grande»** de la cabecera del panel o con
+     el comando de paleta **«Backlog: abrir tablero»** (`editor.open`).
+   - Al hacer clic en una tarjeta del editor, el detalle se abre en el panel de
+     la barra lateral (con botón **«← Volver»** / **«← Volver a la lista»**),
+     manteniendo la tarjeta resaltada en la vista grande; si el panel no está
+     visible, usa como respaldo el drawer lateral dentro del propio editor.
 
 ## Qué ofrece
 
@@ -53,7 +70,7 @@ y las siguientes capacidades:
 | Capacidad | Por qué se solicita |
 |---|---|
 | `workspace:read` | Leer el workspace enfocado (`workspace.readContext`) y listar worktrees (`workspace.list`) para localizar `.backlog/` y detectar qué worktree corresponde a cada rama. |
-| `workspace:write` | Abrir el worktree asociado a un ticket (`workspace.open`) o enfocar el chat/terminal de un worker (`terminal.focus`) desde el detalle lateral. |
+| `workspace:write` | Abrir el worktree asociado a un ticket (`workspace.open`), abrir la vista grande del tablero (`editor.open` sobre `.backlog/tablero.fivoldboard`) o enfocar el chat/terminal de un worker (`terminal.focus`). |
 | `agent:read` | Suscribirse a `agent.status.changed` y consultar `agents.list` para mostrar el estado en vivo de cada worker en su tarjeta. |
 | `settings:own` | Leer el ajuste `backlogPath` como ruta manual o respaldo cuando el workspace activo no pertenece a un repositorio con `.backlog/`. |
 | `storage:own` | Persistir la caché de estados de PR (`gh pr view`) y el estado visual del panel entre recargas. |
@@ -83,14 +100,17 @@ sesión de agente, `src/worker/identity.ts`:
 El worker importa el núcleo desde `vendor/backlog-core.mjs` (bundle ESM
 autocontenido generado con `esbuild` a partir de `@fivold/backlog`, para que el
 plugin funcione al instalarse fuera del monorepo sin `node_modules/`). El panel
-se compila en `panel/app.js` desde `src/panel/main.ts` y sus estilos en
-`panel/styles.css` desde `src/panel/styles/index.css`. Tras cada mutación con
+se compila en `panel/app.js` (desde `src/panel/main.ts`) y `panel/styles.css`, y
+el editor personalizado comparte el mismo UI desde `src/editor/main.ts`
+compilado en `editor/app.js` y `editor/styles.css` (ambos a partir de
+`src/panel/mount.ts` y `src/panel/styles/index.css`). Tras cada mutación con
 éxito, el worker lanza en segundo plano `pnpm backlog sync --quiet` (se puede
 desactivar con `BACKLOG_DISABLE_SYNC=1`).
 
 El script `bundle:check` (incluido en `test:unit` / `pnpm test`) recompila los
-artefactos en un directorio temporal y falla si alguno está desfasado respecto a
-`@fivold/backlog` o las fuentes del panel.
+artefactos (`vendor/backlog-core.mjs`, `panel/app.js`, `panel/styles.css`,
+`editor/app.js` y `editor/styles.css`) en un directorio temporal y falla si alguno
+está desfasado respecto a `@fivold/backlog` o las fuentes compartidas.
 
 ```bash
 # Regenerar vendor/backlog-core.mjs, panel/app.js y panel/styles.css
@@ -108,8 +128,19 @@ pnpm --filter @fivold/orca-backlog run test
 $ORCA_CLI_COMMAND plugin validate tools/orca-backlog --json
 $ORCA_CLI_COMMAND plugin check tools/orca-backlog --json
 $ORCA_CLI_COMMAND plugin test tools/orca-backlog --json
-
-# Carga temporal en desarrollo (descargar al terminar con dev unload)
-$ORCA_CLI_COMMAND plugin dev load tools/orca-backlog --json
-$ORCA_CLI_COMMAND plugin dev unload tools/orca-backlog --json
 ```
+
+### Pruebas en desarrollo sin pisar el plugin instalado (`fivold-backlog-dev`)
+
+`orca plugin dev load` sustituye cualquier plugin instalado que comparta el mismo
+`id` (`local.fivold-backlog`). Para probar cambios o tomar capturas con `dev load`
+sin dejar al titular sin su panel instalado:
+
+1. Empaqueta el plugin (`pnpm --filter @fivold/orca-backlog run package`) y copia
+   `tools/orca-backlog/dist/fivold-backlog/` a una carpeta temporal fuera del
+   repositorio (por ejemplo `/tmp/fivold-backlog-dev/`).
+2. En `/tmp/fivold-backlog-dev/orca-plugin.json`, cambia `"id"` a
+   `"fivold-backlog-dev"` y `"name"` a `"Backlog (dev)"` (conservando las mismas
+   5 capacidades).
+3. Carga esa copia temporal (`$ORCA_CLI_COMMAND plugin dev load /tmp/fivold-backlog-dev --json`)
+   y descárgala al terminar (`$ORCA_CLI_COMMAND plugin dev unload /tmp/fivold-backlog-dev --json`).

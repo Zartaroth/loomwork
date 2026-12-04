@@ -9,8 +9,43 @@ import type {
   BoardFilters,
   PendingDepInfo,
   PhaseSummary,
+  PluginSurface,
   TicketCardDto,
 } from '../protocol.ts';
+
+export const COMPACT_VIEW_BREAKPOINT_PX = 720;
+
+export type BoardViewMode = 'kanban' | 'list';
+
+export function resolveViewMode(surface: PluginSurface, viewportWidth: number): BoardViewMode {
+  if (surface === 'editor') {
+    return 'kanban';
+  }
+  if (viewportWidth > 0 && viewportWidth < COMPACT_VIEW_BREAKPOINT_PX) {
+    return 'list';
+  }
+  return 'kanban';
+}
+
+export function isListGroupCollapsed(
+  status: TicketStatus,
+  collapsedGroups: Partial<Record<TicketStatus, boolean>>,
+): boolean {
+  const override = collapsedGroups[status];
+  if (override !== undefined) {
+    return override;
+  }
+  return status === 'descartado';
+}
+
+export function countActiveDropdownFilters(filters: BoardFilters): number {
+  let count = 0;
+  if (filters.agent !== 'all') count += 1;
+  if (filters.area !== 'all') count += 1;
+  if (filters.type !== 'all') count += 1;
+  if (filters.priority !== 'all') count += 1;
+  return count;
+}
 
 export const KANBAN_STATUS_ORDER: readonly TicketStatus[] = [
   'propuesta',

@@ -1,4 +1,4 @@
-import { extractChecklistStats } from '../domain/board-logic.ts';
+import { extractChecklistStats, resolveViewMode } from '../domain/board-logic.ts';
 import { renderMarkdownToHtml } from '../domain/markdown.ts';
 import type { TicketCardDto } from '../protocol.ts';
 import {
@@ -65,10 +65,14 @@ function buildTimeline(card: TicketCardDto): TimelineEntry[] {
 }
 
 export function renderDetailDrawerHtml(state: PanelAppState): string {
+  if (state.surface === 'editor' && !state.editorFallbackDrawerOpen) {
+    return '';
+  }
   const card = findTicketCard(state, state.selectedTicketId);
   if (!card) {
     return '';
   }
+  const viewMode = resolveViewMode(state.surface, state.viewportWidth);
 
   const fm = card.frontmatter;
   const statusMeta = STATUS_META[fm.status];
@@ -190,6 +194,11 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
             }
           </div>
           <div class="drawer-header-actions">
+            ${
+              state.surface === 'panel'
+                ? `<button type="button" id="btn-back-to-list" class="btn btn-secondary btn-xs">${viewMode === 'list' ? '← Volver a la lista' : '← Volver'}</button>`
+                : ''
+            }
             <button type="button" id="btn-edit-ticket" class="btn btn-ghost btn-xs">Editar</button>
             <button type="button" id="btn-close-drawer" class="btn btn-ghost btn-icon" aria-label="Cerrar detalle">×</button>
           </div>

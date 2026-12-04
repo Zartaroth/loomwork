@@ -157,15 +157,45 @@ export interface ConvertProposalPayload {
 }
 
 export interface PanelUiState {
-  selectedTicketId?: TicketId | null;
-  proposalsOpen?: boolean;
   discardedExpanded?: boolean;
+  collapsedListGroups?: Partial<Record<TicketStatus, boolean>>;
+  filters?: BoardFilters;
   rejectedDragNotice?: {
     ticketId: TicketId;
     from: TicketStatus;
     to: TicketStatus;
     reason: string;
   } | null;
+}
+
+export type PluginSurface = 'panel' | 'editor';
+
+export interface OpenBoardResponse {
+  ok: boolean;
+  path?: string;
+  error?: string;
+}
+
+export interface SelectTicketPayload {
+  ticketId: TicketId | null;
+  fromSurface: PluginSurface;
+}
+
+export interface SelectTicketResponse {
+  ok: boolean;
+  selectedTicketId: TicketId | null;
+  panelVisible: boolean;
+}
+
+export interface TicketSelectedEvent {
+  ticketId: TicketId | null;
+  fromSurface: PluginSurface;
+  probeId?: string;
+}
+
+export interface PanelAckPayload {
+  probeId: string;
+  visible: boolean;
 }
 
 export interface PrUpdatedEvent {

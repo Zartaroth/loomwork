@@ -22,6 +22,7 @@ const REQUIRED_GITIGNORE_ENTRIES = [
   '.push-pending',
   '.sync.lock',
   '.sync-requested',
+  'tablero.fivoldboard',
 ] as const;
 
 export function ticketRelativePath(id: TicketId): string {

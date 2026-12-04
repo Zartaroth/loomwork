@@ -20,13 +20,17 @@ import {
 } from '../constants.ts';
 import type { TicketCardDto } from '../../protocol.ts';
 import {
+  COMPACT_VIEW_BREAKPOINT_PX,
   computePendingDeps,
   computePhaseSummaries,
+  countActiveDropdownFilters,
   DEFAULT_FILTERS,
   extractChecklistStats,
   filterTickets,
   groupTicketsByStatus,
+  isListGroupCollapsed,
   KANBAN_STATUS_ORDER,
+  resolveViewMode,
   toggleMarkdownChecklistItem,
 } from '../board-logic.ts';
 
@@ -236,5 +240,36 @@ describe('computePendingDeps and checklist helpers', () => {
     expect(PANEL_TICKET_PRIORITIES).toEqual([...TICKET_PRIORITIES]);
     expect(PANEL_TICKET_SIZES).toEqual([...TICKET_SIZES]);
     expect(PANEL_TICKET_TYPES).toEqual([...TICKET_TYPES]);
+  });
+});
+
+describe('view mode and compact list helpers', () => {
+  it('elige lista por debajo del umbral en el panel y kanban siempre en el editor', () => {
+    expect(resolveViewMode('panel', 420)).toBe('list');
+    expect(resolveViewMode('panel', COMPACT_VIEW_BREAKPOINT_PX - 1)).toBe('list');
+    expect(resolveViewMode('panel', COMPACT_VIEW_BREAKPOINT_PX)).toBe('kanban');
+    expect(resolveViewMode('panel', 1200)).toBe('kanban');
+    expect(resolveViewMode('editor', 420)).toBe('kanban');
+    expect(resolveViewMode('editor', 1600)).toBe('kanban');
+  });
+
+  it('pliega descartado por defecto y respeta overrides guardados', () => {
+    expect(isListGroupCollapsed('descartado', {})).toBe(true);
+    expect(isListGroupCollapsed('en-curso', {})).toBe(false);
+    expect(isListGroupCollapsed('descartado', { descartado: false })).toBe(false);
+    expect(isListGroupCollapsed('hecho', { hecho: true })).toBe(true);
+  });
+
+  it('cuenta solo los filtros desplegables activos para el botón plegado', () => {
+    expect(countActiveDropdownFilters(DEFAULT_FILTERS)).toBe(0);
+    expect(
+      countActiveDropdownFilters({
+        ...DEFAULT_FILTERS,
+        search: 'texto',
+        phase: 1,
+        agent: 'agy',
+        priority: 'alta',
+      }),
+    ).toBe(2);
   });
 });

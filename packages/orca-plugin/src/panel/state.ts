@@ -3,12 +3,17 @@ import type {
   TicketId,
   TicketStatus,
 } from '../../vendor/backlog-core.d.mts';
-import { DEFAULT_FILTERS } from '../domain/board-logic.ts';
+import {
+  DEFAULT_FILTERS,
+  isListGroupCollapsed,
+  type BoardViewMode,
+} from '../domain/board-logic.ts';
 import type {
   AgentUpdatedEvent,
   BacklogSnapshot,
   BoardFilters,
   PanelUiState,
+  PluginSurface,
   PrUpdatedEvent,
   TicketCardDto,
 } from '../protocol.ts';
@@ -37,13 +42,18 @@ export interface RejectedDragBanner {
 }
 
 export interface PanelAppState {
+  surface: PluginSurface;
+  viewportWidth: number;
   loading: boolean;
   busy: boolean;
   snapshot: BacklogSnapshot | null;
   filters: BoardFilters;
+  compactFiltersOpen: boolean;
   discardedExpanded: boolean;
+  collapsedListGroups: Partial<Record<TicketStatus, boolean>>;
   focusedTicketId: TicketId | null;
   selectedTicketId: TicketId | null;
+  editorFallbackDrawerOpen: boolean;
   proposalsOpen: boolean;
   draggingTicketId: TicketId | null;
   dragOverColumn: TicketStatus | null;
@@ -52,15 +62,23 @@ export interface PanelAppState {
   modal: ActiveModal;
 }
 
-export function createInitialPanelState(): PanelAppState {
+export function createInitialPanelState(options?: {
+  surface?: PluginSurface;
+  viewportWidth?: number;
+}): PanelAppState {
   return {
+    surface: options?.surface ?? 'panel',
+    viewportWidth: options?.viewportWidth ?? 1024,
     loading: true,
     busy: false,
     snapshot: null,
     filters: { ...DEFAULT_FILTERS },
+    compactFiltersOpen: false,
     discardedExpanded: false,
+    collapsedListGroups: {},
     focusedTicketId: null,
     selectedTicketId: null,
+    editorFallbackDrawerOpen: false,
     proposalsOpen: false,
     draggingTicketId: null,
     dragOverColumn: null,
@@ -81,14 +99,14 @@ export function findTicketCard(
 }
 
 export function applyUiStatePatch(state: PanelAppState, patch: PanelUiState): void {
-  if (patch.selectedTicketId !== undefined) {
-    state.selectedTicketId = patch.selectedTicketId;
-  }
-  if (patch.proposalsOpen !== undefined) {
-    state.proposalsOpen = patch.proposalsOpen;
-  }
   if (patch.discardedExpanded !== undefined) {
     state.discardedExpanded = patch.discardedExpanded;
+  }
+  if (patch.collapsedListGroups !== undefined) {
+    state.collapsedListGroups = { ...patch.collapsedListGroups };
+  }
+  if (patch.filters !== undefined) {
+    state.filters = { ...DEFAULT_FILTERS, ...patch.filters };
   }
   if (patch.rejectedDragNotice !== undefined) {
     state.rejectedDrag = patch.rejectedDragNotice;
@@ -141,11 +159,19 @@ export function applyAgentUpdateToSnapshot(
 export function getVisibleTicketOrder(
   grouped: Record<TicketStatus, TicketCardDto[]>,
   statuses: readonly TicketStatus[],
-  discardedExpanded: boolean,
+  options: {
+    mode: BoardViewMode;
+    discardedExpanded: boolean;
+    collapsedListGroups: Partial<Record<TicketStatus, boolean>>;
+  },
 ): TicketFrontmatter['id'][] {
   const ids: TicketFrontmatter['id'][] = [];
   for (const status of statuses) {
-    if (status === 'descartado' && !discardedExpanded) {
+    if (options.mode === 'list') {
+      if (isListGroupCollapsed(status, options.collapsedListGroups)) {
+        continue;
+      }
+    } else if (status === 'descartado' && !options.discardedExpanded) {
       continue;
     }
     for (const card of grouped[status]) {

@@ -10,22 +10,25 @@ import type {
   CreateTicketPayload,
   EditTicketPayload,
   MoveTicketPayload,
+  OpenBoardResponse,
+  PanelAckPayload,
   PanelUiState,
+  SelectTicketPayload,
+  SelectTicketResponse,
 } from './protocol.ts';
 import type {
   Disposable,
-  JsonValue,
   OrcaWorkerApi,
   WorkspaceContext,
   WorkspaceListItem,
 } from './types/orca-api.ts';
 import { createTitularBacklogService } from './worker/identity.ts';
 import { BacklogDirectoryWatcher, locateBacklog } from './worker/location.ts';
+import { BOARD_FILE_NAME, openBacklogBoardTab } from './worker/open-board.ts';
 import { PrStatusCache } from './worker/pr-cache.ts';
 import { createBacklogSnapshot } from './worker/snapshot.ts';
 import { triggerDetachedBacklogSync } from './worker/sync.ts';
-
-const UI_STATE_STORAGE_KEY = 'panel-ui-state-v1';
+import { WorkerUiStateCoordinator } from './worker/ui-state.ts';
 
 export interface WorkerMutationResponse {
   ok: boolean;
@@ -40,6 +43,7 @@ class BacklogWorkerController {
   private readonly agentRecords = new Map<string, TrackedAgentRecord>();
   private readonly disposables: Disposable[] = [];
   private readonly watcher: BacklogDirectoryWatcher;
+  private readonly uiState: WorkerUiStateCoordinator;
   private cachedWorkspaces: WorkspaceListItem[] = [];
   private focusedContext: WorkspaceContext | null = null;
   private lastBacklogDir: string | null = null;
@@ -48,6 +52,7 @@ class BacklogWorkerController {
 
   constructor(orca: OrcaWorkerApi) {
     this.orca = orca;
+    this.uiState = new WorkerUiStateCoordinator(orca);
     this.watcher = new BacklogDirectoryWatcher(() => {
       if (Date.now() < this.suppressWatchUntil) {
         return;
@@ -60,11 +65,13 @@ class BacklogWorkerController {
     await this.prCache.hydrate(this.orca.storage);
     await this.refreshOrcaEnvironment();
     this.registerHandlers();
+    this.registerCommands();
     this.registerEvents();
   }
 
   dispose(): void {
     this.watcher.dispose();
+    this.uiState.dispose();
     for (const d of this.disposables) {
       d.dispose();
     }
@@ -314,19 +321,30 @@ class BacklogWorkerController {
         },
       ),
 
-      this.orca.panels.handle<Record<string, never>, PanelUiState>('backlog.getUiState', async () => {
-        const raw = await this.orca.storage.get(UI_STATE_STORAGE_KEY);
-        if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
-          return raw as unknown as PanelUiState;
-        }
-        return {};
-      }),
+      this.orca.panels.handle<Record<string, never>, PanelUiState>('backlog.getUiState', async () =>
+        this.uiState.getUiState(),
+      ),
 
       this.orca.panels.handle<PanelUiState, { ok: true }>('backlog.setUiState', async (input) => {
-        await this.orca.storage.set(UI_STATE_STORAGE_KEY, input as unknown as JsonValue);
-        this.orca.panels.post('backlog.uiState', input);
+        const merged = await this.uiState.setUiState(input);
+        this.orca.panels.post('backlog.uiState', merged);
         return { ok: true };
       }),
+
+      this.orca.panels.handle<PanelAckPayload, { ok: true }>('backlog.panelAck', async (input) => {
+        this.uiState.ackPanelProbe(input.probeId, input.visible);
+        return { ok: true };
+      }),
+
+      this.orca.panels.handle<SelectTicketPayload, SelectTicketResponse>(
+        'backlog.selectTicket',
+        async (input) => this.uiState.selectTicket(input),
+      ),
+
+      this.orca.panels.handle<Record<string, never>, OpenBoardResponse>(
+        'backlog.openBoard',
+        async () => this.openBoard(),
+      ),
 
       this.orca.panels.handle<{ path: string }, BacklogSnapshot>(
         'backlog.setBacklogPath',
@@ -336,6 +354,34 @@ class BacklogWorkerController {
         },
       ),
     );
+  }
+
+  private registerCommands(): void {
+    this.disposables.push(
+      this.orca.commands.register('openBoard', async () => {
+        const res = await this.openBoard();
+        if (!res.ok) {
+          throw new Error(res.error ?? 'No se pudo abrir el tablero del backlog.');
+        }
+        return `Tablero abierto: ${res.path ?? BOARD_FILE_NAME}`;
+      }),
+    );
+  }
+
+  async openBoard(): Promise<OpenBoardResponse> {
+    await this.refreshOrcaEnvironment();
+    const located = await locateBacklog(this.orca, this.focusedContext, this.cachedWorkspaces);
+    this.lastBacklogDir = located.backlogDir;
+    this.lastMainWorktreeDir = located.mainWorktreeDir;
+    return openBacklogBoardTab({
+      orca: this.orca,
+      located,
+      focusedContext: this.focusedContext,
+      workspaces: this.cachedWorkspaces,
+      onBeforeCreateFile: () => {
+        this.suppressWatchUntil = Date.now() + 500;
+      },
+    });
   }
 
   private registerEvents(): void {

@@ -6,8 +6,12 @@ import type {
   TicketStatus,
   TicketType,
 } from '../../vendor/backlog-core.d.mts';
-import { DEFAULT_FILTERS, toggleMarkdownChecklistItem } from '../domain/board-logic.ts';
-import type { PanelUiState } from '../protocol.ts';
+import {
+  DEFAULT_FILTERS,
+  isListGroupCollapsed,
+  toggleMarkdownChecklistItem,
+} from '../domain/board-logic.ts';
+import type { OpenBoardResponse, PanelUiState } from '../protocol.ts';
 import type { OrcaFrameApi } from '../types/orca-api.ts';
 import {
   parseConvertProposalPayload,
@@ -26,6 +30,7 @@ export interface PanelEventHandlers {
     options?: { closeModal?: boolean },
   ) => Promise<boolean>;
   triggerTransition: (ticketId: TicketId, to: TicketStatus) => void;
+  selectTicket: (ticketId: TicketId | null) => void;
   syncUiState: (patch: PanelUiState) => Promise<void>;
 }
 
@@ -35,7 +40,9 @@ export function bindPanelEvents(
   orcaApi: OrcaFrameApi,
   handlers: PanelEventHandlers,
 ): void {
-  const { render, refreshBacklog, executeMutation, triggerTransition, syncUiState } = handlers;
+  const { render, refreshBacklog, executeMutation, triggerTransition, selectTicket, syncUiState } =
+    handlers;
+  let searchSyncTimer: ReturnType<typeof setTimeout> | null = null;
 
   root.addEventListener('click', (event) => {
     const target = event.target as HTMLElement | null;
@@ -58,6 +65,43 @@ export function bindPanelEvents(
       return;
     }
 
+    if (target.closest('#btn-open-board')) {
+      void orcaApi.plugin
+        .request<OpenBoardResponse>('backlog.openBoard')
+        .then((res) => {
+          if (!res.ok) {
+            state.errorBanner = res.error ?? 'No se pudo abrir el tablero en una pestaña.';
+            render();
+          }
+        })
+        .catch((error) => {
+          state.errorBanner = error instanceof Error ? error.message : String(error);
+          render();
+        });
+      return;
+    }
+
+    if (target.closest('#btn-toggle-filters')) {
+      state.compactFiltersOpen = !state.compactFiltersOpen;
+      render();
+      return;
+    }
+
+    const groupToggleBtn = target.closest<HTMLElement>('[data-toggle-list-group]');
+    if (groupToggleBtn) {
+      const status = groupToggleBtn.dataset.toggleListGroup as TicketStatus | undefined;
+      if (status) {
+        const currentCollapsed = isListGroupCollapsed(status, state.collapsedListGroups);
+        state.collapsedListGroups = {
+          ...state.collapsedListGroups,
+          [status]: !currentCollapsed,
+        };
+        void syncUiState({ collapsedListGroups: state.collapsedListGroups });
+        render();
+      }
+      return;
+    }
+
     if (target.closest('#btn-new-ticket')) {
       state.modal = { kind: 'create' };
       render();
@@ -66,8 +110,9 @@ export function bindPanelEvents(
 
     if (target.closest('#btn-proposals')) {
       state.proposalsOpen = !state.proposalsOpen;
-      if (state.proposalsOpen) {
-        state.selectedTicketId = null;
+      if (state.proposalsOpen && state.selectedTicketId) {
+        selectTicket(null);
+        return;
       }
       void syncUiState({});
       render();
@@ -83,6 +128,7 @@ export function bindPanelEvents(
 
     if (target.closest('#btn-clear-filters') || target.closest('#btn-reset-empty')) {
       state.filters = { ...DEFAULT_FILTERS };
+      void syncUiState({ filters: state.filters });
       render();
       return;
     }
@@ -110,14 +156,13 @@ export function bindPanelEvents(
     if (phaseBtn) {
       const val = phaseBtn.dataset.phaseSelect ?? 'all';
       state.filters.phase = val === 'all' ? 'all' : parsePhaseInput(val);
+      void syncUiState({ filters: state.filters });
       render();
       return;
     }
 
-    if (target.closest('#btn-close-drawer')) {
-      state.selectedTicketId = null;
-      void syncUiState({});
-      render();
+    if (target.closest('#btn-close-drawer') || target.closest('#btn-back-to-list')) {
+      selectTicket(null);
       return;
     }
 
@@ -137,11 +182,7 @@ export function bindPanelEvents(
     if (openTicketBtn) {
       const id = openTicketBtn.dataset.openTicket as TicketId | undefined;
       if (id) {
-        state.selectedTicketId = id;
-        state.focusedTicketId = id;
-        state.proposalsOpen = false;
-        void syncUiState({});
-        render();
+        selectTicket(id);
       }
       return;
     }
@@ -220,15 +261,11 @@ export function bindPanelEvents(
       return;
     }
 
-    const cardEl = target.closest<HTMLElement>('.kanban-card[data-ticket-id]');
-    if (cardEl) {
+    const cardEl = target.closest<HTMLElement>('[data-ticket-id]');
+    if (cardEl && (cardEl.classList.contains('kanban-card') || cardEl.classList.contains('list-row'))) {
       const id = cardEl.dataset.ticketId as TicketId | undefined;
       if (id) {
-        state.focusedTicketId = id;
-        state.selectedTicketId = id;
-        state.proposalsOpen = false;
-        void syncUiState({});
-        render();
+        selectTicket(id);
       }
     }
   });
@@ -238,6 +275,13 @@ export function bindPanelEvents(
     if (target?.id === 'board-search') {
       state.filters.search = target.value;
       const cursorPos = target.selectionStart ?? target.value.length;
+      if (searchSyncTimer) {
+        clearTimeout(searchSyncTimer);
+      }
+      searchSyncTimer = setTimeout(() => {
+        searchSyncTimer = null;
+        void syncUiState({ filters: state.filters });
+      }, 150);
       render();
       const restored = document.getElementById('board-search') as HTMLInputElement | null;
       if (restored) {
@@ -262,6 +306,7 @@ export function bindPanelEvents(
       } else if (target.id === 'filter-priority') {
         state.filters.priority = target.value as 'all' | TicketPriority;
       }
+      void syncUiState({ filters: state.filters });
       render();
       return;
     }
@@ -330,5 +375,10 @@ export function bindPanelEvents(
     }
   });
 
-  bindDragAndKeyboardEvents(root, state, { render, triggerTransition, syncUiState });
+  bindDragAndKeyboardEvents(root, state, {
+    render,
+    triggerTransition,
+    selectTicket,
+    syncUiState,
+  });
 }
