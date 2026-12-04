@@ -98,25 +98,15 @@ export function findTicketCard(
   return state.snapshot.tickets.find((item) => item.frontmatter.id === id) ?? null;
 }
 
-export function applyUiStatePatch(
-  state: PanelAppState,
-  patch: PanelUiState,
-  options: { includeSurfaceLocal?: boolean } = {},
-): void {
-  const includeSurfaceLocal = options.includeSurfaceLocal ?? true;
-  if (includeSurfaceLocal) {
-    if (patch.selectedTicketId !== undefined) {
-      state.selectedTicketId = patch.selectedTicketId;
-    }
-    if (patch.proposalsOpen !== undefined) {
-      state.proposalsOpen = patch.proposalsOpen;
-    }
-  }
+export function applyUiStatePatch(state: PanelAppState, patch: PanelUiState): void {
   if (patch.discardedExpanded !== undefined) {
     state.discardedExpanded = patch.discardedExpanded;
   }
   if (patch.collapsedListGroups !== undefined) {
     state.collapsedListGroups = { ...patch.collapsedListGroups };
+  }
+  if (patch.filters !== undefined) {
+    state.filters = { ...DEFAULT_FILTERS, ...patch.filters };
   }
   if (patch.rejectedDragNotice !== undefined) {
     state.rejectedDrag = patch.rejectedDragNotice;

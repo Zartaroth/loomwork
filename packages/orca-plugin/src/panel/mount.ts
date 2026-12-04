@@ -106,13 +106,8 @@ export function mountBacklogUi(options: {
       const payload: PanelUiState = {
         discardedExpanded: state.discardedExpanded,
         collapsedListGroups: state.collapsedListGroups,
+        filters: state.filters,
         rejectedDragNotice: state.rejectedDrag,
-        ...(surface === 'panel'
-          ? {
-              selectedTicketId: state.selectedTicketId,
-              proposalsOpen: state.proposalsOpen,
-            }
-          : {}),
         ...patch,
       };
       await orca.plugin.request('backlog.setUiState', payload);
@@ -141,9 +136,7 @@ export function mountBacklogUi(options: {
         orca.plugin.request<PanelUiState>('backlog.getUiState').catch(() => ({})),
       ]);
       state.snapshot = snapshot;
-      applyUiStatePatch(state, uiState, {
-        includeSurfaceLocal: true,
-      });
+      applyUiStatePatch(state, uiState);
     } catch (error) {
       state.errorBanner = error instanceof Error ? error.message : String(error);
     } finally {
@@ -282,7 +275,7 @@ export function mountBacklogUi(options: {
     });
 
     orca.plugin.on<PanelUiState>('backlog.uiState', (uiState) => {
-      applyUiStatePatch(state, uiState, { includeSurfaceLocal: false });
+      applyUiStatePatch(state, uiState);
       render();
     });
 

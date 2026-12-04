@@ -42,6 +42,7 @@ export function bindPanelEvents(
 ): void {
   const { render, refreshBacklog, executeMutation, triggerTransition, selectTicket, syncUiState } =
     handlers;
+  let searchSyncTimer: ReturnType<typeof setTimeout> | null = null;
 
   root.addEventListener('click', (event) => {
     const target = event.target as HTMLElement | null;
@@ -127,6 +128,7 @@ export function bindPanelEvents(
 
     if (target.closest('#btn-clear-filters') || target.closest('#btn-reset-empty')) {
       state.filters = { ...DEFAULT_FILTERS };
+      void syncUiState({ filters: state.filters });
       render();
       return;
     }
@@ -154,6 +156,7 @@ export function bindPanelEvents(
     if (phaseBtn) {
       const val = phaseBtn.dataset.phaseSelect ?? 'all';
       state.filters.phase = val === 'all' ? 'all' : parsePhaseInput(val);
+      void syncUiState({ filters: state.filters });
       render();
       return;
     }
@@ -272,6 +275,13 @@ export function bindPanelEvents(
     if (target?.id === 'board-search') {
       state.filters.search = target.value;
       const cursorPos = target.selectionStart ?? target.value.length;
+      if (searchSyncTimer) {
+        clearTimeout(searchSyncTimer);
+      }
+      searchSyncTimer = setTimeout(() => {
+        searchSyncTimer = null;
+        void syncUiState({ filters: state.filters });
+      }, 150);
       render();
       const restored = document.getElementById('board-search') as HTMLInputElement | null;
       if (restored) {
@@ -296,6 +306,7 @@ export function bindPanelEvents(
       } else if (target.id === 'filter-priority') {
         state.filters.priority = target.value as 'all' | TicketPriority;
       }
+      void syncUiState({ filters: state.filters });
       render();
       return;
     }

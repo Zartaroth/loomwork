@@ -247,22 +247,31 @@ describe('worker activation and handlers', () => {
     await mock.runCommand('openBoard');
     expect(mock.editorOpens).toHaveLength(2);
 
-    // Persistencia y fusión de collapsedListGroups en storage
-    await mock.request('backlog.setUiState', { collapsedListGroups: { hecho: true } });
+    // Persistencia y fusión de collapsedListGroups y filters en storage (sin guardar selección)
+    await mock.request('backlog.setUiState', {
+      collapsedListGroups: { hecho: true },
+      filters: { phase: 0, agent: 'agy', area: 'all', type: 'all', priority: 'all', search: '' },
+    });
     await mock.request('backlog.setUiState', { discardedExpanded: true });
     const savedUiState = await mock.request<{
       collapsedListGroups?: Record<string, boolean>;
       discardedExpanded?: boolean;
+      filters?: { agent?: string };
+      selectedTicketId?: unknown;
     }>('backlog.getUiState');
     expect(savedUiState.collapsedListGroups).toEqual({ hecho: true });
     expect(savedUiState.discardedExpanded).toBe(true);
+    expect(savedUiState.filters?.agent).toBe('agy');
+    expect(savedUiState.selectedTicketId).toBeUndefined();
 
-    // Selección desde editor sin panel visible -> panelVisible: false y evento ticketSelected emitido
+    // Selección desde editor sin panel visible -> panelVisible: false, efímera (no se persiste)
     const noPanelRes = await mock.request<{ ok: boolean; selectedTicketId: string | null; panelVisible: boolean }>(
       'backlog.selectTicket',
       { ticketId: 'FIV-0001', fromSurface: 'editor' },
     );
     expect(noPanelRes).toEqual({ ok: true, selectedTicketId: 'FIV-0001', panelVisible: false });
+    const afterSelectUiState = await mock.request<Record<string, unknown>>('backlog.getUiState');
+    expect(afterSelectUiState.selectedTicketId).toBeUndefined();
 
     // Selección desde editor con panel visible respondiendo panelAck -> panelVisible: true
     const ackPromise = mock.request<{ ok: boolean; selectedTicketId: string | null; panelVisible: boolean }>(

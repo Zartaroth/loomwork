@@ -501,21 +501,15 @@
     }
     return state.snapshot.tickets.find((item) => item.frontmatter.id === id) ?? null;
   }
-  function applyUiStatePatch(state, patch, options = {}) {
-    const includeSurfaceLocal = options.includeSurfaceLocal ?? true;
-    if (includeSurfaceLocal) {
-      if (patch.selectedTicketId !== void 0) {
-        state.selectedTicketId = patch.selectedTicketId;
-      }
-      if (patch.proposalsOpen !== void 0) {
-        state.proposalsOpen = patch.proposalsOpen;
-      }
-    }
+  function applyUiStatePatch(state, patch) {
     if (patch.discardedExpanded !== void 0) {
       state.discardedExpanded = patch.discardedExpanded;
     }
     if (patch.collapsedListGroups !== void 0) {
       state.collapsedListGroups = { ...patch.collapsedListGroups };
+    }
+    if (patch.filters !== void 0) {
+      state.filters = { ...DEFAULT_FILTERS, ...patch.filters };
     }
     if (patch.rejectedDragNotice !== void 0) {
       state.rejectedDrag = patch.rejectedDragNotice;
@@ -1450,6 +1444,7 @@
   // src/panel/events.ts
   function bindPanelEvents(root, state, orcaApi, handlers) {
     const { render, refreshBacklog, executeMutation, triggerTransition, selectTicket, syncUiState } = handlers;
+    let searchSyncTimer = null;
     root.addEventListener("click", (event) => {
       const target = event.target;
       if (!target) {
@@ -1522,6 +1517,7 @@
       }
       if (target.closest("#btn-clear-filters") || target.closest("#btn-reset-empty")) {
         state.filters = { ...DEFAULT_FILTERS };
+        void syncUiState({ filters: state.filters });
         render();
         return;
       }
@@ -1546,6 +1542,7 @@
       if (phaseBtn) {
         const val = phaseBtn.dataset.phaseSelect ?? "all";
         state.filters.phase = val === "all" ? "all" : parsePhaseInput(val);
+        void syncUiState({ filters: state.filters });
         render();
         return;
       }
@@ -1651,6 +1648,13 @@
       if (target?.id === "board-search") {
         state.filters.search = target.value;
         const cursorPos = target.selectionStart ?? target.value.length;
+        if (searchSyncTimer) {
+          clearTimeout(searchSyncTimer);
+        }
+        searchSyncTimer = setTimeout(() => {
+          searchSyncTimer = null;
+          void syncUiState({ filters: state.filters });
+        }, 150);
         render();
         const restored = document.getElementById("board-search");
         if (restored) {
@@ -1674,6 +1678,7 @@
         } else if (target.id === "filter-priority") {
           state.filters.priority = target.value;
         }
+        void syncUiState({ filters: state.filters });
         render();
         return;
       }
@@ -2079,11 +2084,8 @@ Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
         const payload = {
           discardedExpanded: state.discardedExpanded,
           collapsedListGroups: state.collapsedListGroups,
+          filters: state.filters,
           rejectedDragNotice: state.rejectedDrag,
-          ...surface === "panel" ? {
-            selectedTicketId: state.selectedTicketId,
-            proposalsOpen: state.proposalsOpen
-          } : {},
           ...patch
         };
         await orca2.plugin.request("backlog.setUiState", payload);
@@ -2109,9 +2111,7 @@ Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
           orca2.plugin.request("backlog.getUiState").catch(() => ({}))
         ]);
         state.snapshot = snapshot;
-        applyUiStatePatch(state, uiState, {
-          includeSurfaceLocal: true
-        });
+        applyUiStatePatch(state, uiState);
       } catch (error) {
         state.errorBanner = error instanceof Error ? error.message : String(error);
       } finally {
@@ -2233,7 +2233,7 @@ Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
         render();
       });
       orca2.plugin.on("backlog.uiState", (uiState) => {
-        applyUiStatePatch(state, uiState, { includeSurfaceLocal: false });
+        applyUiStatePatch(state, uiState);
         render();
       });
       orca2.plugin.on("backlog.ticketSelected", (event) => {

@@ -157,10 +157,9 @@ export interface ConvertProposalPayload {
 }
 
 export interface PanelUiState {
-  selectedTicketId?: TicketId | null;
-  proposalsOpen?: boolean;
   discardedExpanded?: boolean;
   collapsedListGroups?: Partial<Record<TicketStatus, boolean>>;
+  filters?: BoardFilters;
   rejectedDragNotice?: {
     ticketId: TicketId;
     from: TicketStatus;

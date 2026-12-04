@@ -128,8 +128,19 @@ pnpm --filter @fivold/orca-backlog run test
 $ORCA_CLI_COMMAND plugin validate tools/orca-backlog --json
 $ORCA_CLI_COMMAND plugin check tools/orca-backlog --json
 $ORCA_CLI_COMMAND plugin test tools/orca-backlog --json
-
-# Carga temporal en desarrollo (descargar al terminar con dev unload)
-$ORCA_CLI_COMMAND plugin dev load tools/orca-backlog --json
-$ORCA_CLI_COMMAND plugin dev unload tools/orca-backlog --json
 ```
+
+### Pruebas en desarrollo sin pisar el plugin instalado (`fivold-backlog-dev`)
+
+`orca plugin dev load` sustituye cualquier plugin instalado que comparta el mismo
+`id` (`local.fivold-backlog`). Para probar cambios o tomar capturas con `dev load`
+sin dejar al titular sin su panel instalado:
+
+1. Empaqueta el plugin (`pnpm --filter @fivold/orca-backlog run package`) y copia
+   `tools/orca-backlog/dist/fivold-backlog/` a una carpeta temporal fuera del
+   repositorio (por ejemplo `/tmp/fivold-backlog-dev/`).
+2. En `/tmp/fivold-backlog-dev/orca-plugin.json`, cambia `"id"` a
+   `"fivold-backlog-dev"` y `"name"` a `"Backlog (dev)"` (conservando las mismas
+   5 capacidades).
+3. Carga esa copia temporal (`$ORCA_CLI_COMMAND plugin dev load /tmp/fivold-backlog-dev --json`)
+   y descárgala al terminar (`$ORCA_CLI_COMMAND plugin dev unload /tmp/fivold-backlog-dev --json`).

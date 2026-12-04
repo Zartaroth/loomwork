@@ -4,7 +4,8 @@ import { groupTicketsByStatus, KANBAN_STATUS_ORDER } from '../../domain/board-lo
 import type { BacklogSnapshot, TicketCardDto } from '../../protocol.ts';
 import { renderBoardHtml } from '../board-view.ts';
 import { renderDetailDrawerHtml } from '../detail-drawer.ts';
-import { createInitialPanelState, getVisibleTicketOrder } from '../state.ts';
+import { applyUiStatePatch, createInitialPanelState, getVisibleTicketOrder } from '../state.ts';
+import type { PanelUiState } from '../../protocol.ts';
 
 function sampleSnapshot(): BacklogSnapshot {
   const card1: TicketCardDto = {
@@ -157,5 +158,39 @@ describe('adaptive views rendering', () => {
         collapsedListGroups: {},
       }),
     ).toEqual(['FIV-0001']);
+  });
+
+  it('un panel recién montado con una selección vieja en storage muestra la lista y conserva filtros y grupos plegados', () => {
+    const state = createInitialPanelState({ surface: 'panel', viewportWidth: 420 });
+    state.loading = false;
+    state.snapshot = sampleSnapshot();
+
+    const staleStorageState = {
+      selectedTicketId: 'FIV-0001',
+      proposalsOpen: true,
+      collapsedListGroups: { 'en-curso': true },
+      filters: {
+        phase: 0,
+        agent: 'agy',
+        area: 'all',
+        type: 'all',
+        priority: 'alta',
+        search: '',
+      },
+    } as unknown as PanelUiState;
+
+    applyUiStatePatch(state, staleStorageState);
+
+    expect(state.selectedTicketId).toBeNull();
+    expect(state.proposalsOpen).toBe(false);
+    expect(state.collapsedListGroups).toEqual({ 'en-curso': true });
+    expect(state.filters.agent).toBe('agy');
+    expect(state.filters.priority).toBe('alta');
+    expect(renderDetailDrawerHtml(state)).toBe('');
+
+    const html = renderBoardHtml(state);
+    expect(html).toContain('class="compact-list"');
+    // El grupo en-curso está plegado desde storage, así que su fila no se muestra
+    expect(html).not.toContain('Implementar vistas adaptables del plugin');
   });
 });

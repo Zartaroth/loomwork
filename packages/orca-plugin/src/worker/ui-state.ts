@@ -3,6 +3,27 @@ import type { JsonValue, OrcaWorkerApi } from '../types/orca-api.ts';
 
 const UI_STATE_STORAGE_KEY = 'panel-ui-state-v1';
 
+function sanitizePersistedUiState(raw: unknown): PanelUiState {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return {};
+  }
+  const obj = raw as Record<string, unknown>;
+  const cleaned: PanelUiState = {};
+  if (typeof obj.discardedExpanded === 'boolean') {
+    cleaned.discardedExpanded = obj.discardedExpanded;
+  }
+  if (obj.collapsedListGroups && typeof obj.collapsedListGroups === 'object' && !Array.isArray(obj.collapsedListGroups)) {
+    cleaned.collapsedListGroups = obj.collapsedListGroups as PanelUiState['collapsedListGroups'];
+  }
+  if (obj.filters && typeof obj.filters === 'object' && !Array.isArray(obj.filters)) {
+    cleaned.filters = obj.filters as PanelUiState['filters'];
+  }
+  if (obj.rejectedDragNotice === null || (obj.rejectedDragNotice && typeof obj.rejectedDragNotice === 'object')) {
+    cleaned.rejectedDragNotice = obj.rejectedDragNotice as PanelUiState['rejectedDragNotice'];
+  }
+  return cleaned;
+}
+
 export class WorkerUiStateCoordinator {
   private readonly orca: OrcaWorkerApi;
   private readonly pendingPanelProbes = new Map<string, (visible: boolean) => void>();
@@ -13,22 +34,20 @@ export class WorkerUiStateCoordinator {
 
   async getUiState(): Promise<PanelUiState> {
     const raw = await this.orca.storage.get(UI_STATE_STORAGE_KEY);
-    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
-      return raw as unknown as PanelUiState;
-    }
-    return {};
+    return sanitizePersistedUiState(raw);
   }
 
   async setUiState(input: PanelUiState): Promise<PanelUiState> {
     const existing = await this.getUiState();
+    const sanitizedInput = sanitizePersistedUiState(input);
     const merged: PanelUiState = {
       ...existing,
-      ...input,
-      ...(existing.collapsedListGroups || input.collapsedListGroups
+      ...sanitizedInput,
+      ...(existing.collapsedListGroups || sanitizedInput.collapsedListGroups
         ? {
             collapsedListGroups: {
               ...existing.collapsedListGroups,
-              ...input.collapsedListGroups,
+              ...sanitizedInput.collapsedListGroups,
             },
           }
         : {}),
@@ -46,11 +65,6 @@ export class WorkerUiStateCoordinator {
   }
 
   async selectTicket(input: SelectTicketPayload): Promise<SelectTicketResponse> {
-    await this.setUiState({
-      selectedTicketId: input.ticketId,
-      ...(input.ticketId ? { proposalsOpen: false } : {}),
-    });
-
     if (input.fromSurface === 'editor' && input.ticketId !== null) {
       const probeId = `probe_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
       const panelVisible = await new Promise<boolean>((resolve) => {
