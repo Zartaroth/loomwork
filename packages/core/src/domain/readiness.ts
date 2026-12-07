@@ -9,7 +9,10 @@ import type { BacklogConfig, TicketFrontmatter, TicketId, TicketSize } from './t
 export interface DorConfig {
   /** Claves normalizadas de los encabezados H3 que la Spec debe tener, no vacíos. */
   requiredSections: string[];
-  /** Cada casilla de "Done when" empieza por `AC<n>`. */
+  /**
+   * "Done when" tiene al menos una casilla `AC<n>` y sus ids no se repiten. Las demás casillas
+   * (red commit, checks en verde, PR con changeset) son pasos de proceso y se admiten.
+   */
   requireAcceptanceIds: boolean;
   /** Un `bug` nombra en "Done when" la prueba de regresión que se escribirá. */
   bugNeedsRegressionTest: boolean;
@@ -110,6 +113,37 @@ const CHECKBOX_REGEX = /^\s*[-*+]\s+\[[ xX]\]\s*(.*)$/;
 const ACCEPTANCE_ID_REGEX = /^AC\d+\b/;
 const REGRESSION_TEST_REGEX = /regression|regresi[oó]n/i;
 
+/** Regla `acceptance-ids`: al menos un criterio `AC<n>` y sin ids repetidos. */
+function checkAcceptanceIds(checkboxes: readonly string[]): DorRuleResult {
+  if (checkboxes.length === 0) {
+    // Sin casillas ya falla `done-when`; no se repite el mismo problema.
+    return { id: 'acceptance-ids', ok: true, message: 'No "Done when" items yet (see done-when).' };
+  }
+  const ids = checkboxes
+    .map((item) => ACCEPTANCE_ID_REGEX.exec(item)?.[0])
+    .filter((id): id is string => id !== undefined);
+  if (ids.length === 0) {
+    return {
+      id: 'acceptance-ids',
+      ok: false,
+      message: '"Done when" needs at least one acceptance criterion with an id (- [ ] AC1 …).',
+    };
+  }
+  const duplicated = [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
+  if (duplicated.length > 0) {
+    return {
+      id: 'acceptance-ids',
+      ok: false,
+      message: `"Done when" repeats acceptance ids: ${duplicated.join(', ')}.`,
+    };
+  }
+  return {
+    id: 'acceptance-ids',
+    ok: true,
+    message: `"Done when" has ${ids.length} acceptance criteria (${ids.join(', ')}).`,
+  };
+}
+
 function parseCheckboxes(content: string): string[] {
   const items: string[] = [];
   for (const line of content.split(/\r?\n/)) {
@@ -183,16 +217,7 @@ export function evaluateDefinitionOfReady(
   if (!dor.requireAcceptanceIds) {
     rules.push({ id: 'acceptance-ids', ok: true, message: 'Acceptance ids not required.' });
   } else {
-    const withoutId = checkboxes.filter((item) => !ACCEPTANCE_ID_REGEX.test(item));
-    rules.push(
-      withoutId.length === 0
-        ? { id: 'acceptance-ids', ok: true, message: 'Every "Done when" item has an AC id.' }
-        : {
-            id: 'acceptance-ids',
-            ok: false,
-            message: `"Done when" items without an AC<n> id: ${withoutId.map((i) => `"${truncate(i)}"`).join(', ')}.`,
-          },
-    );
+    rules.push(checkAcceptanceIds(checkboxes));
   }
 
   rules.push(
@@ -263,8 +288,4 @@ export function formatDorFailure(report: DorReport): string {
   return `${report.ticketId} does not meet the Definition of Ready (${failed.length} rule(s) failed):\n${failed
     .map((r) => `  - [${r.id}] ${r.message}`)
     .join('\n')}`;
-}
-
-function truncate(text: string, max = 40): string {
-  return text.length <= max ? text : `${text.slice(0, max - 1)}…`;
 }

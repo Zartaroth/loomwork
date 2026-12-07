@@ -128,4 +128,35 @@ describe('LW-0007 readiness domain', () => {
     const spec = READY_SPEC.replace('### Context', '### Context to read');
     expect(evaluateDefinitionOfReady(makeTicket(), spec, config, new Map()).ready).toBe(true);
   });
+
+  it('accepts process items next to AC items and refuses repeated AC ids', () => {
+    const config = buildBacklogConfig({ name: 't', prefix: 'LW', areas: ['core'] });
+    const withProcess = READY_SPEC.replace(
+      '- [ ] AC2 — It is tested.',
+      [
+        '- [ ] AC2 — It is tested.',
+        '- [ ] Red commit first; `pnpm lint`, `pnpm typecheck` and `pnpm test` green.',
+        '- [ ] PR against `develop` with a changeset.',
+      ].join('\n'),
+    );
+    expect(evaluateDefinitionOfReady(makeTicket(), withProcess, config, new Map()).ready).toBe(
+      true,
+    );
+
+    const duplicated = READY_SPEC.replace('- [ ] AC2 — It is tested.', '- [ ] AC1 — It is tested.');
+    const report = evaluateDefinitionOfReady(makeTicket(), duplicated, config, new Map());
+    const rule = report.rules.find((r) => r.id === 'acceptance-ids');
+    expect(rule?.ok).toBe(false);
+    expect(rule?.message).toContain('AC1');
+
+    const onlyProcess = READY_SPEC.replace(
+      /- \[ \] AC1 — It works\.\n- \[ \] AC2 — It is tested\./,
+      '- [ ] Red commit first.',
+    );
+    expect(
+      evaluateDefinitionOfReady(makeTicket(), onlyProcess, config, new Map()).rules.find(
+        (r) => r.id === 'acceptance-ids',
+      )?.ok,
+    ).toBe(false);
+  });
 });

@@ -132,7 +132,7 @@ describe('LW-0007 Definition of Ready and WIP limits', () => {
       role: 'solver',
       size: 'XL',
       deps: [dep.frontmatter.id],
-      spec: '### Objective\nX\n\n### Done when\n- [ ] it works\n',
+      spec: '### Objective\nX\n\n### Done when\n- [ ] It works.\n- [ ] Red commit first; checks green.\n',
     });
     const id = ticket.frontmatter.id;
     await patchConfig(backlogDir, (config) => {

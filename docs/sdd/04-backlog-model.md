@@ -120,8 +120,10 @@ rejected with `DOR_FAILED` unless all the rules below hold. The refusal lists
   (`### Done when:` → `done-when`), and by leading words (`### Context to read`
   satisfies `context`);
 - **done-when** — "Done when" has at least one checkbox;
-- **acceptance-ids** — when `requireAcceptanceIds`, every "Done when" checkbox
-  starts with an id (`- [ ] AC1 …`);
+- **acceptance-ids** — when `requireAcceptanceIds`, "Done when" has at least one
+  acceptance criterion with an id (`- [ ] AC1 …`) and no id is repeated. Other
+  checkboxes are process items (red commit first, checks green, PR with a
+  changeset) and are allowed;
 - **size** — S, M or L (an XL is refused: split it);
 - **deps** — every dependency is `done`;
 - **role** — the ticket role exists in the roster;
