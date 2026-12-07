@@ -38,8 +38,10 @@ test **names**, not code, which costs very few tokens.
 1. The worker writes the contract tests first, runs them, and they fail.
 2. It commits them as `test(<scope>): red — <ticket>`, and
    `pnpm lw red <id> [--commit <sha>]` (default `HEAD` of the caller's worktree)
-   records `tdd: { red: <sha>, tests: [<paths>] }` in the ticket front matter
-   using `tdd.testFilePatterns`.
+   records `tdd: { red: { sha, by, dispatch }, tests: [<paths>] }` in the ticket
+   front matter using `tdd.testFilePatterns` (legacy tickets with a plain string
+   `red: <sha>` remain readable, resolving author/dispatch from the `red` history
+   entry).
 3. From then on the contract tests are **locked**. `pnpm lw verify <id>`
    compares them at `HEAD` with the red commit (resolving rebased commits by
    `git patch-id` when the recorded `red` commit is no longer an ancestor of
@@ -82,16 +84,22 @@ tdd:
 
 ## 9.4 Separate tester for critical areas
 
-`loomwork.yaml` marks critical areas (by default security, money, personal
-data and migrations). A ticket touching them is split by the Orchestrator into
-two dispatches:
+`loomwork.yaml` marks critical areas via `tdd.criticalAreas` (area ids
+validated against `fields.areas`, default `[]`), and an optional ticket field
+`critical: true | false` overrides the area rule. `show`, `dor`, and the Orca
+plugin mark critical tickets. A critical ticket is split by the Orchestrator
+into two dispatches:
 
 1. A **solver** writes the acceptance tests **from the spec only**, without the
-   implementation, and makes the red commit.
-2. The **builder** implements against those locked tests and cannot change them
-   without unlocking.
+   implementation, and runs `pnpm lw red <id>` (recording `{ sha, by, dispatch }`).
+2. The Orchestrator reassigns the ticket to the **builder**, who implements
+   against those locked tests and cannot change them without unlocking.
 
-Everywhere else, one worker writes tests and code, protected by the red commit.
+On a critical ticket whose TDD policy is `required`, `review` is refused when
+the red commit was recorded by the same dispatch (or, in manual mode, the same
+actor) as the caller; for legacy string `red` records without a `red` history
+entry, `review` fails closed. Everywhere else, one worker writes tests and code,
+protected by the red commit.
 
 ## 9.5 Spending little
 
@@ -116,9 +124,16 @@ Everywhere else, one worker writes tests and code, protected by the red commit.
   fails if any contract rule or command fails. `pnpm lw report <id>` replaces
   only the free text of `## Report`, preserving the `### Test contract` and
   `### Evidence` subsections owned by `verify`.
-- **Mutation testing, periodically.** Stryker on the core (and on any package
-  marked critical) once per epic or phase, run by a runner. Surviving
-  mutants become `proposed` tickets. It is never run per ticket.
+- **Mutation testing, periodically.** Stryker (`pnpm --filter @loomwork/core mutation`
+  with `packages/core/stryker.config.json`, scoped to `src/domain/**` and
+  `src/core/**`) runs periodically—once per epic or phase, as a runner's ticket,
+  never part of `verify` or `pnpm test`. `pnpm lw mutation-import <report.json> --parent <id> [--max 10] [--min-survivors 3]`
+  reads Stryker's JSON report (`mutation-testing-report-schema`), groups
+  surviving mutants by source file, and proposes at most `--max` `chore` tickets
+  (`role: solver`, `size: S`, title `Kill N surviving mutants in <file>`, listing
+  each mutant's line, mutator, and replacement in `## Spec`) for files with at
+  least `--min-survivors` survivors. Re-importing the same report is idempotent
+  by matching file and report hash in `## Spec`.
 
 ## 9.6 What the roles do
 

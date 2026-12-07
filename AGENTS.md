@@ -54,8 +54,8 @@ pnpm lw whoami                         # resolved role, tier, owned ticket and r
 pnpm lw board                          # columns and the WIP counter
 pnpm lw show LW-0007                   # your ticket: its spec is your brief
 pnpm lw dor LW-0007                    # Definition of Ready checklist (--json), no move
-pnpm lw create --title "…" --type feature --role builder
-pnpm lw edit LW-0007 --role solver     # update ticket role (--spec-file, --epic…)
+pnpm lw create --title "…" --type feature --role builder [--critical true|false]
+pnpm lw edit LW-0007 --role solver     # update ticket role (--spec-file, --epic, --critical…)
 pnpm lw assign LW-0007 --dispatch ctx_… [--worktree /path/to/wt]
 pnpm lw start LW-0007                  # when you begin (ready → planning), within WIP limits
 pnpm lw start LW-0007 --force          # Owner only: start over the WIP limit (recorded)
@@ -68,7 +68,8 @@ pnpm lw red LW-0007 [--commit <sha>]   # record red commit and contract tests (H
 pnpm lw verify LW-0007                 # check locks, run contract/affected tests & area checks, write Report tables
 pnpm lw unlock-test LW-0007 --file <p> --reason "…"  # Orchestrator/Owner: unlock a contract test
 pnpm lw report LW-0007 --file rep.md   # write Report free summary (preserves verify tables)
-pnpm lw review LW-0007 --pr 12         # move to in-review (enforces Report and tdd policy gate)
+pnpm lw review LW-0007 --pr 12         # move to in-review (enforces Report, tdd policy, and separate tester on critical tickets)
+pnpm lw mutation-import report.json --parent LW-0007 [--max 10] [--min-survivors 3]  # propose solver chore tickets from Stryker JSON report
 pnpm lw edit LW-0007 --spec-file s.md  # update Spec (owner/orchestrator)
 pnpm lw edit LW-0007 --epic EPIC-01     # link ticket to epic (or --epic none; owner/orchestrator)
 pnpm lw list --epic EPIC-01            # filter tickets by epic
