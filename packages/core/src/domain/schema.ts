@@ -48,7 +48,18 @@ import {
   TicketStatusSchema,
   TicketTypeSchema,
 } from './schema-shared.ts';
-import { ACTOR_ROLES, TDD_POLICY_VALUES, type ActorName, type TddPolicyValue } from './types.ts';
+import {
+  ACTOR_ROLES,
+  TDD_POLICY_VALUES,
+  type ActorName,
+  type HistoryEntry,
+  type TddPolicyValue,
+} from './types.ts';
+import {
+  HISTORY_ACTION_FORMAT_REGEX,
+  isKnownHistoryAction,
+  type ForeignHistoryEntry,
+} from './history-entry.ts';
 
 export {
   BCP47_LANGUAGE_REGEX,
@@ -119,7 +130,7 @@ export const TicketCreatedSchema = z.object({
   by: ActorNameSchema,
 });
 
-export const HistoryEntrySchema = z.object({
+export const KnownHistoryEntrySchema = z.object({
   at: IsoTimestampSchema,
   by: ActorNameSchema,
   action: HistoryActionSchema,
@@ -129,6 +140,45 @@ export const HistoryEntrySchema = z.object({
   pr: z.number().int().positive().optional(),
   rules: HistoryRuleVersionSchema.optional(),
   forced: z.literal(true).optional(),
+});
+
+/**
+ * Entrada con una acción que esta versión no conoce (escrita por un Loomwork
+ * más nuevo). Solo se validan `at`, `by` y el formato de `action`; los demás
+ * campos se conservan intactos.
+ */
+export const ForeignHistoryEntrySchema = z
+  .looseObject({
+    at: IsoTimestampSchema,
+    by: ActorNameSchema,
+    action: z
+      .string()
+      .regex(
+        HISTORY_ACTION_FORMAT_REGEX,
+        'La acción del historial debe ir en minúsculas y kebab-case (p. ej. move).',
+      ),
+  })
+  .transform((entry) => entry as ForeignHistoryEntry);
+
+/**
+ * Entrada del historial: las acciones conocidas validan sus campos tipados; las
+ * desconocidas con formato válido se aceptan sin tocar (compatibilidad hacia
+ * delante, LW-0030).
+ */
+export const HistoryEntrySchema = z.unknown().transform((value, ctx): HistoryEntry => {
+  const action =
+    typeof value === 'object' && value !== null && 'action' in value ? value.action : undefined;
+  const foreign = typeof action === 'string' && !isKnownHistoryAction(action);
+  const result = foreign
+    ? ForeignHistoryEntrySchema.safeParse(value)
+    : KnownHistoryEntrySchema.safeParse(value);
+  if (result.success) {
+    return result.data;
+  }
+  for (const issue of result.error.issues) {
+    ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path, input: value });
+  }
+  return z.NEVER;
 });
 
 export const EpicHistoryEntrySchema = z.object({

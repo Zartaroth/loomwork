@@ -33,6 +33,7 @@ export {
   type EpicStatus,
   type HistoryAction,
   type HistoryEntry,
+  type KnownHistoryEntry,
   type HistoryRuleVersion,
   type LegacyActorName,
   type LegacyActorRole,
@@ -227,6 +228,13 @@ export {
   type TransitionSpec,
 } from './domain/state-machine.ts';
 export { V1_STATE_TRANSITIONS, findV1TransitionSpec } from './domain/v1-state-machine.ts';
+export {
+  HISTORY_ACTION_FORMAT_REGEX,
+  isForeignHistoryEntry,
+  isKnownHistoryAction,
+  type ForeignHistoryAction,
+  type ForeignHistoryEntry,
+} from './domain/history-entry.ts';
 export {
   ACTION_PERMISSIONS,
   actorNameToRole,

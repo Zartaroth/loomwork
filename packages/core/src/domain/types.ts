@@ -1,3 +1,4 @@
+import type { ForeignHistoryEntry } from './history-entry.ts';
 import type { TddConfigInput, TicketTdd } from './tdd-types.ts';
 export {
   TDD_POLICY_VALUES,
@@ -105,6 +106,10 @@ export const TICKET_STATUSES = [
   'discarded',
 ] as const;
 export type TicketStatus = (typeof TICKET_STATUSES)[number];
+
+export function isTicketStatus(value: unknown): value is TicketStatus {
+  return typeof value === 'string' && (TICKET_STATUSES as readonly string[]).includes(value);
+}
 
 /**
  * Estados heredados en español (esquema v1 y `.backlog/backlog.yaml`).
@@ -268,9 +273,15 @@ export interface TicketCreated {
 }
 
 /**
- * Entrada individual del historial inmutable de un ticket.
+ * Entrada individual del historial inmutable de un ticket: una acción conocida
+ * con sus campos tipados o una acción escrita por un Loomwork más nuevo.
  */
-export interface HistoryEntry {
+export type HistoryEntry = KnownHistoryEntry | ForeignHistoryEntry;
+
+/**
+ * Entrada de historial con una acción conocida y sus campos tipados.
+ */
+export interface KnownHistoryEntry {
   at: string;
   by: ActorName;
   action: HistoryAction;

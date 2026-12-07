@@ -15,6 +15,7 @@ import type {
   BacklogConfigV2,
   BacklogConfigV3,
   HistoryEntry,
+  KnownHistoryEntry,
   LegacyBacklogConfig,
   LegacyHistoryEntry,
   RosterConfig,
@@ -25,6 +26,7 @@ import type {
   TicketSections,
   TicketTdd,
 } from './types.ts';
+import { isForeignHistoryEntry } from './history-entry.ts';
 
 const FRONTMATTER_REGEX = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n([\s\S]*))?$/;
 
@@ -37,7 +39,7 @@ function formatZodIssues(issues: ReadonlyArray<{ path: PropertyKey[]; message: s
     .join('; ');
 }
 
-function normalizeHistoryEntry<T extends HistoryEntry | LegacyHistoryEntry>(entry: T): T {
+function normalizeKnownHistoryEntry<T extends KnownHistoryEntry | LegacyHistoryEntry>(entry: T): T {
   const ordered = {
     at: entry.at,
     by: entry.by,
@@ -59,9 +61,17 @@ function normalizeHistoryEntry<T extends HistoryEntry | LegacyHistoryEntry>(entr
     ordered.rules = entry.rules;
   }
   if ('forced' in entry && entry.forced !== undefined) {
-    (ordered as HistoryEntry).forced = entry.forced;
+    (ordered as KnownHistoryEntry).forced = entry.forced;
   }
   return ordered;
+}
+
+/**
+ * Las entradas con una acción desconocida (escritas por un Loomwork más nuevo)
+ * se copian tal cual, con sus campos extra y su orden de claves (LW-0030).
+ */
+function normalizeHistoryEntry(entry: HistoryEntry): HistoryEntry {
+  return isForeignHistoryEntry(entry) ? structuredClone(entry) : normalizeKnownHistoryEntry(entry);
 }
 
 function canonicalizeAssignee(
@@ -152,7 +162,7 @@ export function canonicalizeLegacyFrontmatter(fm: TicketFrontmatterV3): TicketFr
     pr: fm.pr,
     github: fm.github ? { issue: fm.github.issue, item: fm.github.item } : null,
     created: { at: fm.created.at, by: fm.created.by },
-    history: fm.history.map(normalizeHistoryEntry),
+    history: fm.history.map(normalizeKnownHistoryEntry),
   };
 }
 
