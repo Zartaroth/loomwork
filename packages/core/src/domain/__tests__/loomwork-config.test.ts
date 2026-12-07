@@ -54,7 +54,10 @@ function validLoomworkV4Object(): Record<string, unknown> {
     orca: {},
     wip: { maxActive: 4 },
     dor: { requiredSections: ['objective', 'context'] },
-    tdd: { requireRedCommit: true },
+    tdd: {
+      testFilePatterns: ['**/*.test.ts'],
+      policy: { feature: { M: 'required' } },
+    },
   };
 }
 
@@ -93,7 +96,10 @@ describe('loomwork.yaml schema v4 validation (and v1/v2/v3 migration check)', ()
     expect(parsed.orca).toEqual({});
     expect(parsed.wip).toEqual({ maxActive: 4 });
     expect(parsed.dor).toEqual({ requiredSections: ['objective', 'context'] });
-    expect(parsed.tdd).toEqual({ requireRedCommit: true });
+    expect(parsed.tdd).toEqual({
+      testFilePatterns: ['**/*.test.ts'],
+      policy: { feature: { M: 'required' } },
+    });
     expect(parsed.roster.reviewer).toEqual({
       tool: 'claude',
       model: 'claude-sonnet-5-5',

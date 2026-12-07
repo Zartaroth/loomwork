@@ -32,6 +32,7 @@ import {
   buildCreatedTicket,
   buildProposedTicket,
 } from './mutations.ts';
+import { assertTddReviewGate } from './tdd-ops.ts';
 import type {
   CreateTicketInput,
   EditTicketInput,
@@ -306,6 +307,7 @@ export async function executeMoveTicket(
   toStatus: TicketStatus,
   options: MoveTicketOptions,
   commitAndPush: CommitAndPushFn,
+  codeWorktreeDir?: string,
 ): Promise<MutationResult> {
   if (options.force && ctx.actor.role !== 'owner') {
     throw new BacklogError(
@@ -320,6 +322,16 @@ export async function executeMoveTicket(
     ticket.frontmatter.status === 'ready' && toStatus === 'planning'
       ? assertWipLimits(ticket, ctx, options)
       : false;
+  if (toStatus === 'in-review') {
+    const preCheck = evaluateTransition(ticket.frontmatter, toStatus, ctx.actor, {
+      ticketsById: ctx.byId,
+      reason: options.reason,
+      pr: options.pr,
+    });
+    if (preCheck.allowed && codeWorktreeDir) {
+      await assertTddReviewGate(ticket, ctx, codeWorktreeDir);
+    }
+  }
   const { updated, fromStatus } = applyTransitionToTicket(
     ticket,
     toStatus,

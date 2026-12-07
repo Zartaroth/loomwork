@@ -1,9 +1,11 @@
+import { isNonTransitionHistoryAction } from '../domain/action-permissions.ts';
 import { ACTION_PERMISSIONS, actorNameToRole } from '../domain/permissions.ts';
 import { findTransitionSpec } from '../domain/state-machine.ts';
 import { findV1TransitionSpec } from '../domain/v1-state-machine.ts';
 import { parseTicket } from '../domain/codec.ts';
 import { BacklogError } from '../domain/errors.ts';
 import { validateTicketAgainstConfig } from '../domain/config-rules.ts';
+import { validateTicketTdd } from './check-tdd.ts';
 import { readinessWarnings } from './check-readiness.ts';
 import type { BacklogConfig, Ticket, TicketFrontmatter, TicketId } from '../domain/types.ts';
 import { readNextIdNumber } from '../infra/id-allocator.ts';
@@ -37,7 +39,9 @@ export interface CheckIssue {
     | 'MISSING_EPIC'
     | 'EPIC_READY_TO_CLOSE'
     | 'DOR_NOT_MET'
-    | 'WIP_OVER_LIMIT';
+    | 'WIP_OVER_LIMIT'
+    | 'INVALID_TDD'
+    | 'TDD_MISSING_RED';
   message: string;
 }
 
@@ -127,14 +131,7 @@ function validateHistory(fm: TicketFrontmatter): CheckIssue[] {
       continue;
     }
 
-    if (
-      entry.action === 'edit' ||
-      entry.action === 'assign' ||
-      entry.action === 'plan' ||
-      entry.action === 'task' ||
-      entry.action === 'log' ||
-      entry.action === 'report'
-    ) {
+    if (isNonTransitionHistoryAction(entry.action)) {
       const perm = ACTION_PERMISSIONS[entry.action];
       if (!perm.allowedRoles.includes(role)) {
         issues.push({
@@ -420,6 +417,10 @@ export async function runBacklogCheck(backlogDir: string): Promise<CheckResult> 
         issues.push({ ticketId: fm.id, code: 'INVALID_TICKET', message: `${fm.id}: ${message}` });
       }
     }
+
+    const tddValidation = validateTicketTdd(fm, config);
+    issues.push(...tddValidation.issues);
+    warnings.push(...tddValidation.warnings);
 
     issues.push(...validateHistory(fm));
   }

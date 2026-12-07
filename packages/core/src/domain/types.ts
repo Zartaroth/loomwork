@@ -1,3 +1,14 @@
+import type { TddConfigInput, TicketTdd } from './tdd-types.ts';
+export {
+  TDD_POLICY_VALUES,
+  type TddConfigInput,
+  type TddPolicyValue,
+  type TddTypePolicyInput,
+  type TicketTdd,
+  type TicketTddUnlock,
+  type TicketTddVerified,
+} from './tdd-types.ts';
+
 /**
  * Tipos permitidos para un ticket en el frontmatter YAML (§2.2).
  */
@@ -125,6 +136,9 @@ export const HISTORY_ACTIONS = [
   'task',
   'log',
   'report',
+  'red',
+  'verify',
+  'unlock-test',
 ] as const;
 export type HistoryAction = (typeof HISTORY_ACTIONS)[number];
 
@@ -286,6 +300,7 @@ export interface TicketFrontmatter {
   branch: string | null;
   pr: number | null;
   github: TicketGithubRef | null;
+  tdd?: TicketTdd;
   created: TicketCreated;
   history: HistoryEntry[];
 }
@@ -388,7 +403,7 @@ export interface BacklogConfig {
   orca: Record<string, unknown>;
   wip?: WipConfigInput;
   dor?: DorConfigInput;
-  tdd?: Record<string, unknown>;
+  tdd?: TddConfigInput;
 }
 
 /**

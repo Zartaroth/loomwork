@@ -7,6 +7,7 @@ import type {
   EpicMutationResult,
   InitBacklogResult,
   MutationResult,
+  VerifyContractResult,
 } from '../core/service-types.ts';
 import { parsePlanTasks } from '../domain/sections.ts';
 import {
@@ -55,6 +56,15 @@ export function formatTicketDetail(
     `Dependencias: ${fm.deps.length > 0 ? fm.deps.join(', ') : 'ninguna'} | Parent: ${fm.parent ?? 'ninguno'}`,
     `Asignado: ${fm.assignee ? `${fm.assignee.dispatch ?? '-'} (sesión ${fm.assignee.session ?? '-'}${fm.assignee.worktree ? `, worktree ${fm.assignee.worktree}` : ''})` : 'sin asignar'}`,
     `Rama: ${fm.branch ?? '-'} | PR: ${fm.pr ?? '-'}`,
+    ...(fm.tdd
+      ? [
+          `TDD: red ${fm.tdd.red.slice(0, 7)} (${fm.tdd.tests.length} test(s)) | verify: ${
+            fm.tdd.verified
+              ? `${fm.tdd.verified.ok ? 'ok' : 'flagged'} (${fm.tdd.verified.at})`
+              : 'pendiente'
+          }`,
+        ]
+      : []),
     `Creado: ${fm.created.at} por ${fm.created.by}`,
     '',
     'Historial:',
@@ -207,6 +217,28 @@ export function formatMutationResult(result: MutationResult, verb: string): stri
   const fm = result.ticket.frontmatter;
   const sha = result.commitSha ? ` [commit ${result.commitSha.slice(0, 7)}]` : '';
   return `${fm.id}: ${verb} (${fm.status})${sha}`;
+}
+
+export function formatVerifyResult(result: VerifyContractResult): string {
+  const fm = result.ticket.frontmatter;
+  const sha = result.commitSha ? ` [commit ${result.commitSha.slice(0, 7)}]` : '';
+  const statusLabel = result.ok ? 'OK' : 'FLAGGED';
+  const lines = [
+    `${fm.id}: verify ${statusLabel} (red ${result.resolvedRedCommit.slice(0, 7)}${
+      result.rebased ? ` ← rebased from ${result.redCommit.slice(0, 7)} via patch-id` : ''
+    })${sha}`,
+  ];
+  for (const file of result.files) {
+    if (file.status === 'ok') {
+      lines.push(`  ✓ ${file.file}: ok`);
+    } else if (file.status === 'unlocked') {
+      lines.push(`  ○ ${file.file}: unlocked (${file.unlockReason ?? 'approved'})`);
+    } else {
+      const detail = file.findings.map((f) => `[${f.rule}] ${f.message}`).join('; ');
+      lines.push(`  ✗ ${file.file}: ${detail}`);
+    }
+  }
+  return lines.join('\n');
 }
 
 export function formatEpicMutationResult(result: EpicMutationResult, verb: string): string {

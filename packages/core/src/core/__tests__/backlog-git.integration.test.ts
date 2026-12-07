@@ -150,6 +150,7 @@ describe('Integración Git del backlog contra repositorio temporal', () => {
     const t1 = await opusFromChild.create({
       title: 'Base API',
       type: 'feature',
+      size: 'S',
       phase: 1,
       area: ['api'],
       body: `${READY_SPEC}\n\nTicket base.\n`,
