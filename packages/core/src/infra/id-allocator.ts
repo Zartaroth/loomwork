@@ -48,14 +48,20 @@ export async function readNextIdNumber(backlogDir: string): Promise<number> {
 }
 
 /**
+ * Escribe `n` como siguiente número disponible en `.backlog/next-id`.
+ */
+export async function writeNextIdNumber(backlogDir: string, n: number): Promise<void> {
+  await fs.writeFile(path.join(backlogDir, NEXT_ID_FILENAME), `${n}\n`, 'utf8');
+}
+
+/**
  * Asigna el siguiente identificador `<PREFIJO>-NNNN` (`project.ticketPrefix`) y actualiza
  * `.backlog/next-id`. Debe ejecutarse siempre dentro de `withBacklogLock`.
  */
 export async function allocateNextTicketId(backlogDir: string, prefix: string): Promise<TicketId> {
   const current = await readNextIdNumber(backlogDir);
   const ticketId = formatTicketId(current, prefix);
-  const nextIdPath = path.join(backlogDir, NEXT_ID_FILENAME);
-  await fs.writeFile(nextIdPath, `${current + 1}\n`, 'utf8');
+  await writeNextIdNumber(backlogDir, current + 1);
   return ticketId;
 }
 

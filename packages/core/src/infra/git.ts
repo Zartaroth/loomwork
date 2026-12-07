@@ -26,6 +26,28 @@ export function formatBacklogCommitMessage(summary: string): string {
   return `${COMMIT_PREFIX}${bounded}`;
 }
 
+/**
+ * Indica si `relPath` existe en `HEAD` del repositorio del backlog.
+ */
+export async function isPathInHead(backlogDir: string, relPath: string): Promise<boolean> {
+  try {
+    await execFileAsync('git', ['cat-file', '-e', `HEAD:${relPath}`], { cwd: backlogDir });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Retira `paths` del índice, dejándolos como en `HEAD` (no toca el árbol de trabajo).
+ */
+export async function unstagePaths(backlogDir: string, paths: readonly string[]): Promise<void> {
+  if (paths.length === 0) {
+    return;
+  }
+  await runGit(backlogDir, ['reset', '-q', '--', ...paths]);
+}
+
 export interface GitPort {
   ensureWorktree(options: {
     mainWorktreeDir: string;

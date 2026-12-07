@@ -1,3 +1,5 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import { assertTicketMatchesConfig } from '../domain/config-rules.ts';
 import { BacklogError } from '../domain/errors.ts';
 import {
@@ -5,11 +7,14 @@ import {
   type ActorContext,
   type Ticket,
   type TicketFrontmatter,
+  type TicketId,
   type TicketStatus,
 } from '../domain/types.ts';
 import { resolveDispatchSessionId, type OrcaCliPort } from '../infra/actor.ts';
 import { readAllEpics } from '../infra/epic-storage.ts';
-import { allocateNextTicketId } from '../infra/id-allocator.ts';
+import { parseTicket, serializeTicket } from '../domain/codec.ts';
+import { isPathInHead, unstagePaths } from '../infra/git.ts';
+import { formatTicketId, readNextIdNumber, writeNextIdNumber } from '../infra/id-allocator.ts';
 import { withBacklogLock, type LockOptions } from '../infra/lock.ts';
 import {
   readAllTickets,
@@ -80,31 +85,104 @@ export async function saveAndCommitTicketOp(
   return { ticket, ...gitRes };
 }
 
+const NEXT_ID_PATH = 'next-id';
+
+interface TicketIdReservation {
+  id: TicketId;
+  number: number;
+}
+
+/**
+ * Lee el id provisional del siguiente ticket sin escribir `next-id`: solo se consume en
+ * `commitNewTicket`, cuando el ticket ya está validado (LW-0026).
+ */
+async function reserveTicketId(ctx: LockedBacklogContext): Promise<TicketIdReservation> {
+  const number = await readNextIdNumber(ctx.backlogDir);
+  return { id: formatTicketId(number, ctx.config.project.ticketPrefix), number };
+}
+
+async function readFileOrNull(filePath: string): Promise<string | null> {
+  try {
+    return await fs.readFile(filePath, 'utf8');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return null;
+    }
+    throw error;
+  }
+}
+
+/**
+ * Valida el ticket nuevo completo (esquema y configuración) y, solo entonces, escribe el ticket
+ * y `next-id` en un mismo commit. Si la escritura o el commit fallan, deja `next-id`, el
+ * ticket y el índice como estaban, de modo que el id no se quema.
+ */
+async function commitNewTicket(
+  ctx: LockedBacklogContext,
+  reservation: TicketIdReservation,
+  ticket: Ticket,
+  message: string,
+  commitAndPush: CommitAndPushFn,
+): Promise<MutationResult> {
+  const { backlogDir } = ctx;
+  const ticketPath = ticketRelativePath(reservation.id);
+  parseTicket(serializeTicket(ticket), ticketPath);
+  assertTicketMatchesConfig(ticket.frontmatter, ctx.config);
+
+  const nextIdAbsPath = path.join(backlogDir, NEXT_ID_PATH);
+  const previousNextId = await readFileOrNull(nextIdAbsPath);
+  try {
+    await writeTicket(backlogDir, ticket);
+    await writeNextIdNumber(backlogDir, reservation.number + 1);
+    const gitRes = await commitAndPush(backlogDir, [ticketPath, NEXT_ID_PATH], message);
+    return { ticket, ...gitRes };
+  } catch (error) {
+    if (!(await isPathInHead(backlogDir, ticketPath))) {
+      await rollbackNewTicket(backlogDir, ticketPath, nextIdAbsPath, previousNextId);
+    }
+    throw error;
+  }
+}
+
+async function rollbackNewTicket(
+  backlogDir: string,
+  ticketPath: string,
+  nextIdAbsPath: string,
+  previousNextId: string | null,
+): Promise<void> {
+  try {
+    await unstagePaths(backlogDir, [ticketPath, NEXT_ID_PATH]);
+  } catch {
+    // Sin HEAD o índice inaccesible: no hay nada que retirar del índice.
+  }
+  await fs.rm(path.join(backlogDir, ticketPath), { force: true });
+  if (previousNextId === null) {
+    await fs.rm(nextIdAbsPath, { force: true });
+  } else {
+    await fs.writeFile(nextIdAbsPath, previousNextId, 'utf8');
+  }
+}
+
 export async function executeCreateTicket(
   ctx: LockedBacklogContext,
   input: CreateTicketInput,
   commitAndPush: CommitAndPushFn,
 ): Promise<MutationResult> {
-  const preview = buildCreatedTicket(
-    `${ctx.config.project.ticketPrefix}-0001`,
+  const reservation = await reserveTicketId(ctx);
+  const ticket = buildCreatedTicket(
+    reservation.id,
     input,
     ctx.actor,
     ctx.byId,
     ctx.timestamp,
     ctx.epicsById,
   );
-  assertTicketMatchesConfig(preview.frontmatter, ctx.config);
-  const id = await allocateNextTicketId(ctx.backlogDir, ctx.config.project.ticketPrefix);
-  const ticket: Ticket = {
-    ...preview,
-    frontmatter: { ...preview.frontmatter, id },
-  };
-  return saveAndCommitTicketOp(
-    ctx.backlogDir,
+  return commitNewTicket(
+    ctx,
+    reservation,
     ticket,
-    `${id} crear "${ticket.frontmatter.title}" [${ctx.actor.actor}]`,
+    `${reservation.id} crear "${ticket.frontmatter.title}" [${ctx.actor.actor}]`,
     commitAndPush,
-    ['next-id'],
   );
 }
 
@@ -119,26 +197,21 @@ export async function executeProposeTicket(
       `Tipo inválido para propose: "${input.type}". Permitidos: ${PROPOSE_TYPES.join(', ')}.`,
     );
   }
-  const preview = buildProposedTicket(
-    `${ctx.config.project.ticketPrefix}-0001`,
+  const reservation = await reserveTicketId(ctx);
+  const ticket = buildProposedTicket(
+    reservation.id,
     input,
     ctx.actor,
     ctx.byId,
     ctx.timestamp,
     ctx.epicsById,
   );
-  assertTicketMatchesConfig(preview.frontmatter, ctx.config);
-  const id = await allocateNextTicketId(ctx.backlogDir, ctx.config.project.ticketPrefix);
-  const ticket: Ticket = {
-    ...preview,
-    frontmatter: { ...preview.frontmatter, id },
-  };
-  return saveAndCommitTicketOp(
-    ctx.backlogDir,
+  return commitNewTicket(
+    ctx,
+    reservation,
     ticket,
-    `${id} proponer desde ${input.parent} [${ctx.actor.actor}]`,
+    `${reservation.id} proponer desde ${input.parent} [${ctx.actor.actor}]`,
     commitAndPush,
-    ['next-id'],
   );
 }
 
