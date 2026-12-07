@@ -161,7 +161,7 @@ export function renderModalHtml(state: PanelAppState): string {
             </label>
             <label class="field">
               <span>Spec (Markdown)</span>
-              <textarea name="body" class="textarea mono-textarea" rows="8">${escapeHtmlText(existing ? existing.body : DEFAULT_SPEC_TEMPLATE)}</textarea>
+              <textarea name="body" class="textarea mono-textarea" rows="8">${escapeHtmlText(existing ? (existing.sections?.spec ?? existing.body) : DEFAULT_SPEC_TEMPLATE)}</textarea>
             </label>
             <div class="modal-footer">
               <button type="button" class="btn btn-secondary btn-sm" data-close-modal="1">Cancelar</button>

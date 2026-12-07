@@ -296,7 +296,7 @@ class BacklogWorkerController {
         async (input) =>
           this.runMutation(() =>
             this.getTitularService()
-              .comment(input.id, input.text)
+              .log(input.id, input.text)
               .then(() => undefined),
           ),
       ),

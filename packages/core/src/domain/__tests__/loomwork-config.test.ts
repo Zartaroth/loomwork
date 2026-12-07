@@ -3,11 +3,11 @@ import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import { parseBacklogConfig, serializeBacklogConfig } from '../codec.ts';
 import { BacklogError } from '../errors.ts';
 
-import { BacklogConfigV1Schema } from '../schema.ts';
+import { BacklogConfigV1Schema, BacklogConfigV2Schema } from '../schema.ts';
 
-function validLoomworkV2Object(): Record<string, unknown> {
+function validLoomworkV3Object(): Record<string, unknown> {
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     project: {
       name: 'loomwork',
       ticketPrefix: 'LW',
@@ -59,22 +59,22 @@ function validLoomworkV2Object(): Record<string, unknown> {
   };
 }
 
-describe('AC1: loomwork.yaml schema v2 validation (and v1 migration check)', () => {
-  it('validates a v2 loomwork.yaml with roster, language, orca, and reserved sections', () => {
-    const raw = stringifyYaml(validLoomworkV2Object());
+describe('AC1: loomwork.yaml schema v3 validation (and v1/v2 migration check)', () => {
+  it('validates a v3 loomwork.yaml with roster, language, orca, and reserved sections', () => {
+    const raw = stringifyYaml(validLoomworkV3Object());
     const parsed = parseBacklogConfig(raw);
     const reparsed = parseBacklogConfig(serializeBacklogConfig(parsed));
 
     expect(reparsed).toEqual(parsed);
     const asRecord = parsed as unknown as Record<string, unknown>;
-    expect(asRecord.schemaVersion).toBe(2);
+    expect(asRecord.schemaVersion).toBe(3);
     expect(asRecord.orca).toEqual({});
     expect(asRecord.wip).toEqual({ maxInProgress: 4 });
     expect(asRecord.dor).toEqual({ requiredSections: ['objective', 'context'] });
     expect(asRecord.tdd).toEqual({ requireRedCommit: true });
 
     const serializedObj = parseYaml(serializeBacklogConfig(parsed)) as Record<string, unknown>;
-    expect(serializedObj.schemaVersion).toBe(2);
+    expect(serializedObj.schemaVersion).toBe(3);
     expect((serializedObj.project as Record<string, unknown>).language).toBe('en');
     expect((serializedObj.roster as Record<string, unknown>).builder).toEqual({
       tool: 'antigravity',
@@ -82,9 +82,16 @@ describe('AC1: loomwork.yaml schema v2 validation (and v1 migration check)', () 
     });
   });
 
-  it('rejects a v1 loomwork.yaml with MIGRATION_REQUIRED while BacklogConfigV1Schema parses it', () => {
+  it('rejects v1 and v2 loomwork.yaml with MIGRATION_REQUIRED while BacklogConfigV1Schema/V2Schema parse them', () => {
+    const v2 = {
+      ...validLoomworkV3Object(),
+      schemaVersion: 2,
+    };
+    expect(BacklogConfigV2Schema.safeParse(v2).success).toBe(true);
+    expect(() => parseBacklogConfig(stringifyYaml(v2))).toThrowError(/migrate/i);
+
     const v1 = {
-      ...validLoomworkV2Object(),
+      ...validLoomworkV3Object(),
       schemaVersion: 1,
       statuses: [
         { id: 'propuesta', column: 'Propuestas', description: 'Propuesta' },
@@ -102,26 +109,26 @@ describe('AC1: loomwork.yaml schema v2 validation (and v1 migration check)', () 
   });
 
   it('defaults project.language to "en" when omitted and rejects non-BCP-47 values', () => {
-    const omitted = validLoomworkV2Object();
+    const omitted = validLoomworkV3Object();
     delete (omitted.project as Record<string, unknown>).language;
     const parsed = parseBacklogConfig(stringifyYaml(omitted)) as unknown as {
       project: { language: string };
     };
     expect(parsed.project.language).toBe('en');
 
-    const bad = validLoomworkV2Object();
+    const bad = validLoomworkV3Object();
     (bad.project as Record<string, unknown>).language = 'english language';
     expect(() => parseBacklogConfig(stringifyYaml(bad))).toThrowError(/language/i);
   });
 
   it('rejects an unknown top-level key naming the field', () => {
-    const invalid = { ...validLoomworkV2Object(), unexpectedSection: { foo: 1 } };
+    const invalid = { ...validLoomworkV3Object(), unexpectedSection: { foo: 1 } };
     expect(() => parseBacklogConfig(stringifyYaml(invalid))).toThrowError(BacklogError);
     expect(() => parseBacklogConfig(stringifyYaml(invalid))).toThrowError(/unexpectedSection/);
   });
 
   it('rejects a roster entry without tool naming the field', () => {
-    const invalid = validLoomworkV2Object();
+    const invalid = validLoomworkV3Object();
     const roster = invalid.roster as Record<string, Record<string, unknown>>;
     roster.builder = { model: 'gemini-4-hydrogen-high' };
 
@@ -132,7 +139,7 @@ describe('AC1: loomwork.yaml schema v2 validation (and v1 migration check)', () 
   it('rejects reserved sections or orca when they are not plain objects', () => {
     for (const field of ['orca', 'wip', 'dor', 'tdd'] as const) {
       for (const badValue of ['not-an-object', 42, ['a']]) {
-        const invalid = { ...validLoomworkV2Object(), [field]: badValue };
+        const invalid = { ...validLoomworkV3Object(), [field]: badValue };
         expect(
           () => parseBacklogConfig(stringifyYaml(invalid)),
           `${field}=${String(badValue)}`,

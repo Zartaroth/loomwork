@@ -34,7 +34,11 @@ export type BacklogAction =
   | 'discard'
   | 'reopen'
   | 'unassign'
-  | 'comment';
+  | 'comment'
+  | 'plan'
+  | 'task'
+  | 'log'
+  | 'report';
 
 /**
  * Regla declarativa de permiso para una acción.
@@ -162,7 +166,31 @@ export const ACTION_PERMISSIONS: Readonly<Record<BacklogAction, ActionPermission
     action: 'comment',
     allowedRoles: ['titular', 'opus', 'worker'],
     workerRequiresOwnTicket: true,
-    description: 'Añadir un comentario al ticket',
+    description: 'Alias de log: añadir una entrada al Log del ticket',
+  },
+  plan: {
+    action: 'plan',
+    allowedRoles: ['titular', 'opus', 'worker'],
+    workerRequiresOwnTicket: true,
+    description: 'Escribir o sustituir el Plan del ticket',
+  },
+  task: {
+    action: 'task',
+    allowedRoles: ['titular', 'opus', 'worker'],
+    workerRequiresOwnTicket: true,
+    description: 'Marcar o desmarcar una tarea del Plan',
+  },
+  log: {
+    action: 'log',
+    allowedRoles: ['titular', 'opus', 'worker'],
+    workerRequiresOwnTicket: true,
+    description: 'Añadir una entrada al Log del ticket',
+  },
+  report: {
+    action: 'report',
+    allowedRoles: ['titular', 'opus', 'worker'],
+    workerRequiresOwnTicket: true,
+    description: 'Escribir o sustituir el Report del ticket',
   },
 };
 
@@ -229,6 +257,22 @@ export function canActorPerformAction(
       return {
         allowed: false,
         reason: `El worker "${actor.actor}" solo puede ejecutar "${action}" sobre su propio ticket asignado (${ticket.id} no coincide con su sesión/dispatch).`,
+      };
+    }
+    if (
+      (action === 'plan' || action === 'task') &&
+      ticket.status !== 'planning' &&
+      ticket.status !== 'in-progress'
+    ) {
+      return {
+        allowed: false,
+        reason: `Un worker solo puede modificar el Plan de ${ticket.id} en estado "planning" o "in-progress" (estado actual: "${ticket.status}").`,
+      };
+    }
+    if (action === 'report' && ticket.status !== 'in-progress') {
+      return {
+        allowed: false,
+        reason: `Un worker solo puede escribir el Report de ${ticket.id} en estado "in-progress" (estado actual: "${ticket.status}").`,
       };
     }
   }

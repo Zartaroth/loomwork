@@ -13,7 +13,8 @@ export function renderProposalsTrayHtml(state: PanelAppState): string {
       ? proposals
           .map((card) => {
             const fm = card.frontmatter;
-            const excerpt = card.body
+            const specText = card.sections?.spec ?? card.body;
+            const excerpt = specText
               .replace(/^#+\s*/gm, '')
               .replace(/^\s*[-*]\s+\[[ xX]\]\s+/gm, '• ')
               .replace(/\s+/g, ' ')
@@ -40,7 +41,7 @@ export function renderProposalsTrayHtml(state: PanelAppState): string {
                 <span>Áreas: ${escapeHtmlText(fm.area.join(', '))}</span>
                 <span>Tamaño: ${escapeHtmlText(fm.size)}</span>
               </div>
-              ${excerpt ? `<p class="proposal-excerpt">${escapeHtmlText(excerpt)}${card.body.length > 180 ? '…' : ''}</p>` : ''}
+              ${excerpt ? `<p class="proposal-excerpt">${escapeHtmlText(excerpt)}${specText.length > 180 ? '…' : ''}</p>` : ''}
               <div class="proposal-actions">
                 <button type="button" class="btn btn-primary btn-xs" data-proposal-approve="${escapeHtmlText(fm.id)}">Aprobar</button>
                 <button type="button" class="btn btn-secondary btn-xs" data-proposal-convert="${escapeHtmlText(fm.id)}">Convertir en subticket</button>

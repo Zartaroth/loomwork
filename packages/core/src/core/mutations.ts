@@ -5,11 +5,17 @@ import {
 } from '../domain/permissions.ts';
 import { BacklogError } from '../domain/errors.ts';
 import {
+  parsePlanTasks,
+  serializeTicketSections,
+  unwrapLeadingSectionHeading,
+} from '../domain/sections.ts';
+import {
   PROPOSE_TYPES,
   type ActorContext,
   type Ticket,
   type TicketFrontmatter,
   type TicketId,
+  type TicketSections,
   type TicketStatus,
 } from '../domain/types.ts';
 import type {
@@ -74,6 +80,13 @@ export function buildCreatedTicket(
     );
   }
 
+  const sections: TicketSections = {
+    spec: unwrapLeadingSectionHeading(input.spec ?? input.body ?? '', 'spec'),
+    plan: '',
+    log: '',
+    report: '',
+  };
+
   return {
     frontmatter: {
       id,
@@ -93,9 +106,9 @@ export function buildCreatedTicket(
       github: null,
       created: { at: timestamp, by: actor.actor },
       history: [{ at: timestamp, by: actor.actor, action: 'create', to: 'backlog' }],
-      comments: [],
     },
-    body: input.body ?? '',
+    sections,
+    body: serializeTicketSections(sections),
   };
 }
 
@@ -126,6 +139,13 @@ export function buildProposedTicket(
     throw new BacklogError('PERMISSION_DENIED', perm.reason);
   }
 
+  const sections: TicketSections = {
+    spec: unwrapLeadingSectionHeading(input.spec ?? input.body ?? '', 'spec'),
+    plan: '',
+    log: '',
+    report: '',
+  };
+
   return {
     frontmatter: {
       id,
@@ -145,9 +165,9 @@ export function buildProposedTicket(
       github: null,
       created: { at: timestamp, by: actor.actor },
       history: [{ at: timestamp, by: actor.actor, action: 'propose', to: 'proposed' }],
-      comments: [],
     },
-    body: input.body ?? '',
+    sections,
+    body: serializeTicketSections(sections),
   };
 }
 
@@ -212,10 +232,19 @@ export function applyEditToTicket(
   if (patch.branch !== undefined) fm.branch = patch.branch;
   if (patch.pr !== undefined) fm.pr = patch.pr;
 
+  const nextSpecInput = patch.spec ?? patch.body;
+  const sections: TicketSections = {
+    ...ticket.sections,
+    ...(nextSpecInput !== undefined
+      ? { spec: unwrapLeadingSectionHeading(nextSpecInput, 'spec') }
+      : {}),
+  };
+
   fm.history = [...fm.history, { at: timestamp, by: actor.actor, action: 'edit' }];
   return {
     frontmatter: fm,
-    body: patch.body !== undefined ? patch.body : ticket.body,
+    sections,
+    body: serializeTicketSections(sections),
   };
 }
 
@@ -251,6 +280,26 @@ export function applyTransitionToTicket(
     throw new BacklogError('VALIDATION_ERROR', evaluation.reason);
   }
 
+  if (fromStatus === 'planning' && (toStatus === 'plan-review' || toStatus === 'in-progress')) {
+    const parsedPlan = parsePlanTasks(ticket.sections.plan);
+    if (parsedPlan.errors.length > 0) {
+      throw new BacklogError('VALIDATION_ERROR', parsedPlan.errors.join(' '));
+    }
+    if (parsedPlan.tasks.length === 0) {
+      throw new BacklogError(
+        'VALIDATION_ERROR',
+        `No se puede enviar el plan de ${ticket.frontmatter.id} porque la sección Plan no contiene tareas (- [ ] T1 ...).`,
+      );
+    }
+  }
+
+  if (toStatus === 'in-review' && ticket.sections.report.trim().length === 0) {
+    throw new BacklogError(
+      'VALIDATION_ERROR',
+      `No se puede enviar a revisión ${ticket.frontmatter.id} porque la sección Report está vacía.`,
+    );
+  }
+
   const fm: TicketFrontmatter = {
     ...ticket.frontmatter,
     status: toStatus,
@@ -271,7 +320,7 @@ export function applyTransitionToTicket(
     ],
   };
 
-  return { updated: { frontmatter: fm, body: ticket.body }, fromStatus };
+  return { updated: { frontmatter: fm, sections: ticket.sections, body: ticket.body }, fromStatus };
 }
 
 export function assertShortcutStatus(
@@ -317,29 +366,15 @@ export function applyAssignToTicket(
         { at: timestamp, by: actor.actor, action: 'assign' },
       ],
     },
+    sections: ticket.sections,
     body: ticket.body,
   };
 }
 
-export function applyCommentToTicket(
-  ticket: Ticket,
-  text: string,
-  actor: ActorContext,
-  timestamp: string,
-): Ticket {
-  const trimmed = text.trim();
-  if (trimmed.length === 0) {
-    throw new BacklogError('VALIDATION_ERROR', 'El texto del comentario no puede estar vacío.');
-  }
-  const perm = canActorPerformAction('comment', actor, ticket.frontmatter);
-  if (!perm.allowed) {
-    throw new BacklogError('PERMISSION_DENIED', perm.reason);
-  }
-  return {
-    frontmatter: {
-      ...ticket.frontmatter,
-      comments: [...ticket.frontmatter.comments, { at: timestamp, by: actor.actor, text: trimmed }],
-    },
-    body: ticket.body,
-  };
-}
+export {
+  applyCommentToTicket,
+  applyLogToTicket,
+  applyPlanToTicket,
+  applyReportToTicket,
+  applyTaskToTicket,
+} from './section-mutations.ts';

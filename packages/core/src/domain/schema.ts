@@ -98,7 +98,7 @@ export const TicketCommentSchema = z.object({
 });
 
 /**
- * Esquema Zod completo del frontmatter YAML de un ticket (§4.2).
+ * Esquema Zod completo del frontmatter YAML de un ticket (esquema v3).
  */
 export const TicketFrontmatterSchema = z.object({
   id: TicketIdSchema,
@@ -118,7 +118,13 @@ export const TicketFrontmatterSchema = z.object({
   github: TicketGithubRefSchema.nullable(),
   created: TicketCreatedSchema,
   history: z.array(HistoryEntrySchema).min(1, 'El historial debe contener al menos una entrada.'),
-  comments: z.array(TicketCommentSchema),
+});
+
+/**
+ * Esquema Zod del frontmatter de ticket v1/v2 (con `comments`).
+ */
+export const TicketFrontmatterV2Schema = TicketFrontmatterSchema.extend({
+  comments: z.array(TicketCommentSchema).default([]),
 });
 
 export const PhaseConfigSchema = z.object({
@@ -214,10 +220,10 @@ const ConfigProjectSchema = z.strictObject({
 });
 
 /**
- * Esquema Zod de la configuración global en `.loomwork/loomwork.yaml` (v2).
+ * Esquema Zod de la configuración global en `.loomwork/loomwork.yaml` (v3).
  */
 export const BacklogConfigSchema = z.strictObject({
-  schemaVersion: z.literal(2),
+  schemaVersion: z.literal(3),
   project: ConfigProjectSchema,
   phases: PhasesArraySchema,
   statuses: StatusesArraySchema,
@@ -232,6 +238,24 @@ export const BacklogConfigSchema = z.strictObject({
 });
 
 export const LoomworkConfigSchema = BacklogConfigSchema;
+
+/**
+ * Esquema Zod de la configuración `.loomwork/loomwork.yaml` v2 (antes de secciones de ticket).
+ */
+export const BacklogConfigV2Schema = z.strictObject({
+  schemaVersion: z.literal(2),
+  project: ConfigProjectSchema,
+  phases: PhasesArraySchema,
+  statuses: StatusesArraySchema,
+  fields: FieldsConfigSchema,
+  roles: z.record(ActorRoleSchema, z.string().trim().min(1)),
+  roster: RosterSchema,
+  github: GithubConfigSchema,
+  orca: PlainObjectSchema.default({}),
+  wip: PlainObjectSchema.optional(),
+  dor: PlainObjectSchema.optional(),
+  tdd: PlainObjectSchema.optional(),
+});
 
 /**
  * Esquema Zod de la configuración `.loomwork/loomwork.yaml` v1 (antes de estados en inglés).

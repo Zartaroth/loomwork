@@ -43,6 +43,7 @@ export interface CreateTicketInput {
   deps?: TicketId[];
   parent?: TicketId | null;
   branch?: string | null;
+  spec?: string;
   body?: string;
 }
 
@@ -55,6 +56,7 @@ export interface ProposeTicketInput {
   agent?: AgentName;
   size?: TicketSize;
   priority?: TicketPriority;
+  spec?: string;
   body?: string;
 }
 
@@ -70,6 +72,7 @@ export interface EditTicketInput {
   parent?: TicketId | null;
   branch?: string | null;
   pr?: number | null;
+  spec?: string;
   body?: string;
 }
 

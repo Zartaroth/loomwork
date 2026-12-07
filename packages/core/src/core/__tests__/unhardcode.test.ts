@@ -8,8 +8,9 @@ import {
   parseLegacyBacklogConfig,
   serializeBacklogConfig,
   serializeTicket,
+  type SerializableTicket,
 } from '../../domain/codec.ts';
-import type { Ticket, TicketFrontmatter } from '../../domain/types.ts';
+import type { TicketFrontmatter } from '../../domain/types.ts';
 import { allocateNextTicketId } from '../../infra/id-allocator.ts';
 import { LOOMWORK_CONFIG_FILE } from '../../infra/storage-constants.ts';
 import { convertLegacyConfigToLoomwork } from '../../migrations/0001-backlog-to-loomwork.ts';
@@ -17,6 +18,7 @@ import {
   migrateV1ConfigToV2,
   migrateV1TicketContent,
 } from '../../migrations/0002-english-states.ts';
+import { migrateV2ConfigToV3, migrateV2TicketToV3 } from '../../migrations/0003-ticket-sections.ts';
 import { runBacklogCheck } from '../check.ts';
 import { buildBacklogConfig, deriveTicketPrefix } from '../init-config.ts';
 
@@ -32,7 +34,7 @@ afterEach(async () => {
 
 async function makeBacklog(
   config: ReturnType<typeof buildBacklogConfig>,
-  tickets: Ticket[],
+  tickets: SerializableTicket[],
   nextId: number,
 ): Promise<string> {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'backlog-unhardcode-'));
@@ -50,7 +52,7 @@ async function makeBacklog(
   return dir;
 }
 
-function ticket(id: string, overrides: Partial<TicketFrontmatter> = {}): Ticket {
+function ticket(id: string, overrides: Partial<TicketFrontmatter> = {}): SerializableTicket {
   const at = '2026-12-03T10:00:00.000Z';
   return {
     frontmatter: {
@@ -71,7 +73,6 @@ function ticket(id: string, overrides: Partial<TicketFrontmatter> = {}): Ticket 
       github: null,
       created: { at, by: 'opus' },
       history: [{ at, by: 'opus', action: 'create', to: 'backlog' }],
-      comments: [],
       ...overrides,
     },
     body: '',
@@ -167,7 +168,7 @@ describe('Asignador de identificadores', () => {
 });
 
 describe('Backlog real de Fivold (fixture)', () => {
-  it('sigue validando tras convertir backlog.yaml a loomwork.yaml y migrar estados a v2', async () => {
+  it('sigue validando tras convertir backlog.yaml a loomwork.yaml y migrar estados y secciones a v3', async () => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'backlog-fivold-'));
     tempDirs.push(dir);
     await fs.cp(FIXTURE_DIR, dir, { recursive: true });
@@ -175,9 +176,10 @@ describe('Backlog real de Fivold (fixture)', () => {
       await fs.readFile(path.join(dir, 'backlog.yaml'), 'utf8'),
     );
     const v1Config = convertLegacyConfigToLoomwork(legacy, 'es');
+    const v2Config = migrateV1ConfigToV2(v1Config, 'es');
     await fs.writeFile(
       path.join(dir, LOOMWORK_CONFIG_FILE),
-      serializeBacklogConfig(migrateV1ConfigToV2(v1Config, 'es')),
+      serializeBacklogConfig(migrateV2ConfigToV3(v2Config)),
       'utf8',
     );
     const ticketsDir = path.join(dir, 'tickets');
@@ -185,7 +187,9 @@ describe('Backlog real de Fivold (fixture)', () => {
       if (!fileName.endsWith('.md')) continue;
       const absPath = path.join(ticketsDir, fileName);
       const raw = await fs.readFile(absPath, 'utf8');
-      await fs.writeFile(absPath, migrateV1TicketContent(raw, `tickets/${fileName}`), 'utf8');
+      const v2Raw = migrateV1TicketContent(raw, `tickets/${fileName}`);
+      const { nextContent } = migrateV2TicketToV3(v2Raw, `tickets/${fileName}`);
+      await fs.writeFile(absPath, nextContent, 'utf8');
     }
     const res = await runBacklogCheck(dir);
     expect(res.issues).toEqual([]);

@@ -204,6 +204,29 @@
     });
     return updated.join("\n");
   }
+  var LOG_TIMELINE_REGEX = /^- (\S+) · ([a-z]+) · (.+)$/;
+  function parseLogTimelineEntries(logMarkdown) {
+    const entries = [];
+    for (const rawLine of logMarkdown.split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line) {
+        continue;
+      }
+      const match = LOG_TIMELINE_REGEX.exec(line);
+      if (match?.[1] && match[2] && match[3]) {
+        entries.push({ at: match[1], by: match[2], text: match[3].trim() });
+      } else {
+        entries.push({ at: "", by: "log", text: line.replace(/^-\s*/, "") });
+      }
+    }
+    return entries;
+  }
+  function resolveCardSections(card) {
+    if (card.sections) {
+      return card.sections;
+    }
+    return { spec: card.body, plan: "", log: "", report: "" };
+  }
 
   // src/domain/constants.ts
   var PANEL_TICKET_TYPES = [
@@ -1016,7 +1039,7 @@
   }
 
   // src/panel/detail-drawer.ts
-  function buildTimeline(card) {
+  function buildHistoryTimeline(card) {
     const entries = [];
     for (const h of card.frontmatter.history) {
       let title = h.action;
@@ -1033,7 +1056,15 @@
       } else if (h.action === "assign") {
         title = `asign\xF3 el worker`;
       } else if (h.action === "edit") {
-        title = `edit\xF3 la ficha`;
+        title = `edit\xF3 la spec/ficha`;
+      } else if (h.action === "plan") {
+        title = `actualiz\xF3 el plan`;
+      } else if (h.action === "task") {
+        title = `actualiz\xF3 una tarea del plan`;
+      } else if (h.action === "log") {
+        title = `registr\xF3 una entrada en el log`;
+      } else if (h.action === "report") {
+        title = `actualiz\xF3 el reporte`;
       }
       if (h.pr) {
         title += ` (PR #${h.pr})`;
@@ -1044,15 +1075,6 @@
         kind: "history",
         title,
         detail: h.reason
-      });
-    }
-    for (const c of card.frontmatter.comments) {
-      entries.push({
-        at: c.at,
-        by: c.by,
-        kind: "comment",
-        title: "coment\xF3",
-        detail: c.text
       });
     }
     entries.sort((a, b) => a.at.localeCompare(b.at));
@@ -1071,8 +1093,11 @@
     const config = state.snapshot?.config;
     const statusMeta = STATUS_META[fm.status];
     const statusLabel = getColumnLabel(fm.status, config);
-    const checklist = extractChecklistStats(card.body);
-    const timeline = buildTimeline(card);
+    const sections = resolveCardSections(card);
+    const specChecklist = extractChecklistStats(sections.spec);
+    const planStats = extractChecklistStats(sections.plan);
+    const logEntries = parseLogTimelineEntries(sections.log);
+    const historyTimeline = buildHistoryTimeline(card);
     const byId = new Map(state.snapshot?.tickets.map((t) => [t.frontmatter.id, t]) ?? []);
     const allowedActionsHtml = card.allowedTransitions.filter((tr) => tr.allowed).map((tr) => {
       const toneClass = tr.to === "discarded" ? "btn-danger-outline" : tr.to === "done" || tr.to === "in-progress" || tr.to === "backlog" ? "btn-primary" : "btn-secondary";
@@ -1130,7 +1155,20 @@
       </button>
     </div>
   `;
-    const timelineHtml = timeline.length > 0 ? timeline.map(
+    const logTimelineHtml = logEntries.length > 0 ? logEntries.map(
+      (entry) => `
+          <div class="timeline-item kind-comment">
+            <div class="timeline-dot"></div>
+            <div class="timeline-content">
+              <div class="timeline-head">
+                <strong>${escapeHtmlText(entry.by)}</strong>
+                ${entry.at ? `<time>${escapeHtmlText(formatShortDate(entry.at))}</time>` : ""}
+              </div>
+              <p class="timeline-detail">${escapeHtmlText(entry.text)}</p>
+            </div>
+          </div>`
+    ).join("") : '<p class="muted-text">Sin entradas en el log todav\xEDa.</p>';
+    const historyHtml = historyTimeline.length > 0 ? historyTimeline.map(
       (entry) => `
           <div class="timeline-item kind-${entry.kind}">
             <div class="timeline-dot"></div>
@@ -1187,29 +1225,53 @@
           <div class="deps-list">${depsHtml}</div>
         </div>
 
-        <div class="drawer-section">
+        <div class="drawer-section" data-section="spec">
           <div class="section-label-row">
-            <span class="section-label">Especificaci\xF3n</span>
-            ${checklist.total > 0 ? `<span class="checklist-counter">Hecho cuando: ${checklist.done}/${checklist.total}</span>` : ""}
+            <span class="section-label">Spec</span>
+            ${specChecklist.total > 0 ? `<span class="checklist-counter">Hecho cuando: ${specChecklist.done}/${specChecklist.total}</span>` : ""}
           </div>
-          <div class="markdown-body">
-            ${card.body.trim().length > 0 ? renderMarkdownToHtml(card.body, { interactiveChecklist: card.permissions.edit }) : '<p class="muted-text">Este ticket no tiene cuerpo Markdown todav\xEDa.</p>'}
+          <div class="markdown-body" data-spec-markdown="1">
+            ${sections.spec.trim().length > 0 ? renderMarkdownToHtml(sections.spec, {
+      interactiveChecklist: card.permissions.edit
+    }) : '<p class="muted-text">Este ticket no tiene spec todav\xEDa.</p>'}
           </div>
         </div>
 
-        <div class="drawer-section">
-          <div class="section-label">Cronolog\xEDa (${timeline.length})</div>
-          <div class="timeline">${timelineHtml}</div>
+        <div class="drawer-section" data-section="plan">
+          <div class="section-label-row">
+            <span class="section-label">Plan</span>
+            ${planStats.total > 0 ? `<span class="checklist-counter">${planStats.done}/${planStats.total}</span>` : ""}
+          </div>
+          <div class="markdown-body" data-plan-markdown="1">
+            ${sections.plan.trim().length > 0 ? renderMarkdownToHtml(sections.plan, { interactiveChecklist: false }) : '<p class="muted-text">Sin plan registrado a\xFAn.</p>'}
+          </div>
+        </div>
+
+        <div class="drawer-section" data-section="log">
+          <div class="section-label">Log (${logEntries.length})</div>
+          <div class="timeline">${logTimelineHtml}</div>
           <form id="comment-form" class="comment-form">
             <input
               id="comment-input"
               type="text"
               class="input"
-              placeholder="A\xF1adir comentario como titular\u2026"
+              placeholder="A\xF1adir entrada al log como titular\u2026"
               required
             />
-            <button type="submit" class="btn btn-primary btn-sm">Comentar</button>
+            <button type="submit" class="btn btn-primary btn-sm">Registrar</button>
           </form>
+        </div>
+
+        <div class="drawer-section" data-section="report">
+          <div class="section-label">Report</div>
+          <div class="markdown-body" data-report-markdown="1">
+            ${sections.report.trim().length > 0 ? renderMarkdownToHtml(sections.report, { interactiveChecklist: false }) : '<p class="muted-text">Sin reporte todav\xEDa.</p>'}
+          </div>
+        </div>
+
+        <div class="drawer-section" data-section="history">
+          <div class="section-label">Historial (${historyTimeline.length})</div>
+          <div class="timeline">${historyHtml}</div>
         </div>
       </div>
     </aside>
@@ -1239,6 +1301,7 @@
     const mode = form.dataset.mode === "edit" ? "edit" : "create";
     const areas = data.getAll("area").map(String);
     const branchRaw = String(data.get("branch") ?? "").trim();
+    const specText = String(data.get("body") ?? "");
     const base = {
       title: String(data.get("title") ?? "").trim(),
       type: String(data.get("type") ?? "feature"),
@@ -1249,7 +1312,8 @@
       priority: String(data.get("priority") ?? "media"),
       deps: parseDepsInput(String(data.get("deps") ?? ""), config),
       branch: branchRaw.length > 0 ? branchRaw : null,
-      body: String(data.get("body") ?? "")
+      spec: specText,
+      body: specText
     };
     if (mode === "edit") {
       return {
@@ -1692,12 +1756,13 @@
         render();
         return;
       }
-      if (target instanceof HTMLInputElement && target.type === "checkbox" && target.dataset.checklistIndex !== void 0 && state.selectedTicketId) {
+      if (target instanceof HTMLInputElement && target.type === "checkbox" && target.dataset.checklistIndex !== void 0 && target.closest("[data-spec-markdown]") && state.selectedTicketId) {
         const card = findTicketCard(state, state.selectedTicketId);
         const idx = Number(target.dataset.checklistIndex);
         if (card && Number.isInteger(idx)) {
-          const nextBody = toggleMarkdownChecklistItem(card.body, idx);
-          void executeMutation("backlog.edit", { id: card.frontmatter.id, body: nextBody });
+          const currentSpec = card.sections?.spec ?? card.body;
+          const nextSpec = toggleMarkdownChecklistItem(currentSpec, idx);
+          void executeMutation("backlog.edit", { id: card.frontmatter.id, spec: nextSpec });
         }
       }
     });
@@ -1885,7 +1950,7 @@ Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
             </label>
             <label class="field">
               <span>Spec (Markdown)</span>
-              <textarea name="body" class="textarea mono-textarea" rows="8">${escapeHtmlText(existing ? existing.body : DEFAULT_SPEC_TEMPLATE)}</textarea>
+              <textarea name="body" class="textarea mono-textarea" rows="8">${escapeHtmlText(existing ? existing.sections?.spec ?? existing.body : DEFAULT_SPEC_TEMPLATE)}</textarea>
             </label>
             <div class="modal-footer">
               <button type="button" class="btn btn-secondary btn-sm" data-close-modal="1">Cancelar</button>
@@ -1974,7 +2039,8 @@ Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
     const proposals = state.snapshot.tickets.filter((item) => item.frontmatter.status === "proposed");
     const itemsHtml = proposals.length > 0 ? proposals.map((card) => {
       const fm = card.frontmatter;
-      const excerpt = card.body.replace(/^#+\s*/gm, "").replace(/^\s*[-*]\s+\[[ xX]\]\s+/gm, "\u2022 ").replace(/\s+/g, " ").trim().slice(0, 180);
+      const specText = card.sections?.spec ?? card.body;
+      const excerpt = specText.replace(/^#+\s*/gm, "").replace(/^\s*[-*]\s+\[[ xX]\]\s+/gm, "\u2022 ").replace(/\s+/g, " ").trim().slice(0, 180);
       return `
             <article class="proposal-item">
               <div class="proposal-top">
@@ -1992,7 +2058,7 @@ Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
                 <span>\xC1reas: ${escapeHtmlText(fm.area.join(", "))}</span>
                 <span>Tama\xF1o: ${escapeHtmlText(fm.size)}</span>
               </div>
-              ${excerpt ? `<p class="proposal-excerpt">${escapeHtmlText(excerpt)}${card.body.length > 180 ? "\u2026" : ""}</p>` : ""}
+              ${excerpt ? `<p class="proposal-excerpt">${escapeHtmlText(excerpt)}${specText.length > 180 ? "\u2026" : ""}</p>` : ""}
               <div class="proposal-actions">
                 <button type="button" class="btn btn-primary btn-xs" data-proposal-approve="${escapeHtmlText(fm.id)}">Aprobar</button>
                 <button type="button" class="btn btn-secondary btn-xs" data-proposal-convert="${escapeHtmlText(fm.id)}">Convertir en subticket</button>

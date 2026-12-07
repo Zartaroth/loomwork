@@ -97,6 +97,7 @@ export async function persistTicketGithubRefs(
         ...ticket.frontmatter,
         github: { issue: update.github.issue, item: update.github.item },
       },
+      sections: ticket.sections,
       body: ticket.body,
     };
     await writeTicket(backlogDir, updatedTicket);

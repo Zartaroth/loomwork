@@ -100,6 +100,7 @@ export async function syncPullRequestsToBacklog(
     if (dryRun) {
       updatedTickets.push({
         frontmatter: { ...fm, status: 'done' },
+        sections: ticket.sections,
         body: ticket.body,
       });
     } else {

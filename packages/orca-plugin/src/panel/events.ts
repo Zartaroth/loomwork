@@ -314,13 +314,15 @@ export function bindPanelEvents(
       target instanceof HTMLInputElement &&
       target.type === 'checkbox' &&
       target.dataset.checklistIndex !== undefined &&
+      target.closest('[data-spec-markdown]') &&
       state.selectedTicketId
     ) {
       const card = findTicketCard(state, state.selectedTicketId);
       const idx = Number(target.dataset.checklistIndex);
       if (card && Number.isInteger(idx)) {
-        const nextBody = toggleMarkdownChecklistItem(card.body, idx);
-        void executeMutation('backlog.edit', { id: card.frontmatter.id, body: nextBody });
+        const currentSpec = card.sections?.spec ?? card.body;
+        const nextSpec = toggleMarkdownChecklistItem(currentSpec, idx);
+        void executeMutation('backlog.edit', { id: card.frontmatter.id, spec: nextSpec });
       }
     }
   });

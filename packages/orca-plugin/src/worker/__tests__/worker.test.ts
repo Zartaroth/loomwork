@@ -244,7 +244,7 @@ describe('worker activation and handlers', () => {
     });
     expect(commented.ok).toBe(true);
     const fiv1 = commented.snapshot?.tickets.find((t) => t.frontmatter.id === 'FIV-0001');
-    expect(fiv1?.frontmatter.comments[0]?.by).toBe('titular');
+    expect(fiv1?.sections.log).toContain('titular · Comentario desde el panel del titular');
 
     // Abrir tablero en grande crea .loomwork/tablero.fivoldboard (ignorado por git) y llama a editor.open
     const boardRes = await mock.request<{ ok: boolean; path?: string }>('backlog.openBoard');

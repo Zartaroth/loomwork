@@ -80,6 +80,7 @@ export async function createBacklogSnapshot(options: {
       return {
         frontmatter: fm,
         body: entry.body,
+        sections: entry.sections,
         allowedTransitions,
         depsInfo,
         pendingDepsCount: pendingCount,
@@ -88,7 +89,7 @@ export async function createBacklogSnapshot(options: {
         links,
         permissions: {
           edit: canActorPerformAction('edit', TITULAR_ACTOR, fm).allowed,
-          comment: canActorPerformAction('comment', TITULAR_ACTOR, fm).allowed,
+          comment: canActorPerformAction('log', TITULAR_ACTOR, fm).allowed,
           approve: canActorPerformAction('approve', TITULAR_ACTOR, fm).allowed,
           reject: canActorPerformAction('reject', TITULAR_ACTOR, fm).allowed,
         },

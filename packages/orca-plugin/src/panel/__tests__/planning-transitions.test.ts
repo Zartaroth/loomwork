@@ -55,7 +55,6 @@ function makePlanningCard(
     github: null,
     created: { at: '2026-12-03T10:00:00.000Z', by: 'opus' },
     history: [{ at: '2026-12-03T10:00:00.000Z', by: 'opus', action: 'create', to: 'backlog' }],
-    comments: [],
   };
 
   const allowedTransitions = getAllowedTransitions(fm, actor);
@@ -63,7 +62,8 @@ function makePlanningCard(
 
   const card: TicketCardDto = {
     frontmatter: fm,
-    body: '## Plan\n- [ ] Step 1\n',
+    body: '## Plan\n- [ ] T1 Step 1\n',
+    sections: { spec: '', plan: '- [ ] T1 Step 1', log: '', report: '' },
     allowedTransitions,
     depsInfo: [],
     pendingDepsCount: 0,

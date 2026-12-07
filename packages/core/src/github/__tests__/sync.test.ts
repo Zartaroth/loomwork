@@ -277,7 +277,9 @@ describe('Sincronización GitHub Projects con doble de GitHubPort', () => {
     await service.move('FIV-0001', 'ready');
     await service.assign('FIV-0001', 'ctx_agy', 'sess-agy');
     await service.asActor(AGY_ACTOR).start('FIV-0001');
+    await service.asActor(AGY_ACTOR).plan('FIV-0001', '- [ ] T1 Implementar PR');
     await service.asActor(AGY_ACTOR).planSubmit('FIV-0001');
+    await service.asActor(AGY_ACTOR).report('FIV-0001', 'Evidencia PR #26');
     await service.asActor(AGY_ACTOR).review('FIV-0001', 26);
 
     // Ticket 2 en in-progress con PR #27 ya fusionado (debe avisar y NO mover)
@@ -290,6 +292,7 @@ describe('Sincronización GitHub Projects con doble de GitHubPort', () => {
     await service.move('FIV-0002', 'ready');
     await service.edit('FIV-0002', { pr: 27 });
     await service.move('FIV-0002', 'planning');
+    await service.plan('FIV-0002', '- [ ] T1 Arreglar endpoint');
     await service.move('FIV-0002', 'in-progress');
 
     fakeGh.pullRequests.set(26, {
@@ -341,7 +344,9 @@ describe('Sincronización GitHub Projects con doble de GitHubPort', () => {
     });
     await service.move('FIV-0001', 'ready');
     await service.move('FIV-0001', 'planning');
+    await service.plan('FIV-0001', '- [ ] T1 Preparar revisión');
     await service.move('FIV-0001', 'in-progress');
+    await service.report('FIV-0001', 'Evidencia PR #99');
     await service.review('FIV-0001', 99);
     fakeGh.pullRequests.set(99, {
       number: 99,

@@ -1,31 +1,25 @@
 import { existsSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { parse as parseYaml } from 'yaml';
-import { serializeBacklogConfig, serializeTicket } from '../domain/codec.ts';
+import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
+import {
+  canonicalizeFrontmatter,
+  normalizeMarkdownBody,
+  serializeBacklogConfig,
+} from '../domain/codec.ts';
 import { BacklogError } from '../domain/errors.ts';
 import {
-  BacklogConfigSchema,
   BacklogConfigV1Schema,
+  BacklogConfigV2Schema,
   LanguageSchema,
-  TicketFrontmatterSchema,
+  TicketFrontmatterV2Schema,
 } from '../domain/schema.ts';
 import { buildDefaultStatuses, resolveStatusLanguage } from '../domain/status-labels.ts';
-import {
-  TICKET_STATUSES,
-  type BacklogConfig,
-  type Ticket,
-  type TicketStatus,
-} from '../domain/types.ts';
+import { TICKET_STATUSES, type BacklogConfigV2, type TicketStatus } from '../domain/types.ts';
 import { formatBacklogCommitMessage } from '../infra/git.ts';
 import { withBacklogLock } from '../infra/lock.ts';
 import { listTicketFiles } from '../infra/storage.ts';
-import {
-  CURRENT_SCHEMA_VERSION,
-  LOOMWORK_BRANCH,
-  LOOMWORK_CONFIG_FILE,
-  LOOMWORK_DIR,
-} from '../infra/storage-constants.ts';
+import { LOOMWORK_BRANCH, LOOMWORK_CONFIG_FILE, LOOMWORK_DIR } from '../infra/storage-constants.ts';
 import { listGitWorktrees } from '../infra/worktree.ts';
 import {
   buildConfigDiff,
@@ -73,16 +67,18 @@ interface MigratedTicketChange {
   nextContent: string;
 }
 
+const V2_SCHEMA_VERSION = 2;
+
 export function migrateV1ConfigToV2(
   v1Config: ReturnType<typeof BacklogConfigV1Schema.parse>,
   languageOverride?: string,
-): BacklogConfig {
+): BacklogConfigV2 {
   const language = LanguageSchema.parse(languageOverride ?? v1Config.project.language);
   const resolvedStatusLang = resolveStatusLanguage(language);
 
-  return BacklogConfigSchema.parse({
+  return BacklogConfigV2Schema.parse({
     ...v1Config,
-    schemaVersion: CURRENT_SCHEMA_VERSION,
+    schemaVersion: V2_SCHEMA_VERSION,
     project: {
       ...v1Config.project,
       language,
@@ -144,7 +140,7 @@ export function migrateV1TicketContent(rawContent: string, relativePath: string)
     history: nextHistory,
   };
 
-  const validated = TicketFrontmatterSchema.safeParse(candidateFrontmatter);
+  const validated = TicketFrontmatterV2Schema.safeParse(candidateFrontmatter);
   if (!validated.success) {
     const detail = validated.error.issues
       .map((issue) => `${issue.path.join('.') || 'raíz'}: ${issue.message}`)
@@ -155,11 +151,16 @@ export function migrateV1TicketContent(rawContent: string, relativePath: string)
     );
   }
 
-  const migratedTicket: Ticket = {
-    frontmatter: validated.data,
-    body: rawBody,
+  const canonicalV2 = {
+    ...canonicalizeFrontmatter(validated.data),
+    comments: validated.data.comments.map((c) => ({ at: c.at, by: c.by, text: c.text })),
   };
-  return serializeTicket(migratedTicket);
+  const yamlText = stringifyYaml(canonicalV2, {
+    lineWidth: 0,
+    sortMapEntries: false,
+  }).trimEnd();
+  const body = normalizeMarkdownBody(rawBody);
+  return body.length === 0 ? `---\n${yamlText}\n---\n` : `---\n${yamlText}\n---\n\n${body}`;
 }
 
 export const migration0002EnglishStates: BacklogMigration = {
@@ -199,7 +200,7 @@ export const migration0002EnglishStates: BacklogMigration = {
     const rawRecord = parsedRaw as Record<string, unknown>;
     if (
       typeof rawRecord.schemaVersion === 'number' &&
-      rawRecord.schemaVersion >= CURRENT_SCHEMA_VERSION
+      rawRecord.schemaVersion >= V2_SCHEMA_VERSION
     ) {
       return emptyMigrationResult(this.id, this.description);
     }
@@ -244,7 +245,7 @@ export const migration0002EnglishStates: BacklogMigration = {
     const pushSkipReason = resolvePushSkipReason(ctx, hasOrigin);
 
     const plan: string[] = [
-      `Actualizar ${LOOMWORK_CONFIG_FILE} de schemaVersion 1 a ${CURRENT_SCHEMA_VERSION} con los 10 estados en inglés y etiquetas en "${resolvedStatusLang}"`,
+      `Actualizar ${LOOMWORK_CONFIG_FILE} de schemaVersion 1 a ${V2_SCHEMA_VERSION} con los 10 estados en inglés y etiquetas en "${resolvedStatusLang}"`,
       `Migrar ${ticketChanges.length} ticket(s) a estados en inglés marcando las entradas de historial previas con rules: v1`,
       pushSkipReason
         ? `Omitir push de "${LOOMWORK_BRANCH}" (${pushSkipReason})`

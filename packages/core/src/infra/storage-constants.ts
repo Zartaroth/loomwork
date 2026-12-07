@@ -5,7 +5,7 @@
 export const LOOMWORK_BRANCH = 'loomwork';
 export const LOOMWORK_DIR = '.loomwork';
 export const LOOMWORK_CONFIG_FILE = 'loomwork.yaml';
-export const CURRENT_SCHEMA_VERSION = 2;
+export const CURRENT_SCHEMA_VERSION = 3;
 
 export const LEGACY_BACKLOG_BRANCH = 'backlog';
 export const LEGACY_BACKLOG_DIR = '.backlog';

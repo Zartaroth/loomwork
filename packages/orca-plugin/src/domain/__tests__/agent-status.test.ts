@@ -29,7 +29,6 @@ function makeTicket(overrides: Partial<TicketFrontmatter> = {}): TicketFrontmatt
     github: null,
     created: { at: '2026-12-03T10:00:00.000Z', by: 'opus' },
     history: [],
-    comments: [],
     ...overrides,
   };
 }

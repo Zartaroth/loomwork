@@ -33,9 +33,14 @@ function sampleSnapshot(): BacklogSnapshot {
       github: null,
       created: { at: '2026-12-03T10:00:00.000Z', by: 'opus' },
       history: [{ at: '2026-12-03T10:00:00.000Z', by: 'opus', action: 'create', to: 'backlog' }],
-      comments: [],
     },
-    body: '## Objetivo\nVista adaptable.\n',
+    body: '## Spec\n\n## Objetivo\nVista adaptable.\n\n## Plan\n\n- [x] T1 One\n- [x] T2 Two\n- [x] T3 Three\n- [ ] T4 Four\n- [ ] T5 Five\n\n## Log\n\n- 2026-12-03T11:00:00.000Z · agy · Progress note\n\n## Report\n\nChecks green.\n',
+    sections: {
+      spec: '## Objetivo\nVista adaptable.\n- [ ] AC1',
+      plan: '- [x] T1 One\n- [x] T2 Two\n- [x] T3 Three\n- [ ] T4 Four\n- [ ] T5 Five',
+      log: '- 2026-12-03T11:00:00.000Z · agy · Progress note',
+      report: 'Checks green.',
+    },
     allowedTransitions: [],
     depsInfo: [{ id: 'FIV-0002', status: 'backlog', done: false }],
     pendingDepsCount: 1,
@@ -213,5 +218,35 @@ describe('adaptive views rendering', () => {
     expect(html).toContain('class="compact-list"');
     // El grupo en-curso está plegado desde storage, así que su fila no se muestra
     expect(html).not.toContain('Implementar vistas adaptables del plugin');
+  });
+
+  it('muestra las cuatro secciones en el detalle, Plan con progreso 3/5 y checkboxes solo lectura, y Log como timeline', () => {
+    const state = createInitialPanelState({ surface: 'panel', viewportWidth: 1000 });
+    state.loading = false;
+    state.snapshot = sampleSnapshot();
+    state.selectedTicketId = 'FIV-0001';
+
+    const drawerHtml = renderDetailDrawerHtml(state);
+    expect(drawerHtml).toContain('data-section="spec"');
+    expect(drawerHtml).toContain('data-section="plan"');
+    expect(drawerHtml).toContain('data-section="log"');
+    expect(drawerHtml).toContain('data-section="report"');
+    expect(drawerHtml).toContain('3/5');
+    expect(drawerHtml).toContain('Progress note');
+    expect(drawerHtml).toContain('Checks green.');
+
+    const planBlockMatch = /data-plan-markdown="1">([\s\S]*?)<\/div>/.exec(drawerHtml);
+    expect(planBlockMatch?.[1]).toBeTruthy();
+    const planCheckboxes = [
+      ...(planBlockMatch?.[1] ?? '').matchAll(/<input type="checkbox"[^>]*>/g),
+    ];
+    expect(planCheckboxes).toHaveLength(5);
+    for (const cb of planCheckboxes) {
+      expect(cb[0]).toContain('disabled');
+    }
+
+    const specBlockMatch = /data-spec-markdown="1">([\s\S]*?)<\/div>/.exec(drawerHtml);
+    expect(specBlockMatch?.[1]).toContain('<input type="checkbox"');
+    expect(specBlockMatch?.[1]).not.toContain('disabled');
   });
 });

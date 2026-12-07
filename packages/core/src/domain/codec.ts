@@ -6,16 +6,19 @@ import {
   LegacyBacklogConfigSchema,
   TicketFrontmatterSchema,
 } from './schema.ts';
+import { parseTicketSections, serializeTicketSections } from './sections.ts';
+export { inspectTicketSections, parseTicketSections, serializeTicketSections } from './sections.ts';
 import type {
   BacklogConfig,
   BacklogConfigV1,
+  BacklogConfigV2,
   HistoryEntry,
   LegacyBacklogConfig,
   RosterConfig,
   RosterEntry,
   Ticket,
-  TicketComment,
   TicketFrontmatter,
+  TicketSections,
 } from './types.ts';
 
 const FRONTMATTER_REGEX = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n([\s\S]*))?$/;
@@ -53,14 +56,6 @@ function normalizeHistoryEntry(entry: HistoryEntry): HistoryEntry {
   return ordered;
 }
 
-function normalizeComment(comment: TicketComment): TicketComment {
-  return {
-    at: comment.at,
-    by: comment.by,
-    text: comment.text,
-  };
-}
-
 /**
  * Reconstruye el objeto del frontmatter con un orden de claves fijo (§4.2)
  * para garantizar serialización determinista y diffs limpios.
@@ -84,7 +79,6 @@ export function canonicalizeFrontmatter(fm: TicketFrontmatter): TicketFrontmatte
     github: fm.github ? { issue: fm.github.issue, item: fm.github.item } : null,
     created: { at: fm.created.at, by: fm.created.by },
     history: fm.history.map(normalizeHistoryEntry),
-    comments: fm.comments.map(normalizeComment),
   };
 }
 
@@ -131,25 +125,27 @@ export function parseTicket(rawContent: string, sourceLabel = 'ticket'): Ticket 
     );
   }
 
+  const sections = parseTicketSections(rawBody);
   return {
     frontmatter: canonicalizeFrontmatter(validation.data),
-    body: normalizeMarkdownBody(rawBody),
+    body: serializeTicketSections(sections),
+    sections,
   };
 }
+
+export type SerializableTicket = Omit<Ticket, 'sections'> & { sections?: TicketSections };
 
 /**
  * Serializa un ticket de forma estable y determinista.
  */
-export function serializeTicket(ticket: Ticket): string {
+export function serializeTicket(ticket: SerializableTicket): string {
   const canonical = canonicalizeFrontmatter(ticket.frontmatter);
   const yamlText = stringifyYaml(canonical, {
     lineWidth: 0,
     sortMapEntries: false,
   }).trimEnd();
-  const body = normalizeMarkdownBody(ticket.body);
-  if (body.length === 0) {
-    return `---\n${yamlText}\n---\n`;
-  }
+  const sections = ticket.sections ?? parseTicketSections(ticket.body);
+  const body = serializeTicketSections(sections);
   return `---\n${yamlText}\n---\n\n${body}`;
 }
 
@@ -244,10 +240,12 @@ export function parseLegacyBacklogConfig(rawYaml: string): LegacyBacklogConfig {
 }
 
 /**
- * Serializa `loomwork.yaml` (v1 o v2) con orden estable de claves.
+ * Serializa `loomwork.yaml` (v1, v2 o v3) con orden estable de claves.
  */
-export function serializeBacklogConfig(config: BacklogConfig | BacklogConfigV1): string {
-  const ordered: BacklogConfig | BacklogConfigV1 = {
+export function serializeBacklogConfig(
+  config: BacklogConfig | BacklogConfigV2 | BacklogConfigV1,
+): string {
+  const ordered: BacklogConfig | BacklogConfigV2 | BacklogConfigV1 = {
     schemaVersion: config.schemaVersion,
     project: {
       name: config.project.name,
@@ -289,7 +287,7 @@ export function serializeBacklogConfig(config: BacklogConfig | BacklogConfigV1):
       fieldIds: { ...config.github.fieldIds },
     },
     orca: { ...config.orca },
-  } as BacklogConfig | BacklogConfigV1;
+  } as BacklogConfig | BacklogConfigV2 | BacklogConfigV1;
 
   if (config.wip !== undefined) {
     ordered.wip = { ...config.wip };
