@@ -28,12 +28,13 @@ flowchart TD
 
 ## 7.2 Detection
 
-| What | How |
-|---|---|
-| AI tools | Binaries on `PATH` (`claude`, `codex`, `agy`/`antigravity`, `gemini`, `cursor`) and config folders (`~/.claude`, `~/.codex`, `~/.gemini`, `.cursor/`) |
-| Orca | `$ORCA_CLI_COMMAND`, `orca-ide`, or the Orca CLI shim, and then `orca status` (never the bare `orca` on Linux: it can be the screen reader) |
-| GitHub | `gh auth status` and its scopes; offers `gh auth refresh -s project` |
-| Existing Loomwork | An existing `.loomwork/` or a Fivold-style `.backlog/`: offers migration instead of init |
+| What              | How                                                                                                                                                                                                                        |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AI tools          | Binaries on `PATH` (`claude`, `codex`, `agy`/`antigravity`, `gemini`, `cursor`) and config folders (`~/.claude`, `~/.codex`, `~/.gemini`, `.cursor/`)                                                                      |
+| Orca              | `$ORCA_CLI_COMMAND`, `orca-ide`, or the Orca CLI shim, and then `orca status` (never the bare `orca` on Linux: it can be the screen reader)                                                                                |
+| GitHub            | `gh auth status` and its scopes; offers `gh auth refresh -s project`                                                                                                                                                       |
+| Existing Loomwork | An existing `.loomwork/` or a Fivold-style `.backlog/`: offers migration instead of init                                                                                                                                   |
+| Package manager   | Lockfile (`pnpm-lock.yaml`, `package-lock.json`, `yarn.lock`, `bun.lockb`, `uv.lock`…). In Orca mode, the installer writes `orca.yaml` with `scripts.setup` installing dependencies, so every worker worktree starts ready |
 
 Tools that are not installed can still be selected: their instruction files
 are generated, and the summary says how to install them.
