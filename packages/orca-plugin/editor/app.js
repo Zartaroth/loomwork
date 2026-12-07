@@ -402,12 +402,35 @@
   function buildTicketBadges(card, state) {
     const fm = card.frontmatter;
     const liveDot = card.liveAgent ? `<span class="live-agent-pill tone-${card.liveAgent.tone}" title="${escapeHtmlText(`${card.liveAgent.title ?? formatRoleLabel(fm.role)}: ${card.liveAgent.label}`)}"><span class="live-dot ${card.liveAgent.pulse ? "is-pulsing" : ""}"></span><span>${escapeHtmlText(card.liveAgent.label)}</span></span>` : "";
+    const criticalBadge = isCardCritical(card, state.snapshot?.config) ? `<span class="chip chip-critical" title="Ticket cr\xEDtico: requiere tester separado (solver \u2192 red \u2192 builder)">Cr\xEDtico</span>` : "";
     const epicSummary = fm.epic ? state.snapshot?.epics?.find((e) => e.id === fm.epic) : void 0;
     const epicBadge = fm.epic ? `<span class="chip chip-epic" title="${escapeHtmlText(epicSummary ? `${fm.epic}: ${epicSummary.title}` : fm.epic)}">${escapeHtmlText(fm.epic)}</span>` : "";
     const prBadge = fm.pr ? `<span class="chip chip-pr pr-${card.prStatus?.state ?? "open"}" title="PR #${fm.pr}${card.prStatus ? ` (${card.prStatus.label})` : ""}">#${fm.pr}${card.prStatus ? ` \xB7 ${escapeHtmlText(card.prStatus.label)}` : ""}</span>` : "";
     const depsBadge = card.pendingDepsCount > 0 ? `<span class="chip chip-deps-pending" title="Dependencias pendientes de finalizar">${card.pendingDepsCount} dep.</span>` : fm.deps.length > 0 ? `<span class="chip chip-deps-ok" title="Todas las dependencias est\xE1n hechas">${fm.deps.length} dep. \u2713</span>` : "";
     const areasHtml = fm.area.map((area) => `<span class="chip chip-area">${escapeHtmlText(area)}</span>`).join("");
-    return { liveDot, epicBadge, prBadge, depsBadge, areasHtml, dorBadge: renderDorBadge(card) };
+    return {
+      liveDot,
+      criticalBadge,
+      epicBadge,
+      prBadge,
+      depsBadge,
+      areasHtml,
+      dorBadge: renderDorBadge(card)
+    };
+  }
+  function isCardCritical(card, config) {
+    const fm = card.frontmatter;
+    if (fm.critical === true) {
+      return true;
+    }
+    if (fm.critical === false) {
+      return false;
+    }
+    if (card.dor && typeof card.dor.critical === "boolean") {
+      return card.dor.critical;
+    }
+    const criticalAreas = config?.tdd?.criticalAreas ?? [];
+    return fm.area.some((area) => criticalAreas.includes(area));
   }
   function failingDorRules(card) {
     if (card.frontmatter.status !== "ready" || !card.dor || card.dor.ready) {
@@ -440,10 +463,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       isSelected ? "is-selected" : "",
       isDragging ? "is-dragging" : ""
     ].filter(Boolean).join(" ");
-    const { liveDot, epicBadge, prBadge, depsBadge, areasHtml, dorBadge } = buildTicketBadges(
-      card,
-      state
-    );
+    const { liveDot, criticalBadge, epicBadge, prBadge, depsBadge, areasHtml, dorBadge } = buildTicketBadges(card, state);
     return `
     <article
       class="${classes}"
@@ -466,6 +486,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
           <span>${escapeHtmlText(formatRoleLabel(fm.role))}</span>
         </span>
         <span class="chip chip-size">${escapeHtmlText(fm.size)}</span>
+        ${criticalBadge}
         ${epicBadge}
         ${areasHtml}
         ${prBadge}
@@ -485,7 +506,10 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       isFocused ? "is-focused" : "",
       isSelected ? "is-selected" : ""
     ].filter(Boolean).join(" ");
-    const { liveDot, epicBadge, prBadge, depsBadge, dorBadge } = buildTicketBadges(card, state);
+    const { liveDot, criticalBadge, epicBadge, prBadge, depsBadge, dorBadge } = buildTicketBadges(
+      card,
+      state
+    );
     return `
     <article
       class="${classes}"
@@ -505,6 +529,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
           <span>${escapeHtmlText(formatRoleLabel(fm.role))}</span>
         </span>
         <span class="chip chip-size">${escapeHtmlText(fm.size)}</span>
+        ${criticalBadge}
         ${epicBadge}
         ${prBadge}
         ${depsBadge}
@@ -1113,6 +1138,8 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       const unlock = unlocksByFile.get(file);
       return `<li><code class="mono">${escapeHtmlText(file)}</code>${unlock ? ` <span class="tdd-unlocked">unlocked (${escapeHtmlText(unlock.reason)})</span>` : ""}</li>`;
     }).join("")}</ul>` : '<span class="muted-text">Sin ficheros de test registrados.</span>';
+    const redSha = typeof tdd.red === "string" ? tdd.red : tdd.red.sha;
+    const redAuthor = typeof tdd.red === "string" ? "" : ` \xB7 ${escapeHtmlText(tdd.red.by)}${tdd.red.dispatch ? ` (${escapeHtmlText(tdd.red.dispatch)})` : ""}`;
     return `
     <div class="drawer-section tdd-section" data-section="tdd">
       <div class="section-label-row">
@@ -1122,7 +1149,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       <div class="tdd-card">
         <div class="tdd-meta-row">
           <span class="meta-k">Red commit</span>
-          <code class="mono" title="${escapeHtmlText(tdd.red)}">${escapeHtmlText(tdd.red.slice(0, 7))}</code>
+          <span><code class="mono" title="${escapeHtmlText(redSha)}">${escapeHtmlText(redSha.slice(0, 7))}</code>${redAuthor ? `<span class="muted-text">${redAuthor}</span>` : ""}</span>
         </div>
         <div class="tdd-tests-block">
           <span class="meta-k">Contract tests (${tdd.tests.length})</span>
@@ -1287,6 +1314,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
           <div class="drawer-badges">
             <span class="card-id">${escapeHtmlText(fm.id)}</span>
             <span class="status-badge tone-${statusMeta.tone}">${escapeHtmlText(statusLabel)}</span>
+            ${isCardCritical(card, config) ? '<span class="chip chip-critical" title="Ticket cr\xEDtico: requiere tester separado (solver \u2192 red \u2192 builder)">Cr\xEDtico</span>' : ""}
             ${card.liveAgent ? `<span class="live-agent-pill tone-${card.liveAgent.tone}"><span class="live-dot ${card.liveAgent.pulse ? "is-pulsing" : ""}"></span><span>${escapeHtmlText(card.liveAgent.label)}</span></span>` : ""}
           </div>
           <div class="drawer-header-actions">

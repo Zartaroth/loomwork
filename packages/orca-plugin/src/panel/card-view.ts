@@ -1,4 +1,8 @@
-import type { AllowedTransitionOption, TicketStatus } from '../../vendor/backlog-core.d.mts';
+import type {
+  AllowedTransitionOption,
+  BacklogConfig,
+  TicketStatus,
+} from '../../vendor/backlog-core.d.mts';
 import type { TicketCardDto } from '../protocol.ts';
 import {
   escapeHtmlText,
@@ -43,6 +47,7 @@ function buildTicketBadges(
   state: PanelAppState,
 ): {
   liveDot: string;
+  criticalBadge: string;
   epicBadge: string;
   prBadge: string;
   depsBadge: string;
@@ -52,6 +57,10 @@ function buildTicketBadges(
   const fm = card.frontmatter;
   const liveDot = card.liveAgent
     ? `<span class="live-agent-pill tone-${card.liveAgent.tone}" title="${escapeHtmlText(`${card.liveAgent.title ?? formatRoleLabel(fm.role)}: ${card.liveAgent.label}`)}"><span class="live-dot ${card.liveAgent.pulse ? 'is-pulsing' : ''}"></span><span>${escapeHtmlText(card.liveAgent.label)}</span></span>`
+    : '';
+
+  const criticalBadge = isCardCritical(card, state.snapshot?.config)
+    ? `<span class="chip chip-critical" title="Ticket crítico: requiere tester separado (solver → red → builder)">Crítico</span>`
     : '';
 
   const epicSummary = fm.epic ? state.snapshot?.epics?.find((e) => e.id === fm.epic) : undefined;
@@ -74,7 +83,31 @@ function buildTicketBadges(
     .map((area) => `<span class="chip chip-area">${escapeHtmlText(area)}</span>`)
     .join('');
 
-  return { liveDot, epicBadge, prBadge, depsBadge, areasHtml, dorBadge: renderDorBadge(card) };
+  return {
+    liveDot,
+    criticalBadge,
+    epicBadge,
+    prBadge,
+    depsBadge,
+    areasHtml,
+    dorBadge: renderDorBadge(card),
+  };
+}
+
+/** Determina si la tarjeta corresponde a un ticket crítico según `critical` y `tdd.criticalAreas`. */
+export function isCardCritical(card: TicketCardDto, config?: BacklogConfig | null): boolean {
+  const fm = card.frontmatter;
+  if (fm.critical === true) {
+    return true;
+  }
+  if (fm.critical === false) {
+    return false;
+  }
+  if (card.dor && typeof card.dor.critical === 'boolean') {
+    return card.dor.critical;
+  }
+  const criticalAreas = config?.tdd?.criticalAreas ?? [];
+  return fm.area.some((area) => criticalAreas.includes(area));
 }
 
 /** Reglas de la Definition of Ready que incumple un ticket en `ready` (vacío si no aplica). */
@@ -119,10 +152,8 @@ export function renderKanbanCard(card: TicketCardDto, state: PanelAppState): str
     .filter(Boolean)
     .join(' ');
 
-  const { liveDot, epicBadge, prBadge, depsBadge, areasHtml, dorBadge } = buildTicketBadges(
-    card,
-    state,
-  );
+  const { liveDot, criticalBadge, epicBadge, prBadge, depsBadge, areasHtml, dorBadge } =
+    buildTicketBadges(card, state);
 
   return `
     <article
@@ -146,6 +177,7 @@ export function renderKanbanCard(card: TicketCardDto, state: PanelAppState): str
           <span>${escapeHtmlText(formatRoleLabel(fm.role))}</span>
         </span>
         <span class="chip chip-size">${escapeHtmlText(fm.size)}</span>
+        ${criticalBadge}
         ${epicBadge}
         ${areasHtml}
         ${prBadge}
@@ -170,7 +202,10 @@ export function renderCompactListRow(card: TicketCardDto, state: PanelAppState):
     .filter(Boolean)
     .join(' ');
 
-  const { liveDot, epicBadge, prBadge, depsBadge, dorBadge } = buildTicketBadges(card, state);
+  const { liveDot, criticalBadge, epicBadge, prBadge, depsBadge, dorBadge } = buildTicketBadges(
+    card,
+    state,
+  );
 
   return `
     <article
@@ -191,6 +226,7 @@ export function renderCompactListRow(card: TicketCardDto, state: PanelAppState):
           <span>${escapeHtmlText(formatRoleLabel(fm.role))}</span>
         </span>
         <span class="chip chip-size">${escapeHtmlText(fm.size)}</span>
+        ${criticalBadge}
         ${epicBadge}
         ${prBadge}
         ${depsBadge}
