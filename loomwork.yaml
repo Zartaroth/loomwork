@@ -103,9 +103,15 @@ roster:
     model: claude-haiku-5-5
     effort: low
 github:
-  owner: null
-  repo: null
-  projectNumber: null
-  projectId: null
-  fieldIds: {}
+  owner: Zartaroth
+  repo: loomwork
+  projectNumber: 2
+  projectId: PVT_kwHOApFR_M4Bu4h9
+  fieldIds:
+    estado: PVTSSF_lAHOApFR_M4Bu4h9zhs659c
+    fase: PVTSSF_lAHOApFR_M4Bu4h9zhs659g
+    agente: PVTSSF_lAHOApFR_M4Bu4h9zhs659k
+    tamano: PVTSSF_lAHOApFR_M4Bu4h9zhs659o
+    prioridad: PVTSSF_lAHOApFR_M4Bu4h9zhs659s
+    areas: PVTF_lAHOApFR_M4Bu4h9zhs6590
 orca: {}
