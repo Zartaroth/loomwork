@@ -13,3 +13,4 @@ a phase or an incident. Agents read this file at the start of a session.
 | 6 | Fivold: FIV-0005 was an XL ticket producing a 40k-line PR with no visible plan | Tickets are at most L; the plan is persisted and reviewed for L | Definition of Ready, `plan-review` |
 | 7 | Fivold: a docs commit pushed after its PR merged never reached `develop` | Do not push to a branch whose PR is merged: open a new PR | Orchestrator skill |
 | 8 | Fivold: pnpm marks `bin` targets executable, leaving a permanent mode change in git | Commit `bin` entry files with mode 100755 | Phase 0 |
+| 9 | Bootstrap: the extracted core hardcodes Fivold's ticket prefix, areas and phases in its schema | Project-specific vocabulary lives in configuration, never in schemas | LW-0002, LW-0003 |

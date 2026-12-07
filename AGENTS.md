@@ -39,11 +39,8 @@ mistakes not to repeat are in [docs/lessons.md](docs/lessons.md).
 
 ## Backlog during the bootstrap
 
-Until the Loomwork CLI builds in this repo (ticket LW-0001), the backlog is
-managed with Fivold's CLI, run from this repository's root:
-
-```bash
-FIVOLD=~/Proyectos/SoftwareDeveloper/fivold-platform
-alias lw="$FIVOLD/tools/backlog/node_modules/.bin/tsx $FIVOLD/tools/backlog/src/cli/main.ts"
-lw board · lw show LW-0001 · lw start LW-0001 · lw review LW-0001 --pr 3
-```
+The extracted core still hardcodes Fivold's ticket prefix, areas and phases, so
+Loomwork's own backlog starts once LW-0002 removes them. Until then, LW-0001 and
+LW-0002 are dispatched with their spec as a file, and the worker reports
+through Orca as usual. The Orchestrator then initialises `.backlog/` with the
+`LW` prefix and loads the plan of [SDD §8.4](docs/sdd/08-delivery-plan.md#84-initial-ticket-plan).
