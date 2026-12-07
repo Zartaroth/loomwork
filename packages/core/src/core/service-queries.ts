@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { assertTicketIdMatchesPrefix } from '../domain/config-rules.ts';
 import { getAllowedTransitions, type AllowedTransitionOption } from '../domain/permissions.ts';
 import { BacklogError } from '../domain/errors.ts';
+import { evaluateDefinitionOfReady, type DorReport } from '../domain/readiness.ts';
 import type {
   ActorContext,
   Ticket,
@@ -90,6 +91,16 @@ export async function queryBoardSummary(
     phaseFilter,
     config,
   );
+}
+
+export async function queryDorReport(backlogDir: string, id: TicketId): Promise<DorReport> {
+  const [ticket, tickets, config] = await Promise.all([
+    readTicket(backlogDir, id),
+    readAllTickets(backlogDir),
+    readBacklogConfig(backlogDir),
+  ]);
+  const byId = new Map(tickets.map((t) => [t.frontmatter.id, t.frontmatter]));
+  return evaluateDefinitionOfReady(ticket.frontmatter, ticket.sections.spec, config, byId);
 }
 
 export async function queryAllowedTransitions(

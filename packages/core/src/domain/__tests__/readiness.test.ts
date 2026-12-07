@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_DOR_CONFIG,
-  DEFAULT_WIP_CONFIG,
   evaluateDefinitionOfReady,
   normalizeSpecHeading,
   parseSpecSubsections,
   resolveDorConfig,
-  resolveWipConfig,
 } from '../readiness.ts';
+import { DEFAULT_WIP_CONFIG, resolveWipConfig } from '../wip.ts';
 import { BacklogConfigSchema } from '../schema.ts';
 import { buildBacklogConfig } from '../../core/init-config.ts';
 import type { TicketFrontmatter, TicketId } from '../types.ts';
@@ -122,5 +121,11 @@ describe('LW-0007 readiness domain', () => {
     );
     const report = evaluateDefinitionOfReady(makeTicket(), spec, config, new Map());
     expect(report.rules.filter((r) => !r.ok).map((r) => r.id)).toEqual(['done-when']);
+  });
+
+  it('matches a required section by its leading words ("Context to read" satisfies context)', () => {
+    const config = buildBacklogConfig({ name: 't', prefix: 'LW', areas: ['core'] });
+    const spec = READY_SPEC.replace('### Context', '### Context to read');
+    expect(evaluateDefinitionOfReady(makeTicket(), spec, config, new Map()).ready).toBe(true);
   });
 });

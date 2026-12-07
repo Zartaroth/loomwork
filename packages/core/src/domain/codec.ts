@@ -56,6 +56,9 @@ function normalizeHistoryEntry<T extends HistoryEntry | LegacyHistoryEntry>(entr
   if (entry.rules !== undefined) {
     ordered.rules = entry.rules;
   }
+  if ('forced' in entry && entry.forced !== undefined) {
+    (ordered as HistoryEntry).forced = entry.forced;
+  }
   return ordered;
 }
 

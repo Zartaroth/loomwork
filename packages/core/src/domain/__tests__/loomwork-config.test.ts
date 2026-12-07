@@ -52,7 +52,7 @@ function validLoomworkV4Object(): Record<string, unknown> {
       fieldIds: {},
     },
     orca: {},
-    wip: { maxInProgress: 4 },
+    wip: { maxActive: 4 },
     dor: { requiredSections: ['objective', 'context'] },
     tdd: { requireRedCommit: true },
   };
@@ -91,7 +91,7 @@ describe('loomwork.yaml schema v4 validation (and v1/v2/v3 migration check)', ()
     expect(reparsed).toEqual(parsed);
     expect(parsed.schemaVersion).toBe(4);
     expect(parsed.orca).toEqual({});
-    expect(parsed.wip).toEqual({ maxInProgress: 4 });
+    expect(parsed.wip).toEqual({ maxActive: 4 });
     expect(parsed.dor).toEqual({ requiredSections: ['objective', 'context'] });
     expect(parsed.tdd).toEqual({ requireRedCommit: true });
     expect(parsed.roster.reviewer).toEqual({

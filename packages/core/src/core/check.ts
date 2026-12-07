@@ -4,6 +4,7 @@ import { findV1TransitionSpec } from '../domain/v1-state-machine.ts';
 import { parseTicket } from '../domain/codec.ts';
 import { BacklogError } from '../domain/errors.ts';
 import { validateTicketAgainstConfig } from '../domain/config-rules.ts';
+import { readinessWarnings } from './check-readiness.ts';
 import type { BacklogConfig, Ticket, TicketFrontmatter, TicketId } from '../domain/types.ts';
 import { readNextIdNumber } from '../infra/id-allocator.ts';
 import { listTicketFiles, readBacklogConfig } from '../infra/storage.ts';
@@ -34,7 +35,9 @@ export interface CheckIssue {
     | 'DUPLICATE_EPIC_ID'
     | 'INVALID_EPIC_HISTORY'
     | 'MISSING_EPIC'
-    | 'EPIC_READY_TO_CLOSE';
+    | 'EPIC_READY_TO_CLOSE'
+    | 'DOR_NOT_MET'
+    | 'WIP_OVER_LIMIT';
   message: string;
 }
 
@@ -422,6 +425,10 @@ export async function runBacklogCheck(backlogDir: string): Promise<CheckResult> 
   }
 
   issues.push(...detectDependencyCycles(ticketsById));
+
+  if (config) {
+    warnings.push(...readinessWarnings(ticketsById, config));
+  }
 
   const epicCheck = await validateEpicsInCheck(backlogDir, config, ticketsById);
   issues.push(...epicCheck.issues);

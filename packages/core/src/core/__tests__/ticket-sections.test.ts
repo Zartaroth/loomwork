@@ -8,6 +8,7 @@ import { runBacklogCheck } from '../check.ts';
 import { BacklogService } from '../service.ts';
 import { BacklogError } from '../../domain/errors.ts';
 import type { ActorContext } from '../../domain/types.ts';
+import { READY_SPEC } from '../../test-support/ready-spec.ts';
 
 const execFileAsync = promisify(execFile);
 const tempDirs: string[] = [];
@@ -120,7 +121,7 @@ describe('AC2: section ownership and history enforcement', () => {
       type: 'feature',
       size: 'M',
       area: ['core'],
-      body: 'Initial spec.',
+      body: READY_SPEC,
     });
     await opus.move('LW-0001', 'ready');
     await opus.assign('LW-0001', 'ctx_agy', 'sess-agy');
@@ -148,7 +149,13 @@ describe('AC2: section ownership and history enforcement', () => {
 
   it('enforces Plan and Task permissions across owner, orchestrator, own worker, and other worker/states', async () => {
     const { opus, titular, workerOwn, workerOther } = await createRepoService();
-    await opus.create({ title: 'Plan ownership', type: 'feature', size: 'M', area: ['core'] });
+    await opus.create({
+      spec: READY_SPEC,
+      title: 'Plan ownership',
+      type: 'feature',
+      size: 'M',
+      area: ['core'],
+    });
     await opus.move('LW-0001', 'ready');
     await opus.assign('LW-0001', 'ctx_agy', 'sess-agy');
 
@@ -203,7 +210,13 @@ describe('AC2: section ownership and history enforcement', () => {
 
   it('enforces Log, Comment alias, and Report ownership rules', async () => {
     const { opus, titular, workerOwn, workerOther } = await createRepoService();
-    await opus.create({ title: 'Log and Report', type: 'feature', size: 'M', area: ['core'] });
+    await opus.create({
+      spec: READY_SPEC,
+      title: 'Log and Report',
+      type: 'feature',
+      size: 'M',
+      area: ['core'],
+    });
     await opus.move('LW-0001', 'ready');
     await opus.assign('LW-0001', 'ctx_agy', 'sess-agy');
     await workerOwn.start('LW-0001');
@@ -251,7 +264,13 @@ describe('AC2: section ownership and history enforcement', () => {
 describe('AC3: gates on plan-submit, review, task Tn, and check validation', () => {
   it('refuses plan-submit with empty or taskless Plan, review with empty Report, and unknown Tn', async () => {
     const { opus, workerOwn } = await createRepoService();
-    await opus.create({ title: 'Gate checks', type: 'feature', size: 'M', area: ['core'] });
+    await opus.create({
+      spec: READY_SPEC,
+      title: 'Gate checks',
+      type: 'feature',
+      size: 'M',
+      area: ['core'],
+    });
     await opus.move('LW-0001', 'ready');
     await opus.assign('LW-0001', 'ctx_agy', 'sess-agy');
     await workerOwn.start('LW-0001');
@@ -293,7 +312,13 @@ describe('AC3: gates on plan-submit, review, task Tn, and check validation', () 
 
   it('validates section order, task ids, log format, and warns on done ticket with unchecked tasks', async () => {
     const { backlogDir, opus, titular, workerOwn } = await createRepoService();
-    await opus.create({ title: 'Check validation', type: 'feature', size: 'S', area: ['core'] });
+    await opus.create({
+      spec: READY_SPEC,
+      title: 'Check validation',
+      type: 'feature',
+      size: 'S',
+      area: ['core'],
+    });
     await opus.move('LW-0001', 'ready');
     await opus.assign('LW-0001', 'ctx_agy', 'sess-agy');
     await workerOwn.start('LW-0001');

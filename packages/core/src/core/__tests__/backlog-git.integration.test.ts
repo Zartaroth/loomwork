@@ -11,6 +11,7 @@ import type { ActorContext } from '../../domain/types.ts';
 import { FakeGitHubPort } from '../../github/__tests__/fake-github-port.ts';
 import { BacklogService } from '../service.ts';
 import { FIVOLD_INIT_OPTIONS } from '../../test-support/fivold.ts';
+import { READY_SPEC } from '../../test-support/ready-spec.ts';
 
 const execFileAsync = promisify(execFile);
 const tempRoots: string[] = [];
@@ -151,11 +152,12 @@ describe('Integración Git del backlog contra repositorio temporal', () => {
       type: 'feature',
       phase: 1,
       area: ['api'],
-      body: '## Objetivo\n\nTicket base.\n',
+      body: `${READY_SPEC}\n\nTicket base.\n`,
     });
     expect(t1.ticket.frontmatter.id).toBe('FIV-0001');
 
     const t2 = await opusFromChild.create({
+      spec: READY_SPEC,
       title: 'Pantalla clientes',
       type: 'feature',
       phase: 1,
@@ -217,6 +219,7 @@ describe('Integración Git del backlog contra repositorio temporal', () => {
           actorOverride: OPUS_ACTOR,
           disablePush: true,
         }).create({
+          spec: READY_SPEC,
           title: `Ticket concurrente ${n}`,
           type: 'chore',
           phase: 0,
@@ -345,6 +348,7 @@ describe('Integración Git del backlog contra repositorio temporal', () => {
     // Rompemos temporalmente el remoto para provocar fallo en el push en segundo plano
     await git(mainDir, ['remote', 'set-url', 'origin', path.join(mainDir, 'missing.git')]);
     const res1 = await svc.create({
+      spec: READY_SPEC,
       title: 'Push fallido',
       type: 'chore',
       phase: 0,
@@ -358,6 +362,7 @@ describe('Integración Git del backlog contra repositorio temporal', () => {
     // Restauramos origin al repo bare temporal y ejecutamos la siguiente operación
     await git(mainDir, ['remote', 'set-url', 'origin', bareDir]);
     const res2 = await svc.create({
+      spec: READY_SPEC,
       title: 'Push recuperado',
       type: 'chore',
       phase: 0,

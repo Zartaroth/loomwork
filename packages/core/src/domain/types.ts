@@ -265,6 +265,8 @@ export interface HistoryEntry {
   reason?: string;
   pr?: number;
   rules?: HistoryRuleVersion;
+  /** `true` cuando el Owner forzó la transición por encima de un límite (p. ej. WIP). */
+  forced?: true;
 }
 
 export interface TicketFrontmatter {
@@ -384,9 +386,26 @@ export interface BacklogConfig {
     fieldIds: Record<string, string>;
   };
   orca: Record<string, unknown>;
-  wip?: Record<string, unknown>;
-  dor?: Record<string, unknown>;
+  wip?: WipConfigInput;
+  dor?: DorConfigInput;
   tdd?: Record<string, unknown>;
+}
+
+/**
+ * Sección `dor` de `loomwork.yaml` (§4.5): cada clave es opcional y toma su valor por defecto.
+ */
+export interface DorConfigInput {
+  requiredSections?: string[];
+  requireAcceptanceIds?: boolean;
+  bugNeedsRegressionTest?: boolean;
+}
+
+/**
+ * Sección `wip` de `loomwork.yaml` (§4.6): cada clave es opcional y toma su valor por defecto.
+ */
+export interface WipConfigInput {
+  maxActive?: number;
+  maxActivePerActor?: number;
 }
 
 export type LoomworkConfig = BacklogConfig;

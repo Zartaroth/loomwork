@@ -2,6 +2,9 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { assertTicketMatchesConfig } from '../domain/config-rules.ts';
 import { BacklogError } from '../domain/errors.ts';
+import { evaluateTransition } from '../domain/permissions.ts';
+import { evaluateDefinitionOfReady, formatDorFailure } from '../domain/readiness.ts';
+import { evaluateWipForStart, formatWipViolation } from '../domain/wip.ts';
 import {
   PROPOSE_TYPES,
   type ActorContext,
@@ -304,6 +307,19 @@ export async function executeMoveTicket(
   options: MoveTicketOptions,
   commitAndPush: CommitAndPushFn,
 ): Promise<MutationResult> {
+  if (options.force && ctx.actor.role !== 'owner') {
+    throw new BacklogError(
+      'PERMISSION_DENIED',
+      `Only the Owner can use --force (actor: ${ctx.actor.actor}).`,
+    );
+  }
+  if (toStatus === 'ready') {
+    assertDefinitionOfReady(ticket, ctx);
+  }
+  const forced =
+    ticket.frontmatter.status === 'ready' && toStatus === 'planning'
+      ? assertWipLimits(ticket, ctx, options)
+      : false;
   const { updated, fromStatus } = applyTransitionToTicket(
     ticket,
     toStatus,
@@ -312,11 +328,70 @@ export async function executeMoveTicket(
     options,
     ctx.timestamp,
   );
+  if (forced) {
+    const last = updated.frontmatter.history.at(-1);
+    if (last) {
+      last.forced = true;
+      last.reason ??= forced;
+    }
+  }
   return saveAndCommitTicketOp(
     ctx.backlogDir,
     updated,
     `${ticket.frontmatter.id} ${fromStatus} → ${toStatus} [${ctx.actor.actor}]`,
     commitAndPush,
+  );
+}
+
+/**
+ * Definition of Ready (§4.5) en toda entrada a `ready`. Solo se evalúa si el actor puede hacer
+ * la transición: así un permiso denegado conserva su error, y la DoR lista todas las reglas
+ * incumplidas (dependencias incluidas) antes de la comprobación de dependencias de la máquina.
+ */
+function assertDefinitionOfReady(ticket: Ticket, ctx: LockedBacklogContext): void {
+  const permission = evaluateTransition(ticket.frontmatter, 'ready', ctx.actor, {
+    ignoreInputRequirements: true,
+  });
+  if (!permission.allowed) {
+    return;
+  }
+  const report = evaluateDefinitionOfReady(
+    ticket.frontmatter,
+    ticket.sections.spec,
+    ctx.config,
+    ctx.byId,
+  );
+  if (!report.ready) {
+    throw new BacklogError('DOR_FAILED', formatDorFailure(report), {
+      ticketId: report.ticketId,
+      rules: report.rules,
+    });
+  }
+}
+
+/**
+ * Límites WIP (§4.6) en `ready → planning`. Devuelve el motivo a registrar si el Owner los
+ * fuerza, o `false` si caben.
+ */
+function assertWipLimits(
+  ticket: Ticket,
+  ctx: LockedBacklogContext,
+  options: MoveTicketOptions,
+): string | false {
+  const violations = evaluateWipForStart(ticket.frontmatter, ctx.actor, ctx.byId, ctx.config);
+  if (violations.length === 0) {
+    return false;
+  }
+  const message = violations.map(formatWipViolation).join(' ');
+  if (options.force && ctx.actor.role === 'owner') {
+    return `--force: ${message}`;
+  }
+  throw new BacklogError(
+    'WIP_LIMIT',
+    `Cannot start ${ticket.frontmatter.id}: ${message} Finish or unassign a ticket first${
+      ctx.actor.role === 'owner' ? ', or pass --force' : ''
+    }.`,
+    { ticketId: ticket.frontmatter.id, violations },
   );
 }
 

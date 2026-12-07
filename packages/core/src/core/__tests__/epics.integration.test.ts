@@ -15,6 +15,7 @@ import {
   type TicketId,
 } from '../../index.ts';
 import { FIVOLD_INIT_OPTIONS } from '../../test-support/fivold.ts';
+import { READY_SPEC } from '../../test-support/ready-spec.ts';
 
 const execFileAsync = promisify(execFile);
 const tempRoots: string[] = [];
@@ -106,6 +107,7 @@ async function moveTicketToDone(
   const agy = new BacklogService({ cwd: repoDir, actorOverride: AGY, disablePush: true });
   const sistema = new BacklogService({ cwd: repoDir, actorOverride: SISTEMA, disablePush: true });
 
+  await opus.edit(id, { spec: READY_SPEC });
   await opus.move(id, 'ready');
   await opus.assign(id, AGY.dispatchId ?? 'ctx_agy', AGY.sessionId);
   await agy.start(id);

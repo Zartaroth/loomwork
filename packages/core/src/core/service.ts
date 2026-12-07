@@ -1,4 +1,5 @@
 import type { AllowedTransitionOption } from '../domain/permissions.ts';
+import type { DorReport } from '../domain/readiness.ts';
 import type {
   ActorContext,
   BacklogConfig,
@@ -57,6 +58,7 @@ import {
   createCommitFn,
   queryAllowedTransitions,
   queryBoardSummary,
+  queryDorReport,
   queryFilteredTickets,
   queryShowTicket,
   resolveActorWithLocations,
@@ -191,6 +193,10 @@ export class BacklogService {
     return queryBoardSummary(await this.resolveInitializedDir(), phaseFilter);
   }
 
+  async dor(id: TicketId): Promise<DorReport> {
+    return queryDorReport(await this.resolveInitializedDir(), id);
+  }
+
   async check(): Promise<CheckResult> {
     return runBacklogCheck(await this.resolveInitializedDir());
   }
@@ -292,7 +298,10 @@ export class BacklogService {
   reject(id: TicketId, reason: string): Promise<st.MutationResult> {
     return this.assertStatusAndMove(id, 'proposed', 'reject', 'discarded', { reason });
   }
-  start(id: TicketId, options: { branch?: string } = {}): Promise<st.MutationResult> {
+  start(
+    id: TicketId,
+    options: { branch?: string; force?: boolean } = {},
+  ): Promise<st.MutationResult> {
     return this.assertStatusAndMove(id, 'ready', 'start', 'planning', options);
   }
   async planSubmit(id: TicketId): Promise<st.MutationResult> {
