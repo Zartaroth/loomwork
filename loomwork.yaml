@@ -1,4 +1,4 @@
-schemaVersion: 1
+schemaVersion: 2
 project:
   name: loomwork
   ticketPrefix: LW
@@ -23,30 +23,36 @@ phases:
     name: Release v0.1
     description: README en/es, example project, changesets release, Fivold adoption.
 statuses:
-  - id: propuesta
-    column: Propuestas
-    description: Un worker la ha pedido; espera aprobación de opus o del titular.
+  - id: proposed
+    column: Proposals
+    description: Asked by a worker, waiting for approval.
   - id: backlog
     column: Backlog
-    description: Aceptado, pendiente de preparar su spec o dependencias.
-  - id: listo
-    column: Listo
-    description: Spec completa y dependencias hechas; listo para despachar.
-  - id: en-curso
-    column: En curso
-    description: Un worker está trabajando actualmente en el ticket.
-  - id: bloqueado
-    column: Bloqueado
-    description: Parado con motivo obligatorio.
-  - id: en-revision
-    column: En revisión
-    description: PR abierto, esperando la revisión de opus.
-  - id: hecho
-    column: Hecho
-    description: PR fusionado o trabajo cerrado por el titular.
-  - id: descartado
-    column: Descartado
-    description: No se hará, con motivo obligatorio.
+    description: Accepted, spec or dependencies not ready.
+  - id: ready
+    column: Ready
+    description: Passes the Definition of Ready and dependencies are done.
+  - id: planning
+    column: Planning
+    description: The worker is writing its plan.
+  - id: plan-review
+    column: Plan review
+    description: "Size L: the plan waits for the Orchestrator."
+  - id: in-progress
+    column: In progress
+    description: Executing the plan.
+  - id: blocked
+    column: Blocked
+    description: Stopped, with a mandatory reason.
+  - id: in-review
+    column: In review
+    description: PR open, waiting for the Orchestrator.
+  - id: done
+    column: Done
+    description: PR merged, or closed by the Owner.
+  - id: discarded
+    column: Discarded
+    description: Will not be done, with a mandatory reason.
 fields:
   types:
     - feature
