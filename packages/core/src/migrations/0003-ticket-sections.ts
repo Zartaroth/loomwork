@@ -3,14 +3,14 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import {
-  canonicalizeFrontmatter,
+  canonicalizeLegacyFrontmatter,
   serializeBacklogConfig,
-  serializeTicket,
+  serializeLegacyTicket,
 } from '../domain/codec.ts';
 import { BacklogError } from '../domain/errors.ts';
 import {
-  BacklogConfigSchema,
   BacklogConfigV2Schema,
+  BacklogConfigV3Schema,
   TicketFrontmatterV2Schema,
 } from '../domain/schema.ts';
 import {
@@ -19,16 +19,11 @@ import {
   parseTicketSections,
   serializeTicketSections,
 } from '../domain/sections.ts';
-import type { BacklogConfig, BacklogConfigV2, Ticket, TicketSections } from '../domain/types.ts';
+import type { BacklogConfigV2, BacklogConfigV3, TicketSections } from '../domain/types.ts';
 import { formatBacklogCommitMessage } from '../infra/git.ts';
 import { withBacklogLock } from '../infra/lock.ts';
 import { listTicketFiles } from '../infra/storage.ts';
-import {
-  CURRENT_SCHEMA_VERSION,
-  LOOMWORK_BRANCH,
-  LOOMWORK_CONFIG_FILE,
-  LOOMWORK_DIR,
-} from '../infra/storage-constants.ts';
+import { LOOMWORK_BRANCH, LOOMWORK_CONFIG_FILE, LOOMWORK_DIR } from '../infra/storage-constants.ts';
 import { listGitWorktrees } from '../infra/worktree.ts';
 import {
   buildConfigDiff,
@@ -48,10 +43,12 @@ interface MigratedTicketChange {
   movedCommentsCount: number;
 }
 
-export function migrateV2ConfigToV3(v2Config: BacklogConfigV2): BacklogConfig {
-  return BacklogConfigSchema.parse({
+const V3_SCHEMA_VERSION = 3;
+
+export function migrateV2ConfigToV3(v2Config: BacklogConfigV2): BacklogConfigV3 {
+  return BacklogConfigV3Schema.parse({
     ...v2Config,
-    schemaVersion: CURRENT_SCHEMA_VERSION,
+    schemaVersion: V3_SCHEMA_VERSION,
   });
 }
 
@@ -122,15 +119,15 @@ export function migrateV2TicketToV3(
     report: inspection.hasAllCanonicalHeadings ? baseSections.report : '',
   };
 
-  const frontmatterV3 = canonicalizeFrontmatter(v2Data);
-  const nextTicket: Ticket = {
-    frontmatter: frontmatterV3,
-    sections: nextSections,
-    body: serializeTicketSections(nextSections),
-  };
+  const frontmatterV3 = canonicalizeLegacyFrontmatter(v2Data);
+  const nextSectionsBody = serializeTicketSections(nextSections);
 
   return {
-    nextContent: serializeTicket(nextTicket),
+    nextContent: serializeLegacyTicket({
+      frontmatter: frontmatterV3,
+      sections: nextSections,
+      body: nextSectionsBody,
+    }),
     movedCommentsCount: sortedComments.length,
   };
 }
@@ -172,7 +169,7 @@ export const migration0003TicketSections: BacklogMigration = {
     const rawRecord = parsedRaw as Record<string, unknown>;
     if (
       typeof rawRecord.schemaVersion === 'number' &&
-      rawRecord.schemaVersion >= CURRENT_SCHEMA_VERSION
+      rawRecord.schemaVersion >= V3_SCHEMA_VERSION
     ) {
       return emptyMigrationResult(this.id, this.description);
     }
@@ -184,7 +181,7 @@ export const migration0003TicketSections: BacklogMigration = {
       return {
         ...emptyMigrationResult(this.id, this.description),
         plan: [
-          `Actualizar ${LOOMWORK_CONFIG_FILE} de schemaVersion 2 a ${CURRENT_SCHEMA_VERSION}`,
+          `Actualizar ${LOOMWORK_CONFIG_FILE} de schemaVersion 2 a ${V3_SCHEMA_VERSION}`,
           `Migrar ${ticketFiles.length} ticket(s) a secciones Spec/Plan/Log/Report y mover comentarios a Log (tras 0002-english-states)`,
           pushSkipReason
             ? `Omitir push de "${LOOMWORK_BRANCH}" (${pushSkipReason})`
@@ -238,7 +235,7 @@ export const migration0003TicketSections: BacklogMigration = {
     const pushSkipReason = resolvePushSkipReason(ctx, hasOrigin);
 
     const plan: string[] = [
-      `Actualizar ${LOOMWORK_CONFIG_FILE} de schemaVersion 2 a ${CURRENT_SCHEMA_VERSION}`,
+      `Actualizar ${LOOMWORK_CONFIG_FILE} de schemaVersion 2 a ${V3_SCHEMA_VERSION}`,
       `Migrar ${ticketChanges.length} ticket(s) a secciones Spec/Plan/Log/Report y mover ${totalCommentsMoved} comentario(s) a Log`,
       pushSkipReason
         ? `Omitir push de "${LOOMWORK_BRANCH}" (${pushSkipReason})`

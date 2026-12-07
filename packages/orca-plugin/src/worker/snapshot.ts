@@ -16,7 +16,7 @@ import {
 import { computePendingDeps } from '../domain/board-logic.ts';
 import type { BacklogSnapshot, TicketCardDto } from '../protocol.ts';
 import type { OrcaWorkerApi, WorkspaceListItem } from '../types/orca-api.ts';
-import { TITULAR_ACTOR } from './identity.ts';
+import { OWNER_ACTOR } from './identity.ts';
 import type { ResolvedBacklogLocation } from './location.ts';
 import { resolveGithubRepoUrl, type PrStatusCache } from './pr-cache.ts';
 
@@ -37,7 +37,7 @@ export async function createBacklogSnapshot(options: {
       mainWorktreeDir: null,
       source: located.source,
       errorMessage: located.errorMessage,
-      actor: TITULAR_ACTOR,
+      actor: OWNER_ACTOR,
       config: null,
       tickets: [],
       checkIssuesCount: 0,
@@ -67,7 +67,7 @@ export async function createBacklogSnapshot(options: {
       if (fm.pr) {
         prNumbers.push(fm.pr);
       }
-      const allowedTransitions = getAllowedTransitions(fm, TITULAR_ACTOR, ticketsById);
+      const allowedTransitions = getAllowedTransitions(fm, OWNER_ACTOR, ticketsById);
       const { depsInfo, pendingCount } = computePendingDeps(fm, ticketsById);
       const liveAgent = resolveTicketLiveAgent(fm, agentRecords, workspaces);
       const prStatus = fm.pr ? prCache.getCached(fm.pr) : null;
@@ -90,10 +90,10 @@ export async function createBacklogSnapshot(options: {
         prStatus,
         links,
         permissions: {
-          edit: canActorPerformAction('edit', TITULAR_ACTOR, fm).allowed,
-          comment: canActorPerformAction('log', TITULAR_ACTOR, fm).allowed,
-          approve: canActorPerformAction('approve', TITULAR_ACTOR, fm).allowed,
-          reject: canActorPerformAction('reject', TITULAR_ACTOR, fm).allowed,
+          edit: canActorPerformAction('edit', OWNER_ACTOR, fm).allowed,
+          comment: canActorPerformAction('log', OWNER_ACTOR, fm).allowed,
+          approve: canActorPerformAction('approve', OWNER_ACTOR, fm).allowed,
+          reject: canActorPerformAction('reject', OWNER_ACTOR, fm).allowed,
         },
       };
     });
@@ -107,7 +107,7 @@ export async function createBacklogSnapshot(options: {
       backlogDir: located.backlogDir,
       mainWorktreeDir: located.mainWorktreeDir,
       source: located.source,
-      actor: TITULAR_ACTOR,
+      actor: OWNER_ACTOR,
       config,
       epics: rawEpics.map((e) => ({
         id: e.frontmatter.id,
@@ -126,7 +126,7 @@ export async function createBacklogSnapshot(options: {
       mainWorktreeDir: located.mainWorktreeDir,
       source: located.source,
       errorMessage: message,
-      actor: TITULAR_ACTOR,
+      actor: OWNER_ACTOR,
       config: null,
       tickets: [],
       checkIssuesCount: 0,

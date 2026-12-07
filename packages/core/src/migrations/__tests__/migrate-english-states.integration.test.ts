@@ -117,12 +117,12 @@ describe('AC2: migration 0002-english-states on real v1 backlog fixture', () => 
     await runLw(['migrate'], repoDir);
 
     const afterCommits = (await git(loomworkDir, ['log', '--format=%H'])).split('\n');
-    expect(afterCommits.length).toBe(beforeCommits.length + 2);
+    expect(afterCommits.length).toBe(beforeCommits.length + 3);
 
     const migratedConfig = parseYaml(
       await fs.readFile(path.join(loomworkDir, 'loomwork.yaml'), 'utf8'),
     ) as { schemaVersion: number; statuses: Array<{ id: string; column: string }> };
-    expect(migratedConfig.schemaVersion).toBe(3);
+    expect(migratedConfig.schemaVersion).toBe(4);
     expect(migratedConfig.statuses.map((s) => s.id)).toEqual([
       'proposed',
       'backlog',
@@ -177,13 +177,13 @@ describe('AC2: migration 0002-english-states on real v1 backlog fixture', () => 
     const baseHistory = [
       {
         at: '2026-12-03T10:00:00.000Z',
-        by: 'opus' as const,
+        by: 'orchestrator' as const,
         action: 'create' as const,
         to: 'backlog' as const,
       },
       {
         at: '2026-12-03T10:01:00.000Z',
-        by: 'opus' as const,
+        by: 'orchestrator' as const,
         action: 'move' as const,
         from: 'backlog' as const,
         to: 'ready' as const,
@@ -198,7 +198,7 @@ describe('AC2: migration 0002-english-states on real v1 backlog fixture', () => 
         type: 'feature',
         phase: 0,
         area: ['core'],
-        agent: 'agy',
+        role: 'builder',
         size: 'M',
         priority: 'media',
         status: 'in-progress',
@@ -208,12 +208,12 @@ describe('AC2: migration 0002-english-states on real v1 backlog fixture', () => 
         branch: null,
         pr: null,
         github: null,
-        created: { at: '2026-12-03T10:00:00.000Z', by: 'opus' },
+        created: { at: '2026-12-03T10:00:00.000Z', by: 'orchestrator' },
         history: [
           ...baseHistory,
           {
             at: '2026-12-03T10:02:00.000Z',
-            by: 'agy',
+            by: 'worker:builder',
             action: 'move',
             from: 'ready',
             to: 'in-progress',
@@ -241,7 +241,7 @@ describe('AC2: migration 0002-english-states on real v1 backlog fixture', () => 
           ...baseHistory,
           {
             at: '2026-12-03T10:02:00.000Z',
-            by: 'agy',
+            by: 'worker:builder',
             action: 'move',
             from: 'ready',
             to: 'in-progress',

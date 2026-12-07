@@ -9,7 +9,7 @@ export const V1_STATE_TRANSITIONS: readonly TransitionSpec[] = [
   {
     from: 'proposed',
     to: 'backlog',
-    allowedRoles: ['titular', 'opus'],
+    allowedRoles: ['owner', 'orchestrator'],
     requiresReason: false,
     requiresDepsDone: false,
     requiresPr: false,
@@ -19,7 +19,7 @@ export const V1_STATE_TRANSITIONS: readonly TransitionSpec[] = [
   {
     from: 'proposed',
     to: 'discarded',
-    allowedRoles: ['titular', 'opus'],
+    allowedRoles: ['owner', 'orchestrator'],
     requiresReason: true,
     requiresDepsDone: false,
     requiresPr: false,
@@ -29,7 +29,7 @@ export const V1_STATE_TRANSITIONS: readonly TransitionSpec[] = [
   {
     from: 'backlog',
     to: 'ready',
-    allowedRoles: ['titular', 'opus'],
+    allowedRoles: ['owner', 'orchestrator'],
     requiresReason: false,
     requiresDepsDone: true,
     requiresPr: false,
@@ -39,7 +39,7 @@ export const V1_STATE_TRANSITIONS: readonly TransitionSpec[] = [
   {
     from: 'ready',
     to: 'backlog',
-    allowedRoles: ['titular', 'opus'],
+    allowedRoles: ['owner', 'orchestrator'],
     requiresReason: false,
     requiresDepsDone: false,
     requiresPr: false,
@@ -49,7 +49,7 @@ export const V1_STATE_TRANSITIONS: readonly TransitionSpec[] = [
   {
     from: 'ready',
     to: 'in-progress',
-    allowedRoles: ['titular', 'opus', 'worker'],
+    allowedRoles: ['owner', 'orchestrator', 'worker'],
     requiresReason: false,
     requiresDepsDone: true,
     requiresPr: false,
@@ -59,7 +59,7 @@ export const V1_STATE_TRANSITIONS: readonly TransitionSpec[] = [
   {
     from: 'in-progress',
     to: 'ready',
-    allowedRoles: ['titular', 'opus'],
+    allowedRoles: ['owner', 'orchestrator'],
     requiresReason: true,
     requiresDepsDone: false,
     requiresPr: false,
@@ -69,7 +69,7 @@ export const V1_STATE_TRANSITIONS: readonly TransitionSpec[] = [
   {
     from: 'in-progress',
     to: 'blocked',
-    allowedRoles: ['titular', 'opus', 'worker'],
+    allowedRoles: ['owner', 'orchestrator', 'worker'],
     requiresReason: true,
     requiresDepsDone: false,
     requiresPr: false,
@@ -79,7 +79,7 @@ export const V1_STATE_TRANSITIONS: readonly TransitionSpec[] = [
   {
     from: 'blocked',
     to: 'in-progress',
-    allowedRoles: ['titular', 'opus', 'worker'],
+    allowedRoles: ['owner', 'orchestrator', 'worker'],
     requiresReason: false,
     requiresDepsDone: false,
     requiresPr: false,
@@ -89,7 +89,7 @@ export const V1_STATE_TRANSITIONS: readonly TransitionSpec[] = [
   {
     from: 'blocked',
     to: 'ready',
-    allowedRoles: ['titular', 'opus'],
+    allowedRoles: ['owner', 'orchestrator'],
     requiresReason: true,
     requiresDepsDone: false,
     requiresPr: false,
@@ -99,7 +99,7 @@ export const V1_STATE_TRANSITIONS: readonly TransitionSpec[] = [
   {
     from: 'in-progress',
     to: 'in-review',
-    allowedRoles: ['titular', 'opus', 'worker'],
+    allowedRoles: ['owner', 'orchestrator', 'worker'],
     requiresReason: false,
     requiresDepsDone: false,
     requiresPr: true,
@@ -109,7 +109,7 @@ export const V1_STATE_TRANSITIONS: readonly TransitionSpec[] = [
   {
     from: 'in-review',
     to: 'in-progress',
-    allowedRoles: ['titular', 'opus'],
+    allowedRoles: ['owner', 'orchestrator'],
     requiresReason: true,
     requiresDepsDone: false,
     requiresPr: false,
@@ -119,7 +119,7 @@ export const V1_STATE_TRANSITIONS: readonly TransitionSpec[] = [
   {
     from: 'in-review',
     to: 'done',
-    allowedRoles: ['titular', 'sistema'],
+    allowedRoles: ['owner', 'system'],
     requiresReason: false,
     requiresDepsDone: false,
     requiresPr: false,
@@ -129,7 +129,7 @@ export const V1_STATE_TRANSITIONS: readonly TransitionSpec[] = [
   {
     from: 'in-progress',
     to: 'done',
-    allowedRoles: ['titular'],
+    allowedRoles: ['owner'],
     requiresReason: false,
     requiresDepsDone: false,
     requiresPr: false,
@@ -139,7 +139,7 @@ export const V1_STATE_TRANSITIONS: readonly TransitionSpec[] = [
   {
     from: 'backlog',
     to: 'discarded',
-    allowedRoles: ['titular', 'opus'],
+    allowedRoles: ['owner', 'orchestrator'],
     requiresReason: true,
     requiresDepsDone: false,
     requiresPr: false,
@@ -149,7 +149,7 @@ export const V1_STATE_TRANSITIONS: readonly TransitionSpec[] = [
   {
     from: 'ready',
     to: 'discarded',
-    allowedRoles: ['titular', 'opus'],
+    allowedRoles: ['owner', 'orchestrator'],
     requiresReason: true,
     requiresDepsDone: false,
     requiresPr: false,
@@ -159,7 +159,7 @@ export const V1_STATE_TRANSITIONS: readonly TransitionSpec[] = [
   {
     from: 'in-progress',
     to: 'discarded',
-    allowedRoles: ['titular', 'opus'],
+    allowedRoles: ['owner', 'orchestrator'],
     requiresReason: true,
     requiresDepsDone: false,
     requiresPr: false,
@@ -169,7 +169,7 @@ export const V1_STATE_TRANSITIONS: readonly TransitionSpec[] = [
   {
     from: 'blocked',
     to: 'discarded',
-    allowedRoles: ['titular', 'opus'],
+    allowedRoles: ['owner', 'orchestrator'],
     requiresReason: true,
     requiresDepsDone: false,
     requiresPr: false,
@@ -179,7 +179,7 @@ export const V1_STATE_TRANSITIONS: readonly TransitionSpec[] = [
   {
     from: 'in-review',
     to: 'discarded',
-    allowedRoles: ['titular', 'opus'],
+    allowedRoles: ['owner', 'orchestrator'],
     requiresReason: true,
     requiresDepsDone: false,
     requiresPr: false,
@@ -189,7 +189,7 @@ export const V1_STATE_TRANSITIONS: readonly TransitionSpec[] = [
   {
     from: 'discarded',
     to: 'backlog',
-    allowedRoles: ['titular', 'opus'],
+    allowedRoles: ['owner', 'orchestrator'],
     requiresReason: true,
     requiresDepsDone: false,
     requiresPr: false,

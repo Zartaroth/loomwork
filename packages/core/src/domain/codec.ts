@@ -12,12 +12,15 @@ import type {
   BacklogConfig,
   BacklogConfigV1,
   BacklogConfigV2,
+  BacklogConfigV3,
   HistoryEntry,
   LegacyBacklogConfig,
+  LegacyHistoryEntry,
   RosterConfig,
   RosterEntry,
   Ticket,
   TicketFrontmatter,
+  TicketFrontmatterV3,
   TicketSections,
 } from './types.ts';
 
@@ -32,12 +35,12 @@ function formatZodIssues(issues: ReadonlyArray<{ path: PropertyKey[]; message: s
     .join('; ');
 }
 
-function normalizeHistoryEntry(entry: HistoryEntry): HistoryEntry {
-  const ordered: HistoryEntry = {
+function normalizeHistoryEntry<T extends HistoryEntry | LegacyHistoryEntry>(entry: T): T {
+  const ordered = {
     at: entry.at,
     by: entry.by,
     action: entry.action,
-  };
+  } as T;
   if (entry.from !== undefined) {
     ordered.from = entry.from;
   }
@@ -56,11 +59,52 @@ function normalizeHistoryEntry(entry: HistoryEntry): HistoryEntry {
   return ordered;
 }
 
+function canonicalizeAssignee(
+  assignee: TicketFrontmatter['assignee'],
+): TicketFrontmatter['assignee'] {
+  if (!assignee) {
+    return null;
+  }
+  return {
+    dispatch: assignee.dispatch,
+    session: assignee.session,
+    ...(assignee.worktree !== undefined && assignee.worktree !== null
+      ? { worktree: assignee.worktree }
+      : {}),
+  };
+}
+
 /**
  * Reconstruye el objeto del frontmatter con un orden de claves fijo (§4.2)
  * para garantizar serialización determinista y diffs limpios.
  */
 export function canonicalizeFrontmatter(fm: TicketFrontmatter): TicketFrontmatter {
+  return {
+    id: fm.id,
+    ...(fm.epic !== undefined ? { epic: fm.epic } : {}),
+    title: fm.title,
+    type: fm.type,
+    phase: fm.phase,
+    area: [...fm.area],
+    role: fm.role,
+    size: fm.size,
+    priority: fm.priority,
+    status: fm.status,
+    deps: [...fm.deps],
+    parent: fm.parent,
+    assignee: canonicalizeAssignee(fm.assignee),
+    branch: fm.branch,
+    pr: fm.pr,
+    github: fm.github ? { issue: fm.github.issue, item: fm.github.item } : null,
+    created: { at: fm.created.at, by: fm.created.by },
+    history: fm.history.map(normalizeHistoryEntry),
+  };
+}
+
+/**
+ * Reconstruye un frontmatter v1–v3 (`agent` y actores heredados) para migraciones.
+ */
+export function canonicalizeLegacyFrontmatter(fm: TicketFrontmatterV3): TicketFrontmatterV3 {
   return {
     id: fm.id,
     ...(fm.epic !== undefined ? { epic: fm.epic } : {}),
@@ -74,7 +118,7 @@ export function canonicalizeFrontmatter(fm: TicketFrontmatter): TicketFrontmatte
     status: fm.status,
     deps: [...fm.deps],
     parent: fm.parent,
-    assignee: fm.assignee ? { dispatch: fm.assignee.dispatch, session: fm.assignee.session } : null,
+    assignee: canonicalizeAssignee(fm.assignee),
     branch: fm.branch,
     pr: fm.pr,
     github: fm.github ? { issue: fm.github.issue, item: fm.github.item } : null,
@@ -150,6 +194,21 @@ export function serializeTicket(ticket: SerializableTicket): string {
   return `---\n${yamlText}\n---\n\n${body}`;
 }
 
+export function serializeLegacyTicket(ticket: {
+  frontmatter: TicketFrontmatterV3;
+  body: string;
+  sections?: TicketSections;
+}): string {
+  const canonical = canonicalizeLegacyFrontmatter(ticket.frontmatter);
+  const yamlText = stringifyYaml(canonical, {
+    lineWidth: 0,
+    sortMapEntries: false,
+  }).trimEnd();
+  const sections = ticket.sections ?? parseTicketSections(ticket.body);
+  const body = serializeTicketSections(sections);
+  return `---\n${yamlText}\n---\n\n${body}`;
+}
+
 function normalizeRosterEntry(entry: RosterEntry): RosterEntry {
   const ordered: RosterEntry = { tool: entry.tool };
   if (entry.model !== undefined) {
@@ -161,13 +220,26 @@ function normalizeRosterEntry(entry: RosterEntry): RosterEntry {
   return ordered;
 }
 
+const DEFAULT_ROSTER_KEY_ORDER = ['orchestrator', 'builder', 'solver', 'runner'];
+
 function normalizeRoster(roster: RosterConfig): RosterConfig {
-  return {
-    orchestrator: normalizeRosterEntry(roster.orchestrator),
-    builder: normalizeRosterEntry(roster.builder),
-    solver: normalizeRosterEntry(roster.solver),
-    runner: normalizeRosterEntry(roster.runner),
-  };
+  const result: RosterConfig = {};
+  for (const key of DEFAULT_ROSTER_KEY_ORDER) {
+    const entry = roster[key];
+    if (entry !== undefined) {
+      result[key] = normalizeRosterEntry(entry);
+    }
+  }
+  const extraKeys = Object.keys(roster)
+    .filter((key) => !DEFAULT_ROSTER_KEY_ORDER.includes(key))
+    .sort((a, b) => a.localeCompare(b));
+  for (const key of extraKeys) {
+    const entry = roster[key];
+    if (entry !== undefined) {
+      result[key] = normalizeRosterEntry(entry);
+    }
+  }
+  return result;
 }
 
 /**
@@ -241,12 +313,12 @@ export function parseLegacyBacklogConfig(rawYaml: string): LegacyBacklogConfig {
 }
 
 /**
- * Serializa `loomwork.yaml` (v1, v2 o v3) con orden estable de claves.
+ * Serializa `loomwork.yaml` (v1, v2, v3 o v4) con orden estable de claves.
  */
 export function serializeBacklogConfig(
-  config: BacklogConfig | BacklogConfigV2 | BacklogConfigV1,
+  config: BacklogConfig | BacklogConfigV3 | BacklogConfigV2 | BacklogConfigV1,
 ): string {
-  const ordered: BacklogConfig | BacklogConfigV2 | BacklogConfigV1 = {
+  const base = {
     schemaVersion: config.schemaVersion,
     project: {
       name: config.project.name,
@@ -263,19 +335,35 @@ export function serializeBacklogConfig(
       column: s.column,
       description: s.description,
     })),
-    fields: {
-      types: [...config.fields.types],
-      areas: [...config.fields.areas],
-      agents: [...config.fields.agents],
-      sizes: [...config.fields.sizes],
-      priorities: [...config.fields.priorities],
-    },
-    roles: {
-      titular: config.roles.titular,
-      opus: config.roles.opus,
-      worker: config.roles.worker,
-      sistema: config.roles.sistema,
-    },
+    fields:
+      config.schemaVersion === 4
+        ? {
+            types: [...config.fields.types],
+            areas: [...config.fields.areas],
+            sizes: [...config.fields.sizes],
+            priorities: [...config.fields.priorities],
+          }
+        : {
+            types: [...config.fields.types],
+            areas: [...config.fields.areas],
+            agents: [...config.fields.agents],
+            sizes: [...config.fields.sizes],
+            priorities: [...config.fields.priorities],
+          },
+    roles:
+      config.schemaVersion === 4
+        ? {
+            owner: config.roles.owner,
+            orchestrator: config.roles.orchestrator,
+            worker: config.roles.worker,
+            system: config.roles.system,
+          }
+        : {
+            titular: config.roles.titular,
+            opus: config.roles.opus,
+            worker: config.roles.worker,
+            sistema: config.roles.sistema,
+          },
     roster: normalizeRoster(config.roster),
     github: {
       owner: config.github.owner,
@@ -288,19 +376,19 @@ export function serializeBacklogConfig(
       fieldIds: { ...config.github.fieldIds },
     },
     orca: { ...config.orca },
-  } as BacklogConfig | BacklogConfigV2 | BacklogConfigV1;
+  } as BacklogConfig | BacklogConfigV3 | BacklogConfigV2 | BacklogConfigV1;
 
   if (config.wip !== undefined) {
-    ordered.wip = { ...config.wip };
+    base.wip = { ...config.wip };
   }
   if (config.dor !== undefined) {
-    ordered.dor = { ...config.dor };
+    base.dor = { ...config.dor };
   }
   if (config.tdd !== undefined) {
-    ordered.tdd = { ...config.tdd };
+    base.tdd = { ...config.tdd };
   }
 
-  return stringifyYaml(ordered, { lineWidth: 0, sortMapEntries: false });
+  return stringifyYaml(base, { lineWidth: 0, sortMapEntries: false });
 }
 
 export const serializeLoomworkConfig = serializeBacklogConfig;

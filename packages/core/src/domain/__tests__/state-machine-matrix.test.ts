@@ -12,55 +12,32 @@ import {
   type TicketStatus,
 } from '../types.ts';
 
-const TITULAR: ActorContext = {
-  role: 'titular',
-  actor: 'titular',
-  sessionId: null,
-  dispatchId: null,
-  terminalHandle: null,
-  orcaAgent: null,
-  reason: 'test',
-};
+function makeActor(
+  role: ActorContext['role'],
+  actor: ActorContext['actor'],
+  sessionId: string | null = null,
+  dispatchId: string | null = null,
+): ActorContext {
+  return {
+    role,
+    tier: role === 'worker' ? actor.slice('worker:'.length) : null,
+    actor,
+    ownedTicketId: null,
+    rule: role === 'system' ? 'system' : 'override',
+    worktree: null,
+    sessionId,
+    dispatchId,
+    terminalHandle: null,
+    orcaAgent: null,
+    reason: 'test',
+  };
+}
 
-const OPUS: ActorContext = {
-  role: 'opus',
-  actor: 'opus',
-  sessionId: 'sess-opus',
-  dispatchId: null,
-  terminalHandle: null,
-  orcaAgent: 'claude/claude-opus-5-5',
-  reason: 'test',
-};
-
-const WORKER_OWN: ActorContext = {
-  role: 'worker',
-  actor: 'agy',
-  sessionId: 'sess-worker-1',
-  dispatchId: 'ctx_worker_1',
-  terminalHandle: 'structworker_1',
-  orcaAgent: 'antigravity/gemini-4-hydrogen',
-  reason: 'test',
-};
-
-const WORKER_OTHER: ActorContext = {
-  role: 'worker',
-  actor: 'sonnet',
-  sessionId: 'sess-worker-2',
-  dispatchId: 'ctx_worker_2',
-  terminalHandle: 'structworker_2',
-  orcaAgent: 'claude/claude-sonnet-5-5',
-  reason: 'test',
-};
-
-const SISTEMA: ActorContext = {
-  role: 'sistema',
-  actor: 'sistema',
-  sessionId: null,
-  dispatchId: null,
-  terminalHandle: null,
-  orcaAgent: null,
-  reason: 'sync',
-};
+const TITULAR = makeActor('owner', 'owner');
+const OPUS = makeActor('orchestrator', 'orchestrator', 'sess-opus');
+const WORKER_OWN = makeActor('worker', 'worker:builder', 'sess-worker-1', 'ctx_worker_1');
+const WORKER_OTHER = makeActor('worker', 'worker:solver', 'sess-worker-2', 'ctx_worker_2');
+const SISTEMA = makeActor('system', 'system');
 
 function makeTicket(
   status: TicketStatus,
@@ -72,7 +49,7 @@ function makeTicket(
     type: 'feature',
     phase: 1,
     area: ['core'],
-    agent: 'agy',
+    role: 'builder',
     size: 'M',
     priority: 'media',
     status,
@@ -82,8 +59,10 @@ function makeTicket(
     branch: 'feature/test',
     pr: null,
     github: null,
-    created: { at: '2026-12-03T10:00:00.000Z', by: 'opus' },
-    history: [{ at: '2026-12-03T10:00:00.000Z', by: 'opus', action: 'create', to: 'backlog' }],
+    created: { at: '2026-12-03T10:00:00.000Z', by: 'orchestrator' },
+    history: [
+      { at: '2026-12-03T10:00:00.000Z', by: 'orchestrator', action: 'create', to: 'backlog' },
+    ],
     ...overrides,
   };
 }
@@ -386,5 +365,64 @@ describe('AC1: English state ids, planning states, and permission matrix', () =>
       'ready',
       'discarded',
     ]);
+  });
+});
+
+describe('AC3: generic roles permission matrix', () => {
+  const actor = (role: string, actorName: string, id?: string) =>
+    ({
+      role,
+      tier: role === 'worker' ? actorName.slice(7) : null,
+      actor: actorName,
+      ownedTicketId: null,
+      rule: 'override',
+      worktree: null,
+      sessionId: id ?? null,
+      dispatchId: id ? `ctx_${id}` : null,
+      terminalHandle: null,
+      orcaAgent: null,
+      reason: 't',
+    }) as unknown as ActorContext;
+  const [OWNER, ORCH, W_OWN, W_OTHER, SYS] = [
+    actor('owner', 'owner'),
+    actor('orchestrator', 'orchestrator'),
+    actor('worker', 'worker:builder', 'worker-1'),
+    actor('worker', 'worker:reviewer', 'worker-2'),
+    actor('system', 'system'),
+  ];
+  const gTicket = (status: TicketStatus, size: 'S' | 'M' | 'L' | 'XL' = 'M') =>
+    ({
+      ...makeTicket(status, { size, assignee: { dispatch: 'ctx_worker-1', session: 'worker-1' } }),
+      role: 'builder',
+    }) as unknown as TicketFrontmatter;
+
+  it('enforces §4.4 permissions for owner, orchestrator, worker:<tier>, and system', () => {
+    const owned = gTicket('in-progress');
+    for (const act of ['create', 'epic', 'plan-approve'] as const) {
+      expect(canActorPerformAction(act, OWNER).allowed).toBe(true);
+      expect(canActorPerformAction(act, ORCH).allowed).toBe(true);
+      expect(canActorPerformAction(act, W_OWN).allowed).toBe(false);
+    }
+    expect(canActorPerformAction('create', SYS).allowed).toBe(false);
+    expect(canActorPerformAction('propose', OWNER, owned).allowed).toBe(true);
+    expect(canActorPerformAction('propose', ORCH, owned).allowed).toBe(true);
+    expect(canActorPerformAction('propose', W_OWN, owned).allowed).toBe(true);
+    expect(canActorPerformAction('propose', W_OTHER, owned).allowed).toBe(false);
+    expect(evaluateTransition(gTicket('ready'), 'planning', W_OWN).allowed).toBe(true);
+    expect(evaluateTransition(gTicket('ready'), 'planning', W_OTHER).allowed).toBe(false);
+    expect(evaluateTransition(gTicket('plan-review', 'L'), 'in-progress', OWNER).allowed).toBe(
+      true,
+    );
+    expect(evaluateTransition(gTicket('plan-review', 'L'), 'in-progress', ORCH).allowed).toBe(true);
+    expect(evaluateTransition(gTicket('plan-review', 'L'), 'in-progress', W_OWN).allowed).toBe(
+      false,
+    );
+    expect(evaluateTransition(gTicket('in-review'), 'done', OWNER).allowed).toBe(true);
+    expect(evaluateTransition(gTicket('in-review'), 'done', SYS).allowed).toBe(true);
+    expect(evaluateTransition(gTicket('in-review'), 'done', ORCH).allowed).toBe(false);
+    expect(evaluateTransition(gTicket('in-review'), 'done', W_OWN).allowed).toBe(false);
+    expect(evaluateTransition(owned, 'done', OWNER).allowed).toBe(true);
+    expect(evaluateTransition(owned, 'done', SYS).allowed).toBe(false);
+    expect(evaluateTransition(owned, 'done', ORCH).allowed).toBe(false);
   });
 });

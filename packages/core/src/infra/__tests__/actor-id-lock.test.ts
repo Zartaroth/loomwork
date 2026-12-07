@@ -59,7 +59,7 @@ function makeTicketStub(
     type: 'feature',
     phase: 1,
     area: ['tools'],
-    agent: 'agy',
+    role: 'builder',
     size: 'M',
     priority: 'media',
     status: 'in-progress',
@@ -69,8 +69,10 @@ function makeTicketStub(
     branch: null,
     pr: null,
     github: null,
-    created: { at: '2026-12-03T10:00:00.000Z', by: 'opus' },
-    history: [{ at: '2026-12-03T10:00:00.000Z', by: 'opus', action: 'create', to: 'backlog' }],
+    created: { at: '2026-12-03T10:00:00.000Z', by: 'orchestrator' },
+    history: [
+      { at: '2026-12-03T10:00:00.000Z', by: 'orchestrator', action: 'create', to: 'backlog' },
+    ],
   };
 }
 
@@ -148,11 +150,12 @@ describe('Asignación de identificadores y bloqueo concurrente', () => {
 });
 
 describe('Resolución del actor Orca (OrcaActorResolver)', () => {
-  it('deduce titular cuando no hay variables de sesión Orca', async () => {
+  it('deduce owner cuando no hay variables de sesión Orca ni worktree enlazado', async () => {
     const resolver = new OrcaActorResolver({ env: {}, orca: new FakeOrcaCli() });
     const actor = await resolver.resolveActor([]);
-    expect(actor.role).toBe('titular');
-    expect(actor.actor).toBe('titular');
+    expect(actor.role).toBe('owner');
+    expect(actor.actor).toBe('owner');
+    expect(actor.rule).toBe('main-checkout');
   });
 
   it('deduce worker por coincidencia con ORCA_TERMINAL_HANDLE en worker-list', async () => {
@@ -175,8 +178,10 @@ describe('Resolución del actor Orca (OrcaActorResolver)', () => {
     });
     const actor = await resolver.resolveActor([]);
     expect(actor.role).toBe('worker');
-    expect(actor.actor).toBe('sonnet');
+    expect(actor.tier).toBe('solver');
+    expect(actor.actor).toBe('worker:solver');
     expect(actor.dispatchId).toBe('ctx_abc');
+    expect(actor.rule).toBe('orca-worker');
   });
 
   it('deduce worker por assignee.session o worker-show cuando falta ORCA_TERMINAL_HANDLE', async () => {
@@ -195,6 +200,7 @@ describe('Resolución del actor Orca (OrcaActorResolver)', () => {
           dispatchId: 'ctx_agy',
           sessionId: 'sess-agy-1',
           terminalHandle: 'structworker_agy',
+          worktree: '/tmp/wt-agy',
           agent: 'antigravity',
           model: 'gemini-4-hydrogen',
         },
@@ -208,29 +214,33 @@ describe('Resolución del actor Orca (OrcaActorResolver)', () => {
       makeTicketStub('FIV-0001', 'sess-agy-1', 'ctx_agy'),
     ]);
     expect(actor.role).toBe('worker');
-    expect(actor.actor).toBe('agy');
+    expect(actor.tier).toBe('builder');
+    expect(actor.actor).toBe('worker:builder');
     expect(actor.dispatchId).toBe('ctx_agy');
+    expect(actor.ownedTicketId).toBe('FIV-0001');
   });
 
-  it('deduce opus cuando ORCA_AGENT_SESSION_ID está activo pero no es un worker', async () => {
+  it('deduce orchestrator cuando ORCA_AGENT_SESSION_ID está activo pero no es un worker', async () => {
     const resolver = new OrcaActorResolver({
       env: { ORCA_AGENT_SESSION_ID: 'sess-coordinator' },
       orca: new FakeOrcaCli([]),
     });
     const actor = await resolver.resolveActor([makeTicketStub('FIV-0001', 'sess-other', 'ctx_1')]);
-    expect(actor.role).toBe('opus');
-    expect(actor.actor).toBe('opus');
+    expect(actor.role).toBe('orchestrator');
+    expect(actor.actor).toBe('orchestrator');
+    expect(actor.rule).toBe('orca-session');
   });
 
-  it('deduce titular cuando solo hay un ORCA_TERMINAL_HANDLE de terminal normal sin ORCA_AGENT_SESSION_ID', async () => {
+  it('deduce owner cuando solo hay un ORCA_TERMINAL_HANDLE de terminal normal sin ORCA_AGENT_SESSION_ID', async () => {
     const resolver = new OrcaActorResolver({
       env: { ORCA_TERMINAL_HANDLE: 'term_titular_123' },
       orca: new FakeOrcaCli([]),
     });
     const actor = await resolver.resolveActor([]);
-    expect(actor.role).toBe('titular');
-    expect(actor.actor).toBe('titular');
+    expect(actor.role).toBe('owner');
+    expect(actor.actor).toBe('owner');
     expect(actor.terminalHandle).toBe('term_titular_123');
+    expect(actor.rule).toBe('main-checkout');
   });
 
   it('deduce worker cuando solo hay un ORCA_TERMINAL_HANDLE structworker_ sin ORCA_AGENT_SESSION_ID', async () => {
@@ -240,7 +250,8 @@ describe('Resolución del actor Orca (OrcaActorResolver)', () => {
     });
     const actor = await resolver.resolveActor([]);
     expect(actor.role).toBe('worker');
-    expect(actor.actor).toBe('agy');
+    expect(actor.actor).toBe('worker:builder');
+    expect(actor.rule).toBe('orca-worker');
   });
 
   it('consulta showWorker(dispatchId) cuando matchedWorker.agent no incluye el modelo', async () => {
@@ -267,6 +278,7 @@ describe('Resolución del actor Orca (OrcaActorResolver)', () => {
           dispatchId: 'ctx_sonnet',
           sessionId: 'sess-s',
           terminalHandle: 'structworker_s',
+          worktree: null,
           agent: 'claude',
           model: 'claude-sonnet-5-5',
         },
@@ -274,6 +286,7 @@ describe('Resolución del actor Orca (OrcaActorResolver)', () => {
           dispatchId: 'ctx_haiku',
           sessionId: 'sess-h',
           terminalHandle: 'structworker_h',
+          worktree: null,
           agent: 'claude',
           model: 'claude-haiku-5-5',
         },
@@ -285,17 +298,17 @@ describe('Resolución del actor Orca (OrcaActorResolver)', () => {
       orca,
     }).resolveActor([]);
     expect(sonnetActor.role).toBe('worker');
-    expect(sonnetActor.actor).toBe('sonnet');
+    expect(sonnetActor.actor).toBe('worker:solver');
 
     const haikuActor = await new OrcaActorResolver({
       env: { ORCA_TERMINAL_HANDLE: 'structworker_h' },
       orca,
     }).resolveActor([]);
     expect(haikuActor.role).toBe('worker');
-    expect(haikuActor.actor).toBe('haiku');
+    expect(haikuActor.actor).toBe('worker:runner');
   });
 
-  it('parsea la respuesta real de worker-show --full', () => {
+  it('parsea la respuesta real de worker-show --full incluyendo worktree', () => {
     const parsed = parseWorkerShowResponse(
       {
         ok: true,
@@ -305,6 +318,7 @@ describe('Resolución del actor Orca (OrcaActorResolver)', () => {
             processIncarnation: 'structured:70f89e3f-2bed-42b3-8e30-0e82b20a4686',
           },
           worker: {
+            worktreeId: '1e9246ab-f661-4ca4-af25::/tmp/loomwork/wt-1',
             effects: [
               {
                 kind: 'terminal',
@@ -325,6 +339,7 @@ describe('Resolución del actor Orca (OrcaActorResolver)', () => {
       dispatchId: 'ctx_6bb3c3885086',
       sessionId: '70f89e3f-2bed-42b3-8e30-0e82b20a4686',
       terminalHandle: 'structworker_6f6854aa',
+      worktree: '/tmp/loomwork/wt-1',
       agent: 'antigravity',
       model: 'gemini-4-hydrogen',
     });

@@ -1,6 +1,5 @@
 import type {
   ActorContext,
-  AgentName,
   BacklogConfig,
   Epic,
   EpicFrontmatter,
@@ -14,6 +13,7 @@ import type {
   TicketId,
   TicketPhase,
   TicketPriority,
+  TicketRole,
   TicketSize,
   TicketStatus,
   TicketType,
@@ -42,7 +42,7 @@ export interface CreateTicketInput {
   epic?: EpicId;
   phase?: TicketPhase;
   area?: TicketArea[];
-  agent?: AgentName;
+  role?: TicketRole;
   size?: TicketSize;
   priority?: TicketPriority;
   deps?: TicketId[];
@@ -59,7 +59,7 @@ export interface ProposeTicketInput {
   epic?: EpicId | null;
   phase?: TicketPhase;
   area?: TicketArea[];
-  agent?: AgentName;
+  role?: TicketRole;
   size?: TicketSize;
   priority?: TicketPriority;
   spec?: string;
@@ -72,7 +72,7 @@ export interface EditTicketInput {
   epic?: EpicId | null;
   phase?: TicketPhase;
   area?: TicketArea[];
-  agent?: AgentName;
+  role?: TicketRole;
   size?: TicketSize;
   priority?: TicketPriority;
   deps?: TicketId[];
@@ -87,7 +87,7 @@ export interface ListTicketsFilter {
   epic?: EpicId;
   phase?: TicketPhase;
   status?: TicketStatus;
-  agent?: AgentName;
+  role?: TicketRole;
   area?: TicketArea;
   mine?: boolean;
 }

@@ -12,8 +12,12 @@ const execFileAsync = promisify(execFile);
 const tempDirs: string[] = [];
 
 const OPUS: ActorContext = {
-  role: 'opus',
-  actor: 'opus',
+  role: 'orchestrator',
+  tier: null,
+  actor: 'orchestrator',
+  ownedTicketId: null,
+  rule: 'override',
+  worktree: null,
   sessionId: 's',
   dispatchId: null,
   terminalHandle: null,

@@ -39,7 +39,7 @@ describe('AC3: status column labels follow project language (en/es, fallback en)
     expect(getStatusColumnLabel('plan-review', 'es')).toBe('Revisión del plan');
 
     const config = buildBacklogConfig({ name: 'demo', prefix: 'DM', language: 'es' });
-    expect(config.schemaVersion).toBe(3);
+    expect(config.schemaVersion).toBe(4);
     expect(config.statuses.map((s) => s.column)).toEqual(expectedEs);
     expect(formatStatusColumn('plan-review', config)).toBe('Revisión del plan');
 
@@ -62,7 +62,7 @@ describe('AC3: status column labels follow project language (en/es, fallback en)
       expect(getStatusColumnLabel('plan-review', language)).toBe('Plan review');
 
       const config = buildBacklogConfig({ name: 'demo', prefix: 'DM', language });
-      expect(config.schemaVersion).toBe(3);
+      expect(config.schemaVersion).toBe(4);
       expect(config.statuses.map((s) => s.column)).toEqual(expectedEn);
       expect(formatStatusColumn('plan-review', config)).toBe('Plan review');
 

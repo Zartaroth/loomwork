@@ -15,23 +15,56 @@ export type ProposeType = (typeof PROPOSE_TYPES)[number];
  */
 export type TicketArea = string;
 
-/**
- * Agentes asignables a un ticket.
- */
-export const AGENT_NAMES = ['agy', 'sonnet', 'haiku', 'opus', 'titular'] as const;
-export type AgentName = (typeof AGENT_NAMES)[number];
+export {
+  LEGACY_ACTOR_NAMES,
+  LEGACY_ACTOR_ROLES,
+  LEGACY_AGENT_NAMES,
+  type BacklogConfigV1,
+  type BacklogConfigV2,
+  type BacklogConfigV3,
+  type LegacyActorName,
+  type LegacyActorRole,
+  type LegacyAgentName,
+  type LegacyBacklogConfig,
+  type LegacyEpicHistoryEntry,
+  type LegacyHistoryEntry,
+  type TicketComment,
+  type TicketFrontmatterV2,
+  type TicketFrontmatterV3,
+} from './legacy-types.ts';
 
 /**
- * Actores que pueden quedar registrados en `created.by`, `history[].by` y `comments[].by`.
+ * Tiers de worker por defecto en el roster (`orchestrator` y `owner` no son tiers de worker).
  */
-export const ACTOR_NAMES = ['agy', 'sonnet', 'haiku', 'opus', 'titular', 'sistema'] as const;
-export type ActorName = (typeof ACTOR_NAMES)[number];
+export const DEFAULT_ROSTER_TIERS = ['builder', 'solver', 'runner'] as const;
 
 /**
- * Roles de autorización reconocidos por la matriz de permisos (§4).
+ * Claves de roster por defecto en `loomwork.yaml`.
  */
-export const ACTOR_ROLES = ['titular', 'opus', 'worker', 'sistema'] as const;
+export const ROSTER_ROLES = ['orchestrator', 'builder', 'solver', 'runner'] as const;
+export type RosterRole = string;
+
+/**
+ * Rol asignable a un ticket: cualquier clave del roster o `owner`.
+ */
+export type TicketRole = string;
+
+/**
+ * Actores que pueden quedar registrados en `created.by`, `history[].by` y entradas de `## Log`.
+ */
+export type ActorName = 'owner' | 'orchestrator' | 'system' | `worker:${string}`;
+
+/**
+ * Roles de autorización reconocidos por la matriz de permisos (§4.4).
+ */
+export const ACTOR_ROLES = ['owner', 'orchestrator', 'worker', 'system'] as const;
 export type ActorRole = (typeof ACTOR_ROLES)[number];
+
+/**
+ * Regla que decidió la identidad del actor llamante.
+ */
+export type ActorResolutionRule =
+  'worktree' | 'orca-worker' | 'env' | 'orca-session' | 'main-checkout' | 'override' | 'system';
 
 /**
  * Tamaños estimados de un ticket.
@@ -201,6 +234,7 @@ export type TicketPhase = number | null;
 export interface TicketAssignee {
   dispatch: string | null;
   session: string | null;
+  worktree?: string | null;
 }
 
 /**
@@ -233,18 +267,6 @@ export interface HistoryEntry {
   rules?: HistoryRuleVersion;
 }
 
-/**
- * Comentario en un ticket.
- */
-export interface TicketComment {
-  at: string;
-  by: ActorName;
-  text: string;
-}
-
-/**
- * Frontmatter completo de un fichero `tickets/<PREFIJO>-NNNN.md` (esquema v3).
- */
 export interface TicketFrontmatter {
   id: TicketId;
   epic?: EpicId;
@@ -252,7 +274,7 @@ export interface TicketFrontmatter {
   type: TicketType;
   phase: TicketPhase;
   area: TicketArea[];
-  agent: AgentName;
+  role: TicketRole;
   size: TicketSize;
   priority: TicketPriority;
   status: TicketStatus;
@@ -264,13 +286,6 @@ export interface TicketFrontmatter {
   github: TicketGithubRef | null;
   created: TicketCreated;
   history: HistoryEntry[];
-}
-
-/**
- * Frontmatter de ticket en esquema v1/v2 (incluye `comments` heredados).
- */
-export interface TicketFrontmatterV2 extends TicketFrontmatter {
-  comments: TicketComment[];
 }
 
 /**
@@ -287,7 +302,11 @@ export interface Ticket {
  */
 export interface ActorContext {
   role: ActorRole;
+  tier: string | null;
   actor: ActorName;
+  ownedTicketId: TicketId | null;
+  rule: ActorResolutionRule;
+  worktree: string | null;
   sessionId: string | null;
   dispatchId: string | null;
   terminalHandle: string | null;
@@ -323,12 +342,6 @@ export interface LegacyStatusConfig {
 }
 
 /**
- * Roles del roster en `loomwork.yaml`.
- */
-export const ROSTER_ROLES = ['orchestrator', 'builder', 'solver', 'runner'] as const;
-export type RosterRole = (typeof ROSTER_ROLES)[number];
-
-/**
  * Entrada individual del roster en `loomwork.yaml`.
  */
 export interface RosterEntry {
@@ -338,15 +351,15 @@ export interface RosterEntry {
 }
 
 /**
- * Asignación de herramienta y modelo para cada rol del flujo.
+ * Asignación de herramienta y modelo para cada clave del roster (`orchestrator` y tiers de worker).
  */
 export type RosterConfig = Record<RosterRole, RosterEntry>;
 
 /**
- * Configuración global en `.loomwork/loomwork.yaml` (esquema v3).
+ * Configuración global en `.loomwork/loomwork.yaml` (esquema v4).
  */
 export interface BacklogConfig {
-  schemaVersion: 3;
+  schemaVersion: 4;
   project: {
     name: string;
     ticketPrefix: string;
@@ -357,7 +370,6 @@ export interface BacklogConfig {
   fields: {
     types: TicketType[];
     areas: TicketArea[];
-    agents: AgentName[];
     sizes: TicketSize[];
     priorities: TicketPriority[];
   };
@@ -378,47 +390,3 @@ export interface BacklogConfig {
 }
 
 export type LoomworkConfig = BacklogConfig;
-
-/**
- * Configuración en `.loomwork/loomwork.yaml` (esquema v2, previo a secciones de ticket).
- */
-export interface BacklogConfigV2 extends Omit<BacklogConfig, 'schemaVersion'> {
-  schemaVersion: 2;
-}
-
-/**
- * Configuración en `.loomwork/loomwork.yaml` (esquema v1, previo a estados en inglés).
- */
-export interface BacklogConfigV1 extends Omit<BacklogConfig, 'schemaVersion' | 'statuses'> {
-  schemaVersion: 1;
-  statuses: LegacyStatusConfig[];
-}
-
-/**
- * Configuración heredada en `.backlog/backlog.yaml` anterior a `loomwork.yaml` v1.
- */
-export interface LegacyBacklogConfig {
-  version: number;
-  project: {
-    name: string;
-    ticketPrefix: string;
-  };
-  phases: PhaseConfig[];
-  statuses: LegacyStatusConfig[];
-  fields: {
-    types: TicketType[];
-    areas: TicketArea[];
-    agents: AgentName[];
-    sizes: TicketSize[];
-    priorities: TicketPriority[];
-  };
-  roles: Record<ActorRole, string>;
-  github: {
-    owner: string | null;
-    repo: string | null;
-    projectNumber: number | null;
-    projectId: string | null;
-    projectTitle?: string;
-    fieldIds: Record<string, string>;
-  };
-}

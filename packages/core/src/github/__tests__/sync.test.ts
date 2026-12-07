@@ -52,8 +52,12 @@ afterEach(async () => {
 });
 
 const OPUS_ACTOR: ActorContext = {
-  role: 'opus',
-  actor: 'opus',
+  role: 'orchestrator',
+  tier: null,
+  actor: 'orchestrator',
+  ownedTicketId: null,
+  rule: 'override',
+  worktree: null,
   sessionId: 'sess-opus',
   dispatchId: null,
   terminalHandle: null,
@@ -63,7 +67,11 @@ const OPUS_ACTOR: ActorContext = {
 
 const AGY_ACTOR: ActorContext = {
   role: 'worker',
-  actor: 'agy',
+  tier: 'builder',
+  actor: 'worker:builder',
+  ownedTicketId: null,
+  rule: 'override',
+  worktree: null,
   sessionId: 'sess-agy',
   dispatchId: 'ctx_agy',
   terminalHandle: 'structworker_agy',
@@ -91,7 +99,7 @@ describe('Sincronización GitHub Projects con doble de GitHubPort', () => {
     ]);
     expect(first.createdLabels).toContain('tipo:feature');
     expect(first.createdLabels).toContain('area:api');
-    expect(first.createdLabels).toContain('agente:agy');
+    expect(first.createdLabels).toContain('role:builder');
     expect(first.createdMilestones).toContain('Fase 0 · Base');
     expect(first.createdMilestones).toContain('Fase 1 · Comercial');
     expect(first.configUpdated).toBe(true);
@@ -137,7 +145,7 @@ describe('Sincronización GitHub Projects con doble de GitHubPort', () => {
       type: 'feature',
       phase: 1,
       area: ['api', 'e2e'],
-      agent: 'agy',
+      role: 'builder',
       size: 'L',
       priority: 'alta',
       body: '## Objetivo\n\nImplementar endpoints de clientes.\n',
@@ -158,7 +166,7 @@ describe('Sincronización GitHub Projects con doble de GitHubPort', () => {
       type: 'chore',
       phase: null,
       area: ['packages'],
-      agent: 'sonnet',
+      role: 'solver',
       size: 'S',
       priority: 'baja',
     });
@@ -175,7 +183,7 @@ describe('Sincronización GitHub Projects con doble de GitHubPort', () => {
       (i) => i.title === '[FIV-0001] API de clientes',
     );
     expect(issue1).toBeDefined();
-    expect(issue1?.labels).toEqual(['agente:agy', 'area:api', 'area:e2e', 'tipo:feature']);
+    expect(issue1?.labels).toEqual(['area:api', 'area:e2e', 'role:builder', 'tipo:feature']);
     expect(issue1?.milestoneNumber).toBe(2); // Fase 1 · Comercial
     expect(issue1?.body).toContain('blob/backlog/tickets/FIV-0001.md');
     expect(issue1?.body).toContain('Implementar endpoints de clientes.');
@@ -195,7 +203,7 @@ describe('Sincronización GitHub Projects con doble de GitHubPort', () => {
     );
     expect(values1.get('Estado')).toBe('Ready');
     expect(values1.get('Fase')).toBe('Fase 1 · Comercial');
-    expect(values1.get('Agente')).toBe('agy');
+    expect(values1.get('Agente')).toBe('builder');
     expect(values1.get('Tamaño')).toBe('L');
     expect(values1.get('Prioridad')).toBe('alta');
     expect(values1.get('Áreas')).toBe('api, e2e');
@@ -319,7 +327,7 @@ describe('Sincronización GitHub Projects con doble de GitHubPort', () => {
 
     const t1 = await service.show('FIV-0001');
     expect(t1.frontmatter.status).toBe('done');
-    expect(t1.frontmatter.history.at(-1)?.by).toBe('sistema');
+    expect(t1.frontmatter.history.at(-1)?.by).toBe('system');
     expect(t1.frontmatter.history.at(-1)?.to).toBe('done');
 
     const t2 = await service.show('FIV-0002');
@@ -382,5 +390,46 @@ describe('Sincronización GitHub Projects con doble de GitHubPort', () => {
     expect(dryAfterInit.savedTicketRefs).toEqual(['FIV-0001']);
     expect(fakeGh.writeCallCount).toBe(0);
     expect(await git(path.join(mainDir, '.loomwork'), ['rev-parse', 'HEAD'])).toBe(headAfterInit);
+  });
+
+  it('sync --init añade opciones de roles nuevos y sync elimina etiquetas agente:* obsoletas', async () => {
+    const { mainDir, service } = await createInitializedRepo();
+    const fakeGh = new FakeGitHubPort();
+    await runGithubSyncInit(service, fakeGh);
+
+    // Añadir rol personalizado `reviewer` al roster de loomwork.yaml y ejecutar sync --init
+    const cfgPath = path.join(mainDir, '.loomwork', 'loomwork.yaml');
+    const cfgRaw = await fs.readFile(cfgPath, 'utf8');
+    await fs.writeFile(
+      cfgPath,
+      cfgRaw.replace(
+        '  runner:\n    tool: manual\n',
+        '  runner:\n    tool: manual\n  reviewer:\n    tool: claude\n    model: claude-sonnet-5-5\n',
+      ),
+      'utf8',
+    );
+    const reinit = await runGithubSyncInit(service, fakeGh);
+    expect(reinit.updatedFields).toContain(PROJECT_FIELD_NAMES.agente);
+    expect(reinit.createdLabels).toContain('role:reviewer');
+
+    // Crear ticket con rol reviewer y simular issue existente con etiqueta heredada agente:agy
+    await service.create({
+      title: 'Revisión de seguridad',
+      type: 'chore',
+      phase: 0,
+      area: ['api'],
+      role: 'reviewer',
+    });
+    const createdIssue = await fakeGh.createIssue('Zartaroth', 'fivold-platform', {
+      title: '[FIV-0001] Revisión de seguridad',
+      body: 'Viejo',
+      labels: ['agente:agy', 'area:api', 'tipo:chore'],
+      milestoneNumber: 1,
+    });
+
+    await runGithubSync(service, fakeGh);
+    const syncedIssue = fakeGh.issues.get(createdIssue.number);
+    expect(syncedIssue?.labels).toEqual(['area:api', 'role:reviewer', 'tipo:chore']);
+    expect(syncedIssue?.labels).not.toContain('agente:agy');
   });
 });

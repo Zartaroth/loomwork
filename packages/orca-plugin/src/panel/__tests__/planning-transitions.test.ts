@@ -14,8 +14,12 @@ import { renderDetailDrawerHtml } from '../detail-drawer.ts';
 import { createInitialPanelState } from '../state.ts';
 
 const TITULAR_ACTOR: ActorContext = {
-  role: 'titular',
-  actor: 'titular',
+  role: 'owner',
+  tier: null,
+  actor: 'owner',
+  ownedTicketId: null,
+  rule: 'override',
+  worktree: null,
   sessionId: null,
   dispatchId: null,
   terminalHandle: null,
@@ -25,7 +29,11 @@ const TITULAR_ACTOR: ActorContext = {
 
 const WORKER_OWN_ACTOR: ActorContext = {
   role: 'worker',
-  actor: 'agy',
+  tier: 'builder',
+  actor: 'worker:builder',
+  ownedTicketId: null,
+  rule: 'override',
+  worktree: null,
   sessionId: 'sess_1',
   dispatchId: 'ctx_1',
   terminalHandle: 'structworker_1',
@@ -43,7 +51,7 @@ function makePlanningCard(
     type: 'feature',
     phase: 1,
     area: ['core'],
-    agent: 'agy',
+    role: 'builder',
     size,
     priority: 'alta',
     status: 'planning',
@@ -53,8 +61,10 @@ function makePlanningCard(
     branch: 'feature/planning',
     pr: null,
     github: null,
-    created: { at: '2026-12-03T10:00:00.000Z', by: 'opus' },
-    history: [{ at: '2026-12-03T10:00:00.000Z', by: 'opus', action: 'create', to: 'backlog' }],
+    created: { at: '2026-12-03T10:00:00.000Z', by: 'orchestrator' },
+    history: [
+      { at: '2026-12-03T10:00:00.000Z', by: 'orchestrator', action: 'create', to: 'backlog' },
+    ],
   };
 
   const allowedTransitions = getAllowedTransitions(fm, actor);

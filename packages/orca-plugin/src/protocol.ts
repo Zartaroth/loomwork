@@ -1,6 +1,5 @@
 import type {
   ActorContext,
-  AgentName,
   AllowedTransitionOption,
   BacklogConfig,
   EpicId,
@@ -11,6 +10,7 @@ import type {
   TicketId,
   TicketPhase,
   TicketPriority,
+  TicketRole,
   TicketSections,
   TicketSize,
   TicketStatus,
@@ -101,7 +101,7 @@ export type PhaseFilterValue = 'all' | TicketPhase;
 
 export interface BoardFilters {
   phase: PhaseFilterValue;
-  agent: 'all' | AgentName;
+  role: 'all' | TicketRole;
   area: 'all' | TicketArea;
   type: 'all' | TicketType;
   priority: 'all' | TicketPriority;
@@ -124,7 +124,7 @@ export interface CreateTicketPayload {
   type: TicketType;
   phase: TicketPhase;
   area: TicketArea[];
-  agent: AgentName;
+  role: TicketRole;
   size: TicketSize;
   priority: TicketPriority;
   deps: TicketId[];
@@ -139,7 +139,7 @@ export interface EditTicketPayload {
   type?: TicketType;
   phase?: TicketPhase;
   area?: TicketArea[];
-  agent?: AgentName;
+  role?: TicketRole;
   size?: TicketSize;
   priority?: TicketPriority;
   deps?: TicketId[];
@@ -164,7 +164,7 @@ export interface ConvertProposalPayload {
   type: ProposeType;
   phase: TicketPhase;
   area: TicketArea[];
-  agent: AgentName;
+  role: TicketRole;
   size: TicketSize;
   priority: TicketPriority;
   markReady?: boolean;

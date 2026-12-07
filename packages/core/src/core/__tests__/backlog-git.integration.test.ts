@@ -45,8 +45,12 @@ afterEach(async () => {
 });
 
 const OPUS_ACTOR: ActorContext = {
-  role: 'opus',
-  actor: 'opus',
+  role: 'orchestrator',
+  tier: null,
+  actor: 'orchestrator',
+  ownedTicketId: null,
+  rule: 'override',
+  worktree: null,
   sessionId: 'sess-opus',
   dispatchId: null,
   terminalHandle: null,
@@ -56,7 +60,11 @@ const OPUS_ACTOR: ActorContext = {
 
 const AGY_ACTOR: ActorContext = {
   role: 'worker',
-  actor: 'agy',
+  tier: 'builder',
+  actor: 'worker:builder',
+  ownedTicketId: null,
+  rule: 'override',
+  worktree: null,
   sessionId: 'sess-agy',
   dispatchId: 'ctx_agy',
   terminalHandle: 'structworker_agy',
@@ -65,8 +73,12 @@ const AGY_ACTOR: ActorContext = {
 };
 
 const TITULAR_ACTOR: ActorContext = {
-  role: 'titular',
-  actor: 'titular',
+  role: 'owner',
+  tier: null,
+  actor: 'owner',
+  ownedTicketId: null,
+  rule: 'override',
+  worktree: null,
   sessionId: null,
   dispatchId: null,
   terminalHandle: null,
@@ -183,7 +195,9 @@ describe('Integración Git del backlog contra repositorio temporal', () => {
     expect(check.ticketCount).toBe(3);
 
     const logOutput = await git(path.join(mainDir, '.loomwork'), ['log', '--oneline']);
-    expect(logOutput).toContain('chore(backlog): FIV-0001 in-progress → in-review [agy]');
+    expect(logOutput).toContain(
+      'chore(backlog): FIV-0001 in-progress → in-review [worker:builder]',
+    );
     expect(logOutput).toContain('chore(backlog): inicializar rama y configuración del backlog');
   });
 

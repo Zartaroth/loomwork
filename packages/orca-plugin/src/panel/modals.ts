@@ -1,12 +1,18 @@
 import type { PhaseConfig, TicketPhase } from '../../vendor/backlog-core.d.mts';
 import {
-  PANEL_AGENT_NAMES,
+  getConfiguredPanelRoles,
   PANEL_PROPOSE_TYPES,
   PANEL_TICKET_PRIORITIES,
   PANEL_TICKET_SIZES,
   PANEL_TICKET_TYPES,
 } from '../domain/constants.ts';
-import { AGENT_LABELS, escapeHtmlText, getColumnLabel, PRIORITY_LABELS } from './icons.ts';
+import {
+  escapeHtmlText,
+  formatRoleLabel,
+  formatRoleTooltip,
+  getColumnLabel,
+  PRIORITY_LABELS,
+} from './icons.ts';
 import { findTicketCard, type PanelAppState } from './state.ts';
 
 const DEFAULT_SPEC_TEMPLATE = `## Objetivo
@@ -52,6 +58,8 @@ export function renderModalHtml(state: PanelAppState): string {
   }
   const phases = state.snapshot?.config?.phases ?? [];
   const areas = state.snapshot?.config?.fields.areas ?? [];
+  const roles = getConfiguredPanelRoles(state.snapshot?.config);
+  const defaultRole = roles.includes('builder') ? 'builder' : (roles[0] ?? 'orchestrator');
   const prefix = state.snapshot?.config?.project.ticketPrefix ?? 'ID';
 
   if (modal.kind === 'transition') {
@@ -129,9 +137,9 @@ export function renderModalHtml(state: PanelAppState): string {
                 </select>
               </label>
               <label class="field">
-                <span>Agente</span>
-                <select name="agent" class="select">
-                  ${PANEL_AGENT_NAMES.map((a) => `<option value="${a}"${(fm?.agent ?? 'agy') === a ? ' selected' : ''}>${AGENT_LABELS[a]}</option>`).join('')}
+                <span>Rol</span>
+                <select name="role" class="select">
+                  ${roles.map((r) => `<option value="${escapeHtmlText(r)}" title="${escapeHtmlText(formatRoleTooltip(r, state.snapshot?.config))}"${(fm?.role ?? defaultRole) === r ? ' selected' : ''}>${escapeHtmlText(formatRoleLabel(r))}</option>`).join('')}
                 </select>
               </label>
               <label class="field">
@@ -205,9 +213,9 @@ export function renderModalHtml(state: PanelAppState): string {
                 </select>
               </label>
               <label class="field">
-                <span>Agente</span>
-                <select name="agent" class="select">
-                  ${PANEL_AGENT_NAMES.map((a) => `<option value="${a}"${fm.agent === a ? ' selected' : ''}>${AGENT_LABELS[a]}</option>`).join('')}
+                <span>Rol</span>
+                <select name="role" class="select">
+                  ${roles.map((r) => `<option value="${escapeHtmlText(r)}" title="${escapeHtmlText(formatRoleTooltip(r, state.snapshot?.config))}"${fm.role === r ? ' selected' : ''}>${escapeHtmlText(formatRoleLabel(r))}</option>`).join('')}
                 </select>
               </label>
               <label class="field">

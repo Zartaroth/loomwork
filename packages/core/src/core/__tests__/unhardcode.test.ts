@@ -19,6 +19,7 @@ import {
   migrateV1TicketContent,
 } from '../../migrations/0002-english-states.ts';
 import { migrateV2ConfigToV3, migrateV2TicketToV3 } from '../../migrations/0003-ticket-sections.ts';
+import { migrateV3ConfigToV4, migrateV3TicketToV4 } from '../../migrations/0004-generic-roles.ts';
 import { runBacklogCheck } from '../check.ts';
 import { buildBacklogConfig, deriveTicketPrefix } from '../init-config.ts';
 
@@ -61,7 +62,7 @@ function ticket(id: string, overrides: Partial<TicketFrontmatter> = {}): Seriali
       type: 'feature',
       phase: 0,
       area: ['core'],
-      agent: 'agy',
+      role: 'builder',
       size: 'M',
       priority: 'media',
       status: 'backlog',
@@ -71,8 +72,8 @@ function ticket(id: string, overrides: Partial<TicketFrontmatter> = {}): Seriali
       branch: null,
       pr: null,
       github: null,
-      created: { at, by: 'opus' },
-      history: [{ at, by: 'opus', action: 'create', to: 'backlog' }],
+      created: { at, by: 'orchestrator' },
+      history: [{ at, by: 'orchestrator', action: 'create', to: 'backlog' }],
       ...overrides,
     },
     body: '',
@@ -168,7 +169,7 @@ describe('Asignador de identificadores', () => {
 });
 
 describe('Backlog real de Fivold (fixture)', () => {
-  it('sigue validando tras convertir backlog.yaml a loomwork.yaml y migrar estados y secciones a v3', async () => {
+  it('sigue validando tras convertir backlog.yaml a loomwork.yaml y migrar estados, secciones y roles a v4', async () => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'backlog-fivold-'));
     tempDirs.push(dir);
     await fs.cp(FIXTURE_DIR, dir, { recursive: true });
@@ -177,9 +178,10 @@ describe('Backlog real de Fivold (fixture)', () => {
     );
     const v1Config = convertLegacyConfigToLoomwork(legacy, 'es');
     const v2Config = migrateV1ConfigToV2(v1Config, 'es');
+    const v3Config = migrateV2ConfigToV3(v2Config);
     await fs.writeFile(
       path.join(dir, LOOMWORK_CONFIG_FILE),
-      serializeBacklogConfig(migrateV2ConfigToV3(v2Config)),
+      serializeBacklogConfig(migrateV3ConfigToV4(v3Config)),
       'utf8',
     );
     const ticketsDir = path.join(dir, 'tickets');
@@ -188,8 +190,9 @@ describe('Backlog real de Fivold (fixture)', () => {
       const absPath = path.join(ticketsDir, fileName);
       const raw = await fs.readFile(absPath, 'utf8');
       const v2Raw = migrateV1TicketContent(raw, `tickets/${fileName}`);
-      const { nextContent } = migrateV2TicketToV3(v2Raw, `tickets/${fileName}`);
-      await fs.writeFile(absPath, nextContent, 'utf8');
+      const { nextContent: v3Raw } = migrateV2TicketToV3(v2Raw, `tickets/${fileName}`);
+      const v4Raw = migrateV3TicketToV4(v3Raw, `tickets/${fileName}`);
+      await fs.writeFile(absPath, v4Raw, 'utf8');
     }
     const res = await runBacklogCheck(dir);
     expect(res.issues).toEqual([]);

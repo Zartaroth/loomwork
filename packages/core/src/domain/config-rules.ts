@@ -26,11 +26,12 @@ export function assertTicketIdMatchesPrefix(id: string, prefix: string): void {
 
 /**
  * Comprueba un ticket contra el vocabulario de su propio backlog: prefijo de los ids
- * (propio, `deps` y `parent`), áreas de `fields.areas` y fase declarada en `phases`.
+ * (propio, `deps` y `parent`), áreas de `fields.areas`, fase declarada en `phases`
+ * y rol presente en `roster` (o `owner`).
  * Devuelve una lista de problemas, vacía si el ticket es coherente.
  */
 export function validateTicketAgainstConfig(
-  fm: Pick<TicketFrontmatter, 'id' | 'area' | 'phase' | 'deps' | 'parent'>,
+  fm: Pick<TicketFrontmatter, 'id' | 'area' | 'phase' | 'deps' | 'parent' | 'role'>,
   config: BacklogConfig,
 ): string[] {
   const problems: string[] = [];
@@ -53,6 +54,13 @@ export function validateTicketAgainstConfig(
         `el área "${area}" no está declarada en fields.areas (${config.fields.areas.join(', ')}).`,
       );
     }
+  }
+
+  const validRoles = new Set<string>([...Object.keys(config.roster), 'owner']);
+  if (!validRoles.has(fm.role)) {
+    problems.push(
+      `el rol "${fm.role}" no está declarado en el roster (${[...validRoles].join(', ')}).`,
+    );
   }
 
   if (fm.phase !== null && !config.phases.some((p) => p.id === fm.phase)) {

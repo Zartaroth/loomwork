@@ -1,6 +1,6 @@
 import type { Command } from 'commander';
 import type { BacklogService } from '../core/service.ts';
-import { AgentNameSchema, TicketStatusSchema } from '../domain/schema.ts';
+import { TicketRoleSchema, TicketStatusSchema } from '../domain/schema.ts';
 import type { GitHubPort } from '../github/port.ts';
 import { runGithubSync, runGithubSyncInit } from '../github/sync.ts';
 import {
@@ -114,7 +114,7 @@ export function registerQueryCommands(
       .option('--epic <epic>', 'Filtrar por épica (EPIC-<nn>)')
       .option('--phase <N>', 'Filtrar por fase (id de fase o null)')
       .option('--status <estado>', 'Filtrar por estado')
-      .option('--agent <agente>', 'Filtrar por agente')
+      .option('--role <rol>', 'Filtrar por rol')
       .option('--area <area>', 'Filtrar por área')
       .option('--mine', 'Mostrar solo mis tickets'),
   ).action(async (opts: Record<string, unknown>, cmd: Command) => {
@@ -122,7 +122,7 @@ export function registerQueryCommands(
       epic: typeof opts.epic === 'string' ? parseEpicId(opts.epic) : undefined,
       phase: typeof opts.phase === 'string' ? parsePhase(opts.phase) : undefined,
       status: typeof opts.status === 'string' ? TicketStatusSchema.parse(opts.status) : undefined,
-      agent: typeof opts.agent === 'string' ? AgentNameSchema.parse(opts.agent) : undefined,
+      role: typeof opts.role === 'string' ? TicketRoleSchema.parse(opts.role) : undefined,
       area: typeof opts.area === 'string' ? await parseArea(opts.area, getService) : undefined,
       mine: Boolean(opts.mine),
     });

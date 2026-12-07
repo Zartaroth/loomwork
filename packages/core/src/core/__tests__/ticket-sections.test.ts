@@ -17,8 +17,12 @@ afterEach(async () => {
 });
 
 const TITULAR: ActorContext = {
-  role: 'titular',
-  actor: 'titular',
+  role: 'owner',
+  tier: null,
+  actor: 'owner',
+  ownedTicketId: null,
+  rule: 'override',
+  worktree: null,
   sessionId: null,
   dispatchId: null,
   terminalHandle: null,
@@ -27,8 +31,12 @@ const TITULAR: ActorContext = {
 };
 
 const OPUS: ActorContext = {
-  role: 'opus',
-  actor: 'opus',
+  role: 'orchestrator',
+  tier: null,
+  actor: 'orchestrator',
+  ownedTicketId: null,
+  rule: 'override',
+  worktree: null,
   sessionId: 'sess-opus',
   dispatchId: null,
   terminalHandle: null,
@@ -38,7 +46,11 @@ const OPUS: ActorContext = {
 
 const WORKER_OWN: ActorContext = {
   role: 'worker',
-  actor: 'agy',
+  tier: 'builder',
+  actor: 'worker:builder',
+  ownedTicketId: null,
+  rule: 'override',
+  worktree: null,
   sessionId: 'sess-agy',
   dispatchId: 'ctx_agy',
   terminalHandle: 'structworker_agy',
@@ -48,7 +60,11 @@ const WORKER_OWN: ActorContext = {
 
 const WORKER_OTHER: ActorContext = {
   role: 'worker',
-  actor: 'sonnet',
+  tier: 'solver',
+  actor: 'worker:solver',
+  ownedTicketId: null,
+  rule: 'override',
+  worktree: null,
   sessionId: 'sess-sonnet',
   dispatchId: 'ctx_sonnet',
   terminalHandle: 'structworker_sonnet',
@@ -220,10 +236,12 @@ describe('AC2: section ownership and history enforcement', () => {
     const shown = await opus.show('LW-0001');
     const logLines = shown.sections.log.split('\n');
     expect(logLines).toHaveLength(4);
-    expect(logLines[0]).toMatch(/^- \d{4}-\d{2}-\d{2}T.* · agy · Worker log in planning$/);
-    expect(logLines[1]).toMatch(/^- \d{4}-\d{2}-\d{2}T.* · agy · Worker comment alias$/);
-    expect(logLines[2]).toMatch(/^- \d{4}-\d{2}-\d{2}T.* · opus · Opus note$/);
-    expect(logLines[3]).toMatch(/^- \d{4}-\d{2}-\d{2}T.* · titular · Owner note$/);
+    expect(logLines[0]).toMatch(
+      /^- \d{4}-\d{2}-\d{2}T.* · worker:builder · Worker log in planning$/,
+    );
+    expect(logLines[1]).toMatch(/^- \d{4}-\d{2}-\d{2}T.* · worker:builder · Worker comment alias$/);
+    expect(logLines[2]).toMatch(/^- \d{4}-\d{2}-\d{2}T.* · orchestrator · Opus note$/);
+    expect(logLines[3]).toMatch(/^- \d{4}-\d{2}-\d{2}T.* · owner · Owner note$/);
     expect(shown.frontmatter.history.some((h) => h.action === 'log')).toBe(true);
     expect(shown.frontmatter.history.some((h) => h.action === 'report')).toBe(true);
     expect((await opus.check()).ok).toBe(true);
