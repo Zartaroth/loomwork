@@ -51,12 +51,12 @@ function makeCard(overrides: Partial<TicketFrontmatter> = {}, body = ''): Ticket
     github: null,
     created: { at: '2026-12-03T10:00:00.000Z', by: 'opus' },
     history: [],
-    comments: [],
     ...overrides,
   };
   return {
     frontmatter: fm,
     body,
+    sections: { spec: body, plan: '', log: '', report: '' },
     allowedTransitions: [],
     depsInfo: [],
     pendingDepsCount: 0,

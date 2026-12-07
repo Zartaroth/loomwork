@@ -3,6 +3,7 @@ import type {
   TicketFrontmatter,
   TicketId,
   TicketPriority,
+  TicketSections,
   TicketStatus,
 } from '../../vendor/backlog-core.d.mts';
 import type {
@@ -318,4 +319,44 @@ export function toggleMarkdownChecklistItem(body: string, targetIndex: number): 
   });
 
   return updated.join('\n');
+}
+
+export interface LogTimelineItem {
+  at: string;
+  by: string;
+  text: string;
+}
+
+const LOG_TIMELINE_REGEX = /^- (\S+) · ([a-z]+) · (.+)$/;
+
+/**
+ * Extrae las entradas `- <ISO> · <actor> · <texto>` de la sección `## Log`.
+ */
+export function parseLogTimelineEntries(logMarkdown: string): LogTimelineItem[] {
+  const entries: LogTimelineItem[] = [];
+  for (const rawLine of logMarkdown.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) {
+      continue;
+    }
+    const match = LOG_TIMELINE_REGEX.exec(line);
+    if (match?.[1] && match[2] && match[3]) {
+      entries.push({ at: match[1], by: match[2], text: match[3].trim() });
+    } else {
+      entries.push({ at: '', by: 'log', text: line.replace(/^-\s*/, '') });
+    }
+  }
+  return entries;
+}
+
+/**
+ * Devuelve las cuatro secciones de un card, usando `card.sections` cuando existe.
+ */
+export function resolveCardSections(
+  card: Pick<TicketCardDto, 'body' | 'sections'>,
+): TicketSections {
+  if (card.sections) {
+    return card.sections;
+  }
+  return { spec: card.body, plan: '', log: '', report: '' };
 }

@@ -256,6 +256,11 @@
   cursor: pointer;
 }
 
+.markdown-body [data-plan-markdown] .md-check-item label,
+.markdown-body .md-check-item input:disabled {
+  cursor: default;
+}
+
 .markdown-body .md-check-item.is-checked span {
   text-decoration: line-through;
   color: var(--orca-muted-foreground);

@@ -51,6 +51,7 @@ export function parseTicketFormPayload(
   const areas = data.getAll('area').map(String) as TicketArea[];
   const branchRaw = String(data.get('branch') ?? '').trim();
 
+  const specText = String(data.get('body') ?? '');
   const base = {
     title: String(data.get('title') ?? '').trim(),
     type: String(data.get('type') ?? 'feature') as TicketType,
@@ -61,7 +62,8 @@ export function parseTicketFormPayload(
     priority: String(data.get('priority') ?? 'media') as TicketPriority,
     deps: parseDepsInput(String(data.get('deps') ?? ''), config),
     branch: branchRaw.length > 0 ? branchRaw : null,
-    body: String(data.get('body') ?? ''),
+    spec: specText,
+    body: specText,
   };
 
   if (mode === 'edit') {

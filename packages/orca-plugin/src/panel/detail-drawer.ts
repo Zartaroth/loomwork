@@ -1,4 +1,9 @@
-import { extractChecklistStats, resolveViewMode } from '../domain/board-logic.ts';
+import {
+  extractChecklistStats,
+  parseLogTimelineEntries,
+  resolveCardSections,
+  resolveViewMode,
+} from '../domain/board-logic.ts';
 import { renderMarkdownToHtml } from '../domain/markdown.ts';
 import type { TicketCardDto } from '../protocol.ts';
 import {
@@ -22,7 +27,7 @@ interface TimelineEntry {
   detail?: string;
 }
 
-function buildTimeline(card: TicketCardDto): TimelineEntry[] {
+function buildHistoryTimeline(card: TicketCardDto): TimelineEntry[] {
   const entries: TimelineEntry[] = [];
   for (const h of card.frontmatter.history) {
     let title: string = h.action;
@@ -39,7 +44,15 @@ function buildTimeline(card: TicketCardDto): TimelineEntry[] {
     } else if (h.action === 'assign') {
       title = `asignó el worker`;
     } else if (h.action === 'edit') {
-      title = `editó la ficha`;
+      title = `editó la spec/ficha`;
+    } else if (h.action === 'plan') {
+      title = `actualizó el plan`;
+    } else if (h.action === 'task') {
+      title = `actualizó una tarea del plan`;
+    } else if (h.action === 'log') {
+      title = `registró una entrada en el log`;
+    } else if (h.action === 'report') {
+      title = `actualizó el reporte`;
     }
     if (h.pr) {
       title += ` (PR #${h.pr})`;
@@ -50,15 +63,6 @@ function buildTimeline(card: TicketCardDto): TimelineEntry[] {
       kind: 'history',
       title,
       detail: h.reason,
-    });
-  }
-  for (const c of card.frontmatter.comments) {
-    entries.push({
-      at: c.at,
-      by: c.by,
-      kind: 'comment',
-      title: 'comentó',
-      detail: c.text,
     });
   }
   entries.sort((a, b) => a.at.localeCompare(b.at));
@@ -79,8 +83,11 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
   const config = state.snapshot?.config;
   const statusMeta = STATUS_META[fm.status];
   const statusLabel = getColumnLabel(fm.status, config);
-  const checklist = extractChecklistStats(card.body);
-  const timeline = buildTimeline(card);
+  const sections = resolveCardSections(card);
+  const specChecklist = extractChecklistStats(sections.spec);
+  const planStats = extractChecklistStats(sections.plan);
+  const logEntries = parseLogTimelineEntries(sections.log);
+  const historyTimeline = buildHistoryTimeline(card);
   const byId = new Map(state.snapshot?.tickets.map((t) => [t.frontmatter.id, t]) ?? []);
 
   const allowedActionsHtml = card.allowedTransitions
@@ -161,9 +168,28 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
     </div>
   `;
 
-  const timelineHtml =
-    timeline.length > 0
-      ? timeline
+  const logTimelineHtml =
+    logEntries.length > 0
+      ? logEntries
+          .map(
+            (entry) => `
+          <div class="timeline-item kind-comment">
+            <div class="timeline-dot"></div>
+            <div class="timeline-content">
+              <div class="timeline-head">
+                <strong>${escapeHtmlText(entry.by)}</strong>
+                ${entry.at ? `<time>${escapeHtmlText(formatShortDate(entry.at))}</time>` : ''}
+              </div>
+              <p class="timeline-detail">${escapeHtmlText(entry.text)}</p>
+            </div>
+          </div>`,
+          )
+          .join('')
+      : '<p class="muted-text">Sin entradas en el log todavía.</p>';
+
+  const historyHtml =
+    historyTimeline.length > 0
+      ? historyTimeline
           .map(
             (entry) => `
           <div class="timeline-item kind-${entry.kind}">
@@ -238,37 +264,73 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
           <div class="deps-list">${depsHtml}</div>
         </div>
 
-        <div class="drawer-section">
+        <div class="drawer-section" data-section="spec">
           <div class="section-label-row">
-            <span class="section-label">Especificación</span>
+            <span class="section-label">Spec</span>
             ${
-              checklist.total > 0
-                ? `<span class="checklist-counter">Hecho cuando: ${checklist.done}/${checklist.total}</span>`
+              specChecklist.total > 0
+                ? `<span class="checklist-counter">Hecho cuando: ${specChecklist.done}/${specChecklist.total}</span>`
                 : ''
             }
           </div>
-          <div class="markdown-body">
+          <div class="markdown-body" data-spec-markdown="1">
             ${
-              card.body.trim().length > 0
-                ? renderMarkdownToHtml(card.body, { interactiveChecklist: card.permissions.edit })
-                : '<p class="muted-text">Este ticket no tiene cuerpo Markdown todavía.</p>'
+              sections.spec.trim().length > 0
+                ? renderMarkdownToHtml(sections.spec, {
+                    interactiveChecklist: card.permissions.edit,
+                  })
+                : '<p class="muted-text">Este ticket no tiene spec todavía.</p>'
             }
           </div>
         </div>
 
-        <div class="drawer-section">
-          <div class="section-label">Cronología (${timeline.length})</div>
-          <div class="timeline">${timelineHtml}</div>
+        <div class="drawer-section" data-section="plan">
+          <div class="section-label-row">
+            <span class="section-label">Plan</span>
+            ${
+              planStats.total > 0
+                ? `<span class="checklist-counter">${planStats.done}/${planStats.total}</span>`
+                : ''
+            }
+          </div>
+          <div class="markdown-body" data-plan-markdown="1">
+            ${
+              sections.plan.trim().length > 0
+                ? renderMarkdownToHtml(sections.plan, { interactiveChecklist: false })
+                : '<p class="muted-text">Sin plan registrado aún.</p>'
+            }
+          </div>
+        </div>
+
+        <div class="drawer-section" data-section="log">
+          <div class="section-label">Log (${logEntries.length})</div>
+          <div class="timeline">${logTimelineHtml}</div>
           <form id="comment-form" class="comment-form">
             <input
               id="comment-input"
               type="text"
               class="input"
-              placeholder="Añadir comentario como titular…"
+              placeholder="Añadir entrada al log como titular…"
               required
             />
-            <button type="submit" class="btn btn-primary btn-sm">Comentar</button>
+            <button type="submit" class="btn btn-primary btn-sm">Registrar</button>
           </form>
+        </div>
+
+        <div class="drawer-section" data-section="report">
+          <div class="section-label">Report</div>
+          <div class="markdown-body" data-report-markdown="1">
+            ${
+              sections.report.trim().length > 0
+                ? renderMarkdownToHtml(sections.report, { interactiveChecklist: false })
+                : '<p class="muted-text">Sin reporte todavía.</p>'
+            }
+          </div>
+        </div>
+
+        <div class="drawer-section" data-section="history">
+          <div class="section-label">Historial (${historyTimeline.length})</div>
+          <div class="timeline">${historyHtml}</div>
         </div>
       </div>
     </aside>

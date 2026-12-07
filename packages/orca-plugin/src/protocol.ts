@@ -9,6 +9,7 @@ import type {
   TicketId,
   TicketPhase,
   TicketPriority,
+  TicketSections,
   TicketSize,
   TicketStatus,
   TicketType,
@@ -29,7 +30,8 @@ export interface LiveAgentInfo {
   updatedAt: number;
 }
 
-export type PrBadgeState = 'open' | 'draft' | 'review' | 'changes_requested' | 'approved' | 'merged' | 'closed';
+export type PrBadgeState =
+  'open' | 'draft' | 'review' | 'changes_requested' | 'approved' | 'merged' | 'closed';
 
 export interface PrStatusInfo {
   pr: number;
@@ -61,6 +63,7 @@ export interface TicketActionPermissions {
 export interface TicketCardDto {
   frontmatter: TicketFrontmatter;
   body: string;
+  sections: TicketSections;
   allowedTransitions: readonly AllowedTransitionOption[];
   depsInfo: readonly PendingDepInfo[];
   pendingDepsCount: number;
@@ -117,6 +120,7 @@ export interface CreateTicketPayload {
   priority: TicketPriority;
   deps: TicketId[];
   branch: string | null;
+  spec?: string;
   body: string;
 }
 
@@ -133,6 +137,7 @@ export interface EditTicketPayload {
   parent?: TicketId | null;
   branch?: string | null;
   pr?: number | null;
+  spec?: string;
   body?: string;
 }
 
