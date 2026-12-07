@@ -32,7 +32,8 @@ export type BacklogAction =
   | 'verify'
   | 'unlock-test'
   | 'epic'
-  | 'ticket-epic';
+  | 'ticket-epic'
+  | 'config-set';
 
 /**
  * Regla declarativa de permiso para una acción.
@@ -221,6 +222,12 @@ export const ACTION_PERMISSIONS: Readonly<Record<BacklogAction, ActionPermission
     allowedRoles: ['owner', 'orchestrator'],
     workerRequiresOwnTicket: false,
     description: 'Asignar o modificar la épica de un ticket (--epic)',
+  },
+  'config-set': {
+    action: 'config-set',
+    allowedRoles: ['owner', 'orchestrator'],
+    workerRequiresOwnTicket: false,
+    description: 'Modificar una clave de configuración en loomwork.yaml',
   },
 };
 

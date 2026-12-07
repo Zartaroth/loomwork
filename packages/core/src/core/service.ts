@@ -21,12 +21,9 @@ import { runMigrations } from '../migrations/runner.ts';
 import type { MigrateOptions, MigrateSummary } from '../migrations/types.ts';
 import type { BoardSummary } from './board.ts';
 import { runBacklogCheck, type CheckResult } from './check.ts';
+import { executeConfigSet, getConfigValueAtPath } from './config-ops.ts';
 import * as epicOps from './epic-ops.ts';
-import {
-  createSystemActorContext,
-  persistGithubConfig,
-  persistTicketGithubRefs,
-} from './github-refs.ts';
+import * as ghRefs from './github-refs.ts';
 import { runInitBacklog } from './init-backlog.ts';
 import type { BacklogInitOptions } from './init-config.ts';
 import * as mut from './mutations.ts';
@@ -38,7 +35,7 @@ import * as tddOps from './tdd-ops.ts';
 import * as tddVerifyOps from './tdd-verify-ops.ts';
 import * as testRunnerOps from './test-runner-ops.ts';
 
-export { createSystemActorContext };
+export { createSystemActorContext } from './github-refs.ts';
 export type BacklogServiceOptions = st.BacklogServiceOptions;
 
 /**
@@ -130,6 +127,15 @@ export class BacklogService {
 
   async getConfig() {
     return readBacklogConfig(await this.resolveInitializedDir());
+  }
+
+  async configGet(key: string): Promise<st.ConfigGetResult> {
+    return getConfigValueAtPath(await this.getConfig(), key);
+  }
+  configSet(key: string, value: unknown): Promise<st.ConfigSetResult> {
+    return this.withLockedBacklog('config:set', (c) =>
+      executeConfigSet(c, key, value, this.commitFn),
+    );
   }
 
   async listTicketsFull(): Promise<Ticket[]> {
@@ -378,22 +384,17 @@ export class BacklogService {
 
   saveGithubConfig(githubConfig: BacklogConfig['github']): Promise<st.SaveGithubConfigResult> {
     return this.withLockedBacklog('sync:config', ({ backlogDir, actor }) =>
-      persistGithubConfig(backlogDir, githubConfig, actor, this.commitFn),
+      ghRefs.persistGithubConfig(backlogDir, githubConfig, actor, this.commitFn),
     );
   }
   saveTicketGithubRefs(
     updates: readonly st.TicketGithubRefUpdate[],
   ): Promise<st.SaveTicketGithubRefsResult> {
     if (updates.length === 0) {
-      return Promise.resolve({
-        updatedIds: [],
-        commitSha: null,
-        pushStarted: false,
-        retriedPendingPush: false,
-      });
+      return Promise.resolve(ghRefs.emptySaveTicketGithubRefsResult());
     }
     return this.withLockedBacklog('sync:refs', ({ backlogDir, actor }) =>
-      persistTicketGithubRefs(backlogDir, updates, actor, this.commitFn),
+      ghRefs.persistTicketGithubRefs(backlogDir, updates, actor, this.commitFn),
     );
   }
 
@@ -409,28 +410,28 @@ export class BacklogService {
   }
 
   createEpic(input: st.CreateEpicInput): Promise<st.EpicMutationResult> {
-    return this.withLockedBacklog('epic:create', (ctx) =>
-      epicOps.executeCreateEpic(ctx, input, this.commitFn),
+    return this.withLockedBacklog('epic:create', (c) =>
+      epicOps.executeCreateEpic(c, input, this.commitFn),
     );
   }
   editEpic(id: EpicId, patch: st.EditEpicInput): Promise<st.EpicMutationResult> {
-    return this.mutateEpic('epic:edit', id, (e, ctx) =>
-      epicOps.executeEditEpic(e, ctx, patch, this.commitFn),
+    return this.mutateEpic('epic:edit', id, (e, c) =>
+      epicOps.executeEditEpic(e, c, patch, this.commitFn),
     );
   }
   closeEpic(id: EpicId): Promise<st.EpicMutationResult> {
-    return this.mutateEpic('epic:close', id, (e, ctx) =>
-      epicOps.executeCloseEpic(e, ctx, this.commitFn),
+    return this.mutateEpic('epic:close', id, (e, c) =>
+      epicOps.executeCloseEpic(e, c, this.commitFn),
     );
   }
   discardEpic(id: EpicId, reason: string): Promise<st.EpicMutationResult> {
-    return this.mutateEpic('epic:discard', id, (e, ctx) =>
-      epicOps.executeDiscardEpic(e, ctx, reason, this.commitFn),
+    return this.mutateEpic('epic:discard', id, (e, c) =>
+      epicOps.executeDiscardEpic(e, c, reason, this.commitFn),
     );
   }
   reopenEpic(id: EpicId, reason?: string): Promise<st.EpicMutationResult> {
-    return this.mutateEpic('epic:reopen', id, (e, ctx) =>
-      epicOps.executeReopenEpic(e, ctx, reason, this.commitFn),
+    return this.mutateEpic('epic:reopen', id, (e, c) =>
+      epicOps.executeReopenEpic(e, c, reason, this.commitFn),
     );
   }
   async listEpics(filter: st.ListEpicsFilter = {}): Promise<st.EpicListEntry[]> {

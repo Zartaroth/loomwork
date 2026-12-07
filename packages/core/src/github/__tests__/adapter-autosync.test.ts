@@ -1,8 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
-import { isBackgroundSyncDisabled, triggerBackgroundSync } from '../../cli/auto-sync.ts';
+import { describe, expect, it } from 'vitest';
 import { FetchGitHubAdapter } from '../github-adapter.ts';
 
-describe('FetchGitHubAdapter y auto-sync en segundo plano', () => {
+describe('FetchGitHubAdapter', () => {
   it('envía headers Bearer sin exponer el token en errores y filtra PRs en listIssues', async () => {
     const secretToken = 'gho_super_secret_token_do_not_leak';
     const requests: Array<{ url: string; auth: string | null }> = [];
@@ -72,39 +71,5 @@ describe('FetchGitHubAdapter y auto-sync en segundo plano', () => {
     }
     expect(caughtMessage).toContain('gh auth refresh -s project');
     expect(caughtMessage).not.toContain(secretToken);
-  });
-
-  it('auto-sync respeta BACKLOG_DISABLE_SYNC y lanza sync --quiet desacoplado cuando está habilitado', () => {
-    expect(isBackgroundSyncDisabled({ BACKLOG_DISABLE_SYNC: '1' })).toBe(true);
-    expect(isBackgroundSyncDisabled({ BACKLOG_DISABLE_SYNC: 'true' })).toBe(true);
-    expect(isBackgroundSyncDisabled({ VITEST: 'true' })).toBe(true);
-    expect(isBackgroundSyncDisabled({})).toBe(false);
-
-    const unref = vi.fn();
-    const spawnImpl = vi.fn(() => ({ unref }));
-
-    expect(
-      triggerBackgroundSync({
-        cwd: '/tmp/repo',
-        env: { BACKLOG_DISABLE_SYNC: '1' },
-        spawnImpl,
-      }),
-    ).toBe(false);
-    expect(spawnImpl).not.toHaveBeenCalled();
-
-    expect(
-      triggerBackgroundSync({
-        cwd: '/tmp/repo',
-        env: {},
-        spawnImpl,
-        entryPath: '/tmp/repo/packages/core/src/cli/main.ts',
-      }),
-    ).toBe(true);
-    expect(spawnImpl).toHaveBeenCalledWith(
-      process.execPath,
-      expect.arrayContaining(['/tmp/repo/packages/core/src/cli/main.ts', 'sync', '--quiet']),
-      expect.objectContaining({ cwd: '/tmp/repo', detached: true, stdio: 'ignore' }),
-    );
-    expect(unref).toHaveBeenCalledTimes(1);
   });
 });

@@ -104,6 +104,7 @@ export {
   LegacyRosterSchema,
   LegacySpanishStatusSchema,
   LoomworkConfigSchema,
+  PhaseConfigSchema,
   ROSTER_KEY_REGEX,
   RosterEntrySchema,
   RosterSchema,
@@ -353,6 +354,8 @@ export {
   type BacklogServiceOptions,
 } from './core/service.ts';
 export type {
+  ConfigGetResult,
+  ConfigSetResult,
   CreateEpicInput,
   CreateTicketInput,
   EditEpicInput,
