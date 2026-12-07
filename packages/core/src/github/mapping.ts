@@ -1,3 +1,4 @@
+import { parsePlanTasks } from '../domain/sections.ts';
 import { getStatusColumnLabel } from '../domain/status-labels.ts';
 import type {
   AgentName,
@@ -139,8 +140,15 @@ export function formatIssueBody(ticket: Ticket, owner: string, repo: string): st
     `> Cualquier cambio hecho directamente en GitHub se sobrescribirá en la próxima sincronización.`,
   ].join('\n');
 
-  const spec = ticket.body.replace(/\r\n/g, '\n').trim();
-  return spec.length > 0 ? `${header}\n\n---\n\n${spec}` : header;
+  const spec = ticket.sections.spec.replace(/\r\n/g, '\n').trim();
+  const planStats = parsePlanTasks(ticket.sections.plan).stats;
+  const progressLine = `Plan: ${planStats.done}/${planStats.total} tasks`;
+  const parts = [header, '---'];
+  if (spec.length > 0) {
+    parts.push(spec);
+  }
+  parts.push(progressLine);
+  return parts.join('\n\n');
 }
 
 export function normalizeMarkdownForCompare(text: string): string {

@@ -7,6 +7,7 @@ import { validateTicketAgainstConfig } from '../domain/config-rules.ts';
 import type { BacklogConfig, Ticket, TicketFrontmatter, TicketId } from '../domain/types.ts';
 import { readNextIdNumber } from '../infra/id-allocator.ts';
 import { listTicketFiles, readBacklogConfig } from '../infra/storage.ts';
+import { validateTicketSectionsAndContent } from './check-sections.ts';
 
 export interface CheckIssue {
   ticketId: string | null;
@@ -21,7 +22,11 @@ export interface CheckIssue {
     | 'DEPENDENCY_CYCLE'
     | 'UNMET_READY_DEPENDENCY'
     | 'MISSING_PARENT'
-    | 'INVALID_HISTORY';
+    | 'INVALID_HISTORY'
+    | 'INVALID_SECTIONS'
+    | 'INVALID_PLAN'
+    | 'INVALID_LOG'
+    | 'DONE_WITH_UNCHECKED_TASKS';
   message: string;
 }
 
@@ -29,6 +34,7 @@ export interface CheckResult {
   ok: boolean;
   ticketCount: number;
   issues: CheckIssue[];
+  warnings: CheckIssue[];
 }
 
 function validateHistory(fm: TicketFrontmatter): CheckIssue[] {
@@ -109,7 +115,14 @@ function validateHistory(fm: TicketFrontmatter): CheckIssue[] {
       continue;
     }
 
-    if (entry.action === 'edit' || entry.action === 'assign') {
+    if (
+      entry.action === 'edit' ||
+      entry.action === 'assign' ||
+      entry.action === 'plan' ||
+      entry.action === 'task' ||
+      entry.action === 'log' ||
+      entry.action === 'report'
+    ) {
       const perm = ACTION_PERMISSIONS[entry.action];
       if (!perm.allowedRoles.includes(role)) {
         issues.push({
@@ -260,6 +273,7 @@ function detectDependencyCycles(ticketsById: ReadonlyMap<TicketId, Ticket>): Che
  */
 export async function runBacklogCheck(backlogDir: string): Promise<CheckResult> {
   const issues: CheckIssue[] = [];
+  const warnings: CheckIssue[] = [];
 
   let config: BacklogConfig | null = null;
   try {
@@ -331,6 +345,10 @@ export async function runBacklogCheck(backlogDir: string): Promise<CheckResult> 
     }
 
     ticketsById.set(parsed.frontmatter.id, parsed);
+
+    const sectionValidation = validateTicketSectionsAndContent(parsed, file.rawContent);
+    issues.push(...sectionValidation.issues);
+    warnings.push(...sectionValidation.warnings);
   }
 
   if (nextIdNum !== null && nextIdNum <= maxNumericId) {
@@ -400,5 +418,6 @@ export async function runBacklogCheck(backlogDir: string): Promise<CheckResult> 
     ok: issues.length === 0,
     ticketCount: rawFiles.length,
     issues,
+    warnings,
   };
 }

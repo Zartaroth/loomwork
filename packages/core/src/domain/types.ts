@@ -88,8 +88,47 @@ export const HISTORY_ACTIONS = [
   'reject',
   'edit',
   'assign',
+  'plan',
+  'task',
+  'log',
+  'report',
 ] as const;
 export type HistoryAction = (typeof HISTORY_ACTIONS)[number];
+
+/**
+ * Nombres canónicos de las cuatro secciones del cuerpo de un ticket.
+ */
+export const TICKET_SECTION_NAMES = ['spec', 'plan', 'log', 'report'] as const;
+export type TicketSectionName = (typeof TICKET_SECTION_NAMES)[number];
+
+/**
+ * Contenido estructurado de las cuatro secciones de un ticket.
+ */
+export interface TicketSections {
+  spec: string;
+  plan: string;
+  log: string;
+  report: string;
+}
+
+/**
+ * Tarea individual dentro de la sección `## Plan`.
+ */
+export interface PlanTask {
+  id: string;
+  number: number;
+  done: boolean;
+  text: string;
+}
+
+/**
+ * Entrada individual dentro de la sección `## Log`.
+ */
+export interface LogEntry {
+  at: string;
+  by: ActorName;
+  text: string;
+}
 
 /**
  * Versión de reglas con la que se registró una entrada heredada del historial.
@@ -154,7 +193,7 @@ export interface TicketComment {
 }
 
 /**
- * Frontmatter completo de un fichero `tickets/<PREFIJO>-NNNN.md`.
+ * Frontmatter completo de un fichero `tickets/<PREFIJO>-NNNN.md` (esquema v3).
  */
 export interface TicketFrontmatter {
   id: TicketId;
@@ -174,15 +213,22 @@ export interface TicketFrontmatter {
   github: TicketGithubRef | null;
   created: TicketCreated;
   history: HistoryEntry[];
+}
+
+/**
+ * Frontmatter de ticket en esquema v1/v2 (incluye `comments` heredados).
+ */
+export interface TicketFrontmatterV2 extends TicketFrontmatter {
   comments: TicketComment[];
 }
 
 /**
- * Ticket completo: frontmatter validado más cuerpo Markdown (la spec).
+ * Ticket completo: frontmatter validado, cuerpo Markdown canónico y sus cuatro secciones.
  */
 export interface Ticket {
   frontmatter: TicketFrontmatter;
   body: string;
+  sections: TicketSections;
 }
 
 /**
@@ -246,10 +292,10 @@ export interface RosterEntry {
 export type RosterConfig = Record<RosterRole, RosterEntry>;
 
 /**
- * Configuración global en `.loomwork/loomwork.yaml` (esquema v2).
+ * Configuración global en `.loomwork/loomwork.yaml` (esquema v3).
  */
 export interface BacklogConfig {
-  schemaVersion: 2;
+  schemaVersion: 3;
   project: {
     name: string;
     ticketPrefix: string;
@@ -281,6 +327,13 @@ export interface BacklogConfig {
 }
 
 export type LoomworkConfig = BacklogConfig;
+
+/**
+ * Configuración en `.loomwork/loomwork.yaml` (esquema v2, previo a secciones de ticket).
+ */
+export interface BacklogConfigV2 extends Omit<BacklogConfig, 'schemaVersion'> {
+  schemaVersion: 2;
+}
 
 /**
  * Configuración en `.loomwork/loomwork.yaml` (esquema v1, previo a estados en inglés).

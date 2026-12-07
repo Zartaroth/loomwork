@@ -71,7 +71,6 @@ function makeTicketStub(
     github: null,
     created: { at: '2026-12-03T10:00:00.000Z', by: 'opus' },
     history: [{ at: '2026-12-03T10:00:00.000Z', by: 'opus', action: 'create', to: 'backlog' }],
-    comments: [],
   };
 }
 

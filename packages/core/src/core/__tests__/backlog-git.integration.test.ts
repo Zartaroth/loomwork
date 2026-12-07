@@ -159,7 +159,9 @@ describe('Integración Git del backlog contra repositorio temporal', () => {
     await opusFromChild.move('FIV-0001', 'ready');
     await opusFromChild.assign('FIV-0001', 'ctx_agy', 'sess-agy');
     await agyFromChild.start('FIV-0001', { branch: 'feature/base-api' });
+    await agyFromChild.plan('FIV-0001', '- [ ] T1 Implementar base API');
     await agyFromChild.planSubmit('FIV-0001');
+    await agyFromChild.task('FIV-0001', 'T1', { done: true });
     await agyFromChild.block('FIV-0001', 'esperando definición');
     await agyFromChild.unblock('FIV-0001');
     await agyFromChild.comment('FIV-0001', 'Listo para revisión');
@@ -169,6 +171,7 @@ describe('Integración Git del backlog contra repositorio temporal', () => {
       title: 'Arreglar validación detectada',
     });
     await opusFromChild.approve('FIV-0003');
+    await agyFromChild.report('FIV-0001', 'Tests en verde.');
     await agyFromChild.review('FIV-0001', 1);
     await titularFromChild.move('FIV-0001', 'done');
 

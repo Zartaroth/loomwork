@@ -296,7 +296,10 @@ describe('AC3: gates on plan-submit, review, task Tn, and check validation', () 
     const validRaw = await fs.readFile(ticketPath, 'utf8');
     await fs.writeFile(
       ticketPath,
-      validRaw.replace('## Plan', '## Log').replace('## Log', '## Plan'),
+      validRaw
+        .replace('## Plan', '## TEMP_PLAN')
+        .replace('## Log', '## Plan')
+        .replace('## TEMP_PLAN', '## Log'),
       'utf8',
     );
     const badOrder = await runBacklogCheck(backlogDir);

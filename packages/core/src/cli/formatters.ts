@@ -1,6 +1,7 @@
 import type { BoardSummary } from '../core/board.ts';
 import type { CheckResult } from '../core/check.ts';
 import type { InitBacklogResult, MutationResult } from '../core/service-types.ts';
+import { parsePlanTasks } from '../domain/sections.ts';
 import type { ActorContext, Ticket, TicketFrontmatter } from '../domain/types.ts';
 import type { SyncInitResult, SyncResult } from '../github/sync.ts';
 import type { MigrateSummary } from '../migrations/types.ts';
@@ -44,15 +45,27 @@ export function formatTicketDetail(ticket: Ticket): string {
     }),
   ];
 
-  if (fm.comments.length > 0) {
-    lines.push('', 'Comentarios:');
-    for (const comment of fm.comments) {
-      lines.push(`  - ${comment.at} [${comment.by}]: ${comment.text}`);
-    }
+  lines.push('', '--- Spec ---');
+  if (ticket.sections.spec.trim().length > 0) {
+    lines.push(ticket.sections.spec.trimEnd());
   }
 
-  if (ticket.body.trim().length > 0) {
-    lines.push('', '--- Spec ---', ticket.body.trimEnd());
+  const planStats = parsePlanTasks(ticket.sections.plan).stats;
+  const planHeader =
+    planStats.total > 0 ? `--- Plan (${planStats.done}/${planStats.total}) ---` : '--- Plan ---';
+  lines.push('', planHeader);
+  if (ticket.sections.plan.trim().length > 0) {
+    lines.push(ticket.sections.plan.trimEnd());
+  }
+
+  lines.push('', '--- Log ---');
+  if (ticket.sections.log.trim().length > 0) {
+    lines.push(ticket.sections.log.trimEnd());
+  }
+
+  lines.push('', '--- Report ---');
+  if (ticket.sections.report.trim().length > 0) {
+    lines.push(ticket.sections.report.trimEnd());
   }
 
   return lines.join('\n');
@@ -79,12 +92,21 @@ export function formatBoard(summary: BoardSummary): string {
 }
 
 export function formatCheck(result: CheckResult): string {
+  const warningLines =
+    result.warnings.length > 0
+      ? [
+          `Avisos (${result.warnings.length}):`,
+          ...result.warnings.map((warning) => `  - [${warning.code}] ${warning.message}`),
+        ]
+      : [];
+
   if (result.ok) {
-    return `OK: ${result.ticketCount} tickets validados sin errores.`;
+    return [`OK: ${result.ticketCount} tickets validados sin errores.`, ...warningLines].join('\n');
   }
   const lines = [
     `ERROR: se encontraron ${result.issues.length} problema(s) al validar ${result.ticketCount} ticket(s):`,
     ...result.issues.map((issue) => `  - [${issue.code}] ${issue.message}`),
+    ...warningLines,
   ];
   return lines.join('\n');
 }

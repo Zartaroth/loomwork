@@ -4,11 +4,13 @@ import { LOOMWORK_DIR } from '../infra/storage-constants.ts';
 import { resolveBacklogLocations } from '../infra/worktree.ts';
 import { migration0001BacklogToLoomwork } from './0001-backlog-to-loomwork.ts';
 import { migration0002EnglishStates } from './0002-english-states.ts';
+import { migration0003TicketSections } from './0003-ticket-sections.ts';
 import type { BacklogMigration, MigrateOptions, MigrateSummary, MigrationResult } from './types.ts';
 
 export const REGISTERED_MIGRATIONS: readonly BacklogMigration[] = [
   migration0001BacklogToLoomwork,
   migration0002EnglishStates,
+  migration0003TicketSections,
 ];
 
 export async function runMigrations(options: {

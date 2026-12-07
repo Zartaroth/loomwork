@@ -7,6 +7,7 @@ import {
   parseTicket,
   serializeBacklogConfig,
   serializeTicket,
+  serializeTicketSections,
 } from '../codec.ts';
 import { BacklogError } from '../errors.ts';
 import { BacklogConfigSchema, TicketFrontmatterSchema } from '../schema.ts';
@@ -15,6 +16,12 @@ import type { Ticket } from '../types.ts';
 const DEFAULT_BACKLOG_CONFIG = buildBacklogConfig(FIVOLD_INIT_OPTIONS);
 
 function makeValidTicket(): Ticket {
+  const sections = {
+    spec: '## Objetivo\n\nConstruir el módulo de clientes.',
+    plan: '- [ ] T1 Crear endpoints',
+    log: '- 2026-12-03T22:20:00.000Z · agy · Migración preparada.',
+    report: 'Pendiente.',
+  };
   return {
     frontmatter: {
       id: 'FIV-0007',
@@ -64,9 +71,9 @@ function makeValidTicket(): Ticket {
           to: 'in-progress',
         },
       ],
-      comments: [{ at: '2026-12-03T22:20:00.000Z', by: 'agy', text: 'Migración preparada.' }],
     },
-    body: '## Objetivo\n\nConstruir el módulo de clientes.\n',
+    sections,
+    body: serializeTicketSections(sections),
   };
 }
 
@@ -159,7 +166,6 @@ Cuerpo con CRLF\r\n\r\n`;
       'github',
       'created',
       'history',
-      'comments',
     ]);
     expect(serialized).not.toContain('\r\n');
   });

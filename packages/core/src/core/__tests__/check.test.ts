@@ -2,8 +2,9 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import type { SerializableTicket } from '../../domain/codec.ts';
 import { serializeBacklogConfig, serializeTicket } from '../../domain/codec.ts';
-import type { Ticket } from '../../domain/types.ts';
+import type { TicketFrontmatter } from '../../domain/types.ts';
 import { runBacklogCheck } from '../check.ts';
 import { buildBacklogConfig } from '../init-config.ts';
 import { FIVOLD_INIT_OPTIONS } from '../../test-support/fivold.ts';
@@ -12,7 +13,10 @@ const DEFAULT_BACKLOG_CONFIG = buildBacklogConfig(FIVOLD_INIT_OPTIONS);
 
 const tempDirs: string[] = [];
 
-async function makeBacklogDir(tickets: Ticket[], nextId = tickets.length + 1): Promise<string> {
+async function makeBacklogDir(
+  tickets: SerializableTicket[],
+  nextId = tickets.length + 1,
+): Promise<string> {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'backlog-check-'));
   tempDirs.push(dir);
   await fs.mkdir(path.join(dir, 'tickets'), { recursive: true });
@@ -36,7 +40,10 @@ afterEach(async () => {
   await Promise.all(tempDirs.splice(0).map((dir) => fs.rm(dir, { recursive: true, force: true })));
 });
 
-function baseTicket(id: `FIV-${string}`, overrides: Partial<Ticket['frontmatter']> = {}): Ticket {
+function baseTicket(
+  id: `FIV-${string}`,
+  overrides: Partial<TicketFrontmatter> = {},
+): SerializableTicket {
   return {
     frontmatter: {
       id,
@@ -56,7 +63,6 @@ function baseTicket(id: `FIV-${string}`, overrides: Partial<Ticket['frontmatter'
       github: null,
       created: { at: '2026-12-03T10:00:00.000Z', by: 'opus' },
       history: [{ at: '2026-12-03T10:00:00.000Z', by: 'opus', action: 'create', to: 'backlog' }],
-      comments: [],
       ...overrides,
     },
     body: '## Objetivo\n\nSpec de prueba.\n',

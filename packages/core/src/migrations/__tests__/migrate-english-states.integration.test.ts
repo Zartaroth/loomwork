@@ -6,7 +6,11 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { afterEach, describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
-import { serializeBacklogConfig, serializeTicket } from '../../domain/codec.ts';
+import {
+  serializeBacklogConfig,
+  serializeTicket,
+  serializeTicketSections,
+} from '../../domain/codec.ts';
 import type { Ticket } from '../../domain/types.ts';
 import { runBacklogCheck } from '../../core/check.ts';
 import { buildBacklogConfig } from '../../core/init-config.ts';
@@ -113,12 +117,12 @@ describe('AC2: migration 0002-english-states on real v1 backlog fixture', () => 
     await runLw(['migrate'], repoDir);
 
     const afterCommits = (await git(loomworkDir, ['log', '--format=%H'])).split('\n');
-    expect(afterCommits.length).toBe(beforeCommits.length + 1);
+    expect(afterCommits.length).toBe(beforeCommits.length + 2);
 
     const migratedConfig = parseYaml(
       await fs.readFile(path.join(loomworkDir, 'loomwork.yaml'), 'utf8'),
     ) as { schemaVersion: number; statuses: Array<{ id: string; column: string }> };
-    expect(migratedConfig.schemaVersion).toBe(2);
+    expect(migratedConfig.schemaVersion).toBe(3);
     expect(migratedConfig.statuses.map((s) => s.id)).toEqual([
       'proposed',
       'backlog',
@@ -186,6 +190,7 @@ describe('AC2: migration 0002-english-states on real v1 backlog fixture', () => 
       },
     ];
 
+    const emptySections = { spec: '', plan: '', log: '', report: '' };
     const unversionedTicket: Ticket = {
       frontmatter: {
         id: 'LW-0001',
@@ -214,9 +219,9 @@ describe('AC2: migration 0002-english-states on real v1 backlog fixture', () => 
             to: 'in-progress',
           },
         ],
-        comments: [],
       },
-      body: '',
+      sections: emptySections,
+      body: serializeTicketSections(emptySections),
     };
 
     await fs.writeFile(

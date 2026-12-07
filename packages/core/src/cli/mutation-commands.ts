@@ -36,6 +36,19 @@ function emitMutation(
   writeStdout(formatMutationResult(result, verb));
 }
 
+async function resolveSpecFileContent(
+  opts: Record<string, string | undefined>,
+  callerCwd: string,
+): Promise<string | undefined> {
+  if (opts.specFile !== undefined && opts.bodyFile !== undefined) {
+    throw new BacklogError(
+      'VALIDATION_ERROR',
+      'Usa solo una opción entre --spec-file y --body-file.',
+    );
+  }
+  return readBodyFile(opts.specFile ?? opts.bodyFile, callerCwd);
+}
+
 export function registerMutationCommands(
   program: Command,
   getService: () => BacklogService,
@@ -56,9 +69,10 @@ export function registerMutationCommands(
       .option('--deps <ids>', 'Dependencias separadas por comas')
       .option('--parent <id>', 'Ticket parent')
       .option('--branch <rama>', 'Rama asociada')
-      .option('--body-file <fichero>', 'Fichero Markdown con la spec'),
+      .option('--spec-file <fichero>', 'Fichero Markdown con la spec')
+      .option('--body-file <fichero>', 'Alias de --spec-file'),
   ).action(async (opts: Record<string, string | undefined>, cmd: Command) => {
-    const body = await readBodyFile(opts.bodyFile, callerCwd);
+    const spec = await resolveSpecFileContent(opts, callerCwd);
     const result = await getService().create({
       title: opts.title ?? '',
       type: TicketTypeSchema.parse(opts.type),
@@ -70,7 +84,7 @@ export function registerMutationCommands(
       deps: opts.deps !== undefined ? await parseDeps(opts.deps, getService) : [],
       parent: opts.parent !== undefined ? await parseTicketId(opts.parent, getService) : null,
       branch: opts.branch ?? null,
-      body,
+      spec,
     });
     emitMutation(result, 'ticket creado', cmd, onAfterWrite);
   });
@@ -87,7 +101,8 @@ export function registerMutationCommands(
       .option('--agent <agente>', 'Agente sugerido')
       .option('--size <tamano>', 'Tamaño (S|M|L|XL)')
       .option('--priority <prioridad>', 'Prioridad (alta|media|baja)')
-      .option('--body-file <fichero>', 'Fichero Markdown con la spec'),
+      .option('--spec-file <fichero>', 'Fichero Markdown con la spec')
+      .option('--body-file <fichero>', 'Alias de --spec-file'),
   ).action(async (opts: Record<string, string | undefined>, cmd: Command) => {
     const rawType = opts.type ?? '';
     if (!PROPOSE_TYPES.includes(rawType as ProposeType)) {
@@ -96,7 +111,7 @@ export function registerMutationCommands(
         `Tipo inválido para propose: "${rawType}". Permitidos: ${PROPOSE_TYPES.join(', ')}.`,
       );
     }
-    const body = await readBodyFile(opts.bodyFile, callerCwd);
+    const spec = await resolveSpecFileContent(opts, callerCwd);
     const result = await getService().propose({
       parent: await parseTicketId(opts.parent ?? '', getService),
       type: rawType as ProposeType,
@@ -106,7 +121,7 @@ export function registerMutationCommands(
       agent: opts.agent !== undefined ? AgentNameSchema.parse(opts.agent) : undefined,
       size: opts.size !== undefined ? TicketSizeSchema.parse(opts.size) : undefined,
       priority: opts.priority !== undefined ? TicketPrioritySchema.parse(opts.priority) : undefined,
-      body,
+      spec,
     });
     emitMutation(result, 'propuesta creada', cmd, onAfterWrite);
   });
@@ -143,9 +158,10 @@ export function registerMutationCommands(
       .option('--parent <id>', 'Nuevo parent (o "null")')
       .option('--branch <rama>', 'Nueva rama (o "null")')
       .option('--pr <numero>', 'Número de PR (o "null")')
-      .option('--body-file <fichero>', 'Fichero Markdown con la nueva spec'),
+      .option('--spec-file <fichero>', 'Fichero Markdown con la nueva spec')
+      .option('--body-file <fichero>', 'Alias de --spec-file'),
   ).action(async (rawId: string, opts: Record<string, string | undefined>, cmd: Command) => {
-    const body = await readBodyFile(opts.bodyFile, callerCwd);
+    const spec = await resolveSpecFileContent(opts, callerCwd);
     const result = await getService().edit(await parseTicketId(rawId, getService), {
       title: opts.title,
       type: opts.type !== undefined ? TicketTypeSchema.parse(opts.type) : undefined,
@@ -168,7 +184,7 @@ export function registerMutationCommands(
             ? null
             : parsePositiveInt(opts.pr, 'pr')
           : undefined,
-      body,
+      spec,
     });
     emitMutation(result, 'ticket actualizado', cmd, onAfterWrite);
   });
@@ -305,11 +321,71 @@ export function registerMutationCommands(
 
   addJsonOption(
     program
+      .command('plan <id>')
+      .description('Escribe o sustituye la sección Plan de un ticket')
+      .requiredOption('--file <fichero>', 'Fichero Markdown con el plan'),
+  ).action(async (rawId: string, opts: { file: string }, cmd: Command) => {
+    const content = (await readBodyFile(opts.file, callerCwd)) ?? '';
+    const result = await getService().plan(await parseTicketId(rawId, getService), content);
+    emitMutation(result, 'plan actualizado', cmd, onAfterWrite);
+  });
+
+  addJsonOption(
+    program
+      .command('task <id> <tn>')
+      .description('Marca o desmarca una tarea del Plan (T1, T2, ...)')
+      .option('--done', 'Marcar tarea como hecha')
+      .option('--undone', 'Marcar tarea como pendiente'),
+  ).action(
+    async (
+      rawId: string,
+      taskId: string,
+      opts: { done?: boolean; undone?: boolean },
+      cmd: Command,
+    ) => {
+      const done = Boolean(opts.done);
+      const undone = Boolean(opts.undone);
+      if (done === undone) {
+        throw new BacklogError(
+          'VALIDATION_ERROR',
+          'Debes indicar exactamente una opción: --done o --undone.',
+        );
+      }
+      const result = await getService().task(await parseTicketId(rawId, getService), taskId, {
+        done,
+      });
+      emitMutation(result, `tarea ${taskId} ${done ? 'hecha' : 'pendiente'}`, cmd, onAfterWrite);
+    },
+  );
+
+  addJsonOption(
+    program
+      .command('log <id>')
+      .description('Añade una entrada a la sección Log del ticket')
+      .requiredOption('--text <texto>', 'Texto de la entrada de log'),
+  ).action(async (rawId: string, opts: { text: string }, cmd: Command) => {
+    const result = await getService().log(await parseTicketId(rawId, getService), opts.text);
+    emitMutation(result, 'entrada de log añadida', cmd, onAfterWrite);
+  });
+
+  addJsonOption(
+    program
+      .command('report <id>')
+      .description('Escribe o sustituye la sección Report de un ticket')
+      .requiredOption('--file <fichero>', 'Fichero Markdown con el reporte'),
+  ).action(async (rawId: string, opts: { file: string }, cmd: Command) => {
+    const content = (await readBodyFile(opts.file, callerCwd)) ?? '';
+    const result = await getService().report(await parseTicketId(rawId, getService), content);
+    emitMutation(result, 'reporte actualizado', cmd, onAfterWrite);
+  });
+
+  addJsonOption(
+    program
       .command('comment <id>')
-      .description('Añade un comentario al ticket')
+      .description('Alias de log: añade una entrada al Log del ticket')
       .requiredOption('--text <texto>', 'Texto del comentario'),
   ).action(async (rawId: string, opts: { text: string }, cmd: Command) => {
-    const result = await getService().comment(await parseTicketId(rawId, getService), opts.text);
-    emitMutation(result, 'comentario añadido', cmd, onAfterWrite);
+    const result = await getService().log(await parseTicketId(rawId, getService), opts.text);
+    emitMutation(result, 'entrada de log añadida', cmd, onAfterWrite);
   });
 }
