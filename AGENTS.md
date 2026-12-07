@@ -53,6 +53,10 @@ checkout; manual mode uses `LOOMWORK_ROLE` / `LOOMWORK_TIER`):
 pnpm lw whoami                         # resolved role, tier, owned ticket and rule
 pnpm lw board                          # columns and the WIP counter
 pnpm lw show LW-0007                   # your ticket: its spec is your brief
+pnpm lw brief LW-0007                  # self-contained worker brief (--json too)
+pnpm lw as orchestrator -- show LW-0007  # manual mode role override (never raises a worker)
+pnpm lw config get tdd.checks.core     # read loomwork.yaml by dotted key
+pnpm lw config set tdd.checks.core '["pnpm lint"]'  # update & commit config (Owner/Orchestrator)
 pnpm lw dor LW-0007                    # Definition of Ready checklist (--json), no move
 pnpm lw create --title "…" --type feature --role builder [--critical true|false]
 pnpm lw edit LW-0007 --role solver     # update ticket role (--spec-file, --epic, --critical…)
@@ -87,4 +91,4 @@ pnpm lw epic reopen EPIC-01            # reopen closed or discarded epic
 ([SDD §4.5–4.6](docs/sdd/04-backlog-model.md#45-definition-of-ready)); both are
 configured in the `dor` and `wip` sections of `loomwork.yaml`.
 
-CLI messages are still in Spanish until LW-0009.
+Remaining Spanish CLI messages will be translated in LW-0031.

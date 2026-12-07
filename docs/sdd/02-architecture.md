@@ -54,10 +54,10 @@ flowchart LR
 
 ## 2.3 Runtime modes
 
-| Mode       | When          | Identity of the caller                                                                                                                             | Dispatching workers                                                 |
-| ---------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| **Orca**   | Orca detected | Deduced fail-closed via the 5-step order below                                                                                                     | `orca orchestration worker-start`, one worktree per ticket          |
-| **Manual** | No Orca       | `LOOMWORK_ROLE` (`owner` \| `orchestrator` \| `worker`) and `LOOMWORK_TIER` env vars set by whoever launches the agent; `loomwork as <role>` helps | The Owner opens the agent and gives it `loomwork ticket brief <id>` |
+| Mode       | When          | Identity of the caller                                                                                                                             | Dispatching workers                                          |
+| ---------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| **Orca**   | Orca detected | Deduced fail-closed via the 5-step order below                                                                                                     | `orca orchestration worker-start`, one worktree per ticket   |
+| **Manual** | No Orca       | `LOOMWORK_ROLE` (`owner` \| `orchestrator` \| `worker`) and `LOOMWORK_TIER` env vars set by whoever launches the agent; `loomwork as <role>` helps | The Owner opens the agent and gives it `loomwork brief <id>` |
 
 Identity resolution runs in strict precedence order:
 
