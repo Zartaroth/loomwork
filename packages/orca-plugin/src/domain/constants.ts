@@ -1,7 +1,6 @@
 import type {
   AgentName,
   ProposeType,
-  TicketArea,
   TicketPriority,
   TicketSize,
   TicketType,
@@ -22,16 +21,6 @@ export const PANEL_PROPOSE_TYPES: readonly ProposeType[] = [
   'fix',
   'chore',
   'docs',
-];
-
-export const PANEL_TICKET_AREAS: readonly TicketArea[] = [
-  'api',
-  'panel',
-  'portal',
-  'packages',
-  'e2e',
-  'docs',
-  'tools',
 ];
 
 export const PANEL_AGENT_NAMES: readonly AgentName[] = [

@@ -13,11 +13,7 @@ import {
 } from '../domain/board-logic.ts';
 import type { OpenBoardResponse, PanelUiState } from '../protocol.ts';
 import type { OrcaFrameApi } from '../types/orca-api.ts';
-import {
-  parseConvertProposalPayload,
-  parsePhaseInput,
-  parseTicketFormPayload,
-} from './actions.ts';
+import { parseConvertProposalPayload, parsePhaseInput, parseTicketFormPayload } from './actions.ts';
 import { bindDragAndKeyboardEvents } from './input-events.ts';
 import { findTicketCard, type PanelAppState } from './state.ts';
 
@@ -262,7 +258,10 @@ export function bindPanelEvents(
     }
 
     const cardEl = target.closest<HTMLElement>('[data-ticket-id]');
-    if (cardEl && (cardEl.classList.contains('kanban-card') || cardEl.classList.contains('list-row'))) {
+    if (
+      cardEl &&
+      (cardEl.classList.contains('kanban-card') || cardEl.classList.contains('list-row'))
+    ) {
       const id = cardEl.dataset.ticketId as TicketId | undefined;
       if (id) {
         selectTicket(id);
@@ -363,14 +362,14 @@ export function bindPanelEvents(
     }
 
     if (form.id === 'modal-ticket-form') {
-      const payload = parseTicketFormPayload(form);
+      const payload = parseTicketFormPayload(form, state.snapshot?.config ?? null);
       const method = form.dataset.mode === 'edit' ? 'backlog.edit' : 'backlog.create';
       void executeMutation(method, payload, { closeModal: true });
       return;
     }
 
     if (form.id === 'modal-convert-form') {
-      const payload = parseConvertProposalPayload(form);
+      const payload = parseConvertProposalPayload(form, state.snapshot?.config ?? null);
       void executeMutation('backlog.convertProposal', payload, { closeModal: true });
     }
   });

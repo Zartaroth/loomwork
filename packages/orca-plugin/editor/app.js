@@ -223,15 +223,6 @@
     "chore",
     "docs"
   ];
-  var PANEL_TICKET_AREAS = [
-    "api",
-    "panel",
-    "portal",
-    "packages",
-    "e2e",
-    "docs",
-    "tools"
-  ];
   var PANEL_AGENT_NAMES = [
     "agy",
     "sonnet",
@@ -574,9 +565,7 @@
     const agentOpts = PANEL_AGENT_NAMES.map(
       (a) => `<option value="${a}"${f.agent === a ? " selected" : ""}>${AGENT_LABELS[a]}</option>`
     ).join("");
-    const areaOpts = PANEL_TICKET_AREAS.map(
-      (a) => `<option value="${a}"${f.area === a ? " selected" : ""}>${a}</option>`
-    ).join("");
+    const areaOpts = (state.snapshot?.config?.fields.areas ?? []).map((a) => `<option value="${a}"${f.area === a ? " selected" : ""}>${a}</option>`).join("");
     const typeOpts = PANEL_TICKET_TYPES.map(
       (t) => `<option value="${t}"${f.type === t ? " selected" : ""}>${t}</option>`
     ).join("");
@@ -724,7 +713,7 @@
       <div class="topbar-left">
         <div class="brand">
           <span class="brand-title">Backlog</span>
-          ${snapshot?.status === "ready" ? `<span class="repo-badge" title="${escapeHtmlText(snapshot.backlogDir ?? "")}">${snapshot.source === "setting" ? "Ruta manual" : escapeHtmlText(snapshot.config?.project.name ?? "fivold")}</span>` : ""}
+          ${snapshot?.status === "ready" ? `<span class="repo-badge" title="${escapeHtmlText(snapshot.backlogDir ?? "")}">${snapshot.source === "setting" ? "Ruta manual" : escapeHtmlText(snapshot.config?.project.name ?? "backlog")}</span>` : ""}
           ${snapshot && snapshot.checkIssuesCount > 0 ? `<span class="badge-warn" title="Problemas detectados por backlog check">${snapshot.checkIssuesCount} avisos</span>` : ""}
         </div>
       </div>
@@ -1216,15 +1205,19 @@
       return null;
     }
     const num = Number(raw);
-    if (num >= 0 && num <= 5 && Number.isInteger(num)) {
+    if (num >= 0 && Number.isInteger(num)) {
       return num;
     }
     return null;
   }
-  function parseDepsInput(raw) {
-    return raw.split(/[\s,]+/).map((item) => item.trim().toUpperCase()).filter((item) => /^FIV-\d{4,}$/.test(item));
+  function ticketIdRegex(config) {
+    return new RegExp(`^${config?.project.ticketPrefix ?? "[A-Z][A-Z0-9]{1,9}"}-\\d{4,}$`);
   }
-  function parseTicketFormPayload(form) {
+  function parseDepsInput(raw, config) {
+    const idRegex = ticketIdRegex(config);
+    return raw.split(/[\s,]+/).map((item) => item.trim().toUpperCase()).filter((item) => idRegex.test(item));
+  }
+  function parseTicketFormPayload(form, config) {
     const data = new FormData(form);
     const mode = form.dataset.mode === "edit" ? "edit" : "create";
     const areas = data.getAll("area").map(String);
@@ -1233,11 +1226,11 @@
       title: String(data.get("title") ?? "").trim(),
       type: String(data.get("type") ?? "feature"),
       phase: parsePhaseInput(String(data.get("phase") ?? "0")),
-      area: areas.length > 0 ? areas : ["api"],
+      area: areas,
       agent: String(data.get("agent") ?? "agy"),
       size: String(data.get("size") ?? "M"),
       priority: String(data.get("priority") ?? "media"),
-      deps: parseDepsInput(String(data.get("deps") ?? "")),
+      deps: parseDepsInput(String(data.get("deps") ?? ""), config),
       branch: branchRaw.length > 0 ? branchRaw : null,
       body: String(data.get("body") ?? "")
     };
@@ -1249,16 +1242,16 @@
     }
     return base;
   }
-  function parseConvertProposalPayload(form) {
+  function parseConvertProposalPayload(form, config) {
     const data = new FormData(form);
     const areas = data.getAll("area").map(String);
     const parentRaw = String(data.get("parent") ?? "").trim().toUpperCase();
     return {
       id: form.dataset.ticketId,
-      parent: /^FIV-\d{4,}$/.test(parentRaw) ? parentRaw : null,
+      parent: ticketIdRegex(config).test(parentRaw) ? parentRaw : null,
       type: String(data.get("type") ?? "feature"),
       phase: parsePhaseInput(String(data.get("phase") ?? "0")),
-      area: areas.length > 0 ? areas : ["api"],
+      area: areas,
       agent: String(data.get("agent") ?? "agy"),
       size: String(data.get("size") ?? "M"),
       priority: String(data.get("priority") ?? "media"),
@@ -1725,13 +1718,13 @@
         return;
       }
       if (form.id === "modal-ticket-form") {
-        const payload = parseTicketFormPayload(form);
+        const payload = parseTicketFormPayload(form, state.snapshot?.config ?? null);
         const method = form.dataset.mode === "edit" ? "backlog.edit" : "backlog.create";
         void executeMutation(method, payload, { closeModal: true });
         return;
       }
       if (form.id === "modal-convert-form") {
-        const payload = parseConvertProposalPayload(form);
+        const payload = parseConvertProposalPayload(form, state.snapshot?.config ?? null);
         void executeMutation("backlog.convertProposal", payload, { closeModal: true });
       }
     });
@@ -1757,17 +1750,17 @@ Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
 - [ ] Lint, typecheck y pruebas en verde
 - [ ] PR abierto contra develop
 `;
-  function renderPhaseOptions(selected, phasesCount = 6) {
+  function renderPhaseOptions(selected, phases) {
     const opts = [`<option value="null"${selected === null ? " selected" : ""}>Sin fase</option>`];
-    for (let i = 0; i < phasesCount; i += 1) {
+    for (const phase of phases) {
       opts.push(
-        `<option value="${i}"${selected === i ? " selected" : ""}>Fase ${i}</option>`
+        `<option value="${phase.id}"${selected === phase.id ? " selected" : ""}>Fase ${phase.id} \xB7 ${escapeHtmlText(phase.name)}</option>`
       );
     }
     return opts.join("");
   }
-  function renderAreaCheckboxes(selected) {
-    return PANEL_TICKET_AREAS.map(
+  function renderAreaCheckboxes(selected, areas) {
+    return areas.map(
       (area) => `
     <label class="area-check">
       <input type="checkbox" name="area" value="${area}"${selected.includes(area) ? " checked" : ""} />
@@ -1780,6 +1773,9 @@ Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
     if (modal.kind === "none") {
       return "";
     }
+    const phases = state.snapshot?.config?.phases ?? [];
+    const areas = state.snapshot?.config?.fields.areas ?? [];
+    const prefix = state.snapshot?.config?.project.ticketPrefix ?? "ID";
     if (modal.kind === "transition") {
       return `
       <div class="modal-backdrop" data-modal-backdrop="1">
@@ -1813,7 +1809,7 @@ Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
     if (modal.kind === "create" || modal.kind === "edit") {
       const existing = modal.kind === "edit" ? findTicketCard(state, modal.ticketId) : null;
       const fm = existing?.frontmatter;
-      const defaultPhase = fm?.phase !== void 0 ? fm.phase : typeof state.filters.phase === "number" ? state.filters.phase : 0;
+      const defaultPhase = fm?.phase !== void 0 ? fm.phase : typeof state.filters.phase === "number" ? state.filters.phase : phases[0]?.id ?? null;
       return `
       <div class="modal-backdrop" data-modal-backdrop="1">
         <div class="modal-card modal-lg" role="dialog" aria-label="${modal.kind === "create" ? "Nuevo ticket" : `Editar ${fm?.id ?? ""}`}">
@@ -1836,7 +1832,7 @@ Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
               <label class="field">
                 <span>Fase</span>
                 <select name="phase" class="select">
-                  ${renderPhaseOptions(defaultPhase)}
+                  ${renderPhaseOptions(defaultPhase, phases)}
                 </select>
               </label>
               <label class="field">
@@ -1864,11 +1860,11 @@ Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
             </div>
             <div class="field">
               <span>\xC1reas</span>
-              <div class="area-checks">${renderAreaCheckboxes(fm?.area ?? ["api"])}</div>
+              <div class="area-checks">${renderAreaCheckboxes(fm?.area ?? [], areas)}</div>
             </div>
             <label class="field">
               <span>Dependencias (IDs separados por coma)</span>
-              <input name="deps" type="text" class="input" value="${escapeHtmlText((fm?.deps ?? []).join(", "))}" placeholder="FIV-0001, FIV-0002" />
+              <input name="deps" type="text" class="input" value="${escapeHtmlText((fm?.deps ?? []).join(", "))}" placeholder="${prefix}-0001, ${prefix}-0002" />
             </label>
             <label class="field">
               <span>Spec (Markdown)</span>
@@ -1899,7 +1895,7 @@ Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
           <form id="modal-convert-form" data-ticket-id="${escapeHtmlText(fm.id)}" class="modal-form">
             <label class="field">
               <span>Ticket padre (parent)</span>
-              <input name="parent" type="text" class="input" value="${escapeHtmlText(fm.parent ?? "")}" placeholder="FIV-0003" />
+              <input name="parent" type="text" class="input" value="${escapeHtmlText(fm.parent ?? "")}" placeholder="${prefix}-0003" />
             </label>
             <div class="form-grid-3">
               <label class="field">
@@ -1911,7 +1907,7 @@ Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
               <label class="field">
                 <span>Fase</span>
                 <select name="phase" class="select">
-                  ${renderPhaseOptions(fm.phase)}
+                  ${renderPhaseOptions(fm.phase, phases)}
                 </select>
               </label>
               <label class="field">
@@ -1935,7 +1931,7 @@ Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
             </div>
             <div class="field">
               <span>\xC1reas</span>
-              <div class="area-checks">${renderAreaCheckboxes(fm.area)}</div>
+              <div class="area-checks">${renderAreaCheckboxes(fm.area, areas)}</div>
             </div>
             <label class="area-check">
               <input type="checkbox" name="markReady" />

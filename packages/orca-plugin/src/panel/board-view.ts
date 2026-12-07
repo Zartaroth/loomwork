@@ -10,7 +10,6 @@ import {
 } from '../domain/board-logic.ts';
 import {
   PANEL_AGENT_NAMES,
-  PANEL_TICKET_AREAS,
   PANEL_TICKET_PRIORITIES,
   PANEL_TICKET_TYPES,
 } from '../domain/constants.ts';
@@ -40,12 +39,11 @@ function hasAnyFilter(state: PanelAppState): boolean {
 function renderFilterSelectsHtml(state: PanelAppState): string {
   const f = state.filters;
   const agentOpts = PANEL_AGENT_NAMES.map(
-    (a) =>
-      `<option value="${a}"${f.agent === a ? ' selected' : ''}>${AGENT_LABELS[a]}</option>`,
+    (a) => `<option value="${a}"${f.agent === a ? ' selected' : ''}>${AGENT_LABELS[a]}</option>`,
   ).join('');
-  const areaOpts = PANEL_TICKET_AREAS.map(
-    (a) => `<option value="${a}"${f.area === a ? ' selected' : ''}>${a}</option>`,
-  ).join('');
+  const areaOpts = (state.snapshot?.config?.fields.areas ?? [])
+    .map((a) => `<option value="${a}"${f.area === a ? ' selected' : ''}>${a}</option>`)
+    .join('');
   const typeOpts = PANEL_TICKET_TYPES.map(
     (t) => `<option value="${t}"${f.type === t ? ' selected' : ''}>${t}</option>`,
   ).join('');
@@ -118,9 +116,7 @@ function renderFiltersBar(state: PanelAppState, viewMode: BoardViewMode): string
           }
         </div>
         ${
-          state.compactFiltersOpen
-            ? `<div class="compact-filters-drawer">${selectsHtml}</div>`
-            : ''
+          state.compactFiltersOpen ? `<div class="compact-filters-drawer">${selectsHtml}</div>` : ''
         }
       </div>
     `;
@@ -238,7 +234,7 @@ export function renderBoardHtml(state: PanelAppState): string {
           <span class="brand-title">Backlog</span>
           ${
             snapshot?.status === 'ready'
-              ? `<span class="repo-badge" title="${escapeHtmlText(snapshot.backlogDir ?? '')}">${snapshot.source === 'setting' ? 'Ruta manual' : escapeHtmlText(snapshot.config?.project.name ?? 'fivold')}</span>`
+              ? `<span class="repo-badge" title="${escapeHtmlText(snapshot.backlogDir ?? '')}">${snapshot.source === 'setting' ? 'Ruta manual' : escapeHtmlText(snapshot.config?.project.name ?? 'backlog')}</span>`
               : ''
           }
           ${

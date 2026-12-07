@@ -1,5 +1,6 @@
 import type {
   AgentName,
+  BacklogConfig,
   ProposeType,
   TicketArea,
   TicketId,
@@ -22,21 +23,28 @@ export function parsePhaseInput(raw: string): TicketPhase {
     return null;
   }
   const num = Number(raw);
-  if (num >= 0 && num <= 5 && Number.isInteger(num)) {
-    return num as TicketPhase;
+  if (num >= 0 && Number.isInteger(num)) {
+    return num;
   }
   return null;
 }
 
-export function parseDepsInput(raw: string): TicketId[] {
+/** Regex de ids del backlog: con su prefijo configurado, o con la forma genérica sin config. */
+function ticketIdRegex(config: BacklogConfig | null): RegExp {
+  return new RegExp(`^${config?.project.ticketPrefix ?? '[A-Z][A-Z0-9]{1,9}'}-\\d{4,}$`);
+}
+
+export function parseDepsInput(raw: string, config: BacklogConfig | null): TicketId[] {
+  const idRegex = ticketIdRegex(config);
   return raw
     .split(/[\s,]+/)
     .map((item) => item.trim().toUpperCase())
-    .filter((item): item is TicketId => /^FIV-\d{4,}$/.test(item));
+    .filter((item): item is TicketId => idRegex.test(item));
 }
 
 export function parseTicketFormPayload(
   form: HTMLFormElement,
+  config: BacklogConfig | null,
 ): CreateTicketPayload | EditTicketPayload {
   const data = new FormData(form);
   const mode = form.dataset.mode === 'edit' ? 'edit' : 'create';
@@ -47,11 +55,11 @@ export function parseTicketFormPayload(
     title: String(data.get('title') ?? '').trim(),
     type: String(data.get('type') ?? 'feature') as TicketType,
     phase: parsePhaseInput(String(data.get('phase') ?? '0')),
-    area: areas.length > 0 ? areas : (['api'] as TicketArea[]),
+    area: areas,
     agent: String(data.get('agent') ?? 'agy') as AgentName,
     size: String(data.get('size') ?? 'M') as TicketSize,
     priority: String(data.get('priority') ?? 'media') as TicketPriority,
-    deps: parseDepsInput(String(data.get('deps') ?? '')),
+    deps: parseDepsInput(String(data.get('deps') ?? ''), config),
     branch: branchRaw.length > 0 ? branchRaw : null,
     body: String(data.get('body') ?? ''),
   };
@@ -65,17 +73,22 @@ export function parseTicketFormPayload(
   return base;
 }
 
-export function parseConvertProposalPayload(form: HTMLFormElement): ConvertProposalPayload {
+export function parseConvertProposalPayload(
+  form: HTMLFormElement,
+  config: BacklogConfig | null,
+): ConvertProposalPayload {
   const data = new FormData(form);
   const areas = data.getAll('area').map(String) as TicketArea[];
-  const parentRaw = String(data.get('parent') ?? '').trim().toUpperCase();
+  const parentRaw = String(data.get('parent') ?? '')
+    .trim()
+    .toUpperCase();
 
   return {
     id: form.dataset.ticketId as TicketId,
-    parent: /^FIV-\d{4,}$/.test(parentRaw) ? (parentRaw as TicketId) : null,
+    parent: ticketIdRegex(config).test(parentRaw) ? (parentRaw as TicketId) : null,
     type: String(data.get('type') ?? 'feature') as ProposeType,
     phase: parsePhaseInput(String(data.get('phase') ?? '0')),
-    area: areas.length > 0 ? areas : (['api'] as TicketArea[]),
+    area: areas,
     agent: String(data.get('agent') ?? 'agy') as AgentName,
     size: String(data.get('size') ?? 'M') as TicketSize,
     priority: String(data.get('priority') ?? 'media') as TicketPriority,
