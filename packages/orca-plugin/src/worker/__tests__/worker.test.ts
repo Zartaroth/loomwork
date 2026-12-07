@@ -200,6 +200,24 @@ describe('worker activation and handlers', () => {
     expect(initial.actor.role).toBe('titular');
     expect(initial.actor.actor).toBe('titular');
     expect(initial.tickets).toHaveLength(0);
+    expect(initial.epics).toEqual([]);
+
+    const epicSvc = new BacklogService({
+      cwd: repoDir,
+      disablePush: true,
+      actorOverride: {
+        role: 'opus',
+        actor: 'opus',
+        sessionId: null,
+        dispatchId: null,
+        terminalHandle: null,
+        orcaAgent: null,
+        reason: 'Setup epic test',
+      },
+    });
+    await epicSvc.createEpic({ title: 'Épica de prueba' });
+    const afterEpic = await mock.request<BacklogSnapshot>('backlog.refresh');
+    expect(afterEpic.epics).toEqual([{ id: 'EPIC-01', title: 'Épica de prueba', status: 'open' }]);
 
     const created1 = await mock.request<WorkerMutationResponse>('backlog.create', {
       title: 'Ticket padre',

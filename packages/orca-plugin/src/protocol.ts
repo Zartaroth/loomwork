@@ -3,6 +3,8 @@ import type {
   AgentName,
   AllowedTransitionOption,
   BacklogConfig,
+  EpicId,
+  EpicStatus,
   ProposeType,
   TicketArea,
   TicketFrontmatter,
@@ -75,6 +77,12 @@ export interface TicketCardDto {
 
 export type SnapshotStatus = 'ready' | 'not-initialized' | 'error';
 
+export interface EpicSummaryDto {
+  id: EpicId;
+  title: string;
+  status: EpicStatus;
+}
+
 export interface BacklogSnapshot {
   status: SnapshotStatus;
   backlogDir: string | null;
@@ -83,6 +91,7 @@ export interface BacklogSnapshot {
   errorMessage?: string;
   actor: ActorContext;
   config: BacklogConfig | null;
+  epics?: EpicSummaryDto[];
   tickets: TicketCardDto[];
   checkIssuesCount: number;
   updatedAt: string;

@@ -141,6 +141,56 @@ export type HistoryRuleVersion = 'v1';
 export type TicketId = `${string}-${string}`;
 
 /**
+ * Estados posibles de una épica.
+ */
+export const EPIC_STATUSES = ['open', 'closed', 'discarded'] as const;
+export type EpicStatus = (typeof EPIC_STATUSES)[number];
+
+/**
+ * Identificador de épica con formato `EPIC-<nn>` (2 dígitos mínimo, creciendo si hace falta).
+ */
+export type EpicId = `EPIC-${string}`;
+
+/**
+ * Acciones registradas en el historial de una épica.
+ */
+export const EPIC_HISTORY_ACTIONS = ['create', 'edit', 'close', 'discard', 'reopen'] as const;
+export type EpicHistoryAction = (typeof EPIC_HISTORY_ACTIONS)[number];
+
+/**
+ * Entrada individual del historial de una épica.
+ */
+export interface EpicHistoryEntry {
+  at: string;
+  by: ActorName;
+  action: EpicHistoryAction;
+  from?: EpicStatus;
+  to?: EpicStatus;
+  reason?: string;
+}
+
+/**
+ * Frontmatter completo de un fichero `epics/EPIC-<nn>.md`.
+ */
+export interface EpicFrontmatter {
+  id: EpicId;
+  title: string;
+  phase?: number | null;
+  sdd?: string | null;
+  status: EpicStatus;
+  created: TicketCreated;
+  history: EpicHistoryEntry[];
+}
+
+/**
+ * Épica completa: frontmatter validado y cuerpo Markdown libre (objetivo y alcance).
+ */
+export interface Epic {
+  frontmatter: EpicFrontmatter;
+  body: string;
+}
+
+/**
  * Id de fase (entero no negativo declarado en `phases` de `loomwork.yaml`) o `null`.
  */
 export type TicketPhase = number | null;
@@ -197,6 +247,7 @@ export interface TicketComment {
  */
 export interface TicketFrontmatter {
   id: TicketId;
+  epic?: EpicId;
   title: string;
   type: TicketType;
   phase: TicketPhase;

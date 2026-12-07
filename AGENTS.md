@@ -59,7 +59,16 @@ pnpm lw log LW-0007 --text "…"         # append a timestamped Log entry
 pnpm lw report LW-0007 --file rep.md   # write Report before review
 pnpm lw review LW-0007 --pr 12         # move to in-review (requires non-empty Report)
 pnpm lw edit LW-0007 --spec-file s.md  # update Spec (owner/orchestrator)
+pnpm lw edit LW-0007 --epic EPIC-01     # link ticket to epic (or --epic none; owner/orchestrator)
+pnpm lw list --epic EPIC-01            # filter tickets by epic
 pnpm lw propose --parent LW-0007 --type bug --title "…" --spec-file f.md
+pnpm lw epic create --title "…" [--phase N] [--sdd path#anchor] [--body-file f.md]
+pnpm lw epic edit EPIC-01 [--title "…"] [--phase N] [--sdd path#anchor] [--body-file f.md]
+pnpm lw epic list [--status open]      # list epics with progress (done/total)
+pnpm lw epic show EPIC-01              # epic detail, tickets by status, progress
+pnpm lw epic close EPIC-01             # close when all tickets are done/discarded
+pnpm lw epic discard EPIC-01 --reason "…"
+pnpm lw epic reopen EPIC-01            # reopen closed or discarded epic
 ```
 
 CLI messages are still in Spanish until LW-0009.

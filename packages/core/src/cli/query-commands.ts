@@ -7,6 +7,7 @@ import {
   addJsonOption,
   isJsonMode,
   parseArea,
+  parseEpicId,
   parsePhase,
   parseTicketId,
   readPhasesFile,
@@ -110,6 +111,7 @@ export function registerQueryCommands(
     program
       .command('list')
       .description('Lista los tickets del backlog con filtros opcionales')
+      .option('--epic <epic>', 'Filtrar por épica (EPIC-<nn>)')
       .option('--phase <N>', 'Filtrar por fase (id de fase o null)')
       .option('--status <estado>', 'Filtrar por estado')
       .option('--agent <agente>', 'Filtrar por agente')
@@ -117,6 +119,7 @@ export function registerQueryCommands(
       .option('--mine', 'Mostrar solo mis tickets'),
   ).action(async (opts: Record<string, unknown>, cmd: Command) => {
     const tickets = await getService().list({
+      epic: typeof opts.epic === 'string' ? parseEpicId(opts.epic) : undefined,
       phase: typeof opts.phase === 'string' ? parsePhase(opts.phase) : undefined,
       status: typeof opts.status === 'string' ? TicketStatusSchema.parse(opts.status) : undefined,
       agent: typeof opts.agent === 'string' ? AgentNameSchema.parse(opts.agent) : undefined,
@@ -139,12 +142,16 @@ export function registerQueryCommands(
   addJsonOption(
     program.command('show <id>').description('Muestra el ticket completo con su spec e historial'),
   ).action(async (rawId: string, _opts, cmd: Command) => {
-    const ticket = await getService().show(await parseTicketId(rawId, getService));
+    const service = getService();
+    const ticket = await service.show(await parseTicketId(rawId, getService));
+    const epicSummary = ticket.frontmatter.epic
+      ? await service.resolveEpicSummary(ticket.frontmatter.epic)
+      : null;
     if (isJsonMode(cmd)) {
-      printJson({ ok: true, ticket });
+      printJson({ ok: true, ticket, ...(epicSummary ? { epic: epicSummary } : {}) });
       return;
     }
-    writeStdout(formatTicketDetail(ticket));
+    writeStdout(formatTicketDetail(ticket, epicSummary));
   });
 
   addJsonOption(

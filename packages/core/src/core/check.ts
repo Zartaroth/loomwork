@@ -7,10 +7,12 @@ import { validateTicketAgainstConfig } from '../domain/config-rules.ts';
 import type { BacklogConfig, Ticket, TicketFrontmatter, TicketId } from '../domain/types.ts';
 import { readNextIdNumber } from '../infra/id-allocator.ts';
 import { listTicketFiles, readBacklogConfig } from '../infra/storage.ts';
+import { validateEpicsInCheck } from './check-epics.ts';
 import { validateTicketSectionsAndContent } from './check-sections.ts';
 
 export interface CheckIssue {
   ticketId: string | null;
+  epicId?: string | null;
   code:
     | 'INVALID_CONFIG'
     | 'INVALID_NEXT_ID'
@@ -26,13 +28,20 @@ export interface CheckIssue {
     | 'INVALID_SECTIONS'
     | 'INVALID_PLAN'
     | 'INVALID_LOG'
-    | 'DONE_WITH_UNCHECKED_TASKS';
+    | 'DONE_WITH_UNCHECKED_TASKS'
+    | 'INVALID_EPIC'
+    | 'EPIC_FILENAME_MISMATCH'
+    | 'DUPLICATE_EPIC_ID'
+    | 'INVALID_EPIC_HISTORY'
+    | 'MISSING_EPIC'
+    | 'EPIC_READY_TO_CLOSE';
   message: string;
 }
 
 export interface CheckResult {
   ok: boolean;
   ticketCount: number;
+  epicCount: number;
   issues: CheckIssue[];
   warnings: CheckIssue[];
 }
@@ -414,9 +423,14 @@ export async function runBacklogCheck(backlogDir: string): Promise<CheckResult> 
 
   issues.push(...detectDependencyCycles(ticketsById));
 
+  const epicCheck = await validateEpicsInCheck(backlogDir, config, ticketsById);
+  issues.push(...epicCheck.issues);
+  warnings.push(...epicCheck.warnings);
+
   return {
     ok: issues.length === 0,
     ticketCount: rawFiles.length,
+    epicCount: epicCheck.epicCount,
     issues,
     warnings,
   };

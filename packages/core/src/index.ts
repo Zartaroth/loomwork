@@ -3,6 +3,8 @@ export {
   ACTOR_NAMES,
   ACTOR_ROLES,
   AGENT_NAMES,
+  EPIC_HISTORY_ACTIONS,
+  EPIC_STATUSES,
   HISTORY_ACTIONS,
   LEGACY_SPANISH_STATUSES,
   PROPOSE_TYPES,
@@ -19,6 +21,12 @@ export {
   type BacklogConfig,
   type BacklogConfigV1,
   type BacklogConfigV2,
+  type Epic,
+  type EpicFrontmatter,
+  type EpicHistoryAction,
+  type EpicHistoryEntry,
+  type EpicId,
+  type EpicStatus,
   type HistoryAction,
   type HistoryEntry,
   type HistoryRuleVersion,
@@ -59,6 +67,12 @@ export {
   BacklogConfigSchema,
   BacklogConfigV1Schema,
   BacklogConfigV2Schema,
+  EPIC_ID_REGEX,
+  EpicFrontmatterSchema,
+  EpicHistoryActionSchema,
+  EpicHistoryEntrySchema,
+  EpicIdSchema,
+  EpicStatusSchema,
   HistoryActionSchema,
   HistoryEntrySchema,
   HistoryRuleVersionSchema,
@@ -107,13 +121,16 @@ export {
   type SupportedStatusLanguage,
 } from './domain/status-labels.ts';
 export {
+  canonicalizeEpicFrontmatter,
   canonicalizeFrontmatter,
   normalizeMarkdownBody,
   parseBacklogConfig,
+  parseEpic,
   parseLegacyBacklogConfig,
   parseLoomworkConfig,
   parseTicket,
   serializeBacklogConfig,
+  serializeEpic,
   serializeLoomworkConfig,
   serializeTicket,
   type SerializableTicket,
@@ -150,7 +167,13 @@ export {
   type OrcaWorkerSummary,
 } from './infra/actor.ts';
 export { CliGitAdapter, formatBacklogCommitMessage, type GitPort } from './infra/git.ts';
-export { allocateNextTicketId, formatTicketId, readNextIdNumber } from './infra/id-allocator.ts';
+export {
+  allocateNextEpicId,
+  allocateNextTicketId,
+  formatEpicId,
+  formatTicketId,
+  readNextIdNumber,
+} from './infra/id-allocator.ts';
 export {
   withBacklogLock,
   withSyncLockOrCoalesce,
@@ -169,16 +192,23 @@ export {
 } from './infra/storage-constants.ts';
 export {
   ensureBaseFiles,
+  epicAbsolutePath,
+  epicRelativePath,
+  listEpicFiles,
   listTicketFiles,
+  readAllEpics,
   readAllTickets,
   readBacklogConfig,
+  readEpic,
   readTicket,
   ticketAbsolutePath,
   ticketRelativePath,
   writeBacklogConfig,
+  writeEpic,
   writeTicket,
   type RawTicketEntry,
 } from './infra/storage.ts';
+export { computeEpicProgress } from './core/epic-ops.ts';
 export {
   assertBacklogInitialized,
   listGitWorktrees,
@@ -234,9 +264,16 @@ export {
   type BacklogServiceOptions,
 } from './core/service.ts';
 export type {
+  CreateEpicInput,
   CreateTicketInput,
+  EditEpicInput,
   EditTicketInput,
+  EpicDetail,
+  EpicListEntry,
+  EpicMutationResult,
+  EpicProgress,
   InitBacklogResult,
+  ListEpicsFilter,
   ListTicketsFilter,
   MoveTicketOptions,
   MutationResult,

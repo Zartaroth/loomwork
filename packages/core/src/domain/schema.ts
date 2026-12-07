@@ -3,12 +3,15 @@ import {
   ACTOR_NAMES,
   ACTOR_ROLES,
   AGENT_NAMES,
+  EPIC_HISTORY_ACTIONS,
+  EPIC_STATUSES,
   HISTORY_ACTIONS,
   LEGACY_SPANISH_STATUSES,
   TICKET_PRIORITIES,
   TICKET_SIZES,
   TICKET_STATUSES,
   TICKET_TYPES,
+  type EpicId,
   type TicketId,
 } from './types.ts';
 
@@ -22,6 +25,25 @@ export const TICKET_PREFIX_REGEX = /^[A-Z][A-Z0-9]{1,9}$/;
  * concreto se comprueba contra su configuración (véase `config-rules.ts`).
  */
 export const TICKET_ID_REGEX = /^[A-Z][A-Z0-9]{1,9}-\d{4,}$/;
+
+/**
+ * Forma de un identificador de épica `EPIC-<nn>` (>= 2 dígitos).
+ */
+export const EPIC_ID_REGEX = /^EPIC-\d{2,}$/;
+
+/**
+ * Esquema Zod para la forma `EPIC-<nn>`.
+ */
+export const EpicIdSchema = z
+  .string()
+  .regex(
+    EPIC_ID_REGEX,
+    'El identificador de épica debe tener el formato EPIC-<nn> (p. ej. EPIC-01).',
+  )
+  .transform((value) => value as EpicId);
+
+export const EpicStatusSchema = z.enum(EPIC_STATUSES);
+export const EpicHistoryActionSchema = z.enum(EPIC_HISTORY_ACTIONS);
 
 /**
  * Un área es kebab-case en minúsculas (`core`, `board-ui`).
@@ -97,11 +119,36 @@ export const TicketCommentSchema = z.object({
   text: z.string().min(1),
 });
 
+export const EpicHistoryEntrySchema = z.object({
+  at: IsoTimestampSchema,
+  by: ActorNameSchema,
+  action: EpicHistoryActionSchema,
+  from: EpicStatusSchema.optional(),
+  to: EpicStatusSchema.optional(),
+  reason: z.string().min(1).optional(),
+});
+
+/**
+ * Esquema Zod completo del frontmatter YAML de una épica (`epics/EPIC-<nn>.md`).
+ */
+export const EpicFrontmatterSchema = z.object({
+  id: EpicIdSchema,
+  title: z.string().trim().min(1, 'El título de la épica no puede estar vacío.'),
+  phase: TicketPhaseSchema.optional(),
+  sdd: z.string().trim().min(1).nullable().optional(),
+  status: EpicStatusSchema,
+  created: TicketCreatedSchema,
+  history: z
+    .array(EpicHistoryEntrySchema)
+    .min(1, 'El historial de la épica debe contener al menos una entrada.'),
+});
+
 /**
  * Esquema Zod completo del frontmatter YAML de un ticket (esquema v3).
  */
 export const TicketFrontmatterSchema = z.object({
   id: TicketIdSchema,
+  epic: EpicIdSchema.optional(),
   title: z.string().trim().min(1, 'El título del ticket no puede estar vacío.'),
   type: TicketTypeSchema,
   phase: TicketPhaseSchema,

@@ -11,6 +11,7 @@ export function filterTickets(
   actor: ActorContext | null,
 ): TicketFrontmatter[] {
   return tickets.filter((ticket) => {
+    if (filter.epic !== undefined && ticket.epic !== filter.epic) return false;
     if (filter.phase !== undefined && ticket.phase !== filter.phase) return false;
     if (filter.status !== undefined && ticket.status !== filter.status) return false;
     if (filter.agent !== undefined && ticket.agent !== filter.agent) return false;

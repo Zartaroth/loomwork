@@ -6,9 +6,10 @@ import { z } from 'zod';
 import type { BacklogService } from '../core/service.ts';
 import { invalidTicketIdMessage, ticketIdRegexFor } from '../domain/config-rules.ts';
 import { BacklogError } from '../domain/errors.ts';
-import { PhaseConfigSchema, RosterSchema } from '../domain/schema.ts';
+import { EPIC_ID_REGEX, PhaseConfigSchema, RosterSchema } from '../domain/schema.ts';
 import type {
   BacklogConfig,
+  EpicId,
   PhaseConfig,
   RosterConfig,
   TicketArea,
@@ -31,6 +32,25 @@ export async function parseTicketId(raw: string, getService: ServiceGetter): Pro
     throw new BacklogError('VALIDATION_ERROR', invalidTicketIdMessage(raw, prefix));
   }
   return raw as TicketId;
+}
+
+export function parseEpicId(raw: string): EpicId {
+  const trimmed = raw.trim();
+  if (!EPIC_ID_REGEX.test(trimmed)) {
+    throw new BacklogError(
+      'VALIDATION_ERROR',
+      `Identificador de épica inválido "${raw}". Usa el formato EPIC-<nn> (p. ej. EPIC-01).`,
+    );
+  }
+  return trimmed as EpicId;
+}
+
+export function parseNullableEpicId(raw: string): EpicId | null {
+  const trimmed = raw.trim();
+  if (trimmed === 'none' || trimmed === 'null') {
+    return null;
+  }
+  return parseEpicId(trimmed);
 }
 
 /**
