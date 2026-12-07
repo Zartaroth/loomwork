@@ -1231,7 +1231,9 @@
             ${specChecklist.total > 0 ? `<span class="checklist-counter">Hecho cuando: ${specChecklist.done}/${specChecklist.total}</span>` : ""}
           </div>
           <div class="markdown-body" data-spec-markdown="1">
-            ${sections.spec.trim().length > 0 ? renderMarkdownToHtml(sections.spec, { interactiveChecklist: card.permissions.edit }) : '<p class="muted-text">Este ticket no tiene spec todav\xEDa.</p>'}
+            ${sections.spec.trim().length > 0 ? renderMarkdownToHtml(sections.spec, {
+      interactiveChecklist: card.permissions.edit
+    }) : '<p class="muted-text">Este ticket no tiene spec todav\xEDa.</p>'}
           </div>
         </div>
 
