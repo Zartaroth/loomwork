@@ -2,6 +2,10 @@ import type {
   ActorContext,
   AgentName,
   BacklogConfig,
+  Epic,
+  EpicFrontmatter,
+  EpicId,
+  EpicStatus,
   ProposeType,
   Ticket,
   TicketArea,
@@ -35,6 +39,7 @@ export interface BacklogServiceOptions {
 export interface CreateTicketInput {
   title: string;
   type: TicketType;
+  epic?: EpicId;
   phase?: TicketPhase;
   area?: TicketArea[];
   agent?: AgentName;
@@ -51,6 +56,7 @@ export interface ProposeTicketInput {
   parent: TicketId;
   type: ProposeType;
   title: string;
+  epic?: EpicId | null;
   phase?: TicketPhase;
   area?: TicketArea[];
   agent?: AgentName;
@@ -63,6 +69,7 @@ export interface ProposeTicketInput {
 export interface EditTicketInput {
   title?: string;
   type?: TicketType;
+  epic?: EpicId | null;
   phase?: TicketPhase;
   area?: TicketArea[];
   agent?: AgentName;
@@ -77,6 +84,7 @@ export interface EditTicketInput {
 }
 
 export interface ListTicketsFilter {
+  epic?: EpicId;
   phase?: TicketPhase;
   status?: TicketStatus;
   agent?: AgentName;
@@ -126,12 +134,55 @@ export interface SaveTicketGithubRefsResult {
   retriedPendingPush: boolean;
 }
 
+export interface EpicProgress {
+  done: number;
+  total: number;
+}
+
+export interface CreateEpicInput {
+  title: string;
+  phase?: TicketPhase;
+  sdd?: string | null;
+  body?: string;
+}
+
+export interface EditEpicInput {
+  title?: string;
+  phase?: TicketPhase;
+  sdd?: string | null;
+  body?: string;
+}
+
+export interface ListEpicsFilter {
+  status?: EpicStatus;
+}
+
+export interface EpicListEntry {
+  epic: Epic;
+  progress: EpicProgress;
+}
+
+export interface EpicDetail {
+  epic: Epic;
+  progress: EpicProgress;
+  tickets: TicketFrontmatter[];
+  ticketsByStatus: Record<TicketStatus, TicketFrontmatter[]>;
+}
+
+export interface EpicMutationResult {
+  epic: Epic;
+  commitSha: string | null;
+  pushStarted: boolean;
+  retriedPendingPush: boolean;
+}
+
 /**
  * Contexto que recibe cada operación de escritura, ya dentro del bloqueo del backlog.
  */
 export interface LockedBacklogContext {
   backlogDir: string;
   byId: ReadonlyMap<TicketId, TicketFrontmatter>;
+  epicsById: ReadonlyMap<EpicId, EpicFrontmatter>;
   config: BacklogConfig;
   actor: ActorContext;
   timestamp: string;

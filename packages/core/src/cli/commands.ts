@@ -2,6 +2,7 @@ import type { Command } from 'commander';
 import type { BacklogService } from '../core/service.ts';
 import type { GitHubPort } from '../github/port.ts';
 import { triggerBackgroundSync } from './auto-sync.ts';
+import { registerEpicCommands } from './epic-commands.ts';
 import { registerMutationCommands } from './mutation-commands.ts';
 import { registerQueryCommands } from './query-commands.ts';
 
@@ -23,4 +24,5 @@ export function registerCommands(
     options.onAfterWrite ?? (() => triggerBackgroundSync({ cwd: callerCwd, env: process.env }));
   registerQueryCommands(program, getService, getGitHub, callerCwd);
   registerMutationCommands(program, getService, callerCwd, onAfterWrite);
+  registerEpicCommands(program, getService, callerCwd, onAfterWrite);
 }

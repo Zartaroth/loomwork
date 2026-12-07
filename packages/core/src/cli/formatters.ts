@@ -1,8 +1,20 @@
 import type { BoardSummary } from '../core/board.ts';
 import type { CheckResult } from '../core/check.ts';
-import type { InitBacklogResult, MutationResult } from '../core/service-types.ts';
+import type {
+  EpicDetail,
+  EpicListEntry,
+  EpicMutationResult,
+  InitBacklogResult,
+  MutationResult,
+} from '../core/service-types.ts';
 import { parsePlanTasks } from '../domain/sections.ts';
-import type { ActorContext, Ticket, TicketFrontmatter } from '../domain/types.ts';
+import {
+  TICKET_STATUSES,
+  type ActorContext,
+  type EpicId,
+  type Ticket,
+  type TicketFrontmatter,
+} from '../domain/types.ts';
 import type { SyncInitResult, SyncResult } from '../github/sync.ts';
 import type { MigrateSummary } from '../migrations/types.ts';
 
@@ -19,17 +31,25 @@ export function printJson(payload: unknown): void {
 }
 
 export function formatTicketRow(ticket: TicketFrontmatter): string {
+  const epic = ticket.epic ? `  ${ticket.epic}` : '';
   const phase = ticket.phase === null ? '-' : `F${ticket.phase}`;
   const areas = ticket.area.length > 0 ? ticket.area.join(',') : '-';
   const pr = ticket.pr !== null ? ` #${ticket.pr}` : '';
-  return `${ticket.id}  [${ticket.status}]  ${phase}  ${ticket.priority}  ${ticket.agent}  (${areas})${pr}  ${ticket.title}`;
+  return `${ticket.id}  [${ticket.status}]${epic}  ${phase}  ${ticket.priority}  ${ticket.agent}  (${areas})${pr}  ${ticket.title}`;
 }
 
-export function formatTicketDetail(ticket: Ticket): string {
+export function formatTicketDetail(
+  ticket: Ticket,
+  epicSummary?: { id: EpicId; title: string } | null,
+): string {
   const fm = ticket.frontmatter;
+  const epicLabel = fm.epic
+    ? `${fm.epic} — ${epicSummary ? epicSummary.title : '(no encontrada)'}`
+    : 'ninguna';
   const lines: string[] = [
     `${fm.id}: ${fm.title}`,
     `Estado: ${fm.status} | Tipo: ${fm.type} | Fase: ${fm.phase ?? 'sin fase'} | Tamaño: ${fm.size} | Prioridad: ${fm.priority}`,
+    `Épica: ${epicLabel}`,
     `Agente: ${fm.agent} | Área: ${fm.area.length > 0 ? fm.area.join(', ') : 'ninguna'}`,
     `Dependencias: ${fm.deps.length > 0 ? fm.deps.join(', ') : 'ninguna'} | Parent: ${fm.parent ?? 'ninguno'}`,
     `Asignado: ${fm.assignee ? `${fm.assignee.dispatch ?? '-'} (sesión ${fm.assignee.session ?? '-'})` : 'sin asignar'}`,
@@ -100,11 +120,15 @@ export function formatCheck(result: CheckResult): string {
         ]
       : [];
 
+  const epicPart = result.epicCount > 0 ? ` y ${result.epicCount} épica(s)` : '';
   if (result.ok) {
-    return [`OK: ${result.ticketCount} tickets validados sin errores.`, ...warningLines].join('\n');
+    return [
+      `OK: ${result.ticketCount} tickets${epicPart} validados sin errores.`,
+      ...warningLines,
+    ].join('\n');
   }
   const lines = [
-    `ERROR: se encontraron ${result.issues.length} problema(s) al validar ${result.ticketCount} ticket(s):`,
+    `ERROR: se encontraron ${result.issues.length} problema(s) al validar ${result.ticketCount} ticket(s)${epicPart}:`,
     ...result.issues.map((issue) => `  - [${issue.code}] ${issue.message}`),
     ...warningLines,
   ];
@@ -160,6 +184,59 @@ export function formatMutationResult(result: MutationResult, verb: string): stri
   const fm = result.ticket.frontmatter;
   const sha = result.commitSha ? ` [commit ${result.commitSha.slice(0, 7)}]` : '';
   return `${fm.id}: ${verb} (${fm.status})${sha}`;
+}
+
+export function formatEpicMutationResult(result: EpicMutationResult, verb: string): string {
+  const fm = result.epic.frontmatter;
+  const sha = result.commitSha ? ` [commit ${result.commitSha.slice(0, 7)}]` : '';
+  return `${fm.id}: ${verb} (${fm.status})${sha}`;
+}
+
+export function formatEpicRow(entry: EpicListEntry): string {
+  const fm = entry.epic.frontmatter;
+  const phase = fm.phase === undefined || fm.phase === null ? '-' : `F${fm.phase}`;
+  return `${fm.id}  [${fm.status}]  ${phase}  ${entry.progress.done}/${entry.progress.total}  ${fm.title}`;
+}
+
+export function formatEpicDetail(detail: EpicDetail): string {
+  const fm = detail.epic.frontmatter;
+  const lines: string[] = [
+    `${fm.id}: ${fm.title}`,
+    `Estado: ${fm.status} | Fase: ${fm.phase ?? 'sin fase'} | Progreso: ${detail.progress.done}/${detail.progress.total}`,
+    `SDD: ${fm.sdd ?? '-'}`,
+    `Creado: ${fm.created.at} por ${fm.created.by}`,
+    '',
+    'Historial:',
+    ...fm.history.map((h) => {
+      const arrow = h.from && h.to ? ` ${h.from} → ${h.to}` : h.to ? ` → ${h.to}` : '';
+      const reason = h.reason ? ` (${h.reason})` : '';
+      return `  - ${h.at} [${h.by}] ${h.action}${arrow}${reason}`;
+    }),
+    '',
+    'Tickets por estado:',
+  ];
+
+  let hasTickets = false;
+  for (const status of TICKET_STATUSES) {
+    const items = detail.ticketsByStatus[status];
+    if (items.length > 0) {
+      hasTickets = true;
+      lines.push(`  ${status} (${items.length}):`);
+      for (const t of items) {
+        lines.push(`    - ${t.id}  ${t.title}`);
+      }
+    }
+  }
+  if (!hasTickets) {
+    lines.push('  (sin tickets)');
+  }
+
+  lines.push('', '--- Descripción ---');
+  if (detail.epic.body.trim().length > 0) {
+    lines.push(detail.epic.body.trimEnd());
+  }
+
+  return lines.join('\n');
 }
 
 export function formatSyncInitResult(result: SyncInitResult): string {

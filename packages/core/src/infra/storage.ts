@@ -202,3 +202,12 @@ export async function ensureBaseFiles(
 
   return createdPaths;
 }
+
+export {
+  epicAbsolutePath,
+  epicRelativePath,
+  listEpicFiles,
+  readAllEpics,
+  readEpic,
+  writeEpic,
+} from './epic-storage.ts';

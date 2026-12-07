@@ -12,6 +12,8 @@ import {
 import {
   PROPOSE_TYPES,
   type ActorContext,
+  type EpicFrontmatter,
+  type EpicId,
   type Ticket,
   type TicketFrontmatter,
   type TicketId,
@@ -52,16 +54,41 @@ function wouldCreateCycle(
   return false;
 }
 
+function assertEpicAssignable(
+  epicId: EpicId,
+  actor: ActorContext,
+  epicsById: ReadonlyMap<EpicId, EpicFrontmatter>,
+): void {
+  const perm = canActorPerformAction('ticket-epic', actor);
+  if (!perm.allowed) {
+    throw new BacklogError('PERMISSION_DENIED', perm.reason);
+  }
+  const epic = epicsById.get(epicId);
+  if (!epic) {
+    throw new BacklogError('EPIC_NOT_FOUND', `No existe la épica ${epicId} en el backlog.`);
+  }
+  if (epic.status !== 'open') {
+    throw new BacklogError(
+      'VALIDATION_ERROR',
+      `No se puede asignar un ticket a la épica ${epicId} porque está en estado "${epic.status}".`,
+    );
+  }
+}
+
 export function buildCreatedTicket(
   id: TicketId,
   input: CreateTicketInput,
   actor: ActorContext,
   byId: ReadonlyMap<TicketId, TicketFrontmatter>,
   timestamp: string,
+  epicsById: ReadonlyMap<EpicId, EpicFrontmatter> = new Map(),
 ): Ticket {
   const perm = canActorPerformAction('create', actor);
   if (!perm.allowed) {
     throw new BacklogError('PERMISSION_DENIED', perm.reason);
+  }
+  if (input.epic !== undefined) {
+    assertEpicAssignable(input.epic, actor, epicsById);
   }
 
   const deps = [...new Set(input.deps ?? [])];
@@ -90,6 +117,7 @@ export function buildCreatedTicket(
   return {
     frontmatter: {
       id,
+      ...(input.epic !== undefined ? { epic: input.epic } : {}),
       title: input.title.trim(),
       type: input.type,
       phase: input.phase ?? null,
@@ -118,6 +146,7 @@ export function buildProposedTicket(
   actor: ActorContext,
   byId: ReadonlyMap<TicketId, TicketFrontmatter>,
   timestamp: string,
+  epicsById: ReadonlyMap<EpicId, EpicFrontmatter> = new Map(),
 ): Ticket {
   if (!PROPOSE_TYPES.includes(input.type)) {
     throw new BacklogError(
@@ -139,6 +168,18 @@ export function buildProposedTicket(
     throw new BacklogError('PERMISSION_DENIED', perm.reason);
   }
 
+  if (input.epic !== undefined) {
+    const epicPerm = canActorPerformAction('ticket-epic', actor);
+    if (!epicPerm.allowed) {
+      throw new BacklogError('PERMISSION_DENIED', epicPerm.reason);
+    }
+    if (input.epic !== null) {
+      assertEpicAssignable(input.epic, actor, epicsById);
+    }
+  }
+
+  const effectiveEpic = input.epic !== undefined ? (input.epic ?? undefined) : parentTicket.epic;
+
   const sections: TicketSections = {
     spec: unwrapLeadingSectionHeading(input.spec ?? input.body ?? '', 'spec'),
     plan: '',
@@ -149,6 +190,7 @@ export function buildProposedTicket(
   return {
     frontmatter: {
       id,
+      ...(effectiveEpic !== undefined ? { epic: effectiveEpic } : {}),
       title: input.title.trim(),
       type: input.type,
       phase: input.phase !== undefined ? input.phase : parentTicket.phase,
@@ -177,6 +219,7 @@ export function applyEditToTicket(
   actor: ActorContext,
   byId: ReadonlyMap<TicketId, TicketFrontmatter>,
   timestamp: string,
+  epicsById: ReadonlyMap<EpicId, EpicFrontmatter> = new Map(),
 ): Ticket {
   const perm = canActorPerformAction('edit', actor);
   if (!perm.allowed) {
@@ -185,6 +228,19 @@ export function applyEditToTicket(
 
   const id = ticket.frontmatter.id;
   const fm = { ...ticket.frontmatter };
+
+  if (patch.epic !== undefined) {
+    const epicPerm = canActorPerformAction('ticket-epic', actor);
+    if (!epicPerm.allowed) {
+      throw new BacklogError('PERMISSION_DENIED', epicPerm.reason);
+    }
+    if (patch.epic === null) {
+      delete fm.epic;
+    } else {
+      assertEpicAssignable(patch.epic, actor, epicsById);
+      fm.epic = patch.epic;
+    }
+  }
 
   if (patch.deps !== undefined) {
     const uniqueDeps = [...new Set(patch.deps)];

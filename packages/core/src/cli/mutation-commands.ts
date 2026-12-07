@@ -15,6 +15,8 @@ import {
   isJsonMode,
   parseAreas,
   parseDeps,
+  parseEpicId,
+  parseNullableEpicId,
   parsePhase,
   parsePositiveInt,
   parseTicketId,
@@ -61,6 +63,7 @@ export function registerMutationCommands(
       .description('Crea un ticket nuevo en estado backlog')
       .requiredOption('--title <titulo>', 'Título del ticket')
       .requiredOption('--type <tipo>', 'Tipo: feature|bug|fix|chore|docs|spike')
+      .option('--epic <epic>', 'Épica asociada (EPIC-<nn>)')
       .option('--phase <N>', 'Id de fase (entero declarado en backlog.yaml) o null')
       .option('--area <areas>', 'Áreas separadas por comas')
       .option('--agent <agente>', 'Agente asignado (agy|sonnet|haiku|opus|titular)')
@@ -76,6 +79,7 @@ export function registerMutationCommands(
     const result = await getService().create({
       title: opts.title ?? '',
       type: TicketTypeSchema.parse(opts.type),
+      epic: opts.epic !== undefined ? parseEpicId(opts.epic) : undefined,
       phase: opts.phase !== undefined ? parsePhase(opts.phase) : null,
       area: opts.area !== undefined ? await parseAreas(opts.area, getService) : [],
       agent: opts.agent !== undefined ? AgentNameSchema.parse(opts.agent) : 'agy',
@@ -96,6 +100,7 @@ export function registerMutationCommands(
       .requiredOption('--parent <id>', 'Ticket padre del que nace la propuesta')
       .requiredOption('--type <tipo>', 'Tipo: feature|bug|fix|chore|docs')
       .requiredOption('--title <titulo>', 'Título de la propuesta')
+      .option('--epic <epic>', 'Épica asociada (solo owner/orchestrator)')
       .option('--phase <N>', 'Id de fase (entero declarado en backlog.yaml) o null')
       .option('--area <areas>', 'Áreas separadas por comas')
       .option('--agent <agente>', 'Agente sugerido')
@@ -116,6 +121,7 @@ export function registerMutationCommands(
       parent: await parseTicketId(opts.parent ?? '', getService),
       type: rawType as ProposeType,
       title: opts.title ?? '',
+      epic: opts.epic !== undefined ? parseNullableEpicId(opts.epic) : undefined,
       phase: opts.phase !== undefined ? parsePhase(opts.phase) : undefined,
       area: opts.area !== undefined ? await parseAreas(opts.area, getService) : undefined,
       agent: opts.agent !== undefined ? AgentNameSchema.parse(opts.agent) : undefined,
@@ -149,6 +155,7 @@ export function registerMutationCommands(
       .description('Edita campos o spec de un ticket')
       .option('--title <titulo>', 'Nuevo título')
       .option('--type <tipo>', 'Nuevo tipo')
+      .option('--epic <epic>', 'Nueva épica (EPIC-<nn> o "none")')
       .option('--phase <N>', 'Nueva fase (id declarado en backlog.yaml o null)')
       .option('--area <areas>', 'Nuevas áreas separadas por comas')
       .option('--agent <agente>', 'Nuevo agente')
@@ -165,6 +172,7 @@ export function registerMutationCommands(
     const result = await getService().edit(await parseTicketId(rawId, getService), {
       title: opts.title,
       type: opts.type !== undefined ? TicketTypeSchema.parse(opts.type) : undefined,
+      epic: opts.epic !== undefined ? parseNullableEpicId(opts.epic) : undefined,
       phase: opts.phase !== undefined ? parsePhase(opts.phase) : undefined,
       area: opts.area !== undefined ? await parseAreas(opts.area, getService) : undefined,
       agent: opts.agent !== undefined ? AgentNameSchema.parse(opts.agent) : undefined,

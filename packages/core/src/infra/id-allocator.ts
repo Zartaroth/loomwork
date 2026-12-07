@@ -1,9 +1,12 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { parseEpic } from '../domain/epic-codec.ts';
 import { BacklogError } from '../domain/errors.ts';
-import type { TicketId } from '../domain/types.ts';
+import type { EpicId, TicketId } from '../domain/types.ts';
+import { listEpicFiles } from './epic-storage.ts';
 
 const NEXT_ID_FILENAME = 'next-id';
+const EPIC_FILENAME_NUMBER_REGEX = /^EPIC-(\d{2,})\.md$/;
 
 /**
  * Formatea un entero positivo como `<PREFIJO>-NNNN` (relleno a 4 dígitos como mínimo).
@@ -54,4 +57,47 @@ export async function allocateNextTicketId(backlogDir: string, prefix: string): 
   const nextIdPath = path.join(backlogDir, NEXT_ID_FILENAME);
   await fs.writeFile(nextIdPath, `${current + 1}\n`, 'utf8');
   return ticketId;
+}
+
+/**
+ * Formatea un entero positivo como `EPIC-<nn>` (2 dígitos mínimo, creciendo desde 100).
+ */
+export function formatEpicId(num: number): EpicId {
+  if (!Number.isInteger(num) || num < 1) {
+    throw new BacklogError(
+      'VALIDATION_ERROR',
+      `El número de épica debe ser un entero positivo (recibido: ${num}).`,
+    );
+  }
+  return `EPIC-${String(num).padStart(2, '0')}`;
+}
+
+/**
+ * Asigna el siguiente identificador `EPIC-<nn>` como el mayor número existente + 1.
+ * No usa ni modifica `next-id`. Debe ejecutarse siempre dentro de `withBacklogLock`.
+ */
+export async function allocateNextEpicId(backlogDir: string): Promise<EpicId> {
+  const files = await listEpicFiles(backlogDir);
+  let maxNumber = 0;
+
+  for (const file of files) {
+    const fileMatch = EPIC_FILENAME_NUMBER_REGEX.exec(file.fileName);
+    if (fileMatch?.[1]) {
+      const n = Number.parseInt(fileMatch[1], 10);
+      if (Number.isInteger(n) && n > maxNumber) {
+        maxNumber = n;
+      }
+    }
+    try {
+      const parsed = parseEpic(file.rawContent, file.relativePath);
+      const idNum = Number.parseInt(parsed.frontmatter.id.slice('EPIC-'.length), 10);
+      if (Number.isInteger(idNum) && idNum > maxNumber) {
+        maxNumber = idNum;
+      }
+    } catch {
+      // Si un fichero está dañado, el número del nombre de fichero sigue reservado.
+    }
+  }
+
+  return formatEpicId(maxNumber + 1);
 }

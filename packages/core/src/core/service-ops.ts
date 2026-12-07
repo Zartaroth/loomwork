@@ -8,8 +8,15 @@ import {
   type TicketStatus,
 } from '../domain/types.ts';
 import { resolveDispatchSessionId, type OrcaCliPort } from '../infra/actor.ts';
+import { readAllEpics } from '../infra/epic-storage.ts';
 import { allocateNextTicketId } from '../infra/id-allocator.ts';
-import { ticketRelativePath, writeTicket } from '../infra/storage.ts';
+import { withBacklogLock, type LockOptions } from '../infra/lock.ts';
+import {
+  readAllTickets,
+  readBacklogConfig,
+  ticketRelativePath,
+  writeTicket,
+} from '../infra/storage.ts';
 import {
   applyAssignToTicket,
   applyEditToTicket,
@@ -32,6 +39,31 @@ export type CommitAndPushFn = (
   message: string,
 ) => Promise<{ commitSha: string | null; pushStarted: boolean; retriedPendingPush: boolean }>;
 
+export function runWithLockedBacklog<T>(
+  backlogDir: string,
+  owner: string,
+  lockOptions: LockOptions | undefined,
+  resolveActor: (tickets: readonly TicketFrontmatter[]) => Promise<ActorContext>,
+  now: () => Date,
+  fn: (ctx: LockedBacklogContext) => Promise<T>,
+): Promise<T> {
+  return withBacklogLock(
+    backlogDir,
+    async () => {
+      const [allTickets, allEpics, config] = await Promise.all([
+        readAllTickets(backlogDir),
+        readAllEpics(backlogDir),
+        readBacklogConfig(backlogDir),
+      ]);
+      const byId = new Map(allTickets.map((t) => [t.frontmatter.id, t.frontmatter]));
+      const epicsById = new Map(allEpics.map((e) => [e.frontmatter.id, e.frontmatter]));
+      const actor = await resolveActor([...byId.values()]);
+      return fn({ backlogDir, byId, epicsById, config, actor, timestamp: now().toISOString() });
+    },
+    { ...lockOptions, owner },
+  );
+}
+
 export async function saveAndCommitTicketOp(
   backlogDir: string,
   ticket: Ticket,
@@ -53,9 +85,20 @@ export async function executeCreateTicket(
   input: CreateTicketInput,
   commitAndPush: CommitAndPushFn,
 ): Promise<MutationResult> {
+  const preview = buildCreatedTicket(
+    `${ctx.config.project.ticketPrefix}-0001`,
+    input,
+    ctx.actor,
+    ctx.byId,
+    ctx.timestamp,
+    ctx.epicsById,
+  );
+  assertTicketMatchesConfig(preview.frontmatter, ctx.config);
   const id = await allocateNextTicketId(ctx.backlogDir, ctx.config.project.ticketPrefix);
-  const ticket = buildCreatedTicket(id, input, ctx.actor, ctx.byId, ctx.timestamp);
-  assertTicketMatchesConfig(ticket.frontmatter, ctx.config);
+  const ticket: Ticket = {
+    ...preview,
+    frontmatter: { ...preview.frontmatter, id },
+  };
   return saveAndCommitTicketOp(
     ctx.backlogDir,
     ticket,
@@ -76,9 +119,20 @@ export async function executeProposeTicket(
       `Tipo inválido para propose: "${input.type}". Permitidos: ${PROPOSE_TYPES.join(', ')}.`,
     );
   }
+  const preview = buildProposedTicket(
+    `${ctx.config.project.ticketPrefix}-0001`,
+    input,
+    ctx.actor,
+    ctx.byId,
+    ctx.timestamp,
+    ctx.epicsById,
+  );
+  assertTicketMatchesConfig(preview.frontmatter, ctx.config);
   const id = await allocateNextTicketId(ctx.backlogDir, ctx.config.project.ticketPrefix);
-  const ticket = buildProposedTicket(id, input, ctx.actor, ctx.byId, ctx.timestamp);
-  assertTicketMatchesConfig(ticket.frontmatter, ctx.config);
+  const ticket: Ticket = {
+    ...preview,
+    frontmatter: { ...preview.frontmatter, id },
+  };
   return saveAndCommitTicketOp(
     ctx.backlogDir,
     ticket,
@@ -94,7 +148,14 @@ export async function executeEditTicket(
   patch: EditTicketInput,
   commitAndPush: CommitAndPushFn,
 ): Promise<MutationResult> {
-  const updated = applyEditToTicket(ticket, patch, ctx.actor, ctx.byId, ctx.timestamp);
+  const updated = applyEditToTicket(
+    ticket,
+    patch,
+    ctx.actor,
+    ctx.byId,
+    ctx.timestamp,
+    ctx.epicsById,
+  );
   if (patch.area !== undefined || patch.phase !== undefined) {
     assertTicketMatchesConfig(updated.frontmatter, ctx.config);
   }

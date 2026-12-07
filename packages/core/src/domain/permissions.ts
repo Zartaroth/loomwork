@@ -38,7 +38,9 @@ export type BacklogAction =
   | 'plan'
   | 'task'
   | 'log'
-  | 'report';
+  | 'report'
+  | 'epic'
+  | 'ticket-epic';
 
 /**
  * Regla declarativa de permiso para una acción.
@@ -191,6 +193,18 @@ export const ACTION_PERMISSIONS: Readonly<Record<BacklogAction, ActionPermission
     allowedRoles: ['titular', 'opus', 'worker'],
     workerRequiresOwnTicket: true,
     description: 'Escribir o sustituir el Report del ticket',
+  },
+  epic: {
+    action: 'epic',
+    allowedRoles: ['titular', 'opus'],
+    workerRequiresOwnTicket: false,
+    description: 'Gestionar épicas (create, edit, list, show, close, discard, reopen)',
+  },
+  'ticket-epic': {
+    action: 'ticket-epic',
+    allowedRoles: ['titular', 'opus'],
+    workerRequiresOwnTicket: false,
+    description: 'Asignar o modificar la épica de un ticket (--epic)',
   },
 };
 

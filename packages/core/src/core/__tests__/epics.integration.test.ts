@@ -289,12 +289,12 @@ created:
 
     await expect(opus.discardEpic('EPIC-02', 'has open ticket')).rejects.toThrowError(BacklogError);
 
-    await moveTicketToDone(repoDir, t3, 11);
-    await expect(opus.discardEpic('EPIC-02', 'has done ticket')).rejects.toThrowError(BacklogError);
-
     await opus.discard(t3, 'discarded');
     const discarded = await opus.discardEpic('EPIC-02', 'all discarded');
     expect(discarded.epic.frontmatter.status).toBe('discarded');
+
+    await opus.reopenEpic('EPIC-01');
+    await expect(opus.discardEpic('EPIC-01', 'has done ticket')).rejects.toThrowError(BacklogError);
 
     await expect(
       opus.create({ title: 'Into discarded', type: 'feature', area: ['api'], epic: 'EPIC-02' }),

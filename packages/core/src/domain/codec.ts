@@ -63,6 +63,7 @@ function normalizeHistoryEntry(entry: HistoryEntry): HistoryEntry {
 export function canonicalizeFrontmatter(fm: TicketFrontmatter): TicketFrontmatter {
   return {
     id: fm.id,
+    ...(fm.epic !== undefined ? { epic: fm.epic } : {}),
     title: fm.title,
     type: fm.type,
     phase: fm.phase,
@@ -303,3 +304,4 @@ export function serializeBacklogConfig(
 }
 
 export const serializeLoomworkConfig = serializeBacklogConfig;
+export { canonicalizeEpicFrontmatter, parseEpic, serializeEpic } from './epic-codec.ts';
