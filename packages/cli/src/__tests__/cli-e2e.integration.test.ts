@@ -74,7 +74,7 @@ describe('AC2: end-to-end workflow via bundled loomwork binary and lw.mjs', () =
     const specPath = path.join(repoDir, 'spec.md');
     await fs.writeFile(
       specPath,
-      '### Objective\n\nShip feature.\n\n### Done when\n\n- [ ] AC1 — Works end to end.\n',
+      '### Objective\n\nShip feature.\n\n### Context\n\nCLI E2E.\n\n### Scope\n\nTemp repo.\n\n### Done when\n\n- [ ] AC1 — Works end to end.\n',
       'utf8',
     );
     const created = await runBin(

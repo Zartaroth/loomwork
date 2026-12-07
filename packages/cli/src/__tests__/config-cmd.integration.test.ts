@@ -17,8 +17,10 @@ afterEach(async () => {
 });
 
 async function makeTempRepo(): Promise<string> {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'lw-config-cmd-'));
-  tempDirs.push(dir);
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'lw-config-cmd-'));
+  tempDirs.push(root);
+  const dir = path.join(root, 'repo');
+  await fs.mkdir(dir);
   await execFileAsync('git', ['init', '-b', 'develop'], { cwd: dir });
   await execFileAsync('git', ['config', 'user.name', 'Test User'], { cwd: dir });
   await execFileAsync('git', ['config', 'user.email', 'test@loomwork.local'], { cwd: dir });

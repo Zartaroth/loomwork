@@ -1,16 +1,15 @@
 import path from 'node:path';
 import type { Command } from 'commander';
-import type { BacklogService } from '../core/service.ts';
-import type { MutationResult } from '../core/service-types.ts';
-import { BacklogError } from '../domain/errors.ts';
+import type { BacklogService, MutationResult, ProposeType } from '@loomwork/core';
 import {
+  BacklogError,
+  PROPOSE_TYPES,
   TicketPrioritySchema,
   TicketRoleSchema,
   TicketSizeSchema,
   TicketStatusSchema,
   TicketTypeSchema,
-} from '../domain/schema.ts';
-import { PROPOSE_TYPES, type ProposeType } from '../domain/types.ts';
+} from '@loomwork/core';
 import {
   addJsonOption,
   isJsonMode,

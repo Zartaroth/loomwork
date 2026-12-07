@@ -3,19 +3,24 @@ import path from 'node:path';
 import type { Command } from 'commander';
 import { parse as parseYaml } from 'yaml';
 import { z } from 'zod';
-import type { BacklogService } from '../core/service.ts';
-import { invalidTicketIdMessage, ticketIdRegexFor } from '../domain/config-rules.ts';
-import { BacklogError } from '../domain/errors.ts';
-import { EPIC_ID_REGEX, PhaseConfigSchema, RosterSchema } from '../domain/schema.ts';
 import type {
   BacklogConfig,
+  BacklogService,
   EpicId,
   PhaseConfig,
   RosterConfig,
   TicketArea,
   TicketId,
   TicketPhase,
-} from '../domain/types.ts';
+} from '@loomwork/core';
+import {
+  BacklogError,
+  EPIC_ID_REGEX,
+  PhaseConfigSchema,
+  RosterSchema,
+  invalidTicketIdMessage,
+  ticketIdRegexFor,
+} from '@loomwork/core';
 
 export type ServiceGetter = () => BacklogService;
 

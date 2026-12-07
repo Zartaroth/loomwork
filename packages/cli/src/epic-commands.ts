@@ -1,7 +1,6 @@
 import type { Command } from 'commander';
-import type { BacklogService } from '../core/service.ts';
-import type { EpicMutationResult } from '../core/service-types.ts';
-import { EpicStatusSchema } from '../domain/schema.ts';
+import type { BacklogService, EpicMutationResult } from '@loomwork/core';
+import { EpicStatusSchema } from '@loomwork/core';
 import { addJsonOption, isJsonMode, parseEpicId, parsePhase, readBodyFile } from './cli-parsers.ts';
 import {
   formatEpicDetail,

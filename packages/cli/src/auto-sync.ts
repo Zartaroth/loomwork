@@ -20,8 +20,12 @@ export function isBackgroundSyncDisabled(env: NodeJS.ProcessEnv = process.env): 
 
 function resolveCliEntryPath(): string {
   const currentFile = fileURLToPath(import.meta.url);
-  const ext = path.extname(currentFile) === '.js' ? '.js' : '.ts';
-  return path.resolve(path.dirname(currentFile), `main${ext}`);
+  const ext = path.extname(currentFile);
+  if (ext === '.mjs') {
+    return currentFile;
+  }
+  const targetExt = ext === '.js' ? '.js' : '.ts';
+  return path.resolve(path.dirname(currentFile), `main${targetExt}`);
 }
 
 function filterSafeExecArgv(execArgv: readonly string[]): string[] {

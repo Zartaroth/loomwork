@@ -1,5 +1,5 @@
 import type { Command } from 'commander';
-import type { BacklogService } from '../core/service.ts';
+import type { BacklogService } from '@loomwork/core';
 import { parseTicketId } from './cli-parsers.ts';
 import { addJsonOption, isJsonMode } from './cli-parsers.ts';
 import {

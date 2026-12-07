@@ -44,7 +44,7 @@ describe('AC1: loomwork binary bundle, version, grouped help, bundle:check, plac
       cwd: path.resolve(CLI_ROOT, '../..'),
       encoding: 'utf8',
     });
-    expect(bundleCheckRes.stderr).toBe('');
+    expect(bundleCheckRes.stderr.trim()).toBe('$ node scripts/check-bundle.mjs');
   });
 
   it('AC1b: placeholder commands agents and orca print not available yet', async () => {

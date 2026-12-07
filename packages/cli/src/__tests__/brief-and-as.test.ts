@@ -17,8 +17,10 @@ afterEach(async () => {
 });
 
 async function makeTempRepo(): Promise<string> {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'lw-brief-as-'));
-  tempDirs.push(dir);
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'lw-brief-as-'));
+  tempDirs.push(root);
+  const dir = path.join(root, 'repo');
+  await fs.mkdir(dir);
   await execFileAsync('git', ['init', '-b', 'develop'], { cwd: dir });
   await execFileAsync('git', ['config', 'user.name', 'Test User'], { cwd: dir });
   await execFileAsync('git', ['config', 'user.email', 'test@loomwork.local'], { cwd: dir });
@@ -63,7 +65,7 @@ describe('AC3 & AC4: brief and as commands', () => {
     const specPath = path.join(repoDir, 'spec.md');
     await fs.writeFile(
       specPath,
-      '### Objective\n\nAdd user login flow.\n\n### Done when\n\n- [ ] AC1 — Login succeeds.\n',
+      '### Objective\n\nAdd user login flow.\n\n### Context\n\nAuth module.\n\n### Scope\n\nCLI login.\n\n### Done when\n\n- [ ] AC1 — Login succeeds.\n',
       'utf8',
     );
     await runBin(

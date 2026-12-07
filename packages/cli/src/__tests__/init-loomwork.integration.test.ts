@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
 
 const execFileAsync = promisify(execFile);
-const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../..');
+const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 const LW_SCRIPT = path.join(ROOT_DIR, 'scripts/lw.mjs');
 const tempRoots: string[] = [];
 
