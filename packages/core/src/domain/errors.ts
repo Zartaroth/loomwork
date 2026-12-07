@@ -8,6 +8,7 @@ export type BacklogErrorCode =
   | 'LOCK_TIMEOUT'
   | 'TICKET_NOT_FOUND'
   | 'INVALID_TICKET'
+  | 'ID_COLLISION'
   | 'EPIC_NOT_FOUND'
   | 'INVALID_EPIC'
   | 'INVALID_CONFIG'

@@ -129,6 +129,8 @@ async function commitNewTicket(
   parseTicket(serializeTicket(ticket), ticketPath);
   assertTicketMatchesConfig(ticket.frontmatter, ctx.config);
 
+  await assertTicketFileIsFree(backlogDir, ticketPath);
+
   const nextIdAbsPath = path.join(backlogDir, NEXT_ID_PATH);
   const previousNextId = await readFileOrNull(nextIdAbsPath);
   try {
@@ -142,6 +144,21 @@ async function commitNewTicket(
     }
     throw error;
   }
+}
+
+/**
+ * Rechaza el ticket nuevo si su fichero ya existe: `next-id` apunta a un ticket existente
+ * (edición manual, merge malo, backup restaurado). No se avanza `next-id` solo: el contador
+ * está mal y el Owner debe revisarlo (LW-0028).
+ */
+async function assertTicketFileIsFree(backlogDir: string, ticketPath: string): Promise<void> {
+  if ((await readFileOrNull(path.join(backlogDir, ticketPath))) === null) {
+    return;
+  }
+  throw new BacklogError(
+    'ID_COLLISION',
+    `El id asignado por next-id ya existe: "${ticketPath}". Para no sobrescribirlo no se ha creado nada; revisa next-id con \`lw check\`.`,
+  );
 }
 
 async function rollbackNewTicket(
