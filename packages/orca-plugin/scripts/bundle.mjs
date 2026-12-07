@@ -20,7 +20,7 @@ export async function buildAllBundles(outRoot = PLUGIN_ROOT) {
   mkdirSync(path.join(outRoot, 'editor'), { recursive: true });
 
   await esbuild.build({
-    entryPoints: [path.join(MONOREPO_ROOT, 'tools/backlog/src/index.ts')],
+    entryPoints: [path.join(MONOREPO_ROOT, 'packages/core/src/index.ts')],
     outfile: path.join(outRoot, 'vendor/backlog-core.mjs'),
     absWorkingDir: MONOREPO_ROOT,
     bundle: true,
@@ -30,7 +30,7 @@ export async function buildAllBundles(outRoot = PLUGIN_ROOT) {
     format: 'esm',
     target: 'node22',
     banner: {
-      js: "// Bundle generado desde @fivold/backlog para ejecución aislada en Orca sin node_modules.\nimport { createRequire as __backlogCreateRequire } from 'node:module';\nconst require = __backlogCreateRequire(import.meta.url);",
+      js: "// Bundle generado desde @loomwork/core para ejecución aislada en Orca sin node_modules.\nimport { createRequire as __backlogCreateRequire } from 'node:module';\nconst require = __backlogCreateRequire(import.meta.url);",
     },
   });
 

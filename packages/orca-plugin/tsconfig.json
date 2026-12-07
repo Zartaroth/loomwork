@@ -1,5 +1,5 @@
 {
-  "extends": "@fivold/config/tsconfig.base.json",
+  "extends": "@loomwork/config/tsconfig.base.json",
   "compilerOptions": {
     "types": ["node"]
   },

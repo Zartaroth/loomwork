@@ -95,15 +95,18 @@ describe('filterTickets', () => {
       type: 'fix',
       priority: 'baja',
     }),
-    makeCard({
-      id: 'FIV-0003',
-      title: 'Documentar flujo de backlog',
-      phase: 0,
-      agent: 'haiku',
-      area: ['docs'],
-      type: 'docs',
-      priority: 'media',
-    }, 'Incluye instrucciones de orquestación'),
+    makeCard(
+      {
+        id: 'FIV-0003',
+        title: 'Documentar flujo de backlog',
+        phase: 0,
+        agent: 'haiku',
+        area: ['docs'],
+        type: 'docs',
+        priority: 'media',
+      },
+      'Incluye instrucciones de orquestación',
+    ),
   ];
 
   it('devuelve todos los tickets con los filtros por defecto', () => {
@@ -167,7 +170,13 @@ describe('groupTicketsByStatus', () => {
     expect(grouped['en-curso'].map((t) => t.frontmatter.id)).toEqual(['FIV-0003']);
     expect(grouped.descartado.map((t) => t.frontmatter.id)).toEqual(['FIV-0005']);
 
-    const emptyStatuses: TicketStatus[] = ['propuesta', 'listo', 'bloqueado', 'en-revision', 'hecho'];
+    const emptyStatuses: TicketStatus[] = [
+      'propuesta',
+      'listo',
+      'bloqueado',
+      'en-revision',
+      'hecho',
+    ];
     for (const status of emptyStatuses) {
       expect(grouped[status]).toEqual([]);
     }
@@ -233,7 +242,7 @@ describe('computePendingDeps and checklist helpers', () => {
     );
   });
 
-  it('mantiene las constantes del panel sincronizadas con @fivold/backlog', () => {
+  it('mantiene las constantes del panel sincronizadas con @loomwork/core', () => {
     expect(PANEL_AGENT_NAMES).toEqual([...AGENT_NAMES]);
     expect(PANEL_PROPOSE_TYPES).toEqual([...PROPOSE_TYPES]);
     expect(PANEL_TICKET_AREAS).toEqual([...TICKET_AREAS]);
