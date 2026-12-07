@@ -124,40 +124,112 @@ export const PhaseConfigSchema = z.object({
 });
 
 /**
- * Esquema Zod de la configuración global en `.backlog/backlog.yaml`.
+ * Etiqueta de idioma BCP 47 (p. ej. `en`, `es`, `en-US`, `pt-BR`).
  */
-export const BacklogConfigSchema = z.object({
+export const BCP47_LANGUAGE_REGEX = /^[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{1,8})*$/;
+
+export const LanguageSchema = z
+  .string()
+  .trim()
+  .regex(
+    BCP47_LANGUAGE_REGEX,
+    'project.language debe ser una etiqueta BCP 47 válida (p. ej. "en", "es", "en-US").',
+  )
+  .default('en');
+
+const PlainObjectSchema = z
+  .record(z.string(), z.unknown())
+  .refine((value) => !Array.isArray(value), {
+    message: 'Debe ser un objeto YAML.',
+  });
+
+export const RosterEntrySchema = z
+  .object({
+    tool: z
+      .string({ error: 'El campo "tool" es obligatorio en cada entrada del roster.' })
+      .trim()
+      .min(1, 'El campo "tool" no puede estar vacío.'),
+    model: z.string().trim().min(1).optional(),
+    effort: z.string().trim().min(1).optional(),
+  })
+  .strict();
+
+export const RosterSchema = z
+  .object({
+    orchestrator: RosterEntrySchema,
+    builder: RosterEntrySchema,
+    solver: RosterEntrySchema,
+    runner: RosterEntrySchema,
+  })
+  .strict();
+
+const PhasesArraySchema = z
+  .array(PhaseConfigSchema)
+  .min(1, 'Debe declararse al menos una fase.')
+  .refine((phases) => new Set(phases.map((p) => p.id)).size === phases.length, {
+    message: 'Los ids de fase no pueden repetirse.',
+  });
+
+const StatusesArraySchema = z.array(
+  z.object({
+    id: TicketStatusSchema,
+    column: z.string().trim().min(1),
+    description: z.string().trim().min(1),
+  }),
+);
+
+const FieldsConfigSchema = z.object({
+  types: z.array(TicketTypeSchema).min(1),
+  areas: z.array(TicketAreaSchema).min(1),
+  agents: z.array(AgentNameSchema).min(1),
+  sizes: z.array(TicketSizeSchema).min(1),
+  priorities: z.array(TicketPrioritySchema).min(1),
+});
+
+const GithubConfigSchema = z.object({
+  owner: z.string().trim().min(1).nullable(),
+  repo: z.string().trim().min(1).nullable(),
+  projectNumber: z.number().int().positive().nullable(),
+  projectId: z.string().trim().min(1).nullable(),
+  fieldIds: z.record(z.string(), z.string()),
+});
+
+/**
+ * Esquema Zod de la configuración global en `.loomwork/loomwork.yaml` (v1).
+ */
+export const BacklogConfigSchema = z.strictObject({
+  schemaVersion: z.literal(1),
+  project: z.strictObject({
+    name: z.string().trim().min(1),
+    ticketPrefix: TicketPrefixSchema,
+    language: LanguageSchema,
+  }),
+  phases: PhasesArraySchema,
+  statuses: StatusesArraySchema,
+  fields: FieldsConfigSchema,
+  roles: z.record(ActorRoleSchema, z.string().trim().min(1)),
+  roster: RosterSchema,
+  github: GithubConfigSchema,
+  orca: PlainObjectSchema.default({}),
+  wip: PlainObjectSchema.optional(),
+  dor: PlainObjectSchema.optional(),
+  tdd: PlainObjectSchema.optional(),
+});
+
+export const LoomworkConfigSchema = BacklogConfigSchema;
+
+/**
+ * Esquema Zod de la configuración heredada `.backlog/backlog.yaml`.
+ */
+export const LegacyBacklogConfigSchema = z.object({
   version: z.number().int().positive(),
   project: z.object({
     name: z.string().trim().min(1),
     ticketPrefix: TicketPrefixSchema,
   }),
-  phases: z
-    .array(PhaseConfigSchema)
-    .min(1, 'Debe declararse al menos una fase.')
-    .refine((phases) => new Set(phases.map((p) => p.id)).size === phases.length, {
-      message: 'Los ids de fase no pueden repetirse.',
-    }),
-  statuses: z.array(
-    z.object({
-      id: TicketStatusSchema,
-      column: z.string().trim().min(1),
-      description: z.string().trim().min(1),
-    }),
-  ),
-  fields: z.object({
-    types: z.array(TicketTypeSchema).min(1),
-    areas: z.array(TicketAreaSchema).min(1),
-    agents: z.array(AgentNameSchema).min(1),
-    sizes: z.array(TicketSizeSchema).min(1),
-    priorities: z.array(TicketPrioritySchema).min(1),
-  }),
+  phases: PhasesArraySchema,
+  statuses: StatusesArraySchema,
+  fields: FieldsConfigSchema,
   roles: z.record(ActorRoleSchema, z.string().trim().min(1)),
-  github: z.object({
-    owner: z.string().trim().min(1).nullable(),
-    repo: z.string().trim().min(1).nullable(),
-    projectNumber: z.number().int().positive().nullable(),
-    projectId: z.string().trim().min(1).nullable(),
-    fieldIds: z.record(z.string(), z.string()),
-  }),
+  github: GithubConfigSchema,
 });

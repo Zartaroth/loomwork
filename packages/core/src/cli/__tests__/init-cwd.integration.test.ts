@@ -47,8 +47,8 @@ describe('`pnpm lw` actúa sobre el repositorio desde el que se llama', () => {
     const env = { INIT_CWD: repo, BACKLOG_DISABLE_SYNC: '1', BACKLOG_DISABLE_PUSH: '1' };
 
     await lw(['init', '--prefix', 'LW', '--areas', 'core,github'], env, elsewhere);
-    expect(existsSync(path.join(repo, '.backlog', 'backlog.yaml'))).toBe(true);
-    expect(existsSync(path.join(elsewhere, '.backlog'))).toBe(false);
+    expect(existsSync(path.join(repo, '.loomwork', 'loomwork.yaml'))).toBe(true);
+    expect(existsSync(path.join(elsewhere, '.loomwork'))).toBe(false);
 
     const { stdout } = await lw(
       ['create', '--title', 'Primero', '--type', 'feature', '--area', 'github', '--json'],
@@ -56,7 +56,7 @@ describe('`pnpm lw` actúa sobre el repositorio desde el que se llama', () => {
       elsewhere,
     );
     expect(JSON.parse(stdout).ticket.frontmatter.id).toBe('LW-0001');
-    expect(existsSync(path.join(repo, '.backlog', 'tickets', 'LW-0001.md'))).toBe(true);
+    expect(existsSync(path.join(repo, '.loomwork', 'tickets', 'LW-0001.md'))).toBe(true);
   });
 
   it('sin INIT_CWD usa process.cwd()', async () => {
@@ -67,6 +67,6 @@ describe('`pnpm lw` actúa sobre el repositorio desde el que se llama', () => {
     for (const key of ['ORCA_AGENT_SESSION_ID', 'ORCA_TERMINAL_HANDLE', 'VITEST'])
       delete clean[key];
     await execFileAsync(process.execPath, [LW_SCRIPT, 'init'], { cwd: repo, env: clean });
-    expect(existsSync(path.join(repo, '.backlog', 'backlog.yaml'))).toBe(true);
+    expect(existsSync(path.join(repo, '.loomwork', 'loomwork.yaml'))).toBe(true);
   });
 });

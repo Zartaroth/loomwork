@@ -14,6 +14,23 @@ import type {
   TicketStatus,
   TicketType,
 } from '../domain/types.ts';
+import type { ActorResolutionPort, OrcaCliPort } from '../infra/actor.ts';
+import type { GitPort } from '../infra/git.ts';
+import type { LockOptions } from '../infra/lock.ts';
+
+export interface BacklogServiceOptions {
+  cwd?: string;
+  backlogDir?: string;
+  mainWorktreeDir?: string;
+  env?: NodeJS.ProcessEnv;
+  actorResolver?: ActorResolutionPort;
+  actorOverride?: ActorContext;
+  orca?: OrcaCliPort;
+  git?: GitPort;
+  disablePush?: boolean;
+  lockOptions?: LockOptions;
+  now?: () => Date;
+}
 
 export interface CreateTicketInput {
   title: string;

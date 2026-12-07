@@ -3,6 +3,7 @@ import type { CheckResult } from '../core/check.ts';
 import type { InitBacklogResult, MutationResult } from '../core/service-types.ts';
 import type { ActorContext, Ticket, TicketFrontmatter } from '../domain/types.ts';
 import type { SyncInitResult, SyncResult } from '../github/sync.ts';
+import type { MigrateSummary } from '../migrations/types.ts';
 
 export function writeStdout(text: string): void {
   process.stdout.write(text.endsWith('\n') ? text : `${text}\n`);
@@ -105,6 +106,34 @@ export function formatInitResult(result: InitBacklogResult): string {
   return `Backlog inicializado en ${result.backlogDir} (archivos creados: ${result.createdFiles.join(', ') || 'ninguno'}).`;
 }
 
+export function formatMigrateSummary(summary: MigrateSummary): string {
+  const prefix = summary.dryRun ? '[DRY-RUN] ' : '';
+  const pendingOrApplied = summary.results.filter((r) => r.applied || r.plan.length > 0);
+  if (pendingOrApplied.length === 0) {
+    return `${prefix}Sin cambios: el backlog en ${summary.backlogDir} ya está actualizado.`;
+  }
+
+  const lines: string[] = [`${prefix}Migración del backlog (${summary.backlogDir})`];
+  for (const res of pendingOrApplied) {
+    const sha = res.commitSha ? ` [commit ${res.commitSha.slice(0, 7)}]` : '';
+    lines.push(`\n• ${res.id}: ${res.description}${sha}`);
+    for (const step of res.plan) {
+      lines.push(`  - ${step}`);
+    }
+    if (res.pushSkippedReason) {
+      lines.push(`  - Push remoto omitido (${res.pushSkippedReason}).`);
+    } else if (res.pushedRemote) {
+      lines.push(
+        `  - Push de loomwork completado${res.deletedLegacyRemote ? ' y rama remota backlog eliminada' : ''}.`,
+      );
+    }
+    if (res.diff) {
+      lines.push('', res.diff);
+    }
+  }
+  return lines.join('\n');
+}
+
 export function formatMutationResult(result: MutationResult, verb: string): string {
   const fm = result.ticket.frontmatter;
   const sha = result.commitSha ? ` [commit ${result.commitSha.slice(0, 7)}]` : '';
@@ -127,7 +156,7 @@ export function formatSyncInitResult(result: SyncInitResult): string {
     `Etiquetas actualizadas: ${result.updatedLabels.length > 0 ? result.updatedLabels.join(', ') : 'ninguna'}`,
     `Milestones creados: ${result.createdMilestones.length > 0 ? result.createdMilestones.join(', ') : 'ninguno'}`,
     `Milestones actualizados: ${result.updatedMilestones.length > 0 ? result.updatedMilestones.join(', ') : 'ninguno'}`,
-    `backlog.yaml: ${result.configUpdated ? (result.dryRun ? 'se actualizará' : 'actualizado') : 'sin cambios'}${result.commitSha ? ` [commit ${result.commitSha.slice(0, 7)}]` : ''}`,
+    `loomwork.yaml: ${result.configUpdated ? (result.dryRun ? 'se actualizará' : 'actualizado') : 'sin cambios'}${result.commitSha ? ` [commit ${result.commitSha.slice(0, 7)}]` : ''}`,
   ];
   return lines.join('\n');
 }

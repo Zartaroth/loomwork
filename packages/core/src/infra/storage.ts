@@ -11,13 +11,15 @@ import { BacklogError } from '../domain/errors.ts';
 import { TICKET_ID_REGEX } from '../domain/schema.ts';
 import type { BacklogConfig, Ticket, TicketId } from '../domain/types.ts';
 
-const CONFIG_FILE = 'backlog.yaml';
+import { LEGACY_CONFIG_FILE, LOOMWORK_CONFIG_FILE } from './storage-constants.ts';
+
+const CONFIG_FILE = LOOMWORK_CONFIG_FILE;
 const README_FILE = 'README.md';
 const GITIGNORE_FILE = '.gitignore';
 const NEXT_ID_FILE = 'next-id';
 const TICKETS_DIR = 'tickets';
 
-const REQUIRED_GITIGNORE_ENTRIES = [
+export const REQUIRED_GITIGNORE_ENTRIES = [
   '.lock',
   '.push-pending',
   '.sync.lock',
@@ -34,7 +36,7 @@ export function ticketAbsolutePath(backlogDir: string, id: TicketId): string {
 }
 
 /**
- * Lee y valida `.backlog/backlog.yaml`.
+ * Lee y valida `.loomwork/loomwork.yaml`.
  */
 export async function readBacklogConfig(backlogDir: string): Promise<BacklogConfig> {
   const filePath = path.join(backlogDir, CONFIG_FILE);
@@ -47,9 +49,16 @@ export async function readBacklogConfig(backlogDir: string): Promise<BacklogConf
     }
     const code = (error as NodeJS.ErrnoException).code;
     if (code === 'ENOENT') {
+      const legacyPath = path.join(backlogDir, LEGACY_CONFIG_FILE);
+      if (existsSync(legacyPath)) {
+        throw new BacklogError(
+          'MIGRATION_REQUIRED',
+          `Se encontró "${legacyPath}" sin migrar a "${CONFIG_FILE}". Ejecuta "pnpm lw migrate" primero.`,
+        );
+      }
       throw new BacklogError(
         'NOT_INITIALIZED',
-        `No existe "${filePath}". Ejecuta "pnpm backlog init" primero.`,
+        `No existe "${filePath}". Ejecuta "pnpm lw init" primero.`,
       );
     }
     throw error;

@@ -103,7 +103,7 @@ describe('Exclusión mutua (.sync.lock), coalescencia (.sync-requested) y adopci
     const sync2Result = await runGithubSync(service, baseFake);
     expect(sync2Result.coalesced).toBe(true);
     expect(sync2Result.createdIssues).toEqual([]);
-    expect(existsSync(path.join(mainDir, '.backlog', '.sync-requested'))).toBe(true);
+    expect(existsSync(path.join(mainDir, '.loomwork', '.sync-requested'))).toBe(true);
 
     releaseCreateResolve?.();
     const sync1Result = await sync1Promise;
@@ -112,8 +112,8 @@ describe('Exclusión mutua (.sync.lock), coalescencia (.sync-requested) y adopci
     expect(sync1Result.extraPasses).toBe(1);
     expect(sync1Result.createdIssues).toEqual(['FIV-0001']);
     expect(baseFake.issues.size).toBe(1);
-    expect(existsSync(path.join(mainDir, '.backlog', '.sync.lock'))).toBe(false);
-    expect(existsSync(path.join(mainDir, '.backlog', '.sync-requested'))).toBe(false);
+    expect(existsSync(path.join(mainDir, '.loomwork', '.sync.lock'))).toBe(false);
+    expect(existsSync(path.join(mainDir, '.loomwork', '.sync-requested'))).toBe(false);
   });
 
   it('una petición durante un sync produce exactamente una pasada extra y recoge tickets nuevos', async () => {
@@ -163,7 +163,7 @@ describe('Exclusión mutua (.sync.lock), coalescencia (.sync-requested) y adopci
     expect(passCount).toBe(2);
     expect(fakeGh.issues.size).toBe(2);
     expect(result.createdIssues.sort()).toEqual(['FIV-0001', 'FIV-0002']);
-    expect(existsSync(path.join(mainDir, '.backlog', '.sync-requested'))).toBe(false);
+    expect(existsSync(path.join(mainDir, '.loomwork', '.sync-requested'))).toBe(false);
   });
 
   it('adopta un issue [FIV-NNNN] existente (abierto o cerrado) cuando el ticket no tiene github guardado', async () => {
@@ -222,7 +222,7 @@ describe('Exclusión mutua (.sync.lock), coalescencia (.sync-requested) y adopci
 
   it('init añade de forma idempotente .sync.lock y .sync-requested a una .gitignore existente y caduca bloqueos huérfanos', async () => {
     const { mainDir, service } = await createInitializedRepo();
-    const backlogDir = path.join(mainDir, '.backlog');
+    const backlogDir = path.join(mainDir, '.loomwork');
     const gitignorePath = path.join(backlogDir, '.gitignore');
 
     // Simulamos una .gitignore antigua de BK-1 sin las entradas de sync
@@ -285,7 +285,7 @@ describe('Exclusión mutua (.sync.lock), coalescencia (.sync-requested) y adopci
     await runGithubSyncInit(service, fakeGh);
     await service.create({ title: 'Ticket dry-run', type: 'chore', phase: 0, area: ['tools'] });
 
-    const backlogDir = path.join(mainDir, '.backlog');
+    const backlogDir = path.join(mainDir, '.loomwork');
     const lockPath = path.join(backlogDir, '.sync.lock');
     await fs.writeFile(
       lockPath,

@@ -6,10 +6,11 @@ import { z } from 'zod';
 import type { BacklogService } from '../core/service.ts';
 import { invalidTicketIdMessage, ticketIdRegexFor } from '../domain/config-rules.ts';
 import { BacklogError } from '../domain/errors.ts';
-import { PhaseConfigSchema } from '../domain/schema.ts';
+import { PhaseConfigSchema, RosterSchema } from '../domain/schema.ts';
 import type {
   BacklogConfig,
   PhaseConfig,
+  RosterConfig,
   TicketArea,
   TicketId,
   TicketPhase,
@@ -116,6 +117,47 @@ export async function readPhasesFile(
       'VALIDATION_ERROR',
       `Fases inválidas en "${resolved}" (se espera una lista de id, name y description): ${detail}`,
     );
+  }
+  return result.data;
+}
+
+/**
+ * Lee `--roster <file.yaml>`: `{ orchestrator, builder, solver, runner }` en raíz o envuelto bajo `roster:`.
+ */
+export async function readRosterFile(filePath: string, callerCwd: string): Promise<RosterConfig> {
+  const resolved = path.resolve(callerCwd, filePath);
+  let raw: string;
+  try {
+    raw = await fs.readFile(resolved, 'utf8');
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new BacklogError(
+      'VALIDATION_ERROR',
+      `No se pudo leer el fichero de roster "${resolved}": ${detail}`,
+    );
+  }
+  let parsed: unknown;
+  try {
+    parsed = parseYaml(raw);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new BacklogError('VALIDATION_ERROR', `YAML inválido en "${resolved}": ${detail}`);
+  }
+  const candidate =
+    parsed !== null &&
+    typeof parsed === 'object' &&
+    !Array.isArray(parsed) &&
+    'roster' in parsed &&
+    parsed.roster !== null &&
+    typeof parsed.roster === 'object'
+      ? parsed.roster
+      : parsed;
+  const result = RosterSchema.safeParse(candidate);
+  if (!result.success) {
+    const detail = result.error.issues
+      .map((issue) => `${issue.path.join('.') || 'valor'}: ${issue.message}`)
+      .join('; ');
+    throw new BacklogError('VALIDATION_ERROR', `Roster inválido en "${resolved}": ${detail}`);
   }
   return result.data;
 }

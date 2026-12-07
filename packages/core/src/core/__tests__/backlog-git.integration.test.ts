@@ -88,9 +88,9 @@ describe('Integración Git del backlog contra repositorio temporal', () => {
     expect(firstInit.createdBranch).toBe(true);
     expect(firstInit.createdWorktree).toBe(true);
     expect(firstInit.alreadyInitialized).toBe(false);
-    expect(existsSync(path.join(mainDir, '.backlog', 'backlog.yaml'))).toBe(true);
-    expect(existsSync(path.join(mainDir, '.backlog', 'README.md'))).toBe(true);
-    expect(existsSync(path.join(mainDir, '.backlog', 'next-id'))).toBe(true);
+    expect(existsSync(path.join(mainDir, '.loomwork', 'loomwork.yaml'))).toBe(true);
+    expect(existsSync(path.join(mainDir, '.loomwork', 'README.md'))).toBe(true);
+    expect(existsSync(path.join(mainDir, '.loomwork', 'next-id'))).toBe(true);
 
     // La rama activa en mainDir sigue siendo develop
     expect(await git(mainDir, ['branch', '--show-current'])).toBe('develop');
@@ -100,7 +100,7 @@ describe('Integración Git del backlog contra repositorio temporal', () => {
     expect(secondInit.alreadyInitialized).toBe(true);
 
     // Simular un .gitignore existente sin tablero.fivoldboard ni newline final y verificar idempotencia
-    const gitignorePath = path.join(mainDir, '.backlog', '.gitignore');
+    const gitignorePath = path.join(mainDir, '.loomwork', '.gitignore');
     await fs.writeFile(gitignorePath, '.lock\n.push-pending', 'utf8');
     await opusSvc.init(FIVOLD_INIT_OPTIONS);
     await opusSvc.init(FIVOLD_INIT_OPTIONS);
@@ -110,9 +110,9 @@ describe('Integración Git del backlog contra repositorio temporal', () => {
     expect(gitignoreLines.filter((line) => line === 'tablero.fivoldboard')).toHaveLength(1);
     expect(gitignoreLines).toContain('.sync.lock');
     expect(gitignoreLines).toContain('.sync-requested');
-    expect(await git(path.join(mainDir, '.backlog'), ['check-ignore', 'tablero.fivoldboard'])).toBe(
-      'tablero.fivoldboard',
-    );
+    expect(
+      await git(path.join(mainDir, '.loomwork'), ['check-ignore', 'tablero.fivoldboard']),
+    ).toBe('tablero.fivoldboard');
 
     // Creamos un worktree secundario como los de Orca y operamos desde ahí
     const childWorktree = path.join(path.dirname(mainDir), 'wt-feature');
@@ -178,7 +178,7 @@ describe('Integración Git del backlog contra repositorio temporal', () => {
     expect(check.ok).toBe(true);
     expect(check.ticketCount).toBe(3);
 
-    const logOutput = await git(path.join(mainDir, '.backlog'), ['log', '--oneline']);
+    const logOutput = await git(path.join(mainDir, '.loomwork'), ['log', '--oneline']);
     expect(logOutput).toContain('chore(backlog): FIV-0001 en-curso → en-revision [agy]');
     expect(logOutput).toContain('chore(backlog): inicializar rama y configuración del backlog');
   });
@@ -325,7 +325,7 @@ describe('Integración Git del backlog contra repositorio temporal', () => {
 
     // Esperamos brevemente a que el proceso sh en segundo plano marque .push-pending
     await new Promise((resolve) => setTimeout(resolve, 250));
-    expect(existsSync(path.join(mainDir, '.backlog', '.push-pending'))).toBe(true);
+    expect(existsSync(path.join(mainDir, '.loomwork', '.push-pending'))).toBe(true);
 
     // Restauramos origin al repo bare temporal y ejecutamos la siguiente operación
     await git(mainDir, ['remote', 'set-url', 'origin', bareDir]);
@@ -339,13 +339,13 @@ describe('Integración Git del backlog contra repositorio temporal', () => {
 
     // Esperamos brevemente a que el push en segundo plano complete y limpie .push-pending
     for (let i = 0; i < 20; i += 1) {
-      if (!existsSync(path.join(mainDir, '.backlog', '.push-pending'))) {
+      if (!existsSync(path.join(mainDir, '.loomwork', '.push-pending'))) {
         break;
       }
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
-    expect(existsSync(path.join(mainDir, '.backlog', '.push-pending'))).toBe(false);
-    const remoteHeads = await git(bareDir, ['branch', '--list', 'backlog']);
-    expect(remoteHeads).toContain('backlog');
+    expect(existsSync(path.join(mainDir, '.loomwork', '.push-pending'))).toBe(false);
+    const remoteHeads = await git(bareDir, ['branch', '--list', 'loomwork']);
+    expect(remoteHeads).toContain('loomwork');
   });
 });

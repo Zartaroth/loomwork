@@ -363,7 +363,7 @@ export async function runGithubSync(
   }
 
   const locations = await service.resolveLocations();
-  assertBacklogInitialized(locations.backlogDir);
+  assertBacklogInitialized(locations.backlogDir, locations.mainWorktreeDir);
 
   const passes: SyncResult[] = [];
   const lockRes = await withSyncLockOrCoalesce(

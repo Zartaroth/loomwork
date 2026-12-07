@@ -194,9 +194,65 @@ export interface StatusConfig {
 }
 
 /**
- * Configuración global en `.backlog/backlog.yaml`.
+ * Roles del roster en `loomwork.yaml`.
+ */
+export const ROSTER_ROLES = ['orchestrator', 'builder', 'solver', 'runner'] as const;
+export type RosterRole = (typeof ROSTER_ROLES)[number];
+
+/**
+ * Entrada individual del roster en `loomwork.yaml`.
+ */
+export interface RosterEntry {
+  tool: string;
+  model?: string;
+  effort?: string;
+}
+
+/**
+ * Asignación de herramienta y modelo para cada rol del flujo.
+ */
+export type RosterConfig = Record<RosterRole, RosterEntry>;
+
+/**
+ * Configuración global en `.loomwork/loomwork.yaml` (esquema v1).
  */
 export interface BacklogConfig {
+  schemaVersion: 1;
+  project: {
+    name: string;
+    ticketPrefix: string;
+    language: string;
+  };
+  phases: PhaseConfig[];
+  statuses: StatusConfig[];
+  fields: {
+    types: TicketType[];
+    areas: TicketArea[];
+    agents: AgentName[];
+    sizes: TicketSize[];
+    priorities: TicketPriority[];
+  };
+  roles: Record<ActorRole, string>;
+  roster: RosterConfig;
+  github: {
+    owner: string | null;
+    repo: string | null;
+    projectNumber: number | null;
+    projectId: string | null;
+    fieldIds: Record<string, string>;
+  };
+  orca: Record<string, unknown>;
+  wip?: Record<string, unknown>;
+  dor?: Record<string, unknown>;
+  tdd?: Record<string, unknown>;
+}
+
+export type LoomworkConfig = BacklogConfig;
+
+/**
+ * Configuración heredada en `.backlog/backlog.yaml` anterior a `loomwork.yaml` v1.
+ */
+export interface LegacyBacklogConfig {
   version: number;
   project: {
     name: string;
