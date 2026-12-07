@@ -1,4 +1,4 @@
-schemaVersion: 3
+schemaVersion: 4
 project:
   name: loomwork
   ticketPrefix: LW
@@ -73,12 +73,6 @@ fields:
     - config
     - docs
     - repo
-  agents:
-    - agy
-    - sonnet
-    - haiku
-    - opus
-    - titular
   sizes:
     - S
     - M
@@ -89,10 +83,10 @@ fields:
     - media
     - baja
 roles:
-  titular: Control total del backlog, único actor humano autorizado a marcar hecho a mano.
-  opus: "Coordinador: crea, edita, asigna, aprueba/rechaza propuestas y solicita cambios."
+  owner: Control total del backlog, único actor humano autorizado a marcar hecho a mano.
+  orchestrator: "Coordinador: crea, edita, asigna, aprueba/rechaza propuestas y solicita cambios."
   worker: "Agente en ejecución: mueve su propio ticket (start, block, unblock, review), comenta y propone subtickets."
-  sistema: "Sincronización automática: marca hecho cuando el PR enlazado está fusionado."
+  system: "Sincronización automática: marca hecho cuando el PR enlazado está fusionado."
 roster:
   orchestrator:
     tool: claude
