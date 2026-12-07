@@ -13,7 +13,7 @@ import {
   PANEL_TICKET_PRIORITIES,
   PANEL_TICKET_TYPES,
 } from '../domain/constants.ts';
-import { getColumnDropEvaluation, renderKanbanCard } from './card-view.ts';
+import { getColumnDropEvaluation, renderKanbanCard, renderWipBadge } from './card-view.ts';
 import {
   escapeHtmlText,
   formatRoleLabel,
@@ -242,6 +242,7 @@ export function renderBoardHtml(state: PanelAppState): string {
               ? `<span class="repo-badge" title="${escapeHtmlText(snapshot.backlogDir ?? '')}">${snapshot.source === 'setting' ? 'Ruta manual' : escapeHtmlText(snapshot.config?.project.name ?? 'backlog')}</span>`
               : ''
           }
+          ${snapshot?.status === 'ready' && snapshot.wip ? renderWipBadge(snapshot.wip) : ''}
           ${
             snapshot && snapshot.checkIssuesCount > 0
               ? `<span class="badge-warn" title="Problemas detectados por backlog check">${snapshot.checkIssuesCount} avisos</span>`

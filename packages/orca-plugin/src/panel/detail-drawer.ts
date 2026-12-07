@@ -17,8 +17,21 @@ import {
   STATUS_META,
   transitionButtonLabel,
 } from './icons.ts';
+import { failingDorRules } from './card-view.ts';
 import type { PanelAppState } from './state.ts';
 import { findTicketCard } from './state.ts';
+
+function renderDorWarning(card: TicketCardDto): string {
+  const failing = failingDorRules(card);
+  if (failing.length === 0) {
+    return '';
+  }
+  return `
+    <div class="drawer-section dor-warning" role="status">
+      <div class="section-label"><span class="chip chip-dor-warn">⚠ DoR</span> Fails the Definition of Ready</div>
+      <ul class="dor-rules">${failing.map((rule) => `<li>${escapeHtmlText(rule)}</li>`).join('')}</ul>
+    </div>`;
+}
 
 interface TimelineEntry {
   at: string;
@@ -238,6 +251,7 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
 
       <div class="drawer-body">
         ${linksHtml}
+        ${renderDorWarning(card)}
 
         <div class="drawer-section">
           <div class="section-label">Acciones permitidas (owner)</div>

@@ -2,6 +2,7 @@ import type {
   ActorContext,
   AllowedTransitionOption,
   BacklogConfig,
+  DorReport,
   EpicId,
   EpicStatus,
   ProposeType,
@@ -15,6 +16,7 @@ import type {
   TicketSize,
   TicketStatus,
   TicketType,
+  WipSummary,
 } from '../vendor/backlog-core.d.mts';
 
 export type LiveAgentTone = 'accent' | 'warning' | 'danger' | 'success' | 'neutral';
@@ -73,6 +75,8 @@ export interface TicketCardDto {
   prStatus: PrStatusInfo | null;
   links: TicketLinks;
   permissions: TicketActionPermissions;
+  /** Definition of Ready (§4.5) del ticket; el panel la muestra como aviso en `ready`. */
+  dor?: DorReport | null;
 }
 
 export type SnapshotStatus = 'ready' | 'not-initialized' | 'error';
@@ -94,6 +98,8 @@ export interface BacklogSnapshot {
   epics?: EpicSummaryDto[];
   tickets: TicketCardDto[];
   checkIssuesCount: number;
+  /** Contadores WIP (§4.6) de todo el backlog. */
+  wip?: WipSummary | null;
   updatedAt: string;
 }
 

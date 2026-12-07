@@ -85,6 +85,19 @@ body {
   padding: 2px 7px;
   border-radius: 999px;
 }
+.wip-badge {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-secondary, inherit);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+.wip-badge.is-over {
+  color: var(--tone-danger);
+  background: color-mix(in srgb, var(--tone-danger) 14%, transparent);
+}
 .topbar-actions {
   display: flex;
   align-items: center;
@@ -800,6 +813,11 @@ body {
     transform: scale(0.8);
   }
 }
+.chip-dor-warn {
+  color: var(--tone-warning);
+  background: color-mix(in srgb, var(--tone-warning) 14%, transparent);
+  font-weight: 600;
+}
 
 /* src/panel/styles/drawer.css */
 .side-drawer {
@@ -1089,6 +1107,15 @@ body {
   display: flex;
   gap: 6px;
   margin-top: 4px;
+}
+.dor-warning {
+  border-left: 3px solid var(--tone-warning);
+  padding-left: 10px;
+}
+.dor-rules {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 12px;
 }
 
 /* src/panel/styles/proposals.css */

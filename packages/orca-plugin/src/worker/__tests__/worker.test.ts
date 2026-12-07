@@ -252,7 +252,7 @@ describe('worker activation and handlers', () => {
       priority: 'media',
       deps: ['FIV-0001'],
       branch: null,
-      body: '## Objetivo\nDepende de FIV-0001\n',
+      body: '### Objective\nDepende de FIV-0001\n\n### Context\nPanel.\n\n### Scope\nPanel.\n\n### Done when\n- [ ] AC1 — Works.\n',
     });
     expect(created2.ok).toBe(true);
 

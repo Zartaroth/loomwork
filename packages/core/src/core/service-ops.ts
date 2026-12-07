@@ -361,7 +361,11 @@ function assertDefinitionOfReady(ticket: Ticket, ctx: LockedBacklogContext): voi
     ctx.config,
     ctx.byId,
   );
-  if (!report.ready) {
+  const failed = report.rules.filter((r) => !r.ok);
+  // Solo dependencias pendientes en una transición que ya las exige: se conserva el
+  // DEPENDENCY_NOT_MET de la máquina de estados.
+  const onlyDeps = failed.length === 1 && failed[0]?.id === 'deps';
+  if (failed.length > 0 && !(onlyDeps && permission.spec.requiresDepsDone)) {
     throw new BacklogError('DOR_FAILED', formatDorFailure(report), {
       ticketId: report.ticketId,
       rules: report.rules,

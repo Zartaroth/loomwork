@@ -338,3 +338,14 @@
   gap: 6px;
   margin-top: 4px;
 }
+
+.dor-warning {
+  border-left: 3px solid var(--tone-warning);
+  padding-left: 10px;
+}
+
+.dor-rules {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 12px;
+}
