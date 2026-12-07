@@ -82,7 +82,7 @@ export interface BacklogServiceOptions {
 }
 
 /**
- * Núcleo único de lectura y escritura sobre el backlog de tickets (`@fivold/backlog`).
+ * Núcleo único de lectura y escritura sobre el backlog de tickets (`@loomwork/core`).
  */
 export class BacklogService {
   private readonly options: BacklogServiceOptions;

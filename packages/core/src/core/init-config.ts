@@ -126,7 +126,7 @@ fusionarse en otras ramas.
 ## Regla de escritura única
 
 **No edites estos ficheros directamente.** Todo cambio debe pasar por la CLI o la
-API de \`@fivold/backlog\`:
+API de \`@loomwork/core\`:
 
 \`\`\`bash
 pnpm backlog board

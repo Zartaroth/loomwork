@@ -18,7 +18,7 @@ export type BacklogErrorCode =
   | 'NOT_IMPLEMENTED';
 
 /**
- * Error de dominio o infraestructura del núcleo `@fivold/backlog`.
+ * Error de dominio o infraestructura del núcleo `@loomwork/core`.
  * Incluye un código legible por máquina y un mensaje claro en español.
  */
 export class BacklogError extends Error {

@@ -1,6 +1,6 @@
-import { createLintStaged } from '@fivold/config/lint-staged';
+import { createLintStaged } from '@loomwork/config/lint-staged';
 
 export default createLintStaged({
-  filter: '@fivold/backlog',
+  filter: '@loomwork/core',
   projectDir: import.meta.dirname,
 });

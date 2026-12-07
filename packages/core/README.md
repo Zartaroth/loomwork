@@ -1,4 +1,4 @@
-# `@fivold/backlog`
+# `@loomwork/core`
 
 Núcleo, validador y CLI (`pnpm backlog …`) del backlog de tickets en la rama
 huérfana `backlog` (worktree `.backlog/`). Es el **único escritor** permitido:
@@ -82,7 +82,7 @@ La sincronización mantiene en GitHub un **espejo de solo lectura** del backlog 
 > `pnpm -s backlog sync --json 2>/dev/null | node -e "…process.exit(r.ok&&r.result.warnings.length===0?1:0)…"`
 > (el texto exacto se ve con `orca automations show --id <id>`).
 
-## API pública (`@fivold/backlog`)
+## API pública (`@loomwork/core`)
 
 Exportada desde `src/index.ts` para BK-2 y BK-3:
 
@@ -95,7 +95,7 @@ import {
   parseTicket,
   serializeTicket,
   runBacklogCheck,
-} from '@fivold/backlog';
+} from '@loomwork/core';
 
 const service = new BacklogService({ cwd: process.cwd() });
 
@@ -123,8 +123,8 @@ await systemService.move('FIV-0007', 'hecho');
 ## Pruebas
 
 ```bash
-pnpm --filter @fivold/backlog run lint
-pnpm --filter @fivold/backlog run typecheck
-pnpm --filter @fivold/backlog run test:unit
-pnpm --filter @fivold/backlog run test:integration
+pnpm --filter @loomwork/core run lint
+pnpm --filter @loomwork/core run typecheck
+pnpm --filter @loomwork/core run test:unit
+pnpm --filter @loomwork/core run test:integration
 ```
