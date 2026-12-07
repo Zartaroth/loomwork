@@ -1,0 +1,111 @@
+schemaVersion: 1
+project:
+  name: loomwork
+  ticketPrefix: LW
+  language: en
+phases:
+  - id: 0
+    name: Foundation
+    description: Monorepo, package rename, shared config, local checks, changesets, git flow hooks, configurable vocabulary.
+  - id: 1
+    name: Generic core
+    description: loomwork.yaml, English states, epics, plan/log/report, planning states, Definition of Ready, WIP, test contract, roles, loomwork CLI.
+  - id: 2
+    name: Views and sync
+    description: GitHub mirror with epics, shared board UI, Orca plugin, local web board.
+  - id: 3
+    name: Agents and docs
+    description: Templates, skills for five tools and their generator.
+  - id: 4
+    name: Installer
+    description: loomwork init with three modes, detection, roster, Orca and GitHub setup, imports, upgrade.
+  - id: 5
+    name: Release v0.1
+    description: README en/es, example project, changesets release, Fivold adoption.
+statuses:
+  - id: propuesta
+    column: Propuestas
+    description: Un worker la ha pedido; espera aprobación de opus o del titular.
+  - id: backlog
+    column: Backlog
+    description: Aceptado, pendiente de preparar su spec o dependencias.
+  - id: listo
+    column: Listo
+    description: Spec completa y dependencias hechas; listo para despachar.
+  - id: en-curso
+    column: En curso
+    description: Un worker está trabajando actualmente en el ticket.
+  - id: bloqueado
+    column: Bloqueado
+    description: Parado con motivo obligatorio.
+  - id: en-revision
+    column: En revisión
+    description: PR abierto, esperando la revisión de opus.
+  - id: hecho
+    column: Hecho
+    description: PR fusionado o trabajo cerrado por el titular.
+  - id: descartado
+    column: Descartado
+    description: No se hará, con motivo obligatorio.
+fields:
+  types:
+    - feature
+    - bug
+    - fix
+    - chore
+    - docs
+    - spike
+  areas:
+    - core
+    - github
+    - board-ui
+    - orca-plugin
+    - web
+    - agents
+    - templates
+    - cli
+    - config
+    - docs
+    - repo
+  agents:
+    - agy
+    - sonnet
+    - haiku
+    - opus
+    - titular
+  sizes:
+    - S
+    - M
+    - L
+    - XL
+  priorities:
+    - alta
+    - media
+    - baja
+roles:
+  titular: Control total del backlog, único actor humano autorizado a marcar hecho a mano.
+  opus: "Coordinador: crea, edita, asigna, aprueba/rechaza propuestas y solicita cambios."
+  worker: "Agente en ejecución: mueve su propio ticket (start, block, unblock, review), comenta y propone subtickets."
+  sistema: "Sincronización automática: marca hecho cuando el PR enlazado está fusionado."
+roster:
+  orchestrator:
+    tool: claude
+    model: claude-opus-5-5
+  builder:
+    tool: antigravity
+    model: gemini-4-hydrogen-high
+  solver:
+    tool: claude
+    model: claude-sonnet-5-5
+    effort: medium
+  runner:
+    tool: claude
+    model: claude-haiku-5-5
+    effort: low
+github:
+  owner: null
+  repo: null
+  projectNumber: null
+  projectId: null
+  fieldIds: {}
+orca: {}

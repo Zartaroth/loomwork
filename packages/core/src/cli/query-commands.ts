@@ -36,7 +36,7 @@ export function registerQueryCommands(
     program
       .command('init')
       .description(
-        'Crea la rama huérfana loomwork, el worktree .loomwork/ y la configuración loomwork.yaml v1',
+        'Crea la rama huérfana loomwork, el worktree .loomwork/ y la configuración loomwork.yaml v2',
       )
       .option('--name <nombre>', 'Nombre del proyecto (por defecto, la carpeta del repositorio)')
       .option(

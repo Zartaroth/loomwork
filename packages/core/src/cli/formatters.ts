@@ -66,7 +66,7 @@ export function formatBoard(summary: BoardSummary): string {
   const lines = [header, '='.repeat(header.length)];
 
   for (const col of summary.columns) {
-    lines.push(`\n${col.status} (${col.count})`);
+    lines.push(`\n${col.label} (${col.count})`);
     if (col.tickets.length === 0) {
       lines.push('  (vacío)');
     } else {

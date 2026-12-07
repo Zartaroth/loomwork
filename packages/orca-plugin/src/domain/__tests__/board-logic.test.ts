@@ -149,13 +149,13 @@ describe('filterTickets', () => {
 });
 
 describe('groupTicketsByStatus', () => {
-  it('agrupa en las 8 columnas y ordena por prioridad y luego por ID', () => {
+  it('agrupa en las 10 columnas y ordena por prioridad y luego por ID', () => {
     const tickets = [
       makeCard({ id: 'FIV-0004', status: 'backlog', priority: 'baja' }),
       makeCard({ id: 'FIV-0002', status: 'backlog', priority: 'alta' }),
       makeCard({ id: 'FIV-0001', status: 'backlog', priority: 'alta' }),
-      makeCard({ id: 'FIV-0003', status: 'en-curso', priority: 'media' }),
-      makeCard({ id: 'FIV-0005', status: 'descartado', priority: 'media' }),
+      makeCard({ id: 'FIV-0003', status: 'in-progress', priority: 'media' }),
+      makeCard({ id: 'FIV-0005', status: 'discarded', priority: 'media' }),
     ];
 
     const grouped = groupTicketsByStatus(tickets);
@@ -165,15 +165,17 @@ describe('groupTicketsByStatus', () => {
       'FIV-0002',
       'FIV-0004',
     ]);
-    expect(grouped['en-curso'].map((t) => t.frontmatter.id)).toEqual(['FIV-0003']);
-    expect(grouped.descartado.map((t) => t.frontmatter.id)).toEqual(['FIV-0005']);
+    expect(grouped['in-progress'].map((t) => t.frontmatter.id)).toEqual(['FIV-0003']);
+    expect(grouped.discarded.map((t) => t.frontmatter.id)).toEqual(['FIV-0005']);
 
     const emptyStatuses: TicketStatus[] = [
-      'propuesta',
-      'listo',
-      'bloqueado',
-      'en-revision',
-      'hecho',
+      'proposed',
+      'ready',
+      'planning',
+      'plan-review',
+      'blocked',
+      'in-review',
+      'done',
     ];
     for (const status of emptyStatuses) {
       expect(grouped[status]).toEqual([]);
@@ -184,11 +186,11 @@ describe('groupTicketsByStatus', () => {
 describe('computePhaseSummaries', () => {
   it('calcula conteos y porcentaje de progreso excluyendo propuestas y descartados', () => {
     const tickets = [
-      makeCard({ id: 'FIV-0001', phase: 0, status: 'hecho' }),
-      makeCard({ id: 'FIV-0002', phase: 0, status: 'en-curso' }),
-      makeCard({ id: 'FIV-0003', phase: 0, status: 'propuesta' }),
-      makeCard({ id: 'FIV-0004', phase: 0, status: 'descartado' }),
-      makeCard({ id: 'FIV-0005', phase: 1, status: 'hecho' }),
+      makeCard({ id: 'FIV-0001', phase: 0, status: 'done' }),
+      makeCard({ id: 'FIV-0002', phase: 0, status: 'in-progress' }),
+      makeCard({ id: 'FIV-0003', phase: 0, status: 'proposed' }),
+      makeCard({ id: 'FIV-0004', phase: 0, status: 'discarded' }),
+      makeCard({ id: 'FIV-0005', phase: 1, status: 'done' }),
       makeCard({ id: 'FIV-0006', phase: null, status: 'backlog' }),
     ];
 
@@ -207,8 +209,8 @@ describe('computePhaseSummaries', () => {
 
 describe('computePendingDeps and checklist helpers', () => {
   it('detecta dependencias hechas, pendientes y ausentes', () => {
-    const a = makeCard({ id: 'FIV-0001', status: 'hecho' }).frontmatter;
-    const b = makeCard({ id: 'FIV-0002', status: 'en-curso' }).frontmatter;
+    const a = makeCard({ id: 'FIV-0001', status: 'done' }).frontmatter;
+    const b = makeCard({ id: 'FIV-0002', status: 'in-progress' }).frontmatter;
     const c = makeCard({ id: 'FIV-0003', deps: ['FIV-0001', 'FIV-0002', 'FIV-0099'] }).frontmatter;
     const map = new Map([
       [a.id, a],
@@ -219,8 +221,8 @@ describe('computePendingDeps and checklist helpers', () => {
     const res = computePendingDeps(c, map);
     expect(res.pendingCount).toBe(2);
     expect(res.depsInfo).toEqual([
-      { id: 'FIV-0001', status: 'hecho', done: true },
-      { id: 'FIV-0002', status: 'en-curso', done: false },
+      { id: 'FIV-0001', status: 'done', done: true },
+      { id: 'FIV-0002', status: 'in-progress', done: false },
       { id: 'FIV-0099', status: 'missing', done: false },
     ]);
   });
@@ -259,11 +261,11 @@ describe('view mode and compact list helpers', () => {
     expect(resolveViewMode('editor', 1600)).toBe('kanban');
   });
 
-  it('pliega descartado por defecto y respeta overrides guardados', () => {
-    expect(isListGroupCollapsed('descartado', {})).toBe(true);
-    expect(isListGroupCollapsed('en-curso', {})).toBe(false);
-    expect(isListGroupCollapsed('descartado', { descartado: false })).toBe(false);
-    expect(isListGroupCollapsed('hecho', { hecho: true })).toBe(true);
+  it('pliega discarded por defecto y respeta overrides guardados', () => {
+    expect(isListGroupCollapsed('discarded', {})).toBe(true);
+    expect(isListGroupCollapsed('in-progress', {})).toBe(false);
+    expect(isListGroupCollapsed('discarded', { discarded: false })).toBe(false);
+    expect(isListGroupCollapsed('done', { done: true })).toBe(true);
   });
 
   it('cuenta solo los filtros desplegables activos para el botón plegado', () => {

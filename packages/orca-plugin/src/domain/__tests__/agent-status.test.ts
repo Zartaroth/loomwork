@@ -20,7 +20,7 @@ function makeTicket(overrides: Partial<TicketFrontmatter> = {}): TicketFrontmatt
     agent: 'agy',
     size: 'XL',
     priority: 'alta',
-    status: 'en-curso',
+    status: 'in-progress',
     deps: [],
     parent: null,
     assignee: { dispatch: 'ctx_123', session: 'sess_abc' },
@@ -132,7 +132,13 @@ describe('resolveTicketLiveAgent y resolveTicketLinks', () => {
     });
 
     expect(
-      resolveTicketLinks(ticket, live, WORKSPACES, 'https://github.com/Zartaroth/fivold-platform', null),
+      resolveTicketLinks(
+        ticket,
+        live,
+        WORKSPACES,
+        'https://github.com/Zartaroth/fivold-platform',
+        null,
+      ),
     ).toEqual({
       prUrl: 'https://github.com/Zartaroth/fivold-platform/pull/42',
       worktreeWorkspaceId: 'ws_1',
@@ -162,9 +168,9 @@ describe('resolveTicketLiveAgent y resolveTicketLinks', () => {
       ),
     ];
 
-    expect(resolveTicketLiveAgent(makeTicket({ status: 'hecho' }), records, WORKSPACES)).toBeNull();
+    expect(resolveTicketLiveAgent(makeTicket({ status: 'done' }), records, WORKSPACES)).toBeNull();
     expect(
-      resolveTicketLiveAgent(makeTicket({ status: 'descartado' }), records, WORKSPACES),
+      resolveTicketLiveAgent(makeTicket({ status: 'discarded' }), records, WORKSPACES),
     ).toBeNull();
   });
 });

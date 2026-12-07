@@ -4,6 +4,7 @@ export {
   ACTOR_ROLES,
   AGENT_NAMES,
   HISTORY_ACTIONS,
+  LEGACY_SPANISH_STATUSES,
   PROPOSE_TYPES,
   ROSTER_ROLES,
   TICKET_PRIORITIES,
@@ -15,9 +16,13 @@ export {
   type ActorRole,
   type AgentName,
   type BacklogConfig,
+  type BacklogConfigV1,
   type HistoryAction,
   type HistoryEntry,
+  type HistoryRuleVersion,
   type LegacyBacklogConfig,
+  type LegacySpanishStatus,
+  type LegacyStatusConfig,
   type LoomworkConfig,
   type PhaseConfig,
   type ProposeType,
@@ -45,10 +50,13 @@ export {
   AgentNameSchema,
   BCP47_LANGUAGE_REGEX,
   BacklogConfigSchema,
+  BacklogConfigV1Schema,
   HistoryActionSchema,
   HistoryEntrySchema,
+  HistoryRuleVersionSchema,
   LanguageSchema,
   LegacyBacklogConfigSchema,
+  LegacySpanishStatusSchema,
   LoomworkConfigSchema,
   RosterEntrySchema,
   RosterSchema,
@@ -69,6 +77,12 @@ export {
   TicketTypeSchema,
 } from './domain/schema.ts';
 export {
+  buildDefaultStatuses,
+  getStatusColumnLabel,
+  resolveStatusLanguage,
+  type SupportedStatusLanguage,
+} from './domain/status-labels.ts';
+export {
   canonicalizeFrontmatter,
   normalizeMarkdownBody,
   parseBacklogConfig,
@@ -85,6 +99,7 @@ export {
   getOutgoingTransitions,
   type TransitionSpec,
 } from './domain/state-machine.ts';
+export { V1_STATE_TRANSITIONS, findV1TransitionSpec } from './domain/v1-state-machine.ts';
 export {
   ACTION_PERMISSIONS,
   actorNameToRole,
@@ -164,6 +179,11 @@ export {
   mapAgentsToRoster,
   migration0001BacklogToLoomwork,
 } from './migrations/0001-backlog-to-loomwork.ts';
+export {
+  V1_TO_V2_STATUS_MAP,
+  mapV1StatusToEnglish,
+  migration0002EnglishStates,
+} from './migrations/0002-english-states.ts';
 export type {
   BacklogMigration,
   MigrateOptions,

@@ -232,7 +232,7 @@ describe('worker activation and handlers', () => {
 
     const rejected = await mock.request<WorkerMutationResponse>('backlog.move', {
       id: 'FIV-0002',
-      to: 'listo',
+      to: 'ready',
     });
     expect(rejected.ok).toBe(false);
     expect(rejected.errorCode).toBe('DEPENDENCY_NOT_MET');
@@ -265,7 +265,7 @@ describe('worker activation and handlers', () => {
 
     // Persistencia y fusión de collapsedListGroups y filters en storage (sin guardar selección)
     await mock.request('backlog.setUiState', {
-      collapsedListGroups: { hecho: true },
+      collapsedListGroups: { done: true },
       filters: { phase: 0, agent: 'agy', area: 'all', type: 'all', priority: 'all', search: '' },
     });
     await mock.request('backlog.setUiState', { discardedExpanded: true });
@@ -275,7 +275,7 @@ describe('worker activation and handlers', () => {
       filters?: { agent?: string };
       selectedTicketId?: unknown;
     }>('backlog.getUiState');
-    expect(savedUiState.collapsedListGroups).toEqual({ hecho: true });
+    expect(savedUiState.collapsedListGroups).toEqual({ done: true });
     expect(savedUiState.discardedExpanded).toBe(true);
     expect(savedUiState.filters?.agent).toBe('agy');
     expect(savedUiState.selectedTicketId).toBeUndefined();

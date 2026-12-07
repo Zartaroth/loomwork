@@ -30,7 +30,7 @@ export interface SyncInitResult {
 }
 
 export type SyncActionKind =
-  | 'transition-hecho'
+  | 'transition-done'
   | 'create-issue'
   | 'update-issue'
   | 'close-issue'

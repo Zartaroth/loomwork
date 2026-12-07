@@ -16,7 +16,7 @@
     if (override !== void 0) {
       return override;
     }
-    return status === "descartado";
+    return status === "discarded";
   }
   function countActiveDropdownFilters(filters) {
     let count = 0;
@@ -27,14 +27,16 @@
     return count;
   }
   var KANBAN_STATUS_ORDER = [
-    "propuesta",
+    "proposed",
     "backlog",
-    "listo",
-    "en-curso",
-    "bloqueado",
-    "en-revision",
-    "hecho",
-    "descartado"
+    "ready",
+    "planning",
+    "plan-review",
+    "in-progress",
+    "blocked",
+    "in-review",
+    "done",
+    "discarded"
   ];
   var DEFAULT_FILTERS = {
     phase: "all",
@@ -51,14 +53,16 @@
   };
   function createEmptyStatusCounts() {
     return {
-      propuesta: 0,
+      proposed: 0,
       backlog: 0,
-      listo: 0,
-      "en-curso": 0,
-      bloqueado: 0,
-      "en-revision": 0,
-      hecho: 0,
-      descartado: 0
+      ready: 0,
+      planning: 0,
+      "plan-review": 0,
+      "in-progress": 0,
+      blocked: 0,
+      "in-review": 0,
+      done: 0,
+      discarded: 0
     };
   }
   function filterTickets(tickets, filters, options = {}) {
@@ -82,15 +86,7 @@
         return false;
       }
       if (query.length > 0) {
-        const haystack = [
-          fm.id,
-          fm.title,
-          fm.agent,
-          fm.type,
-          fm.branch ?? "",
-          ...fm.area,
-          item.body
-        ].join(" ").toLowerCase();
+        const haystack = [fm.id, fm.title, fm.agent, fm.type, fm.branch ?? "", ...fm.area, item.body].join(" ").toLowerCase();
         if (!haystack.includes(query)) {
           return false;
         }
@@ -109,14 +105,16 @@
   }
   function groupTicketsByStatus(tickets) {
     const grouped = {
-      propuesta: [],
+      proposed: [],
       backlog: [],
-      listo: [],
-      "en-curso": [],
-      bloqueado: [],
-      "en-revision": [],
-      hecho: [],
-      descartado: []
+      ready: [],
+      planning: [],
+      "plan-review": [],
+      "in-progress": [],
+      blocked: [],
+      "in-review": [],
+      done: [],
+      discarded: []
     };
     for (const ticket of tickets) {
       grouped[ticket.frontmatter.status].push(ticket);
@@ -133,9 +131,9 @@
         countsByStatus[item.frontmatter.status] += 1;
       }
       const activeTotal = subset.filter(
-        (item) => item.frontmatter.status !== "descartado" && item.frontmatter.status !== "propuesta"
+        (item) => item.frontmatter.status !== "discarded" && item.frontmatter.status !== "proposed"
       ).length;
-      const doneCount = countsByStatus.hecho;
+      const doneCount = countsByStatus.done;
       const denominator = activeTotal > 0 ? activeTotal : subset.length;
       const percent = denominator > 0 ? Math.round(doneCount / denominator * 100) : 0;
       return {
@@ -235,36 +233,51 @@
 
   // src/panel/icons.ts
   var STATUS_META = {
-    propuesta: { label: "Propuestas", shortLabel: "Prop.", tone: "violet" },
+    proposed: { label: "Proposals", shortLabel: "Prop.", tone: "violet" },
     backlog: { label: "Backlog", shortLabel: "Backlog", tone: "neutral" },
-    listo: { label: "Listo", shortLabel: "Listo", tone: "blue" },
-    "en-curso": { label: "En curso", shortLabel: "En curso", tone: "accent" },
-    bloqueado: { label: "Bloqueado", shortLabel: "Bloq.", tone: "danger" },
-    "en-revision": { label: "En revisi\xF3n", shortLabel: "Revisi\xF3n", tone: "amber" },
-    hecho: { label: "Hecho", shortLabel: "Hecho", tone: "success" },
-    descartado: { label: "Descartado", shortLabel: "Desc.", tone: "muted" }
+    ready: { label: "Ready", shortLabel: "Ready", tone: "blue" },
+    planning: { label: "Planning", shortLabel: "Plan.", tone: "blue" },
+    "plan-review": { label: "Plan review", shortLabel: "P.Rev.", tone: "amber" },
+    "in-progress": { label: "In progress", shortLabel: "Prog.", tone: "accent" },
+    blocked: { label: "Blocked", shortLabel: "Block.", tone: "danger" },
+    "in-review": { label: "In review", shortLabel: "Review", tone: "amber" },
+    done: { label: "Done", shortLabel: "Done", tone: "success" },
+    discarded: { label: "Discarded", shortLabel: "Disc.", tone: "muted" }
   };
+  function getColumnLabel(status, config) {
+    const configured = config?.statuses?.find((item) => item.id === status)?.column?.trim();
+    if (configured) {
+      return configured;
+    }
+    return STATUS_META[status].label;
+  }
   var TRANSITION_ACTION_LABELS = {
-    "propuesta->backlog": "Aprobar",
-    "propuesta->descartado": "Rechazar",
-    "backlog->listo": "Marcar listo",
-    "listo->backlog": "Devolver a backlog",
-    "listo->en-curso": "Iniciar",
-    "en-curso->listo": "Devolver a listo",
-    "en-curso->bloqueado": "Bloquear",
-    "bloqueado->en-curso": "Reanudar",
-    "bloqueado->listo": "Devolver a listo",
-    "en-curso->en-revision": "Enviar a revisi\xF3n",
-    "en-revision->en-curso": "Pedir cambios",
-    "en-revision->hecho": "Marcar hecho",
-    "en-curso->hecho": "Marcar hecho",
-    "descartado->backlog": "Reabrir"
+    "proposed->backlog": "Aprobar",
+    "proposed->discarded": "Rechazar",
+    "backlog->ready": "Marcar listo",
+    "ready->backlog": "Devolver a backlog",
+    "ready->planning": "Iniciar",
+    "planning->plan-review": "Enviar plan a revisi\xF3n",
+    "planning->in-progress": "Iniciar ejecuci\xF3n",
+    "plan-review->in-progress": "Aprobar plan",
+    "plan-review->planning": "Rechazar plan",
+    "planning->ready": "Desasignar",
+    "plan-review->ready": "Desasignar",
+    "in-progress->ready": "Desasignar",
+    "blocked->ready": "Desasignar",
+    "in-progress->blocked": "Bloquear",
+    "blocked->in-progress": "Reanudar",
+    "in-progress->in-review": "Enviar a revisi\xF3n",
+    "in-review->in-progress": "Pedir cambios",
+    "in-review->done": "Marcar hecho",
+    "in-progress->done": "Marcar hecho",
+    "discarded->backlog": "Reabrir"
   };
-  function transitionButtonLabel(from, to) {
-    if (to === "descartado" && from !== "propuesta") {
+  function transitionButtonLabel(from, to, config) {
+    if (to === "discarded" && from !== "proposed") {
       return "Descartar";
     }
-    return TRANSITION_ACTION_LABELS[`${from}->${to}`] ?? `Mover a ${STATUS_META[to].label}`;
+    return TRANSITION_ACTION_LABELS[`${from}->${to}`] ?? `Mover a ${getColumnLabel(to, config)}`;
   }
   var PRIORITY_LABELS = {
     alta: "Alta",
@@ -434,6 +447,7 @@
   function renderCompactListHtml(state, grouped) {
     const groupsHtml = KANBAN_STATUS_ORDER.map((status) => {
       const meta = STATUS_META[status];
+      const colLabel = getColumnLabel(status, state.snapshot?.config);
       const items = grouped[status];
       const isCollapsed = isListGroupCollapsed(status, state.collapsedListGroups);
       const rowsHtml = !isCollapsed ? items.length > 0 ? `<div class="list-group-rows">${items.map((card) => renderCompactListRow(card, state)).join("")}</div>` : '<div class="list-group-empty">Sin tickets</div>' : "";
@@ -441,7 +455,7 @@
       <section
         class="list-group${isCollapsed ? " is-collapsed" : ""}"
         data-status-group="${status}"
-        aria-label="${meta.label}"
+        aria-label="${escapeHtmlText(colLabel)}"
       >
         <button
           type="button"
@@ -452,7 +466,7 @@
           <span class="list-group-left">
             ${renderChevronIconSvg()}
             <span class="status-dot tone-${meta.tone}"></span>
-            <span class="list-group-title">${meta.label}</span>
+            <span class="list-group-title">${escapeHtmlText(colLabel)}</span>
           </span>
           <span class="col-count">${items.length}</span>
         </button>
@@ -545,7 +559,7 @@
         if (isListGroupCollapsed(status, options.collapsedListGroups)) {
           continue;
         }
-      } else if (status === "descartado" && !options.discardedExpanded) {
+      } else if (status === "discarded" && !options.discardedExpanded) {
         continue;
       }
       for (const card of grouped[status]) {
@@ -671,8 +685,8 @@
       `;
     }).join("");
     const activeCounts = activeSummary?.countsByStatus;
-    const breakdownHtml = activeCounts ? ["listo", "en-curso", "bloqueado", "en-revision", "hecho"].filter((s) => activeCounts[s] > 0).map(
-      (s) => `<span class="status-pill tone-${STATUS_META[s].tone}">${STATUS_META[s].shortLabel}: ${activeCounts[s]}</span>`
+    const breakdownHtml = activeCounts ? ["ready", "planning", "plan-review", "in-progress", "blocked", "in-review", "done"].filter((s) => activeCounts[s] > 0).map(
+      (s) => `<span class="status-pill tone-${STATUS_META[s].tone}">${escapeHtmlText(getColumnLabel(s, snapshot.config))}: ${activeCounts[s]}</span>`
     ).join("") : "";
     return `
     <div class="phase-strip">
@@ -696,7 +710,7 @@
   function renderBoardHtml(state) {
     const viewMode = resolveViewMode(state.surface, state.viewportWidth);
     const snapshot = state.snapshot;
-    const proposalsCount = snapshot?.tickets.filter((item) => item.frontmatter.status === "propuesta").length ?? 0;
+    const proposalsCount = snapshot?.tickets.filter((item) => item.frontmatter.status === "proposed").length ?? 0;
     const openBoardBtn = state.surface === "panel" ? `<button
           type="button"
           id="btn-open-board"
@@ -772,7 +786,7 @@
     const bannersHtml = [
       state.rejectedDrag ? `<div class="banner banner-danger" role="alert">
           <div class="banner-body">
-            <strong>Arrastre rechazado (${escapeHtmlText(state.rejectedDrag.ticketId)}: ${escapeHtmlText(STATUS_META[state.rejectedDrag.from].label)} \u2192 ${escapeHtmlText(STATUS_META[state.rejectedDrag.to].label)})</strong>
+            <strong>Arrastre rechazado (${escapeHtmlText(state.rejectedDrag.ticketId)}: ${escapeHtmlText(getColumnLabel(state.rejectedDrag.from, snapshot.config))} \u2192 ${escapeHtmlText(getColumnLabel(state.rejectedDrag.to, snapshot.config))})</strong>
             <span>${escapeHtmlText(state.rejectedDrag.reason)}</span>
           </div>
           <button type="button" class="btn-close-banner" data-dismiss-banner="drag" aria-label="Cerrar aviso">\xD7</button>
@@ -801,8 +815,9 @@
     }
     const columnsHtml = KANBAN_STATUS_ORDER.map((status) => {
       const meta = STATUS_META[status];
+      const colLabel = getColumnLabel(status, snapshot.config);
       const items = grouped[status];
-      const isCollapsed = status === "descartado" && !state.discardedExpanded;
+      const isCollapsed = status === "discarded" && !state.discardedExpanded;
       let dropClass = "";
       let dropOverlay = "";
       if (draggedCard) {
@@ -823,31 +838,31 @@
         <section
           class="kanban-col is-collapsed ${dropClass}"
           data-status-col="${status}"
-          aria-label="Columna ${meta.label} (plegada)"
+          aria-label="Columna ${escapeHtmlText(colLabel)} (plegada)"
         >
           <button
             type="button"
             id="btn-toggle-discarded"
             class="collapsed-rail"
-            title="Expandir columna Descartado (${items.length})"
+            title="Expandir columna ${escapeHtmlText(colLabel)} (${items.length})"
           >
             <span class="col-count">${items.length}</span>
-            <span class="collapsed-title">${meta.label}</span>
+            <span class="collapsed-title">${escapeHtmlText(colLabel)}</span>
           </button>
         </section>
       `;
       }
       const cardsHtml = items.length > 0 ? items.map((card) => renderKanbanCard(card, state)).join("") : '<div class="col-empty">Sin tickets</div>';
       return `
-      <section class="kanban-col ${dropClass}" data-status-col="${status}" aria-label="${meta.label}">
+      <section class="kanban-col ${dropClass}" data-status-col="${status}" aria-label="${escapeHtmlText(colLabel)}">
         <div class="col-header">
           <div class="col-title-wrap">
             <span class="status-dot tone-${meta.tone}"></span>
-            <h2 class="col-title">${meta.label}</h2>
+            <h2 class="col-title">${escapeHtmlText(colLabel)}</h2>
           </div>
           <div class="col-header-right">
             <span class="col-count">${items.length}</span>
-            ${status === "descartado" ? '<button type="button" id="btn-toggle-discarded" class="btn btn-ghost btn-xs" title="Plegar columna">Plegar</button>' : ""}
+            ${status === "discarded" ? '<button type="button" id="btn-toggle-discarded" class="btn btn-ghost btn-xs" title="Plegar columna">Plegar</button>' : ""}
           </div>
         </div>
         ${dropOverlay}
@@ -1053,12 +1068,14 @@
     }
     const viewMode = resolveViewMode(state.surface, state.viewportWidth);
     const fm = card.frontmatter;
+    const config = state.snapshot?.config;
     const statusMeta = STATUS_META[fm.status];
+    const statusLabel = getColumnLabel(fm.status, config);
     const checklist = extractChecklistStats(card.body);
     const timeline = buildTimeline(card);
     const byId = new Map(state.snapshot?.tickets.map((t) => [t.frontmatter.id, t]) ?? []);
     const allowedActionsHtml = card.allowedTransitions.filter((tr) => tr.allowed).map((tr) => {
-      const toneClass = tr.to === "descartado" ? "btn-danger-outline" : tr.to === "hecho" || tr.to === "en-curso" || tr.to === "backlog" ? "btn-primary" : "btn-secondary";
+      const toneClass = tr.to === "discarded" ? "btn-danger-outline" : tr.to === "done" || tr.to === "in-progress" || tr.to === "backlog" ? "btn-primary" : "btn-secondary";
       return `<button
         type="button"
         class="btn ${toneClass} btn-sm"
@@ -1066,19 +1083,19 @@
         data-requires-reason="${tr.spec.requiresReason ? "1" : "0"}"
         data-requires-pr="${tr.spec.requiresPr ? "1" : "0"}"
         title="${escapeHtmlText(tr.spec.description)}"
-      >${escapeHtmlText(transitionButtonLabel(fm.status, tr.to))}</button>`;
+      >${escapeHtmlText(transitionButtonLabel(fm.status, tr.to, config))}</button>`;
     }).join("");
     const blockedTransitionsHtml = card.allowedTransitions.filter((tr) => !tr.allowed).map(
       (tr) => `
       <div class="blocked-transition-row" title="${escapeHtmlText(tr.reason ?? "")}">
-        <span class="blocked-target">\u2192 ${escapeHtmlText(STATUS_META[tr.to].label)}</span>
+        <span class="blocked-target">\u2192 ${escapeHtmlText(getColumnLabel(tr.to, config))}</span>
         <span class="blocked-reason">${escapeHtmlText(tr.reason ?? "No permitido")}</span>
       </div>`
     ).join("");
     const depsHtml = fm.deps.length > 0 ? fm.deps.map((depId) => {
       const dep = byId.get(depId);
-      const done = dep?.frontmatter.status === "hecho";
-      const statusText = dep ? STATUS_META[dep.frontmatter.status].label : "No encontrada";
+      const done = dep?.frontmatter.status === "done";
+      const statusText = dep ? getColumnLabel(dep.frontmatter.status, config) : "No encontrada";
       return `<button type="button" class="dep-chip${done ? " is-done" : " is-pending"}" data-open-ticket="${escapeHtmlText(depId)}">
               <span>${done ? "\u2713" : "\u23F3"}</span>
               <span>${escapeHtmlText(depId)}</span>
@@ -1133,7 +1150,7 @@
         <div class="drawer-header-top">
           <div class="drawer-badges">
             <span class="card-id">${escapeHtmlText(fm.id)}</span>
-            <span class="status-badge tone-${statusMeta.tone}">${escapeHtmlText(statusMeta.label)}</span>
+            <span class="status-badge tone-${statusMeta.tone}">${escapeHtmlText(statusLabel)}</span>
             ${card.liveAgent ? `<span class="live-agent-pill tone-${card.liveAgent.tone}"><span class="live-dot ${card.liveAgent.pulse ? "is-pulsing" : ""}"></span><span>${escapeHtmlText(card.liveAgent.label)}</span></span>` : ""}
           </div>
           <div class="drawer-header-actions">
@@ -1608,8 +1625,8 @@
           state.modal = {
             kind: "transition",
             ticketId: id,
-            from: "propuesta",
-            to: "descartado",
+            from: "proposed",
+            to: "discarded",
             requiresReason: true,
             requiresPr: false,
             defaultPr: null,
@@ -1781,7 +1798,7 @@ Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
       <div class="modal-backdrop" data-modal-backdrop="1">
         <div class="modal-card" role="dialog" aria-label="Confirmar transici\xF3n">
           <div class="modal-header">
-            <h3>${escapeHtmlText(modal.ticketId)}: ${escapeHtmlText(STATUS_META[modal.from].label)} \u2192 ${escapeHtmlText(STATUS_META[modal.to].label)}</h3>
+            <h3>${escapeHtmlText(modal.ticketId)}: ${escapeHtmlText(getColumnLabel(modal.from, state.snapshot?.config))} \u2192 ${escapeHtmlText(getColumnLabel(modal.to, state.snapshot?.config))}</h3>
             <button type="button" class="btn btn-ghost btn-icon" data-close-modal="1">\xD7</button>
           </div>
           <form id="modal-transition-form" class="modal-form">
@@ -1954,9 +1971,7 @@ Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
     if (!state.proposalsOpen || !state.snapshot) {
       return "";
     }
-    const proposals = state.snapshot.tickets.filter(
-      (item) => item.frontmatter.status === "propuesta"
-    );
+    const proposals = state.snapshot.tickets.filter((item) => item.frontmatter.status === "proposed");
     const itemsHtml = proposals.length > 0 ? proposals.map((card) => {
       const fm = card.frontmatter;
       const excerpt = card.body.replace(/^#+\s*/gm, "").replace(/^\s*[-*]\s+\[[ xX]\]\s+/gm, "\u2022 ").replace(/\s+/g, " ").trim().slice(0, 180);

@@ -111,7 +111,7 @@ async function runSingleSyncPass(
 
   for (const ticket of tickets) {
     const fm = ticket.frontmatter;
-    if (fm.status === 'propuesta') {
+    if (fm.status === 'proposed') {
       skippedProposals.push(fm.id);
       continue;
     }

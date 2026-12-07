@@ -1,3 +1,4 @@
+import { getStatusColumnLabel } from '../domain/status-labels.ts';
 import type {
   AgentName,
   BacklogConfig,
@@ -33,14 +34,16 @@ export const PROJECT_FIELD_NAMES = {
 export type ProjectFieldKey = keyof typeof PROJECT_FIELD_NAMES;
 
 const STATUS_OPTION_COLORS: Record<TicketStatus, ProjectOptionColor> = {
-  propuesta: 'PURPLE',
+  proposed: 'PURPLE',
   backlog: 'GRAY',
-  listo: 'BLUE',
-  'en-curso': 'YELLOW',
-  bloqueado: 'RED',
-  'en-revision': 'ORANGE',
-  hecho: 'GREEN',
-  descartado: 'PINK',
+  ready: 'BLUE',
+  planning: 'BLUE',
+  'plan-review': 'ORANGE',
+  'in-progress': 'YELLOW',
+  blocked: 'RED',
+  'in-review': 'ORANGE',
+  done: 'GREEN',
+  discarded: 'PINK',
 };
 
 const PHASE_OPTION_COLORS: readonly ProjectOptionColor[] = [
@@ -120,8 +123,7 @@ export function formatPhaseForTicket(
 }
 
 export function formatStatusColumn(status: TicketStatus, config: BacklogConfig): string {
-  const found = config.statuses.find((s) => s.id === status);
-  return found ? found.column : status;
+  return getStatusColumnLabel(status, config);
 }
 
 export function formatIssueTitle(ticket: TicketFrontmatter): string {
@@ -188,10 +190,10 @@ export function getExpectedIssueState(status: TicketStatus): {
   state: 'open' | 'closed';
   stateReason?: 'completed' | 'not_planned';
 } {
-  if (status === 'hecho') {
+  if (status === 'done') {
     return { state: 'closed', stateReason: 'completed' };
   }
-  if (status === 'descartado') {
+  if (status === 'discarded') {
     return { state: 'closed', stateReason: 'not_planned' };
   }
   return { state: 'open' };
@@ -379,33 +381,15 @@ export function computeProjectItemFieldUpdates(
     key: Exclude<ProjectFieldKey, 'areas'>;
     name: string;
     optionName: string;
-  }> = [
-    {
-      key: 'estado',
-      name: PROJECT_FIELD_NAMES.estado,
-      optionName: formatStatusColumn(ticket.status, config),
-    },
-    {
-      key: 'fase',
-      name: PROJECT_FIELD_NAMES.fase,
-      optionName: formatPhaseForTicket(ticket.phase, config),
-    },
-    {
-      key: 'agente',
-      name: PROJECT_FIELD_NAMES.agente,
-      optionName: ticket.agent,
-    },
-    {
-      key: 'tamano',
-      name: PROJECT_FIELD_NAMES.tamano,
-      optionName: ticket.size,
-    },
-    {
-      key: 'prioridad',
-      name: PROJECT_FIELD_NAMES.prioridad,
-      optionName: ticket.priority,
-    },
-  ];
+  }> = (
+    [
+      ['estado', formatStatusColumn(ticket.status, config)],
+      ['fase', formatPhaseForTicket(ticket.phase, config)],
+      ['agente', ticket.agent],
+      ['tamano', ticket.size],
+      ['prioridad', ticket.priority],
+    ] as const
+  ).map(([key, optionName]) => ({ key, name: PROJECT_FIELD_NAMES[key], optionName }));
 
   for (const desired of desiredSingleSelects) {
     const field = fieldsByName.get(desired.name);

@@ -6,9 +6,7 @@ export function renderProposalsTrayHtml(state: PanelAppState): string {
     return '';
   }
 
-  const proposals = state.snapshot.tickets.filter(
-    (item) => item.frontmatter.status === 'propuesta',
-  );
+  const proposals = state.snapshot.tickets.filter((item) => item.frontmatter.status === 'proposed');
 
   const itemsHtml =
     proposals.length > 0

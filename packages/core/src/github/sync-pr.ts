@@ -63,7 +63,7 @@ export async function syncPullRequestsToBacklog(
 
   for (const ticket of tickets) {
     const fm = ticket.frontmatter;
-    if ((fm.status !== 'en-revision' && fm.status !== 'en-curso') || fm.pr === null) {
+    if ((fm.status !== 'in-review' && fm.status !== 'in-progress') || fm.pr === null) {
       updatedTickets.push(ticket);
       continue;
     }
@@ -82,9 +82,9 @@ export async function syncPullRequestsToBacklog(
       continue;
     }
 
-    if (fm.status === 'en-curso') {
+    if (fm.status === 'in-progress') {
       warnings.push(
-        `${fm.id}: el PR #${pr.number} ya está fusionado en GitHub, pero el ticket sigue en "en-curso" (pásalo a "en-revision" para que la siguiente sincronización lo cierre como "hecho").`,
+        `${fm.id}: el PR #${pr.number} ya está fusionado en GitHub, pero el ticket sigue en "in-progress" (pásalo a "in-review" para que la siguiente sincronización lo cierre como "done").`,
       );
       updatedTickets.push(ticket);
       continue;
@@ -93,17 +93,17 @@ export async function syncPullRequestsToBacklog(
     transitionedToDone.push(fm.id);
     actions.push({
       ticketId: fm.id,
-      kind: 'transition-hecho',
-      summary: `PR #${pr.number} fusionado → hecho (actor sistema)`,
+      kind: 'transition-done',
+      summary: `PR #${pr.number} fusionado → done (actor sistema)`,
     });
 
     if (dryRun) {
       updatedTickets.push({
-        frontmatter: { ...fm, status: 'hecho' },
+        frontmatter: { ...fm, status: 'done' },
         body: ticket.body,
       });
     } else {
-      const moved = await systemService.move(fm.id, 'hecho');
+      const moved = await systemService.move(fm.id, 'done');
       updatedTickets.push(moved.ticket);
     }
   }

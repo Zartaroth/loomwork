@@ -1,5 +1,6 @@
 import { ACTION_PERMISSIONS, actorNameToRole } from '../domain/permissions.ts';
 import { findTransitionSpec } from '../domain/state-machine.ts';
+import { findV1TransitionSpec } from '../domain/v1-state-machine.ts';
 import { parseTicket } from '../domain/codec.ts';
 import { BacklogError } from '../domain/errors.ts';
 import { validateTicketAgainstConfig } from '../domain/config-rules.ts';
@@ -18,7 +19,7 @@ export interface CheckIssue {
     | 'MISSING_DEPENDENCY'
     | 'SELF_DEPENDENCY'
     | 'DEPENDENCY_CYCLE'
-    | 'UNMET_LISTO_DEPENDENCY'
+    | 'UNMET_READY_DEPENDENCY'
     | 'MISSING_PARENT'
     | 'INVALID_HISTORY';
   message: string;
@@ -51,7 +52,7 @@ function validateHistory(fm: TicketFrontmatter): CheckIssue[] {
     return issues;
   }
 
-  const expectedInitialStatus = first.action === 'create' ? 'backlog' : 'propuesta';
+  const expectedInitialStatus = first.action === 'create' ? 'backlog' : 'proposed';
   if (first.to !== expectedInitialStatus) {
     issues.push({
       ticketId: fm.id,
@@ -129,19 +130,19 @@ function validateHistory(fm: TicketFrontmatter): CheckIssue[] {
       continue;
     }
 
-    if (entry.action === 'approve' && (entry.from !== 'propuesta' || entry.to !== 'backlog')) {
+    if (entry.action === 'approve' && (entry.from !== 'proposed' || entry.to !== 'backlog')) {
       issues.push({
         ticketId: fm.id,
         code: 'INVALID_HISTORY',
-        message: `${fm.id}: "approve" en la entrada #${pos} solo puede ir de "propuesta" a "backlog".`,
+        message: `${fm.id}: "approve" en la entrada #${pos} solo puede ir de "proposed" a "backlog".`,
       });
     }
 
-    if (entry.action === 'reject' && (entry.from !== 'propuesta' || entry.to !== 'descartado')) {
+    if (entry.action === 'reject' && (entry.from !== 'proposed' || entry.to !== 'discarded')) {
       issues.push({
         ticketId: fm.id,
         code: 'INVALID_HISTORY',
-        message: `${fm.id}: "reject" en la entrada #${pos} solo puede ir de "propuesta" a "descartado".`,
+        message: `${fm.id}: "reject" en la entrada #${pos} solo puede ir de "proposed" a "discarded".`,
       });
     }
 
@@ -153,7 +154,10 @@ function validateHistory(fm: TicketFrontmatter): CheckIssue[] {
       });
     }
 
-    const spec = findTransitionSpec(entry.from, entry.to);
+    const spec =
+      entry.rules === 'v1'
+        ? findV1TransitionSpec(entry.from, entry.to)
+        : findTransitionSpec(entry.from, entry.to);
     if (!spec) {
       issues.push({
         ticketId: fm.id,
@@ -369,13 +373,13 @@ export async function runBacklogCheck(backlogDir: string): Promise<CheckResult> 
           code: 'MISSING_DEPENDENCY',
           message: `${fm.id}: la dependencia "${depId}" no existe.`,
         });
-      } else if (fm.status === 'listo') {
+      } else if (fm.status === 'ready') {
         const dep = ticketsById.get(depId);
-        if (dep && dep.frontmatter.status !== 'hecho') {
+        if (dep && dep.frontmatter.status !== 'done') {
           issues.push({
             ticketId: fm.id,
-            code: 'UNMET_LISTO_DEPENDENCY',
-            message: `${fm.id}: está en "listo" pero su dependencia ${depId} está en "${dep.frontmatter.status}" (debe estar en "hecho").`,
+            code: 'UNMET_READY_DEPENDENCY',
+            message: `${fm.id}: está en "ready" pero su dependencia ${depId} está en "${dep.frontmatter.status}" (debe estar en "done").`,
           });
         }
       }

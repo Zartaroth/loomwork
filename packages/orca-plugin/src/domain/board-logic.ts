@@ -35,7 +35,7 @@ export function isListGroupCollapsed(
   if (override !== undefined) {
     return override;
   }
-  return status === 'descartado';
+  return status === 'discarded';
 }
 
 export function countActiveDropdownFilters(filters: BoardFilters): number {
@@ -48,14 +48,16 @@ export function countActiveDropdownFilters(filters: BoardFilters): number {
 }
 
 export const KANBAN_STATUS_ORDER: readonly TicketStatus[] = [
-  'propuesta',
+  'proposed',
   'backlog',
-  'listo',
-  'en-curso',
-  'bloqueado',
-  'en-revision',
-  'hecho',
-  'descartado',
+  'ready',
+  'planning',
+  'plan-review',
+  'in-progress',
+  'blocked',
+  'in-review',
+  'done',
+  'discarded',
 ];
 
 export const DEFAULT_FILTERS: BoardFilters = {
@@ -75,14 +77,16 @@ const PRIORITY_RANK: Record<TicketPriority, number> = {
 
 function createEmptyStatusCounts(): Record<TicketStatus, number> {
   return {
-    propuesta: 0,
+    proposed: 0,
     backlog: 0,
-    listo: 0,
-    'en-curso': 0,
-    bloqueado: 0,
-    'en-revision': 0,
-    hecho: 0,
-    descartado: 0,
+    ready: 0,
+    planning: 0,
+    'plan-review': 0,
+    'in-progress': 0,
+    blocked: 0,
+    'in-review': 0,
+    done: 0,
+    discarded: 0,
   };
 }
 
@@ -115,15 +119,7 @@ export function filterTickets(
       return false;
     }
     if (query.length > 0) {
-      const haystack = [
-        fm.id,
-        fm.title,
-        fm.agent,
-        fm.type,
-        fm.branch ?? '',
-        ...fm.area,
-        item.body,
-      ]
+      const haystack = [fm.id, fm.title, fm.agent, fm.type, fm.branch ?? '', ...fm.area, item.body]
         .join(' ')
         .toLowerCase();
       if (!haystack.includes(query)) {
@@ -139,8 +135,7 @@ export function filterTickets(
  */
 export function sortColumnTickets(tickets: readonly TicketCardDto[]): TicketCardDto[] {
   return [...tickets].sort((a, b) => {
-    const prioDiff =
-      PRIORITY_RANK[a.frontmatter.priority] - PRIORITY_RANK[b.frontmatter.priority];
+    const prioDiff = PRIORITY_RANK[a.frontmatter.priority] - PRIORITY_RANK[b.frontmatter.priority];
     if (prioDiff !== 0) {
       return prioDiff;
     }
@@ -149,20 +144,22 @@ export function sortColumnTickets(tickets: readonly TicketCardDto[]): TicketCard
 }
 
 /**
- * Agrupa tickets por las 8 columnas del flujo Kanban en el orden del SDD (§3).
+ * Agrupa tickets por las 10 columnas del flujo Kanban en el orden del SDD (§4.3).
  */
 export function groupTicketsByStatus(
   tickets: readonly TicketCardDto[],
 ): Record<TicketStatus, TicketCardDto[]> {
   const grouped: Record<TicketStatus, TicketCardDto[]> = {
-    propuesta: [],
+    proposed: [],
     backlog: [],
-    listo: [],
-    'en-curso': [],
-    bloqueado: [],
-    'en-revision': [],
-    hecho: [],
-    descartado: [],
+    ready: [],
+    planning: [],
+    'plan-review': [],
+    'in-progress': [],
+    blocked: [],
+    'in-review': [],
+    done: [],
+    discarded: [],
   };
 
   for (const ticket of tickets) {
@@ -177,8 +174,8 @@ export function groupTicketsByStatus(
 }
 
 /**
- * Calcula resúmenes y progreso por fase (`Todas` y fases 0..5).
- * Excluye `descartado` y `propuesta` del denominador de avance cuando se mide progreso real,
+ * Calcula resúmenes y progreso por fase (`Todas` y fases configuradas).
+ * Excluye `discarded` y `proposed` del denominador de avance cuando se mide progreso real,
  * aunque conserva sus conteos en `countsByStatus`. Si solo hay propuestas/descartados, usa total activo.
  */
 export function computePhaseSummaries(
@@ -197,10 +194,9 @@ export function computePhaseSummaries(
       countsByStatus[item.frontmatter.status] += 1;
     }
     const activeTotal = subset.filter(
-      (item) =>
-        item.frontmatter.status !== 'descartado' && item.frontmatter.status !== 'propuesta',
+      (item) => item.frontmatter.status !== 'discarded' && item.frontmatter.status !== 'proposed',
     ).length;
-    const doneCount = countsByStatus.hecho;
+    const doneCount = countsByStatus.done;
     const denominator = activeTotal > 0 ? activeTotal : subset.length;
     const percent = denominator > 0 ? Math.round((doneCount / denominator) * 100) : 0;
 
@@ -256,7 +252,7 @@ export function computePendingDeps(
     return {
       id: depId,
       status: dep.status,
-      done: dep.status === 'hecho',
+      done: dep.status === 'done',
     };
   });
 

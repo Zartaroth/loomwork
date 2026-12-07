@@ -222,7 +222,11 @@ class BacklogWorkerController {
       this.orca.panels.handle<CreateTicketPayload, WorkerMutationResponse>(
         'backlog.create',
         async (input) =>
-          this.runMutation(() => this.getTitularService().create(input).then(() => undefined)),
+          this.runMutation(() =>
+            this.getTitularService()
+              .create(input)
+              .then(() => undefined),
+          ),
       ),
 
       this.orca.panels.handle<EditTicketPayload, WorkerMutationResponse>(
@@ -249,14 +253,20 @@ class BacklogWorkerController {
       this.orca.panels.handle<{ id: TicketId }, WorkerMutationResponse>(
         'backlog.approve',
         async (input) =>
-          this.runMutation(() => this.getTitularService().approve(input.id).then(() => undefined)),
+          this.runMutation(() =>
+            this.getTitularService()
+              .approve(input.id)
+              .then(() => undefined),
+          ),
       ),
 
       this.orca.panels.handle<{ id: TicketId; reason: string }, WorkerMutationResponse>(
         'backlog.reject',
         async (input) =>
           this.runMutation(() =>
-            this.getTitularService().reject(input.id, input.reason).then(() => undefined),
+            this.getTitularService()
+              .reject(input.id, input.reason)
+              .then(() => undefined),
           ),
       ),
 
@@ -276,7 +286,7 @@ class BacklogWorkerController {
             });
             await service.approve(input.id);
             if (input.markReady) {
-              await service.move(input.id, 'listo');
+              await service.move(input.id, 'ready');
             }
           }),
       ),
@@ -285,7 +295,9 @@ class BacklogWorkerController {
         'backlog.comment',
         async (input) =>
           this.runMutation(() =>
-            this.getTitularService().comment(input.id, input.text).then(() => undefined),
+            this.getTitularService()
+              .comment(input.id, input.text)
+              .then(() => undefined),
           ),
       ),
 

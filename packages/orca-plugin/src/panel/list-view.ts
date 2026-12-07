@@ -5,7 +5,7 @@ import {
   type filterTickets,
 } from '../domain/board-logic.ts';
 import { renderCompactListRow } from './card-view.ts';
-import { renderChevronIconSvg, STATUS_META } from './icons.ts';
+import { escapeHtmlText, getColumnLabel, renderChevronIconSvg, STATUS_META } from './icons.ts';
 import type { PanelAppState } from './state.ts';
 
 export function renderCompactListHtml(
@@ -14,6 +14,7 @@ export function renderCompactListHtml(
 ): string {
   const groupsHtml = KANBAN_STATUS_ORDER.map((status: TicketStatus) => {
     const meta = STATUS_META[status];
+    const colLabel = getColumnLabel(status, state.snapshot?.config);
     const items = grouped[status];
     const isCollapsed = isListGroupCollapsed(status, state.collapsedListGroups);
 
@@ -27,7 +28,7 @@ export function renderCompactListHtml(
       <section
         class="list-group${isCollapsed ? ' is-collapsed' : ''}"
         data-status-group="${status}"
-        aria-label="${meta.label}"
+        aria-label="${escapeHtmlText(colLabel)}"
       >
         <button
           type="button"
@@ -38,7 +39,7 @@ export function renderCompactListHtml(
           <span class="list-group-left">
             ${renderChevronIconSvg()}
             <span class="status-dot tone-${meta.tone}"></span>
-            <span class="list-group-title">${meta.label}</span>
+            <span class="list-group-title">${escapeHtmlText(colLabel)}</span>
           </span>
           <span class="col-count">${items.length}</span>
         </button>

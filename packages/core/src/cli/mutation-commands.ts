@@ -112,7 +112,7 @@ export function registerMutationCommands(
   });
 
   addJsonOption(
-    program.command('approve <id>').description('Aprueba una propuesta (propuesta → backlog)'),
+    program.command('approve <id>').description('Aprueba una propuesta (proposed → backlog)'),
   ).action(async (rawId: string, _opts, cmd: Command) => {
     const result = await getService().approve(await parseTicketId(rawId, getService));
     emitMutation(result, 'propuesta aprobada', cmd, onAfterWrite);
@@ -121,7 +121,7 @@ export function registerMutationCommands(
   addJsonOption(
     program
       .command('reject <id>')
-      .description('Rechaza una propuesta (propuesta → descartado)')
+      .description('Rechaza una propuesta (proposed → discarded)')
       .requiredOption('--reason <motivo>', 'Motivo del rechazo'),
   ).action(async (rawId: string, opts: { reason: string }, cmd: Command) => {
     const result = await getService().reject(await parseTicketId(rawId, getService), opts.reason);
@@ -210,26 +210,55 @@ export function registerMutationCommands(
   addJsonOption(
     program
       .command('start <id>')
-      .description('Atajo: listo → en-curso')
+      .description('Atajo: ready → planning')
       .option('--branch <rama>', 'Rama de trabajo'),
   ).action(async (rawId: string, opts: { branch?: string }, cmd: Command) => {
     const result = await getService().start(await parseTicketId(rawId, getService), {
       branch: opts.branch,
     });
-    emitMutation(result, 'iniciado', cmd, onAfterWrite);
+    emitMutation(result, 'iniciado (planning)', cmd, onAfterWrite);
+  });
+
+  addJsonOption(
+    program
+      .command('plan-submit <id>')
+      .description('Atajo: planning → plan-review (L/XL) o → in-progress (S/M)'),
+  ).action(async (rawId: string, _opts, cmd: Command) => {
+    const result = await getService().planSubmit(await parseTicketId(rawId, getService));
+    emitMutation(result, 'plan enviado', cmd, onAfterWrite);
+  });
+
+  addJsonOption(
+    program.command('plan-approve <id>').description('Atajo: plan-review → in-progress'),
+  ).action(async (rawId: string, _opts, cmd: Command) => {
+    const result = await getService().planApprove(await parseTicketId(rawId, getService));
+    emitMutation(result, 'plan aprobado', cmd, onAfterWrite);
+  });
+
+  addJsonOption(
+    program
+      .command('plan-reject <id>')
+      .description('Atajo: plan-review → planning')
+      .requiredOption('--reason <motivo>', 'Motivo del rechazo del plan'),
+  ).action(async (rawId: string, opts: { reason: string }, cmd: Command) => {
+    const result = await getService().planReject(
+      await parseTicketId(rawId, getService),
+      opts.reason,
+    );
+    emitMutation(result, 'plan rechazado', cmd, onAfterWrite);
   });
 
   addJsonOption(
     program
       .command('block <id>')
-      .description('Atajo: en-curso → bloqueado')
+      .description('Atajo: in-progress → blocked')
       .requiredOption('--reason <motivo>', 'Motivo del bloqueo'),
   ).action(async (rawId: string, opts: { reason: string }, cmd: Command) => {
     const result = await getService().block(await parseTicketId(rawId, getService), opts.reason);
     emitMutation(result, 'bloqueado', cmd, onAfterWrite);
   });
 
-  addJsonOption(program.command('unblock <id>').description('Atajo: bloqueado → en-curso')).action(
+  addJsonOption(program.command('unblock <id>').description('Atajo: blocked → in-progress')).action(
     async (rawId: string, _opts, cmd: Command) => {
       const result = await getService().unblock(await parseTicketId(rawId, getService));
       emitMutation(result, 'desbloqueado', cmd, onAfterWrite);
@@ -239,7 +268,7 @@ export function registerMutationCommands(
   addJsonOption(
     program
       .command('review <id>')
-      .description('Atajo: en-curso → en-revision')
+      .description('Atajo: in-progress → in-review')
       .requiredOption('--pr <numero>', 'Número de PR abierto')
       .option('--branch <rama>', 'Rama del PR'),
   ).action(async (rawId: string, opts: { pr: string; branch?: string }, cmd: Command) => {
@@ -254,7 +283,7 @@ export function registerMutationCommands(
   addJsonOption(
     program
       .command('request-changes <id>')
-      .description('Atajo: en-revision → en-curso')
+      .description('Atajo: in-review → in-progress')
       .requiredOption('--reason <motivo>', 'Motivo de los cambios solicitados'),
   ).action(async (rawId: string, opts: { reason: string }, cmd: Command) => {
     const result = await getService().requestChanges(
@@ -267,7 +296,7 @@ export function registerMutationCommands(
   addJsonOption(
     program
       .command('discard <id>')
-      .description('Atajo: → descartado')
+      .description('Atajo: → discarded')
       .requiredOption('--reason <motivo>', 'Motivo del descarte'),
   ).action(async (rawId: string, opts: { reason: string }, cmd: Command) => {
     const result = await getService().discard(await parseTicketId(rawId, getService), opts.reason);

@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import { BacklogError } from '../domain/errors.ts';
 import type { ActorContext, ActorName, TicketFrontmatter } from '../domain/types.ts';
 
 const execFileAsync = promisify(execFile);
@@ -363,4 +364,25 @@ export class OrcaActorResolver implements ActorResolutionPort {
       reason: `ORCA_AGENT_SESSION_ID (${sessionId}) activo sin coincidencia con ningún worker ni ticket asignado: rol coordinador (opus).`,
     };
   }
+}
+
+export async function resolveDispatchSessionId(
+  orca: OrcaCliPort,
+  dispatchId: string,
+  explicitSessionId?: string | null,
+): Promise<string | null> {
+  if (explicitSessionId !== undefined && explicitSessionId !== null) {
+    return explicitSessionId;
+  }
+  if (!orca.isAvailable()) {
+    return null;
+  }
+  const detail = await orca.showWorker(dispatchId);
+  if (!detail) {
+    throw new BacklogError(
+      'ACTOR_RESOLUTION_FAILED',
+      `No se encontró el dispatch "${dispatchId}" en Orca (worker-show).`,
+    );
+  }
+  return detail.sessionId;
 }

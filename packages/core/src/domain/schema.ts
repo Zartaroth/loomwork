@@ -4,6 +4,7 @@ import {
   ACTOR_ROLES,
   AGENT_NAMES,
   HISTORY_ACTIONS,
+  LEGACY_SPANISH_STATUSES,
   TICKET_PRIORITIES,
   TICKET_SIZES,
   TICKET_STATUSES,
@@ -56,7 +57,9 @@ export const ActorRoleSchema = z.enum(ACTOR_ROLES);
 export const TicketSizeSchema = z.enum(TICKET_SIZES);
 export const TicketPrioritySchema = z.enum(TICKET_PRIORITIES);
 export const TicketStatusSchema = z.enum(TICKET_STATUSES);
+export const LegacySpanishStatusSchema = z.enum(LEGACY_SPANISH_STATUSES);
 export const HistoryActionSchema = z.enum(HISTORY_ACTIONS);
+export const HistoryRuleVersionSchema = z.literal('v1');
 
 export const PhaseIdSchema = z.number().int().nonnegative();
 
@@ -85,6 +88,7 @@ export const HistoryEntrySchema = z.object({
   to: TicketStatusSchema.optional(),
   reason: z.string().min(1).optional(),
   pr: z.number().int().positive().optional(),
+  rules: HistoryRuleVersionSchema.optional(),
 });
 
 export const TicketCommentSchema = z.object({
@@ -94,7 +98,7 @@ export const TicketCommentSchema = z.object({
 });
 
 /**
- * Esquema Zod completo del frontmatter YAML de un ticket (§2.2).
+ * Esquema Zod completo del frontmatter YAML de un ticket (§4.2).
  */
 export const TicketFrontmatterSchema = z.object({
   id: TicketIdSchema,
@@ -178,6 +182,14 @@ const StatusesArraySchema = z.array(
   }),
 );
 
+const LegacyStatusesArraySchema = z.array(
+  z.object({
+    id: LegacySpanishStatusSchema,
+    column: z.string().trim().min(1),
+    description: z.string().trim().min(1),
+  }),
+);
+
 const FieldsConfigSchema = z.object({
   types: z.array(TicketTypeSchema).min(1),
   areas: z.array(TicketAreaSchema).min(1),
@@ -195,16 +207,18 @@ const GithubConfigSchema = z.object({
   fieldIds: z.record(z.string(), z.string()),
 });
 
+const ConfigProjectSchema = z.strictObject({
+  name: z.string().trim().min(1),
+  ticketPrefix: TicketPrefixSchema,
+  language: LanguageSchema,
+});
+
 /**
- * Esquema Zod de la configuración global en `.loomwork/loomwork.yaml` (v1).
+ * Esquema Zod de la configuración global en `.loomwork/loomwork.yaml` (v2).
  */
 export const BacklogConfigSchema = z.strictObject({
-  schemaVersion: z.literal(1),
-  project: z.strictObject({
-    name: z.string().trim().min(1),
-    ticketPrefix: TicketPrefixSchema,
-    language: LanguageSchema,
-  }),
+  schemaVersion: z.literal(2),
+  project: ConfigProjectSchema,
   phases: PhasesArraySchema,
   statuses: StatusesArraySchema,
   fields: FieldsConfigSchema,
@@ -220,6 +234,24 @@ export const BacklogConfigSchema = z.strictObject({
 export const LoomworkConfigSchema = BacklogConfigSchema;
 
 /**
+ * Esquema Zod de la configuración `.loomwork/loomwork.yaml` v1 (antes de estados en inglés).
+ */
+export const BacklogConfigV1Schema = z.strictObject({
+  schemaVersion: z.literal(1),
+  project: ConfigProjectSchema,
+  phases: PhasesArraySchema,
+  statuses: LegacyStatusesArraySchema,
+  fields: FieldsConfigSchema,
+  roles: z.record(ActorRoleSchema, z.string().trim().min(1)),
+  roster: RosterSchema,
+  github: GithubConfigSchema,
+  orca: PlainObjectSchema.default({}),
+  wip: PlainObjectSchema.optional(),
+  dor: PlainObjectSchema.optional(),
+  tdd: PlainObjectSchema.optional(),
+});
+
+/**
  * Esquema Zod de la configuración heredada `.backlog/backlog.yaml`.
  */
 export const LegacyBacklogConfigSchema = z.object({
@@ -229,7 +261,7 @@ export const LegacyBacklogConfigSchema = z.object({
     ticketPrefix: TicketPrefixSchema,
   }),
   phases: PhasesArraySchema,
-  statuses: StatusesArraySchema,
+  statuses: LegacyStatusesArraySchema,
   fields: FieldsConfigSchema,
   roles: z.record(ActorRoleSchema, z.string().trim().min(1)),
   github: GithubConfigSchema,

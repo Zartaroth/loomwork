@@ -62,7 +62,7 @@ function makeTicketStub(
     agent: 'agy',
     size: 'M',
     priority: 'media',
-    status: 'en-curso',
+    status: 'in-progress',
     deps: [],
     parent: null,
     assignee: session || dispatch ? { dispatch, session } : null,
