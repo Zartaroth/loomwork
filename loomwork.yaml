@@ -1,7 +1,8 @@
-version: 1
+schemaVersion: 1
 project:
   name: loomwork
   ticketPrefix: LW
+  language: en
 phases:
   - id: 0
     name: Foundation
@@ -86,9 +87,25 @@ roles:
   opus: "Coordinador: crea, edita, asigna, aprueba/rechaza propuestas y solicita cambios."
   worker: "Agente en ejecución: mueve su propio ticket (start, block, unblock, review), comenta y propone subtickets."
   sistema: "Sincronización automática: marca hecho cuando el PR enlazado está fusionado."
+roster:
+  orchestrator:
+    tool: claude
+    model: claude-opus-5-5
+  builder:
+    tool: antigravity
+    model: gemini-4-hydrogen-high
+  solver:
+    tool: claude
+    model: claude-sonnet-5-5
+    effort: medium
+  runner:
+    tool: claude
+    model: claude-haiku-5-5
+    effort: low
 github:
   owner: null
   repo: null
   projectNumber: null
   projectId: null
   fieldIds: {}
+orca: {}
