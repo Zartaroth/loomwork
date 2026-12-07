@@ -81,9 +81,9 @@ describe('Asignación de identificadores y bloqueo concurrente', () => {
     await fs.writeFile(path.join(dir, 'next-id'), '1\n', 'utf8');
 
     const ids = await Promise.all([
-      withBacklogLock(dir, () => allocateNextTicketId(dir)),
-      withBacklogLock(dir, () => allocateNextTicketId(dir)),
-      withBacklogLock(dir, () => allocateNextTicketId(dir)),
+      withBacklogLock(dir, () => allocateNextTicketId(dir, 'FIV')),
+      withBacklogLock(dir, () => allocateNextTicketId(dir, 'FIV')),
+      withBacklogLock(dir, () => allocateNextTicketId(dir, 'FIV')),
     ]);
 
     expect(ids.sort()).toEqual(['FIV-0001', 'FIV-0002', 'FIV-0003']);

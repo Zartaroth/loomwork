@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_BACKLOG_CONFIG } from '../../core/init-config.ts';
+import { buildBacklogConfig } from '../../core/init-config.ts';
+import { FIVOLD_INIT_OPTIONS } from '../../test-support/fivold.ts';
+
+const DEFAULT_BACKLOG_CONFIG = buildBacklogConfig(FIVOLD_INIT_OPTIONS);
 import {
   parseBacklogConfig,
   parseTicket,

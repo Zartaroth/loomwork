@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   AGENT_NAMES,
   PROPOSE_TYPES,
-  TICKET_AREAS,
   TICKET_PRIORITIES,
   TICKET_SIZES,
   TICKET_TYPES,
@@ -13,7 +12,6 @@ import {
 import {
   PANEL_AGENT_NAMES,
   PANEL_PROPOSE_TYPES,
-  PANEL_TICKET_AREAS,
   PANEL_TICKET_PRIORITIES,
   PANEL_TICKET_SIZES,
   PANEL_TICKET_TYPES,
@@ -245,7 +243,6 @@ describe('computePendingDeps and checklist helpers', () => {
   it('mantiene las constantes del panel sincronizadas con @loomwork/core', () => {
     expect(PANEL_AGENT_NAMES).toEqual([...AGENT_NAMES]);
     expect(PANEL_PROPOSE_TYPES).toEqual([...PROPOSE_TYPES]);
-    expect(PANEL_TICKET_AREAS).toEqual([...TICKET_AREAS]);
     expect(PANEL_TICKET_PRIORITIES).toEqual([...TICKET_PRIORITIES]);
     expect(PANEL_TICKET_SIZES).toEqual([...TICKET_SIZES]);
     expect(PANEL_TICKET_TYPES).toEqual([...TICKET_TYPES]);

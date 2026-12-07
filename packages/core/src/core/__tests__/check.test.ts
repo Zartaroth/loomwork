@@ -5,7 +5,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { serializeBacklogConfig, serializeTicket } from '../../domain/codec.ts';
 import type { Ticket } from '../../domain/types.ts';
 import { runBacklogCheck } from '../check.ts';
-import { DEFAULT_BACKLOG_CONFIG } from '../init-config.ts';
+import { buildBacklogConfig } from '../init-config.ts';
+import { FIVOLD_INIT_OPTIONS } from '../../test-support/fivold.ts';
+
+const DEFAULT_BACKLOG_CONFIG = buildBacklogConfig(FIVOLD_INIT_OPTIONS);
 
 const tempDirs: string[] = [];
 

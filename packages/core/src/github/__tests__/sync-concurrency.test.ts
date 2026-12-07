@@ -6,6 +6,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, describe, expect, it } from 'vitest';
 import { BacklogService } from '../../core/service.ts';
+import { FIVOLD_INIT_OPTIONS } from '../../test-support/fivold.ts';
 import type { ActorContext } from '../../domain/types.ts';
 import { withSyncLockOrCoalesce } from '../../infra/lock.ts';
 import type { GitHubIssue, GitHubIssueCreateInput } from '../port.ts';
@@ -54,7 +55,7 @@ async function createInitializedRepo(): Promise<{ mainDir: string; service: Back
     actorOverride: OPUS_ACTOR,
     disablePush: true,
   });
-  await service.init();
+  await service.init(FIVOLD_INIT_OPTIONS);
   return { mainDir, service };
 }
 
@@ -229,7 +230,7 @@ describe('Exclusión mutua (.sync.lock), coalescencia (.sync-requested) y adopci
     await git(backlogDir, ['add', '.gitignore']);
     await git(backlogDir, ['commit', '-m', 'chore(backlog): simular gitignore previa']);
 
-    const firstInit = await service.init();
+    const firstInit = await service.init(FIVOLD_INIT_OPTIONS);
     expect(firstInit.alreadyInitialized).toBe(false);
     expect(firstInit.createdFiles).toEqual(['.gitignore']);
     expect(firstInit.commitSha).toBeTruthy();
@@ -241,7 +242,7 @@ describe('Exclusión mutua (.sync.lock), coalescencia (.sync-requested) y adopci
     expect(updatedGitignore).toContain('.sync-requested');
 
     // Segunda llamada a init: idempotente
-    const secondInit = await service.init();
+    const secondInit = await service.init(FIVOLD_INIT_OPTIONS);
     expect(secondInit.alreadyInitialized).toBe(true);
     expect(secondInit.createdFiles).toEqual([]);
     expect(secondInit.commitSha).toBeNull();

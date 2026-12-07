@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_BACKLOG_CONFIG } from '../../../vendor/backlog-core.mjs';
+import { buildBacklogConfig } from '../../../vendor/backlog-core.mjs';
 import { groupTicketsByStatus, KANBAN_STATUS_ORDER } from '../../domain/board-logic.ts';
 import type { BacklogSnapshot, TicketCardDto } from '../../protocol.ts';
 import { renderBoardHtml } from '../board-view.ts';
 import { renderDetailDrawerHtml } from '../detail-drawer.ts';
 import { applyUiStatePatch, createInitialPanelState, getVisibleTicketOrder } from '../state.ts';
 import type { PanelUiState } from '../../protocol.ts';
+
+const DEFAULT_BACKLOG_CONFIG = buildBacklogConfig({
+  name: 'fivold-platform',
+  prefix: 'FIV',
+  areas: ['api', 'panel', 'portal', 'packages', 'e2e', 'docs', 'tools'],
+});
 
 function sampleSnapshot(): BacklogSnapshot {
   const card1: TicketCardDto = {
@@ -87,6 +93,21 @@ function sampleSnapshot(): BacklogSnapshot {
 }
 
 describe('adaptive views rendering', () => {
+  it('ofrece como filtro de área las áreas declaradas en la configuración del backlog', () => {
+    const state = createInitialPanelState({ surface: 'panel', viewportWidth: 960 });
+    state.loading = false;
+    const snapshot = sampleSnapshot();
+    snapshot.config = buildBacklogConfig({
+      name: 'loomwork',
+      prefix: 'LW',
+      areas: ['core', 'board-ui'],
+    });
+    state.snapshot = snapshot;
+    const html = renderBoardHtml(state);
+    expect(html).toContain('<option value="board-ui"');
+    expect(html).not.toContain('<option value="portal"');
+  });
+
   it('renderiza lista compacta agrupada y filtros plegados cuando el panel es estrecho', () => {
     const state = createInitialPanelState({ surface: 'panel', viewportWidth: 420 });
     state.loading = false;

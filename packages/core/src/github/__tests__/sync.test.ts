@@ -5,6 +5,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, describe, expect, it } from 'vitest';
 import { BacklogService } from '../../core/service.ts';
+import { FIVOLD_INIT_OPTIONS } from '../../test-support/fivold.ts';
 import type { ActorContext } from '../../domain/types.ts';
 import { GITHUB_PROJECT_TITLE, PROJECT_FIELD_NAMES } from '../mapping.ts';
 import { runGithubSync, runGithubSyncInit } from '../sync.ts';
@@ -42,7 +43,7 @@ async function createInitializedRepo(): Promise<{ mainDir: string; service: Back
     actorOverride: OPUS_ACTOR,
     disablePush: true,
   });
-  await service.init();
+  await service.init(FIVOLD_INIT_OPTIONS);
   return { mainDir, service };
 }
 
