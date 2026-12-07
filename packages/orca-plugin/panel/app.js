@@ -20,7 +20,7 @@
   }
   function countActiveDropdownFilters(filters) {
     let count = 0;
-    if (filters.agent !== "all") count += 1;
+    if (filters.role !== "all") count += 1;
     if (filters.area !== "all") count += 1;
     if (filters.type !== "all") count += 1;
     if (filters.priority !== "all") count += 1;
@@ -40,7 +40,7 @@
   ];
   var DEFAULT_FILTERS = {
     phase: "all",
-    agent: "all",
+    role: "all",
     area: "all",
     type: "all",
     priority: "all",
@@ -73,7 +73,7 @@
       if (includePhase && filters.phase !== "all" && fm.phase !== filters.phase) {
         return false;
       }
-      if (filters.agent !== "all" && fm.agent !== filters.agent) {
+      if (filters.role !== "all" && fm.role !== filters.role) {
         return false;
       }
       if (filters.area !== "all" && !fm.area.includes(filters.area)) {
@@ -86,7 +86,7 @@
         return false;
       }
       if (query.length > 0) {
-        const haystack = [fm.id, fm.title, fm.agent, fm.type, fm.branch ?? "", ...fm.area, item.body].join(" ").toLowerCase();
+        const haystack = [fm.id, fm.title, fm.role, fm.type, fm.branch ?? "", ...fm.area, item.body].join(" ").toLowerCase();
         if (!haystack.includes(query)) {
           return false;
         }
@@ -204,7 +204,7 @@
     });
     return updated.join("\n");
   }
-  var LOG_TIMELINE_REGEX = /^- (\S+) · ([a-z]+) · (.+)$/;
+  var LOG_TIMELINE_REGEX = /^- (\S+) · ([a-z0-9:-]+) · (.+)$/;
   function parseLogTimelineEntries(logMarkdown) {
     const entries = [];
     for (const rawLine of logMarkdown.split(/\r?\n/)) {
@@ -244,13 +244,21 @@
     "chore",
     "docs"
   ];
-  var PANEL_AGENT_NAMES = [
-    "agy",
-    "sonnet",
-    "haiku",
-    "opus",
-    "titular"
+  var DEFAULT_PANEL_ROLES = [
+    "builder",
+    "solver",
+    "runner",
+    "orchestrator",
+    "owner"
   ];
+  function getConfiguredPanelRoles(config) {
+    if (!config?.roster) {
+      return [...DEFAULT_PANEL_ROLES];
+    }
+    const rosterKeys = Object.keys(config.roster).filter((key) => key !== "orchestrator");
+    const ordered = [...rosterKeys, "orchestrator", "owner"];
+    return [...new Set(ordered)];
+  }
   var PANEL_TICKET_SIZES = ["S", "M", "L", "XL"];
   var PANEL_TICKET_PRIORITIES = ["alta", "media", "baja"];
 
@@ -307,25 +315,37 @@
     media: "Media",
     baja: "Baja"
   };
-  var AGENT_LABELS = {
-    agy: "Agy",
-    sonnet: "Sonnet",
-    haiku: "Haiku",
-    opus: "Opus",
-    titular: "Titular"
-  };
-  function renderAgentIconSvg(agent) {
-    switch (agent) {
-      case "agy":
+  function formatRoleLabel(role) {
+    if (!role) return "Role";
+    return role.split("-").map((part) => part.length > 0 ? part[0].toUpperCase() + part.slice(1) : part).join(" ");
+  }
+  function formatRoleTooltip(role, config) {
+    if (role === "owner") {
+      return "Rol: owner (humano)";
+    }
+    const entry = config?.roster?.[role];
+    if (!entry) {
+      return `Rol: ${role}`;
+    }
+    const details = [entry.tool, entry.model, entry.effort ? `effort: ${entry.effort}` : null].filter(
+      Boolean
+    );
+    return details.length > 0 ? `Rol: ${role} (${details.join(" \xB7 ")})` : `Rol: ${role}`;
+  }
+  function renderRoleIconSvg(role) {
+    switch (role) {
+      case "builder":
         return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><path d="M8 1.5l1.8 4.7L14.5 8l-4.7 1.8L8 14.5l-1.8-4.7L1.5 8l4.7-1.8z" fill="currentColor"/></svg>';
-      case "opus":
+      case "orchestrator":
         return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg>';
-      case "sonnet":
+      case "solver":
         return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><path d="M3 4.5h10M3 8h7M3 11.5h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
-      case "haiku":
+      case "runner":
         return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><path d="M9.5 1.5L4 9h4l-1.5 5.5L12 7H8z" fill="currentColor"/></svg>';
-      case "titular":
+      case "owner":
         return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><circle cx="8" cy="5.2" r="2.7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 13.5c.8-2.4 2.7-3.5 5-3.5s4.2 1.1 5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+      default:
+        return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="1.8" fill="currentColor"/></svg>';
     }
   }
   function renderExpandIconSvg() {
@@ -381,7 +401,7 @@
   }
   function buildTicketBadges(card, state) {
     const fm = card.frontmatter;
-    const liveDot = card.liveAgent ? `<span class="live-agent-pill tone-${card.liveAgent.tone}" title="${escapeHtmlText(`${card.liveAgent.title ?? AGENT_LABELS[fm.agent]}: ${card.liveAgent.label}`)}"><span class="live-dot ${card.liveAgent.pulse ? "is-pulsing" : ""}"></span><span>${escapeHtmlText(card.liveAgent.label)}</span></span>` : "";
+    const liveDot = card.liveAgent ? `<span class="live-agent-pill tone-${card.liveAgent.tone}" title="${escapeHtmlText(`${card.liveAgent.title ?? formatRoleLabel(fm.role)}: ${card.liveAgent.label}`)}"><span class="live-dot ${card.liveAgent.pulse ? "is-pulsing" : ""}"></span><span>${escapeHtmlText(card.liveAgent.label)}</span></span>` : "";
     const epicSummary = fm.epic ? state.snapshot?.epics?.find((e) => e.id === fm.epic) : void 0;
     const epicBadge = fm.epic ? `<span class="chip chip-epic" title="${escapeHtmlText(epicSummary ? `${fm.epic}: ${epicSummary.title}` : fm.epic)}">${escapeHtmlText(fm.epic)}</span>` : "";
     const prBadge = fm.pr ? `<span class="chip chip-pr pr-${card.prStatus?.state ?? "open"}" title="PR #${fm.pr}${card.prStatus ? ` (${card.prStatus.label})` : ""}">#${fm.pr}${card.prStatus ? ` \xB7 ${escapeHtmlText(card.prStatus.label)}` : ""}</span>` : "";
@@ -419,9 +439,9 @@
       </div>
       <h3 class="card-title">${escapeHtmlText(fm.title)}</h3>
       <div class="card-meta">
-        <span class="chip chip-agent" title="Agente asignado: ${AGENT_LABELS[fm.agent]}">
-          ${renderAgentIconSvg(fm.agent)}
-          <span>${AGENT_LABELS[fm.agent]}</span>
+        <span class="chip chip-agent" title="${escapeHtmlText(formatRoleTooltip(fm.role, state.snapshot?.config))}">
+          ${renderRoleIconSvg(fm.role)}
+          <span>${escapeHtmlText(formatRoleLabel(fm.role))}</span>
         </span>
         <span class="chip chip-size">${escapeHtmlText(fm.size)}</span>
         ${epicBadge}
@@ -457,9 +477,9 @@
         ${liveDot}
       </div>
       <div class="list-row-line2">
-        <span class="chip chip-agent" title="Agente asignado: ${AGENT_LABELS[fm.agent]}">
-          ${renderAgentIconSvg(fm.agent)}
-          <span>${AGENT_LABELS[fm.agent]}</span>
+        <span class="chip chip-agent" title="${escapeHtmlText(formatRoleTooltip(fm.role, state.snapshot?.config))}">
+          ${renderRoleIconSvg(fm.role)}
+          <span>${escapeHtmlText(formatRoleLabel(fm.role))}</span>
         </span>
         <span class="chip chip-size">${escapeHtmlText(fm.size)}</span>
         ${epicBadge}
@@ -541,7 +561,9 @@
       state.collapsedListGroups = { ...patch.collapsedListGroups };
     }
     if (patch.filters !== void 0) {
-      state.filters = { ...DEFAULT_FILTERS, ...patch.filters };
+      const rawFilters = patch.filters;
+      const { agent: _legacyAgent, ...restFilters } = rawFilters;
+      state.filters = { ...DEFAULT_FILTERS, ...restFilters };
     }
     if (patch.rejectedDragNotice !== void 0) {
       state.rejectedDrag = patch.rejectedDragNotice;
@@ -599,12 +621,13 @@
   // src/panel/board-view.ts
   function hasAnyFilter(state) {
     const f = state.filters;
-    return f.agent !== "all" || f.area !== "all" || f.type !== "all" || f.priority !== "all" || f.search.trim().length > 0;
+    return f.role !== "all" || f.area !== "all" || f.type !== "all" || f.priority !== "all" || f.search.trim().length > 0;
   }
   function renderFilterSelectsHtml(state) {
     const f = state.filters;
-    const agentOpts = PANEL_AGENT_NAMES.map(
-      (a) => `<option value="${a}"${f.agent === a ? " selected" : ""}>${AGENT_LABELS[a]}</option>`
+    const roles = getConfiguredPanelRoles(state.snapshot?.config);
+    const roleOpts = roles.map(
+      (r) => `<option value="${escapeHtmlText(r)}"${f.role === r ? " selected" : ""}>${escapeHtmlText(formatRoleLabel(r))}</option>`
     ).join("");
     const areaOpts = (state.snapshot?.config?.fields.areas ?? []).map((a) => `<option value="${a}"${f.area === a ? " selected" : ""}>${a}</option>`).join("");
     const typeOpts = PANEL_TICKET_TYPES.map(
@@ -614,9 +637,9 @@
       (p) => `<option value="${p}"${f.priority === p ? " selected" : ""}>${PRIORITY_LABELS[p]}</option>`
     ).join("");
     return `
-    <select id="filter-agent" class="select" aria-label="Filtrar por agente">
-      <option value="all">Agente: Todos</option>
-      ${agentOpts}
+    <select id="filter-role" class="select" aria-label="Filtrar por rol">
+      <option value="all">Rol: Todos</option>
+      ${roleOpts}
     </select>
     <select id="filter-area" class="select" aria-label="Filtrar por \xE1rea">
       <option value="all">\xC1rea: Todas</option>
@@ -1208,7 +1231,7 @@
         ${linksHtml}
 
         <div class="drawer-section">
-          <div class="section-label">Acciones permitidas (titular)</div>
+          <div class="section-label">Acciones permitidas (owner)</div>
           <div class="action-buttons">${allowedActionsHtml || '<span class="muted-text">Sin transiciones salientes disponibles</span>'}</div>
           ${blockedTransitionsHtml ? `<div class="blocked-transitions">${blockedTransitionsHtml}</div>` : ""}
         </div>
@@ -1219,7 +1242,7 @@
       const epicInfo = state.snapshot?.epics?.find((e) => e.id === fm.epic);
       return `<span class="mono">${escapeHtmlText(fm.epic)}</span>${epicInfo ? ` \xB7 ${escapeHtmlText(epicInfo.title)}` : ""}`;
     })() : "\u2014"}</span></div>
-          <div><span class="meta-k">Agente</span><span class="meta-v inline-v">${renderAgentIconSvg(fm.agent)} ${AGENT_LABELS[fm.agent]}</span></div>
+          <div><span class="meta-k">Rol</span><span class="meta-v inline-v" title="${escapeHtmlText(formatRoleTooltip(fm.role, config))}">${renderRoleIconSvg(fm.role)} ${escapeHtmlText(formatRoleLabel(fm.role))}</span></div>
           <div><span class="meta-k">Tipo</span><span class="meta-v">${escapeHtmlText(fm.type)}</span></div>
           <div><span class="meta-k">Tama\xF1o</span><span class="meta-v">${escapeHtmlText(fm.size)}</span></div>
           <div><span class="meta-k">Prioridad</span><span class="meta-v">${PRIORITY_LABELS[fm.priority]}</span></div>
@@ -1263,7 +1286,7 @@
               id="comment-input"
               type="text"
               class="input"
-              placeholder="A\xF1adir entrada al log como titular\u2026"
+              placeholder="A\xF1adir entrada al log como owner\u2026"
               required
             />
             <button type="submit" class="btn btn-primary btn-sm">Registrar</button>
@@ -1315,7 +1338,7 @@
       type: String(data.get("type") ?? "feature"),
       phase: parsePhaseInput(String(data.get("phase") ?? "0")),
       area: areas,
-      agent: String(data.get("agent") ?? "agy"),
+      role: String(data.get("role") ?? "builder"),
       size: String(data.get("size") ?? "M"),
       priority: String(data.get("priority") ?? "media"),
       deps: parseDepsInput(String(data.get("deps") ?? ""), config),
@@ -1341,7 +1364,7 @@
       type: String(data.get("type") ?? "feature"),
       phase: parsePhaseInput(String(data.get("phase") ?? "0")),
       area: areas,
-      agent: String(data.get("agent") ?? "agy"),
+      role: String(data.get("role") ?? "builder"),
       size: String(data.get("size") ?? "M"),
       priority: String(data.get("priority") ?? "media"),
       markReady: data.get("markReady") === "on"
@@ -1751,8 +1774,8 @@
         return;
       }
       if (target instanceof HTMLSelectElement) {
-        if (target.id === "filter-agent") {
-          state.filters.agent = target.value;
+        if (target.id === "filter-role") {
+          state.filters.role = target.value;
         } else if (target.id === "filter-area") {
           state.filters.area = target.value;
         } else if (target.id === "filter-type") {
@@ -1865,6 +1888,8 @@ Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
     }
     const phases = state.snapshot?.config?.phases ?? [];
     const areas = state.snapshot?.config?.fields.areas ?? [];
+    const roles = getConfiguredPanelRoles(state.snapshot?.config);
+    const defaultRole = roles.includes("builder") ? "builder" : roles[0] ?? "orchestrator";
     const prefix = state.snapshot?.config?.project.ticketPrefix ?? "ID";
     if (modal.kind === "transition") {
       return `
@@ -1926,9 +1951,9 @@ Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
                 </select>
               </label>
               <label class="field">
-                <span>Agente</span>
-                <select name="agent" class="select">
-                  ${PANEL_AGENT_NAMES.map((a) => `<option value="${a}"${(fm?.agent ?? "agy") === a ? " selected" : ""}>${AGENT_LABELS[a]}</option>`).join("")}
+                <span>Rol</span>
+                <select name="role" class="select">
+                  ${roles.map((r) => `<option value="${escapeHtmlText(r)}" title="${escapeHtmlText(formatRoleTooltip(r, state.snapshot?.config))}"${(fm?.role ?? defaultRole) === r ? " selected" : ""}>${escapeHtmlText(formatRoleLabel(r))}</option>`).join("")}
                 </select>
               </label>
               <label class="field">
@@ -2001,9 +2026,9 @@ Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
                 </select>
               </label>
               <label class="field">
-                <span>Agente</span>
-                <select name="agent" class="select">
-                  ${PANEL_AGENT_NAMES.map((a) => `<option value="${a}"${fm.agent === a ? " selected" : ""}>${AGENT_LABELS[a]}</option>`).join("")}
+                <span>Rol</span>
+                <select name="role" class="select">
+                  ${roles.map((r) => `<option value="${escapeHtmlText(r)}" title="${escapeHtmlText(formatRoleTooltip(r, state.snapshot?.config))}"${fm.role === r ? " selected" : ""}>${escapeHtmlText(formatRoleLabel(r))}</option>`).join("")}
                 </select>
               </label>
               <label class="field">
@@ -2062,7 +2087,7 @@ Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
               </div>
               <h3 class="proposal-title">${escapeHtmlText(fm.title)}</h3>
               <div class="proposal-meta">
-                <span>Agente sugerido: <strong>${AGENT_LABELS[fm.agent]}</strong></span>
+                <span title="${escapeHtmlText(formatRoleTooltip(fm.role, state.snapshot?.config))}">Rol sugerido: <strong>${escapeHtmlText(formatRoleLabel(fm.role))}</strong></span>
                 <span>\xC1reas: ${escapeHtmlText(fm.area.join(", "))}</span>
                 <span>Tama\xF1o: ${escapeHtmlText(fm.size)}</span>
               </div>
