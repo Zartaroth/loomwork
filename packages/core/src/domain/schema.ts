@@ -219,6 +219,18 @@ export const RepoRelativePathSchema = z.string().trim().refine(isValidRepoRelati
   message: 'La ruta debe ser relativa al repositorio (sin "/", "./" ni "..").',
 });
 
+export const GitShaSchema = z
+  .string()
+  .regex(GIT_SHA_REGEX, 'El SHA del commit debe ser hexadecimal (7-64 caracteres).');
+
+export const TicketTddRedRecordSchema = z.object({
+  sha: GitShaSchema,
+  by: ActorNameSchema,
+  dispatch: z.string().trim().min(1).nullable().default(null),
+});
+
+export const TicketTddRedSchema = z.union([GitShaSchema, TicketTddRedRecordSchema]);
+
 export const TicketTddVerifiedSchema = z.object({
   at: IsoTimestampSchema,
   ok: z.boolean(),
@@ -236,9 +248,7 @@ export const TicketTddUnlockSchema = z.object({
 });
 
 export const TicketTddSchema = z.object({
-  red: z
-    .string()
-    .regex(GIT_SHA_REGEX, 'El SHA del commit red debe ser hexadecimal (7-64 caracteres).'),
+  red: TicketTddRedSchema,
   tests: z.array(RepoRelativePathSchema),
   verified: TicketTddVerifiedSchema.optional(),
   unlocks: z.array(TicketTddUnlockSchema).optional(),
@@ -251,6 +261,7 @@ export const TicketFrontmatterSchema = z.object({
   type: TicketTypeSchema,
   phase: TicketPhaseSchema,
   area: z.array(TicketAreaSchema),
+  critical: z.boolean().optional(),
   role: TicketRoleSchema,
   size: TicketSizeSchema,
   priority: TicketPrioritySchema,
@@ -337,6 +348,7 @@ const TddPolicyMapSchema = z.strictObject({
  */
 export const TddConfigSchema = z.strictObject({
   testFilePatterns: z.array(z.string().trim().min(1)).optional(),
+  criticalAreas: z.array(TicketAreaSchema).optional(),
   policy: TddPolicyMapSchema.optional(),
   baseBranch: z.string().trim().min(1).optional(),
   testCommand: z.string().trim().min(1).optional(),
@@ -346,19 +358,32 @@ export const TddConfigSchema = z.strictObject({
 
 export type { TddPolicyValue };
 
-export const BacklogConfigSchema = z.strictObject({
-  schemaVersion: z.literal(4),
-  project: ConfigProjectSchema,
-  phases: PhasesArraySchema,
-  statuses: StatusesArraySchema,
-  fields: FieldsConfigSchema,
-  roles: RolesDescriptionSchema,
-  roster: RosterSchema,
-  github: GithubConfigSchema,
-  orca: PlainObjectSchema.default({}),
-  wip: WipConfigSchema.optional(),
-  dor: DorConfigSchema.optional(),
-  tdd: TddConfigSchema.optional(),
-});
+export const BacklogConfigSchema = z
+  .strictObject({
+    schemaVersion: z.literal(4),
+    project: ConfigProjectSchema,
+    phases: PhasesArraySchema,
+    statuses: StatusesArraySchema,
+    fields: FieldsConfigSchema,
+    roles: RolesDescriptionSchema,
+    roster: RosterSchema,
+    github: GithubConfigSchema,
+    orca: PlainObjectSchema.default({}),
+    wip: WipConfigSchema.optional(),
+    dor: DorConfigSchema.optional(),
+    tdd: TddConfigSchema.optional(),
+  })
+  .superRefine((config, ctx) => {
+    const declaredAreas = new Set(config.fields.areas);
+    for (const [index, area] of (config.tdd?.criticalAreas ?? []).entries()) {
+      if (!declaredAreas.has(area)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['tdd', 'criticalAreas', index],
+          message: `El área crítica "${area}" en tdd.criticalAreas no está declarada en fields.areas (${config.fields.areas.join(', ')}).`,
+        });
+      }
+    }
+  });
 
 export const LoomworkConfigSchema = BacklogConfigSchema;

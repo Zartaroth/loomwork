@@ -1,6 +1,7 @@
 import type { Command } from 'commander';
 import type { BacklogService } from '../core/service.ts';
 import { TicketRoleSchema, TicketStatusSchema } from '../domain/schema.ts';
+import { evaluateTicketCriticality } from '../domain/tdd.ts';
 import type { GitHubPort } from '../github/port.ts';
 import { runGithubSync, runGithubSyncInit } from '../github/sync.ts';
 import {
@@ -144,15 +145,22 @@ export function registerQueryCommands(
     program.command('show <id>').description('Muestra el ticket completo con su spec e historial'),
   ).action(async (rawId: string, _opts, cmd: Command) => {
     const service = getService();
-    const ticket = await service.show(await parseTicketId(rawId, getService));
+    const id = await parseTicketId(rawId, getService);
+    const [ticket, config] = await Promise.all([service.show(id), service.getConfig()]);
     const epicSummary = ticket.frontmatter.epic
       ? await service.resolveEpicSummary(ticket.frontmatter.epic)
       : null;
+    const criticality = evaluateTicketCriticality(ticket.frontmatter, config);
     if (isJsonMode(cmd)) {
-      printJson({ ok: true, ticket, ...(epicSummary ? { epic: epicSummary } : {}) });
+      printJson({
+        ok: true,
+        ticket,
+        critical: criticality.critical,
+        ...(epicSummary ? { epic: epicSummary } : {}),
+      });
       return;
     }
-    writeStdout(formatTicketDetail(ticket, epicSummary));
+    writeStdout(formatTicketDetail(ticket, epicSummary, criticality));
   });
 
   addJsonOption(

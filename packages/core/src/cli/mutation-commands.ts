@@ -52,6 +52,20 @@ async function resolveSpecFileContent(
   return readBodyFile(opts.specFile ?? opts.bodyFile, callerCwd);
 }
 
+function parseCriticalOption(raw: string): boolean {
+  if (raw === 'true') return true;
+  if (raw === 'false') return false;
+  throw new BacklogError(
+    'VALIDATION_ERROR',
+    `Valor inválido para --critical: "${raw}". Usa true o false.`,
+  );
+}
+
+function parseNullableCriticalOption(raw: string): boolean | null {
+  if (raw === 'null') return null;
+  return parseCriticalOption(raw);
+}
+
 export function registerMutationCommands(
   program: Command,
   getService: () => BacklogService,
@@ -67,6 +81,7 @@ export function registerMutationCommands(
       .option('--epic <epic>', 'Épica asociada (EPIC-<nn>)')
       .option('--phase <N>', 'Id de fase (entero declarado en backlog.yaml) o null')
       .option('--area <areas>', 'Áreas separadas por comas')
+      .option('--critical <bool>', 'Criticidad explícita (true|false)')
       .option('--role <rol>', 'Rol asignado (clave del roster o owner)')
       .option('--size <tamano>', 'Tamaño (S|M|L|XL)')
       .option('--priority <prioridad>', 'Prioridad (alta|media|baja)')
@@ -83,6 +98,7 @@ export function registerMutationCommands(
       epic: opts.epic !== undefined ? parseEpicId(opts.epic) : undefined,
       phase: opts.phase !== undefined ? parsePhase(opts.phase) : null,
       area: opts.area !== undefined ? await parseAreas(opts.area, getService) : [],
+      critical: opts.critical !== undefined ? parseCriticalOption(opts.critical) : undefined,
       role: opts.role !== undefined ? TicketRoleSchema.parse(opts.role) : undefined,
       size: opts.size !== undefined ? TicketSizeSchema.parse(opts.size) : 'M',
       priority: opts.priority !== undefined ? TicketPrioritySchema.parse(opts.priority) : 'media',
@@ -104,6 +120,7 @@ export function registerMutationCommands(
       .option('--epic <epic>', 'Épica asociada (solo owner/orchestrator)')
       .option('--phase <N>', 'Id de fase (entero declarado en backlog.yaml) o null')
       .option('--area <areas>', 'Áreas separadas por comas')
+      .option('--critical <bool>', 'Criticidad explícita (true|false)')
       .option('--role <rol>', 'Rol sugerido (clave del roster o owner)')
       .option('--size <tamano>', 'Tamaño (S|M|L|XL)')
       .option('--priority <prioridad>', 'Prioridad (alta|media|baja)')
@@ -125,6 +142,7 @@ export function registerMutationCommands(
       epic: opts.epic !== undefined ? parseNullableEpicId(opts.epic) : undefined,
       phase: opts.phase !== undefined ? parsePhase(opts.phase) : undefined,
       area: opts.area !== undefined ? await parseAreas(opts.area, getService) : undefined,
+      critical: opts.critical !== undefined ? parseCriticalOption(opts.critical) : undefined,
       role: opts.role !== undefined ? TicketRoleSchema.parse(opts.role) : undefined,
       size: opts.size !== undefined ? TicketSizeSchema.parse(opts.size) : undefined,
       priority: opts.priority !== undefined ? TicketPrioritySchema.parse(opts.priority) : undefined,
@@ -159,6 +177,7 @@ export function registerMutationCommands(
       .option('--epic <epic>', 'Nueva épica (EPIC-<nn> o "none")')
       .option('--phase <N>', 'Nueva fase (id declarado en backlog.yaml o null)')
       .option('--area <areas>', 'Nuevas áreas separadas por comas')
+      .option('--critical <bool>', 'Criticidad explícita (true|false|null)')
       .option('--role <rol>', 'Nuevo rol asignado')
       .option('--size <tamano>', 'Nuevo tamaño')
       .option('--priority <prioridad>', 'Nueva prioridad')
@@ -176,6 +195,8 @@ export function registerMutationCommands(
       epic: opts.epic !== undefined ? parseNullableEpicId(opts.epic) : undefined,
       phase: opts.phase !== undefined ? parsePhase(opts.phase) : undefined,
       area: opts.area !== undefined ? await parseAreas(opts.area, getService) : undefined,
+      critical:
+        opts.critical !== undefined ? parseNullableCriticalOption(opts.critical) : undefined,
       role: opts.role !== undefined ? TicketRoleSchema.parse(opts.role) : undefined,
       size: opts.size !== undefined ? TicketSizeSchema.parse(opts.size) : undefined,
       priority: opts.priority !== undefined ? TicketPrioritySchema.parse(opts.priority) : undefined,

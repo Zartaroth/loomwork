@@ -1,3 +1,4 @@
+import { evaluateTicketCriticality } from './tdd.ts';
 import type { BacklogConfig, TicketFrontmatter, TicketId, TicketSize } from './types.ts';
 
 /**
@@ -167,7 +168,24 @@ export interface DorRuleResult {
 export interface DorReport {
   ticketId: TicketId;
   ready: boolean;
+  critical: boolean;
+  criticalReason?: string;
   rules: DorRuleResult[];
+}
+
+function formatCriticalReason(
+  ticket: Partial<Pick<TicketFrontmatter, 'critical'>>,
+  criticality: ReturnType<typeof evaluateTicketCriticality>,
+): string | undefined {
+  if (criticality.critical) {
+    return criticality.source === 'ticket-override'
+      ? 'Marked critical (critical: true)'
+      : `Critical area(s): ${criticality.matchedAreas.join(', ')}`;
+  }
+  if (ticket.critical === false && criticality.matchedAreas.length > 0) {
+    return `Not critical (critical: false overrides ${criticality.matchedAreas.join(', ')})`;
+  }
+  return undefined;
 }
 
 /**
@@ -175,9 +193,10 @@ export interface DorReport {
  * Devuelve cada regla, cumplida o no, en orden estable; `ready` es su conjunción.
  */
 export function evaluateDefinitionOfReady(
-  ticket: Pick<TicketFrontmatter, 'id' | 'type' | 'size' | 'deps' | 'role'>,
+  ticket: Pick<TicketFrontmatter, 'id' | 'type' | 'size' | 'deps' | 'role'> &
+    Partial<Pick<TicketFrontmatter, 'area' | 'critical'>>,
   spec: string,
-  config: Pick<BacklogConfig, 'dor' | 'roster'>,
+  config: Pick<BacklogConfig, 'dor' | 'roster'> & Partial<Pick<BacklogConfig, 'tdd'>>,
   ticketsById: ReadonlyMap<TicketId, Pick<TicketFrontmatter, 'status'>>,
 ): DorReport {
   const dor = resolveDorConfig(config);
@@ -279,7 +298,18 @@ export function evaluateDefinitionOfReady(
     );
   }
 
-  return { ticketId: ticket.id, ready: rules.every((r) => r.ok), rules };
+  const criticality = evaluateTicketCriticality(
+    { area: ticket.area ?? [], critical: ticket.critical },
+    config,
+  );
+  const criticalReason = formatCriticalReason(ticket, criticality);
+  return {
+    ticketId: ticket.id,
+    ready: rules.every((r) => r.ok),
+    critical: criticality.critical,
+    ...(criticalReason !== undefined ? { criticalReason } : {}),
+    rules,
+  };
 }
 
 /** Mensaje de rechazo con todas las reglas incumplidas. */

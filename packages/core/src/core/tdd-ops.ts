@@ -1,12 +1,15 @@
 import { existsSync } from 'node:fs';
 import { BacklogError } from '../domain/errors.ts';
-import type { TicketFrontmatter } from '../domain/types.ts';
+import type { ActorContext, TicketFrontmatter } from '../domain/types.ts';
 import type { BacklogLocations } from '../infra/worktree.ts';
 import { canActorPerformAction } from '../domain/permissions.ts';
 import { appendLogEntry, serializeTicketSections } from '../domain/sections.ts';
 import {
+  getTddRedSha,
+  isTicketCritical,
   matchesTestFilePatterns,
   resolveTddConfig,
+  resolveTddRedAuthor,
   resolveTicketTddPolicy,
   type TddConfig,
 } from '../domain/tdd.ts';
@@ -98,7 +101,7 @@ export async function executeRedTicket(
   if (ticket.frontmatter.tdd?.red) {
     throw new BacklogError(
       'VALIDATION_ERROR',
-      `${id} already has a recorded red commit (${ticket.frontmatter.tdd.red}). Use "unlock-test" to change the test contract.`,
+      `${id} already has a recorded red commit (${getTddRedSha(ticket.frontmatter.tdd.red)}). Use "unlock-test" to change the test contract.`,
     );
   }
 
@@ -121,7 +124,11 @@ export async function executeRedTicket(
     frontmatter: {
       ...ticket.frontmatter,
       tdd: {
-        red: sha,
+        red: {
+          sha,
+          by: ctx.actor.actor,
+          dispatch: ctx.actor.dispatchId ?? null,
+        },
         tests: testFiles,
       },
       history: [
@@ -311,14 +318,45 @@ export async function assertTddReviewGate(
         `Cannot send ${fm.id} to review: code commits were added after the last verify (${tdd.verified.commit.slice(0, 7)} != ${headInfo.sha.slice(0, 7)}). Run "verify ${fm.id}" again.`,
       );
     }
-    return;
+  } else {
+    const verifiedAtMs = Date.parse(tdd.verified.at);
+    if (Number.isNaN(verifiedAtMs) || verifiedAtMs < headInfo.committedAtMs) {
+      throw new BacklogError(
+        'VALIDATION_ERROR',
+        `Cannot send ${fm.id} to review: code commits were added after the last verify. Run "verify ${fm.id}" again.`,
+      );
+    }
   }
 
-  const verifiedAtMs = Date.parse(tdd.verified.at);
-  if (Number.isNaN(verifiedAtMs) || verifiedAtMs < headInfo.committedAtMs) {
+  if (policy === 'required' && isTicketCritical(fm, ctx.config)) {
+    assertSeparateTesterForReview(fm, ctx.actor);
+  }
+}
+
+function assertSeparateTesterForReview(fm: TicketFrontmatter, actor: ActorContext): void {
+  const redAuthor = resolveTddRedAuthor(fm);
+  if (!redAuthor) {
+    return;
+  }
+  if (redAuthor.by === null && redAuthor.dispatch === null) {
     throw new BacklogError(
       'VALIDATION_ERROR',
-      `Cannot send ${fm.id} to review: code commits were added after the last verify. Run "verify ${fm.id}" again.`,
+      `Cannot send ${fm.id} to review: ${fm.id} is critical and requires a separate tester, but the red commit author is unknown.`,
+    );
+  }
+  if (redAuthor.dispatch !== null && actor.dispatchId !== null) {
+    if (redAuthor.dispatch === actor.dispatchId) {
+      throw new BacklogError(
+        'VALIDATION_ERROR',
+        `Cannot send ${fm.id} to review: ${fm.id} is critical and requires a separate tester, but the red commit was recorded by the same dispatch (${actor.dispatchId}).`,
+      );
+    }
+    return;
+  }
+  if (redAuthor.by === actor.actor) {
+    throw new BacklogError(
+      'VALIDATION_ERROR',
+      `Cannot send ${fm.id} to review: ${fm.id} is critical and requires a separate tester, but the red commit was recorded by the same actor (${actor.actor}).`,
     );
   }
 }

@@ -1,7 +1,7 @@
 import { BacklogError } from '../domain/errors.ts';
 import { canActorPerformAction } from '../domain/permissions.ts';
 import { serializeTicketSections } from '../domain/sections.ts';
-import { resolveTddConfig, type TddConfig } from '../domain/tdd.ts';
+import { getTddRedSha, resolveTddConfig, type TddConfig } from '../domain/tdd.ts';
 import {
   evaluateTestFileContract,
   renderTestContractSection,
@@ -59,7 +59,7 @@ export async function prepareVerifyTicket(
   }
 
   const codeWorktreeDir = resolveCodeWorktreeDir(locations, ticket.frontmatter);
-  const redSha = existingTdd.red;
+  const redSha = getTddRedSha(existingTdd.red);
   let resolvedRedCommit = redSha;
   let rebased = false;
 

@@ -6,6 +6,7 @@ export {
   type TddPolicyValue,
   type TddTypePolicyInput,
   type TicketTdd,
+  type TicketTddRed,
   type TicketTddUnlock,
   type TicketTddVerified,
 } from './tdd-types.ts';
@@ -301,6 +302,7 @@ export interface TicketFrontmatter {
   type: TicketType;
   phase: TicketPhase;
   area: TicketArea[];
+  critical?: boolean;
   role: TicketRole;
   size: TicketSize;
   priority: TicketPriority;

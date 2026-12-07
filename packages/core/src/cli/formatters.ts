@@ -1,6 +1,7 @@
 import type { BoardSummary } from '../core/board.ts';
 import type { CheckResult } from '../core/check.ts';
 import type { DorReport } from '../domain/readiness.ts';
+import { getTddRedSha, type TicketCriticality } from '../domain/tdd.ts';
 import type {
   EpicDetail,
   EpicListEntry,
@@ -48,28 +49,40 @@ export function formatTicketRow(ticket: TicketFrontmatter): string {
 export function formatTicketDetail(
   ticket: Ticket,
   epicSummary?: { id: EpicId; title: string } | null,
+  criticality?: TicketCriticality | null,
 ): string {
   const fm = ticket.frontmatter;
   const epicLabel = fm.epic
     ? `${fm.epic} — ${epicSummary ? epicSummary.title : '(no encontrada)'}`
     : 'ninguna';
+  const criticalLine = criticality?.critical
+    ? `Crítico: sí (${criticality.source === 'ticket-override' ? 'campo critical: true' : `área crítica: ${criticality.matchedAreas.join(', ')}`})`
+    : fm.critical === false && (criticality?.matchedAreas.length ?? 0) > 0
+      ? `Crítico: no (critical: false anula ${criticality!.matchedAreas.join(', ')})`
+      : null;
+  const tddRedLine = fm.tdd
+    ? (() => {
+        const redSha = getTddRedSha(fm.tdd.red).slice(0, 7);
+        const redAuthor =
+          typeof fm.tdd.red === 'string'
+            ? ''
+            : ` por ${fm.tdd.red.by}${fm.tdd.red.dispatch ? ` (${fm.tdd.red.dispatch})` : ''}`;
+        const verifyLabel = fm.tdd.verified
+          ? `${fm.tdd.verified.ok ? 'ok' : 'flagged'} (${fm.tdd.verified.at})`
+          : 'pendiente';
+        return `TDD: red ${redSha}${redAuthor} (${fm.tdd.tests.length} test(s)) | verify: ${verifyLabel}`;
+      })()
+    : null;
   const lines: string[] = [
     `${fm.id}: ${fm.title}`,
     `Estado: ${fm.status} | Tipo: ${fm.type} | Fase: ${fm.phase ?? 'sin fase'} | Tamaño: ${fm.size} | Prioridad: ${fm.priority}`,
     `Épica: ${epicLabel}`,
     `Rol: ${fm.role} | Área: ${fm.area.length > 0 ? fm.area.join(', ') : 'ninguna'}`,
+    ...(criticalLine ? [criticalLine] : []),
     `Dependencias: ${fm.deps.length > 0 ? fm.deps.join(', ') : 'ninguna'} | Parent: ${fm.parent ?? 'ninguno'}`,
     `Asignado: ${fm.assignee ? `${fm.assignee.dispatch ?? '-'} (sesión ${fm.assignee.session ?? '-'}${fm.assignee.worktree ? `, worktree ${fm.assignee.worktree}` : ''})` : 'sin asignar'}`,
     `Rama: ${fm.branch ?? '-'} | PR: ${fm.pr ?? '-'}`,
-    ...(fm.tdd
-      ? [
-          `TDD: red ${fm.tdd.red.slice(0, 7)} (${fm.tdd.tests.length} test(s)) | verify: ${
-            fm.tdd.verified
-              ? `${fm.tdd.verified.ok ? 'ok' : 'flagged'} (${fm.tdd.verified.at})`
-              : 'pendiente'
-          }`,
-        ]
-      : []),
+    ...(tddRedLine ? [tddRedLine] : []),
     `Creado: ${fm.created.at} por ${fm.created.by}`,
     '',
     'Historial:',
@@ -138,12 +151,20 @@ export function formatBoard(summary: BoardSummary): string {
 
 export function formatDorReport(report: DorReport): string {
   const failed = report.rules.filter((r) => !r.ok).length;
+  const criticalTag = report.critical ? ' [CRITICAL]' : '';
   const header = report.ready
-    ? `${report.ticketId}: meets the Definition of Ready.`
-    : `${report.ticketId}: fails the Definition of Ready (${failed} rule(s)).`;
-  return [header, ...report.rules.map((r) => `  ${r.ok ? '✓' : '✗'} ${r.id}: ${r.message}`)].join(
-    '\n',
-  );
+    ? `${report.ticketId}: meets the Definition of Ready.${criticalTag}`
+    : `${report.ticketId}: fails the Definition of Ready (${failed} rule(s)).${criticalTag}`;
+  const criticalLines = report.critical
+    ? [`  ! critical: ${report.criticalReason ?? 'Critical ticket'} (requires separate tester)`]
+    : report.criticalReason
+      ? [`  · critical: ${report.criticalReason}`]
+      : [];
+  return [
+    header,
+    ...criticalLines,
+    ...report.rules.map((r) => `  ${r.ok ? '✓' : '✗'} ${r.id}: ${r.message}`),
+  ].join('\n');
 }
 
 export function formatCheck(result: CheckResult): string {

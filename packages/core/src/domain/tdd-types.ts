@@ -26,10 +26,19 @@ export interface TicketTddUnlock {
 }
 
 /**
+ * Registro del commit red y de quién lo registró (§9.2, §9.4).
+ */
+export interface TicketTddRed {
+  sha: string;
+  by: ActorName;
+  dispatch: string | null;
+}
+
+/**
  * Contrato TDD registrado en el frontmatter de un ticket (§9.2).
  */
 export interface TicketTdd {
-  red: string;
+  red: string | TicketTddRed;
   tests: string[];
   verified?: TicketTddVerified;
   unlocks?: TicketTddUnlock[];
@@ -41,10 +50,11 @@ export interface TicketTdd {
 export type TddTypePolicyInput = Partial<Record<TicketSize, TddPolicyValue>>;
 
 /**
- * Sección `tdd` de `loomwork.yaml` (§9.3 y §9.5): cada clave es opcional y toma su valor por defecto.
+ * Sección `tdd` de `loomwork.yaml` (§9.3–§9.5): cada clave es opcional y toma su valor por defecto.
  */
 export interface TddConfigInput {
   testFilePatterns?: string[];
+  criticalAreas?: string[];
   policy?: Partial<Record<TicketType, TddTypePolicyInput>>;
   baseBranch?: string;
   testCommand?: string;

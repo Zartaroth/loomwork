@@ -122,6 +122,7 @@ export function buildCreatedTicket(
       type: input.type,
       phase: input.phase ?? null,
       area: [...(input.area ?? [])],
+      ...(input.critical !== undefined ? { critical: input.critical } : {}),
       role: input.role ?? 'builder',
       size: input.size ?? 'M',
       priority: input.priority ?? 'media',
@@ -195,6 +196,7 @@ export function buildProposedTicket(
       type: input.type,
       phase: input.phase !== undefined ? input.phase : parentTicket.phase,
       area: input.area ?? [...parentTicket.area],
+      ...(input.critical !== undefined ? { critical: input.critical } : {}),
       role: input.role ?? 'builder',
       size: input.size ?? 'M',
       priority: input.priority ?? 'media',
@@ -282,6 +284,8 @@ export function applyEditToTicket(
   if (patch.type !== undefined) fm.type = patch.type;
   if (patch.phase !== undefined) fm.phase = patch.phase;
   if (patch.area !== undefined) fm.area = [...patch.area];
+  if (patch.critical === null) delete fm.critical;
+  else if (patch.critical !== undefined) fm.critical = patch.critical;
   if (patch.role !== undefined) fm.role = patch.role;
   if (patch.size !== undefined) fm.size = patch.size;
   if (patch.priority !== undefined) fm.priority = patch.priority;

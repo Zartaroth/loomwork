@@ -30,6 +30,7 @@ import {
 import { runInitBacklog } from './init-backlog.ts';
 import type { BacklogInitOptions } from './init-config.ts';
 import * as mut from './mutations.ts';
+import { runMutationImportWorkflow } from './mutation-import.ts';
 import * as svcOps from './service-ops.ts';
 import * as svcQueries from './service-queries.ts';
 import type * as st from './service-types.ts';
@@ -57,14 +58,12 @@ export class BacklogService {
     this.env = options.env ?? process.env;
     this.cwd = options.cwd ?? this.env.INIT_CWD ?? process.cwd();
     this.orca = options.orca ?? new actorInfra.CliOrcaAdapter(this.env);
-    this.actorResolver =
-      options.actorResolver ??
-      new actorInfra.OrcaActorResolver({
-        env: this.env,
-        orca: this.orca,
-        cwd: this.cwd,
-        mainWorktreeDir: this.options.mainWorktreeDir,
-      });
+    this.actorResolver = svcQueries.createServiceActorResolver(
+      this.options,
+      this.env,
+      this.cwd,
+      this.orca,
+    );
     this.git = options.git ?? new CliGitAdapter(this.env);
     this.now = options.now ?? (() => new Date());
   }
@@ -82,14 +81,11 @@ export class BacklogService {
   }
 
   async resolveLocations(): Promise<worktree.BacklogLocations> {
-    if (this.options.backlogDir) {
-      return {
-        mainWorktreeDir: this.options.mainWorktreeDir ?? this.cwd,
-        backlogDir: this.options.backlogDir,
-        currentWorktreeDir: this.cwd,
-      };
-    }
-    return worktree.resolveBacklogLocations(this.cwd);
+    return svcQueries.resolveServiceLocations(
+      this.cwd,
+      this.options.backlogDir,
+      this.options.mainWorktreeDir,
+    );
   }
 
   private async resolveInitializedDir(): Promise<string> {
@@ -369,6 +365,14 @@ export class BacklogService {
   unlockTest(id: TicketId, options: st.UnlockTestOptions): Promise<st.MutationResult> {
     return this.mutateTicket('unlock-test', id, (t, ctx) =>
       tddOps.executeUnlockTestTicket(t, ctx, options, this.commitFn),
+    );
+  }
+  importMutationReport(input: st.MutationImportInput): Promise<st.MutationImportResult> {
+    return runMutationImportWorkflow(
+      this.cwd,
+      input,
+      (owner, fn) => this.withLockedBacklog(owner, fn),
+      this.commitFn,
     );
   }
 

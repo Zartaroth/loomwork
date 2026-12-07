@@ -72,6 +72,7 @@ export {
   type TicketSize,
   type TicketStatus,
   type TicketTdd,
+  type TicketTddRed,
   type TicketTddUnlock,
   type TicketTddVerified,
   type TicketType,
@@ -127,9 +128,12 @@ export {
   isValidActorName,
   DorConfigSchema,
   GIT_SHA_REGEX,
+  GitShaSchema,
   RepoRelativePathSchema,
   TddConfigSchema,
   TddPolicyValueSchema,
+  TicketTddRedRecordSchema,
+  TicketTddRedSchema,
   TicketTddSchema,
   TicketTddUnlockSchema,
   TicketTddVerifiedSchema,
@@ -139,6 +143,7 @@ export {
 export * from './domain/tdd.ts';
 export * from './domain/test-contract.ts';
 export * from './domain/test-runner.ts';
+export * from './domain/mutation-report.ts';
 export {
   DEFAULT_DOR_CONFIG,
   READY_SIZES,
@@ -360,6 +365,8 @@ export type {
   ListEpicsFilter,
   ListTicketsFilter,
   MoveTicketOptions,
+  MutationImportInput,
+  MutationImportResult,
   MutationResult,
   ProposeTicketInput,
   RedTicketOptions,
