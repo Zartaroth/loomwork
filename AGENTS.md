@@ -34,7 +34,13 @@ mistakes not to repeat are in [docs/lessons.md](docs/lessons.md).
    findings become proposals.
 7. **Evidence.** Your report lists each command you ran and its result:
    `pnpm lint`, `pnpm typecheck`, `pnpm test`, and every check your ticket names.
-8. **Ask, don't guess.** Product and scope decisions the spec leaves open go to
+8. **Tests first** ([SDD §9](docs/sdd/09-test-driven-workflow.md)). For a feature
+   or fix of size M/L and for every bug, write the acceptance or regression
+   tests first, see them fail, and commit them (`test(<scope>): red — LW-NNNN`).
+   Do not weaken, skip or delete them afterwards: if one is wrong, say so in your
+   report or ask. Run only affected tests while working, with a compact
+   reporter, and the full checks once before review.
+9. **Ask, don't guess.** Product and scope decisions the spec leaves open go to
    the Orchestrator (`orca orchestration ask` in Orca mode).
 
 ## Backlog during the bootstrap

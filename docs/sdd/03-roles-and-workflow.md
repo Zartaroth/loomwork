@@ -34,11 +34,12 @@ sequenceDiagram
   Or->>W: dispatch (worktree + ticket as brief)
   Or->>B: assign
   W->>B: start → planning
-  W->>B: write plan (tasks)
+  W->>B: write plan (tasks, AC → tests)
   alt size L
     Or->>B: approve plan
   end
-  W->>B: in progress, check tasks, log
+  W->>B: red commit (contract tests fail) → in progress
+  W->>B: green: check tasks, log; verify writes Report
   W-->>Or: ask (when the spec does not decide)
   W->>B: review --pr N
   Or->>W: request changes (same worker)

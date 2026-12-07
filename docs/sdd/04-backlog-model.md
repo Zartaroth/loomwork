@@ -106,7 +106,9 @@ As in Fivold, plus the new actions:
 - "done when" has at least one checkbox;
 - the size is not XL;
 - every dependency is `done`;
-- the role is set and exists in the roster.
+- the role is set and exists in the roster;
+- the tests policy of [09](09-test-driven-workflow.md) is met. The acceptance
+  criteria have ids, and a `bug` names the regression test to write.
 
 Rules are configurable per project in `loomwork.yaml`.
 

@@ -26,6 +26,7 @@ Read [the constitution](../constitution.md) first.
 | 6 | [Agent instructions and project docs](06-agent-instructions.md) | Skills, AGENTS.md generation, constitution/SDD/ADR templates, lessons |
 | 7 | [Installer](07-installer.md) | `npx loomwork init`: modes, detection, roster |
 | 8 | [Delivery plan](08-delivery-plan.md) | Phases to v0.1 and the roadmap after it |
+| 9 | [Test-driven workflow](09-test-driven-workflow.md) | Test contract, red commit, locked tests, separate tester, spending little |
 
 ## Decisions this SDD fixes
 
@@ -40,6 +41,7 @@ Each one has an ADR in [decisions/](../decisions/README.md).
 | D5 | Tool-agnostic and Orca-first, with a manual mode | 0005 |
 | D6 | Changesets with git flow for versions and releases | 0006 |
 | D7 | Distributed as a Node CLI (`npx loomwork init`); MIT licence | 0007 |
+| D8 | Test contract: acceptance criteria with ids, red commit, locked tests, policy by type and size, separate tester for critical areas, cheap runs | 0008 |
 
 ## Open questions
 

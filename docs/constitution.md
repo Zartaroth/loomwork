@@ -33,7 +33,9 @@ that any agent can resume it.
 ## V. Evidence over claims
 
 A worker reports the commands it ran and their results. "It works" without
-evidence is not a report. Local evidence is valid when CI cannot run.
+evidence is not a report. Local evidence is valid when CI cannot run. Where the
+test contract applies, tests come first and, once committed red, are not
+weakened to make code pass.
 
 ## VI. Tool-agnostic, Orca-first
 

@@ -46,7 +46,7 @@ of phase *n*. Roles: B builder, S solver, R runner, O Orchestrator.
 | LW-0006 | E1 | B | M | 0003 | Epics: files, CLI, `ticket.epic`, progress |
 | LW-0007 | E1 | S | M | 0005 | Definition of Ready and WIP limits |
 | LW-0008 | E1 | B | M | 0003 | Roles and tiers, roster, manual-mode identity |
-| LW-0009 | E1 | B | L | 0005, 0007, 0008 | `packages/cli`: the `loomwork` binary, English messages, i18n labels |
+| LW-0009 | E1 | B | L | 0005, 0007, 0008, 0024 | `packages/cli`: the `loomwork` binary, English messages, i18n labels |
 | LW-0010 | E2 | B | L | 0009 | `@loomwork/github`: extract sync, epics as sub-issues |
 | LW-0011 | E2 | B | L | 0009 | `@loomwork/board-ui`: shared Kanban UI with host transport |
 | LW-0012 | E2 | B | L | 0011 | Orca plugin on `board-ui`, renamed id, `loomwork orca package` |
@@ -61,3 +61,5 @@ of phase *n*. Roles: B builder, S solver, R runner, O Orchestrator.
 | LW-0021 | E5 | S | M | 0018, 0019 | Example project and end-to-end smoke test |
 | LW-0022 | E5 | O | S | 0020, 0021 | Release v0.1.0 with changesets |
 | LW-0023 | — | B | L | — | Roadmap: deployable read-only web board with authentication |
+| LW-0024 | E1 | B | L | 0005, 0007 | Test contract: AC ids, `ticket red`, locked tests and `unlock-test`, `test` and `verify` writing the Report, `tdd` policy |
+| LW-0025 | E1 | S | M | 0024 | Critical areas and separate-tester dispatch; periodic mutation testing (Stryker) opening proposals |

@@ -13,3 +13,4 @@ the Owner accepts them.
 | [0005](0005-tool-agnostic-orca-first.md) | Tool-agnostic and Orca-first, with a manual mode | Proposed | 2026-12-06 |
 | [0006](0006-changesets-and-git-flow.md) | Changesets with git flow | Proposed | 2026-12-06 |
 | [0007](0007-node-cli-distribution-mit.md) | Distributed as a Node CLI, MIT licence | Proposed | 2026-12-06 |
+| [0008](0008-test-contract.md) | Test contract: tests first, locked, cheap to run | Proposed | 2026-12-06 |
