@@ -1,9 +1,11 @@
 import type {
+  ActorContext,
   AgentName,
   BacklogConfig,
   ProposeType,
   Ticket,
   TicketArea,
+  TicketFrontmatter,
   TicketGithubRef,
   TicketId,
   TicketPhase,
@@ -102,4 +104,15 @@ export interface SaveTicketGithubRefsResult {
   commitSha: string | null;
   pushStarted: boolean;
   retriedPendingPush: boolean;
+}
+
+/**
+ * Contexto que recibe cada operación de escritura, ya dentro del bloqueo del backlog.
+ */
+export interface LockedBacklogContext {
+  backlogDir: string;
+  byId: ReadonlyMap<TicketId, TicketFrontmatter>;
+  config: BacklogConfig;
+  actor: ActorContext;
+  timestamp: string;
 }

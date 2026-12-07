@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { buildBacklogConfig } from '../../core/init-config.ts';
 import { FIVOLD_INIT_OPTIONS } from '../../test-support/fivold.ts';
 
-const DEFAULT_BACKLOG_CONFIG = buildBacklogConfig(FIVOLD_INIT_OPTIONS);
 import {
   parseBacklogConfig,
   parseTicket,
@@ -12,6 +11,8 @@ import {
 import { BacklogError } from '../errors.ts';
 import { BacklogConfigSchema, TicketFrontmatterSchema } from '../schema.ts';
 import type { Ticket } from '../types.ts';
+
+const DEFAULT_BACKLOG_CONFIG = buildBacklogConfig(FIVOLD_INIT_OPTIONS);
 
 function makeValidTicket(): Ticket {
   return {
@@ -62,10 +63,11 @@ describe('Esquema Zod de tickets y backlog.yaml', () => {
     expect(res.success).toBe(true);
   });
 
-  it('rechaza identificadores sin formato FIV-NNNN, fases fuera de 0-5 y el tipo "falta"', () => {
+  it('rechaza identificadores sin formato <PREFIJO>-NNNN, fases negativas y el tipo "falta"', () => {
     const base = makeValidTicket().frontmatter;
     expect(TicketFrontmatterSchema.safeParse({ ...base, id: 'FIV-7' }).success).toBe(false);
-    expect(TicketFrontmatterSchema.safeParse({ ...base, phase: 6 }).success).toBe(false);
+    // Que la fase exista en el backlog lo comprueba `check` contra su configuración, no el esquema.
+    expect(TicketFrontmatterSchema.safeParse({ ...base, phase: 6 }).success).toBe(true);
     expect(TicketFrontmatterSchema.safeParse({ ...base, phase: -1 }).success).toBe(false);
     expect(TicketFrontmatterSchema.safeParse({ ...base, type: 'falta' }).success).toBe(false);
     expect(TicketFrontmatterSchema.safeParse({ ...base, history: [] }).success).toBe(false);

@@ -13,7 +13,7 @@ resuelve el checkout principal y su `.backlog/`). Todas las órdenes aceptan
 
 ```bash
 # Inicialización idempotente (crea rama huérfana `backlog` y `.backlog/`)
-pnpm backlog init
+pnpm backlog init [--name <nombre>] [--prefix LW] [--areas core,docs,repo] [--phases fases.yaml]
 
 # Diagnóstico de identidad y validación
 pnpm backlog whoami

@@ -1,9 +1,16 @@
 import type { Command } from 'commander';
 import type { BacklogService } from '../core/service.ts';
-import { AgentNameSchema, TicketAreaSchema, TicketStatusSchema } from '../domain/schema.ts';
+import { AgentNameSchema, TicketStatusSchema } from '../domain/schema.ts';
 import type { GitHubPort } from '../github/port.ts';
 import { runGithubSync, runGithubSyncInit } from '../github/sync.ts';
-import { addJsonOption, isJsonMode, parsePhase, parseTicketId } from './cli-parsers.ts';
+import {
+  addJsonOption,
+  isJsonMode,
+  parseArea,
+  parsePhase,
+  parseTicketId,
+  readPhasesFile,
+} from './cli-parsers.ts';
 import {
   formatBoard,
   formatCheck,
@@ -21,15 +28,37 @@ export function registerQueryCommands(
   program: Command,
   getService: () => BacklogService,
   getGitHub: () => GitHubPort,
+  callerCwd: string,
 ): void {
   addJsonOption(
     program
       .command('init')
       .description(
         'Crea la rama huérfana backlog, el worktree .backlog/ y la configuración inicial',
+      )
+      .option('--name <nombre>', 'Nombre del proyecto (por defecto, la carpeta del repositorio)')
+      .option(
+        '--prefix <PREFIJO>',
+        'Prefijo de los ids de ticket, p. ej. LW (por defecto, derivado del nombre)',
+      )
+      .option(
+        '--areas <areas>',
+        'Áreas permitidas separadas por comas (por defecto core,docs,repo)',
+      )
+      .option(
+        '--phases <fichero.yaml>',
+        'Fichero YAML con la lista de fases { id, name, description } (por defecto, solo 0 · Backlog)',
       ),
-  ).action(async (_opts, cmd: Command) => {
-    const res = await getService().init();
+  ).action(async (opts: Record<string, string | undefined>, cmd: Command) => {
+    const res = await getService().init({
+      name: opts.name,
+      prefix: opts.prefix,
+      areas: opts.areas
+        ?.split(',')
+        .map((a) => a.trim())
+        .filter(Boolean),
+      phases: opts.phases !== undefined ? await readPhasesFile(opts.phases, callerCwd) : undefined,
+    });
     if (isJsonMode(cmd)) {
       printJson({ ok: true, result: res });
       return;
@@ -54,7 +83,7 @@ export function registerQueryCommands(
     program
       .command('list')
       .description('Lista los tickets del backlog con filtros opcionales')
-      .option('--phase <N>', 'Filtrar por fase (0-5 o null)')
+      .option('--phase <N>', 'Filtrar por fase (id de fase o null)')
       .option('--status <estado>', 'Filtrar por estado')
       .option('--agent <agente>', 'Filtrar por agente')
       .option('--area <area>', 'Filtrar por área')
@@ -64,7 +93,7 @@ export function registerQueryCommands(
       phase: typeof opts.phase === 'string' ? parsePhase(opts.phase) : undefined,
       status: typeof opts.status === 'string' ? TicketStatusSchema.parse(opts.status) : undefined,
       agent: typeof opts.agent === 'string' ? AgentNameSchema.parse(opts.agent) : undefined,
-      area: typeof opts.area === 'string' ? TicketAreaSchema.parse(opts.area) : undefined,
+      area: typeof opts.area === 'string' ? await parseArea(opts.area, getService) : undefined,
       mine: Boolean(opts.mine),
     });
     if (isJsonMode(cmd)) {
@@ -83,7 +112,7 @@ export function registerQueryCommands(
   addJsonOption(
     program.command('show <id>').description('Muestra el ticket completo con su spec e historial'),
   ).action(async (rawId: string, _opts, cmd: Command) => {
-    const ticket = await getService().show(parseTicketId(rawId));
+    const ticket = await getService().show(await parseTicketId(rawId, getService));
     if (isJsonMode(cmd)) {
       printJson({ ok: true, ticket });
       return;
@@ -109,7 +138,7 @@ export function registerQueryCommands(
     program
       .command('board')
       .description('Muestra el resumen por columnas en la terminal')
-      .option('--phase <N>', 'Filtrar por fase (0-5 o null)'),
+      .option('--phase <N>', 'Filtrar por fase (id de fase o null)'),
   ).action(async (opts: { phase?: string }, cmd: Command) => {
     const summary = await getService().board(
       opts.phase !== undefined ? parsePhase(opts.phase) : undefined,

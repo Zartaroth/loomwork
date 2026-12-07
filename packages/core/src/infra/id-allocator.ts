@@ -6,16 +6,16 @@ import type { TicketId } from '../domain/types.ts';
 const NEXT_ID_FILENAME = 'next-id';
 
 /**
- * Formatea un entero positivo como `FIV-NNNN` (relleno a 4 dígitos como mínimo).
+ * Formatea un entero positivo como `<PREFIJO>-NNNN` (relleno a 4 dígitos como mínimo).
  */
-export function formatTicketId(num: number): TicketId {
+export function formatTicketId(num: number, prefix: string): TicketId {
   if (!Number.isInteger(num) || num < 1) {
     throw new BacklogError(
       'VALIDATION_ERROR',
       `El número de ticket debe ser un entero positivo (recibido: ${num}).`,
     );
   }
-  return `FIV-${String(num).padStart(4, '0')}`;
+  return `${prefix}-${String(num).padStart(4, '0')}`;
 }
 
 /**
@@ -45,12 +45,12 @@ export async function readNextIdNumber(backlogDir: string): Promise<number> {
 }
 
 /**
- * Asigna el siguiente identificador `FIV-NNNN` y actualiza `.backlog/next-id`.
- * Debe ejecutarse siempre dentro de `withBacklogLock`.
+ * Asigna el siguiente identificador `<PREFIJO>-NNNN` (`project.ticketPrefix`) y actualiza
+ * `.backlog/next-id`. Debe ejecutarse siempre dentro de `withBacklogLock`.
  */
-export async function allocateNextTicketId(backlogDir: string): Promise<TicketId> {
+export async function allocateNextTicketId(backlogDir: string, prefix: string): Promise<TicketId> {
   const current = await readNextIdNumber(backlogDir);
-  const ticketId = formatTicketId(current);
+  const ticketId = formatTicketId(current, prefix);
   const nextIdPath = path.join(backlogDir, NEXT_ID_FILENAME);
   await fs.writeFile(nextIdPath, `${current + 1}\n`, 'utf8');
   return ticketId;

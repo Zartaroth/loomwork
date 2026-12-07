@@ -7,3 +7,4 @@ packages/orca-plugin/panel/app.js
 packages/orca-plugin/panel/styles.css
 packages/orca-plugin/editor/app.js
 packages/orca-plugin/editor/styles.css
+packages/core/src/core/__tests__/fixtures/

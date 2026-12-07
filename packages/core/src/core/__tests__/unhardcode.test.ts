@@ -9,7 +9,10 @@ import { allocateNextTicketId } from '../../infra/id-allocator.ts';
 import { runBacklogCheck } from '../check.ts';
 import { buildBacklogConfig, deriveTicketPrefix } from '../init-config.ts';
 
-const FIXTURE_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures/fivold-backlog');
+const FIXTURE_DIR = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  'fixtures/fivold-backlog',
+);
 const tempDirs: string[] = [];
 
 afterEach(async () => {

@@ -1,58 +1,123 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Command } from 'commander';
+import { parse as parseYaml } from 'yaml';
+import { z } from 'zod';
+import type { BacklogService } from '../core/service.ts';
+import { invalidTicketIdMessage, ticketIdRegexFor } from '../domain/config-rules.ts';
 import { BacklogError } from '../domain/errors.ts';
-import { TicketAreaSchema, TicketIdSchema } from '../domain/schema.ts';
-import type { TicketArea, TicketId, TicketPhase } from '../domain/types.ts';
+import { PhaseConfigSchema } from '../domain/schema.ts';
+import type {
+  BacklogConfig,
+  PhaseConfig,
+  TicketArea,
+  TicketId,
+  TicketPhase,
+} from '../domain/types.ts';
 
-export function parseTicketId(raw: string): TicketId {
-  const parsed = TicketIdSchema.safeParse(raw);
-  if (!parsed.success) {
-    throw new BacklogError(
-      'VALIDATION_ERROR',
-      `Identificador inválido "${raw}". Usa el formato FIV-NNNN (p. ej. FIV-0007).`,
-    );
-  }
-  return parsed.data;
+export type ServiceGetter = () => BacklogService;
+
+async function configOf(getService: ServiceGetter): Promise<BacklogConfig> {
+  return getService().getConfig();
 }
 
+/**
+ * Valida un id contra el prefijo configurado en `backlog.yaml` del backlog actual.
+ */
+export async function parseTicketId(raw: string, getService: ServiceGetter): Promise<TicketId> {
+  const prefix = (await configOf(getService)).project.ticketPrefix;
+  if (!ticketIdRegexFor(prefix).test(raw)) {
+    throw new BacklogError('VALIDATION_ERROR', invalidTicketIdMessage(raw, prefix));
+  }
+  return raw as TicketId;
+}
+
+/**
+ * Una fase es un entero no negativo o `null`; que exista en la configuración lo comprueba el
+ * servicio al escribir, y `check` en todo el backlog.
+ */
 export function parsePhase(raw: string): TicketPhase {
   if (raw === 'null' || raw === 'none') {
     return null;
   }
   const num = Number(raw);
-  if (!Number.isInteger(num) || num < 0 || num > 5) {
+  if (raw.trim() === '' || !Number.isInteger(num) || num < 0) {
     throw new BacklogError(
       'VALIDATION_ERROR',
-      `Fase inválida "${raw}". Debe ser un entero entre 0 y 5, o "null".`,
+      `Fase inválida "${raw}". Debe ser un entero no negativo declarado en backlog.yaml, o "null".`,
     );
   }
-  return num as TicketPhase;
+  return num;
 }
 
-export function parseAreas(raw: string): TicketArea[] {
+export async function parseArea(raw: string, getService: ServiceGetter): Promise<TicketArea> {
+  const areas = (await configOf(getService)).fields.areas;
+  if (!areas.includes(raw)) {
+    throw new BacklogError(
+      'VALIDATION_ERROR',
+      `Área inválida "${raw}". Áreas de este backlog: ${areas.join(', ')}.`,
+    );
+  }
+  return raw;
+}
+
+export async function parseAreas(raw: string, getService: ServiceGetter): Promise<TicketArea[]> {
   const parts = raw
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
-  return parts.map((part) => {
-    const parsed = TicketAreaSchema.safeParse(part);
-    if (!parsed.success) {
-      throw new BacklogError('VALIDATION_ERROR', `Área inválida "${part}".`);
-    }
-    return parsed.data;
-  });
+  return Promise.all(parts.map((part) => parseArea(part, getService)));
 }
 
-export function parseDeps(raw: string): TicketId[] {
+export async function parseDeps(raw: string, getService: ServiceGetter): Promise<TicketId[]> {
   if (raw.trim() === '' || raw.trim() === 'none') {
     return [];
   }
-  return raw
+  const parts = raw
     .split(',')
     .map((s) => s.trim())
-    .filter(Boolean)
-    .map(parseTicketId);
+    .filter(Boolean);
+  return Promise.all(parts.map((part) => parseTicketId(part, getService)));
+}
+
+/**
+ * Lee `--phases <file.yaml>`: una lista de `{ id, name, description }` (o `{ phases: [...] }`).
+ */
+export async function readPhasesFile(
+  filePath: string,
+  callerCwd: string,
+): Promise<readonly PhaseConfig[]> {
+  const resolved = path.resolve(callerCwd, filePath);
+  let raw: string;
+  try {
+    raw = await fs.readFile(resolved, 'utf8');
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new BacklogError(
+      'VALIDATION_ERROR',
+      `No se pudo leer el fichero de fases "${resolved}": ${detail}`,
+    );
+  }
+  let parsed: unknown;
+  try {
+    parsed = parseYaml(raw);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new BacklogError('VALIDATION_ERROR', `YAML inválido en "${resolved}": ${detail}`);
+  }
+  const list =
+    parsed !== null && typeof parsed === 'object' && 'phases' in parsed ? parsed.phases : parsed;
+  const result = z.array(PhaseConfigSchema).min(1).safeParse(list);
+  if (!result.success) {
+    const detail = result.error.issues
+      .map((issue) => `${issue.path.join('.') || 'valor'}: ${issue.message}`)
+      .join('; ');
+    throw new BacklogError(
+      'VALIDATION_ERROR',
+      `Fases inválidas en "${resolved}" (se espera una lista de id, name y description): ${detail}`,
+    );
+  }
+  return result.data;
 }
 
 export function parsePositiveInt(raw: string, fieldName: string): number {

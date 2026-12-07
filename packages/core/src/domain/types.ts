@@ -11,10 +11,9 @@ export const PROPOSE_TYPES = ['feature', 'bug', 'fix', 'chore', 'docs'] as const
 export type ProposeType = (typeof PROPOSE_TYPES)[number];
 
 /**
- * Áreas válidas del monorepo.
+ * Área de un ticket: kebab-case en minúsculas, declarada en `fields.areas` de `backlog.yaml`.
  */
-export const TICKET_AREAS = ['api', 'panel', 'portal', 'packages', 'e2e', 'docs', 'tools'] as const;
-export type TicketArea = (typeof TICKET_AREAS)[number];
+export type TicketArea = string;
 
 /**
  * Agentes asignables a un ticket.
@@ -76,14 +75,14 @@ export const HISTORY_ACTIONS = [
 export type HistoryAction = (typeof HISTORY_ACTIONS)[number];
 
 /**
- * Identificador de ticket con formato `FIV-NNNN`.
+ * Identificador de ticket con formato `<PREFIJO>-NNNN`; el prefijo es `project.ticketPrefix`.
  */
-export type TicketId = `FIV-${string}`;
+export type TicketId = `${string}-${string}`;
 
 /**
- * Fase del plan de entrega (0–5) o `null` si no pertenece a ninguna fase.
+ * Id de fase (entero no negativo declarado en `phases` de `backlog.yaml`) o `null`.
  */
-export type TicketPhase = 0 | 1 | 2 | 3 | 4 | 5 | null;
+export type TicketPhase = number | null;
 
 /**
  * Asignación actual de un ticket a un worker de Orca.
@@ -132,7 +131,7 @@ export interface TicketComment {
 }
 
 /**
- * Frontmatter completo de un fichero `tickets/FIV-NNNN.md`.
+ * Frontmatter completo de un fichero `tickets/<PREFIJO>-NNNN.md`.
  */
 export interface TicketFrontmatter {
   id: TicketId;
@@ -180,7 +179,7 @@ export interface ActorContext {
  * Definición de fase en `backlog.yaml`.
  */
 export interface PhaseConfig {
-  id: 0 | 1 | 2 | 3 | 4 | 5;
+  id: number;
   name: string;
   description: string;
 }

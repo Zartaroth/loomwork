@@ -94,7 +94,7 @@ async function runSingleSyncPass(
 
   const milestoneByPhase = indexMilestonesByPhase(config, existingMilestones);
   const issuesByNumber = new Map(existingIssues.map((issue) => [issue.number, issue]));
-  const issuesByTicketId = indexIssuesByTicketId(existingIssues);
+  const issuesByTicketId = indexIssuesByTicketId(existingIssues, config.project.ticketPrefix);
 
   const fieldsByName = new Map((projectDetails?.fields ?? []).map((f) => [f.name, f]));
   const itemsById = new Map((projectDetails?.items ?? []).map((item) => [item.id, item]));
