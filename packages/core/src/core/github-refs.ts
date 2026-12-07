@@ -1,4 +1,5 @@
 import type { ActorContext, BacklogConfig, Ticket, TicketId } from '../domain/types.ts';
+import { LOOMWORK_CONFIG_FILE } from '../infra/storage-constants.ts';
 import {
   readBacklogConfig,
   readTicket,
@@ -63,7 +64,7 @@ export async function persistGithubConfig(
   await writeBacklogConfig(backlogDir, next);
   const gitRes = await commitAndPush(
     backlogDir,
-    ['backlog.yaml'],
+    [LOOMWORK_CONFIG_FILE],
     `configurar espejo GitHub Projects [${actor.actor}]`,
   );
   return { config: next, ...gitRes };

@@ -7,7 +7,13 @@ import {
   TICKET_TYPES,
   type BacklogConfig,
   type PhaseConfig,
+  type RosterConfig,
 } from '../domain/types.ts';
+import {
+  CURRENT_SCHEMA_VERSION,
+  LOOMWORK_BRANCH,
+  LOOMWORK_CONFIG_FILE,
+} from '../infra/storage-constants.ts';
 
 /**
  * Opciones de `init`. Todo lo que falte se rellena con valores neutros.
@@ -17,10 +23,30 @@ export interface BacklogInitOptions {
   name?: string;
   /** Prefijo de los ids de ticket (`^[A-Z][A-Z0-9]{1,9}$`); por defecto, derivado del nombre. */
   prefix?: string;
+  /** Etiqueta de idioma BCP 47 (por defecto `en`). */
+  language?: string;
   /** Áreas permitidas (kebab-case); por defecto `core, docs, repo`. */
   areas?: readonly string[];
   /** Fases; por defecto una sola, `0 · Backlog`. */
   phases?: readonly PhaseConfig[];
+  /** Roster de herramientas/modelos por rol; por defecto todos en `manual`. */
+  roster?: RosterConfig;
+}
+
+export const DEFAULT_MANUAL_ROSTER: RosterConfig = {
+  orchestrator: { tool: 'manual' },
+  builder: { tool: 'manual' },
+  solver: { tool: 'manual' },
+  runner: { tool: 'manual' },
+};
+
+function cloneRoster(roster: RosterConfig): RosterConfig {
+  return {
+    orchestrator: { ...roster.orchestrator },
+    builder: { ...roster.builder },
+    solver: { ...roster.solver },
+    runner: { ...roster.runner },
+  };
 }
 
 export const DEFAULT_AREAS: readonly string[] = ['core', 'docs', 'repo'];
@@ -56,15 +82,16 @@ export function deriveTicketPrefix(name: string): string {
 }
 
 /**
- * Construye la configuración que escribe `init`, validada con el esquema de `backlog.yaml`.
+ * Construye la configuración que escribe `init`, validada con el esquema de `loomwork.yaml` v1.
  */
 export function buildBacklogConfig(options: BacklogInitOptions = {}): BacklogConfig {
   const name = options.name?.trim() || 'backlog';
   const config: BacklogConfig = {
-    version: 1,
+    schemaVersion: CURRENT_SCHEMA_VERSION,
     project: {
       name,
       ticketPrefix: options.prefix ?? deriveTicketPrefix(name),
+      language: options.language ?? 'en',
     },
     phases: (options.phases ?? DEFAULT_PHASES).map((p) => ({ ...p })),
     statuses: [
@@ -123,6 +150,7 @@ export function buildBacklogConfig(options: BacklogInitOptions = {}): BacklogCon
         'Agente en ejecución: mueve su propio ticket (start, block, unblock, review), comenta y propone subtickets.',
       sistema: 'Sincronización automática: marca hecho cuando el PR enlazado está fusionado.',
     },
+    roster: cloneRoster(options.roster ?? DEFAULT_MANUAL_ROSTER),
     github: {
       owner: null,
       repo: null,
@@ -130,6 +158,7 @@ export function buildBacklogConfig(options: BacklogInitOptions = {}): BacklogCon
       projectId: null,
       fieldIds: {},
     },
+    orca: {},
   };
 
   const validation = BacklogConfigSchema.safeParse(config);
@@ -143,12 +172,12 @@ export function buildBacklogConfig(options: BacklogInitOptions = {}): BacklogCon
 }
 
 /**
- * README escrito en la raíz de la rama huérfana `backlog`.
+ * README escrito en la raíz de la rama huérfana `loomwork`.
  */
-export const DEFAULT_BACKLOG_README = `# Rama \`backlog\` — no editar a mano
+export const DEFAULT_BACKLOG_README = `# Rama \`${LOOMWORK_BRANCH}\` — no editar a mano
 
 Esta rama huérfana almacena la fuente de verdad de los tickets del proyecto
-(\`tickets/<PREFIJO>-NNNN.md\`), la configuración (\`backlog.yaml\`) y el contador
+(\`tickets/<PREFIJO>-NNNN.md\`), la configuración (\`${LOOMWORK_CONFIG_FILE}\`) y el contador
 (\`next-id\`). No comparte historia con \`develop\` ni con \`main\`, y nunca debe
 fusionarse en otras ramas.
 
@@ -158,10 +187,10 @@ fusionarse en otras ramas.
 API de \`@loomwork/core\`:
 
 \`\`\`bash
-pnpm backlog board
-pnpm backlog list
-pnpm backlog show <PREFIJO>-0001
-pnpm backlog check
+pnpm lw board
+pnpm lw list
+pnpm lw show <PREFIJO>-0001
+pnpm lw check
 \`\`\`
 
 El núcleo valida esquemas, dependencias, máquina de estados y permisos por rol,

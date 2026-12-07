@@ -73,7 +73,7 @@ function sampleSnapshot(): BacklogSnapshot {
 
   return {
     status: 'ready',
-    backlogDir: '/tmp/repo/.backlog',
+    backlogDir: '/tmp/repo/.loomwork',
     mainWorktreeDir: '/tmp/repo',
     source: 'workspace',
     actor: {

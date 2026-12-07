@@ -1,9 +1,17 @@
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
+import { CURRENT_SCHEMA_VERSION } from '../infra/storage-constants.ts';
 import { BacklogError } from './errors.ts';
-import { BacklogConfigSchema, TicketFrontmatterSchema } from './schema.ts';
+import {
+  BacklogConfigSchema,
+  LegacyBacklogConfigSchema,
+  TicketFrontmatterSchema,
+} from './schema.ts';
 import type {
   BacklogConfig,
   HistoryEntry,
+  LegacyBacklogConfig,
+  RosterConfig,
+  RosterEntry,
   Ticket,
   TicketComment,
   TicketFrontmatter,
@@ -141,10 +149,77 @@ export function serializeTicket(ticket: Ticket): string {
   return `---\n${yamlText}\n---\n\n${body}`;
 }
 
+function normalizeRosterEntry(entry: RosterEntry): RosterEntry {
+  const ordered: RosterEntry = { tool: entry.tool };
+  if (entry.model !== undefined) {
+    ordered.model = entry.model;
+  }
+  if (entry.effort !== undefined) {
+    ordered.effort = entry.effort;
+  }
+  return ordered;
+}
+
+function normalizeRoster(roster: RosterConfig): RosterConfig {
+  return {
+    orchestrator: normalizeRosterEntry(roster.orchestrator),
+    builder: normalizeRosterEntry(roster.builder),
+    solver: normalizeRosterEntry(roster.solver),
+    runner: normalizeRosterEntry(roster.runner),
+  };
+}
+
 /**
- * Parsea y valida `.backlog/backlog.yaml`.
+ * Parsea y valida `.loomwork/loomwork.yaml` (esquema v1).
+ * Si detecta un `schemaVersion` anterior o una configuración heredada con `version`,
+ * lanza `MIGRATION_REQUIRED` indicando ejecutar `migrate`.
  */
 export function parseBacklogConfig(rawYaml: string): BacklogConfig {
+  let parsed: unknown;
+  try {
+    parsed = parseYaml(rawYaml);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new BacklogError('INVALID_CONFIG', `YAML inválido en loomwork.yaml: ${detail}`);
+  }
+
+  if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) {
+    const rec = parsed as Record<string, unknown>;
+    if (
+      typeof rec.schemaVersion === 'number' &&
+      Number.isInteger(rec.schemaVersion) &&
+      rec.schemaVersion < CURRENT_SCHEMA_VERSION
+    ) {
+      throw new BacklogError(
+        'MIGRATION_REQUIRED',
+        `El backlog usa schemaVersion ${rec.schemaVersion} (actual: ${CURRENT_SCHEMA_VERSION}). Ejecuta "pnpm lw migrate" para actualizarlo.`,
+      );
+    }
+    if (rec.schemaVersion === undefined && typeof rec.version === 'number') {
+      throw new BacklogError(
+        'MIGRATION_REQUIRED',
+        `Configuración heredada detectada (version ${rec.version} sin schemaVersion). Ejecuta "pnpm lw migrate" para migrar a loomwork.yaml.`,
+      );
+    }
+  }
+
+  const validation = BacklogConfigSchema.safeParse(parsed);
+  if (!validation.success) {
+    throw new BacklogError(
+      'INVALID_CONFIG',
+      `Configuración inválida en loomwork.yaml: ${formatZodIssues(validation.error.issues)}`,
+    );
+  }
+
+  return validation.data;
+}
+
+export const parseLoomworkConfig = parseBacklogConfig;
+
+/**
+ * Parsea y valida un fichero heredado `.backlog/backlog.yaml`.
+ */
+export function parseLegacyBacklogConfig(rawYaml: string): LegacyBacklogConfig {
   let parsed: unknown;
   try {
     parsed = parseYaml(rawYaml);
@@ -153,7 +228,7 @@ export function parseBacklogConfig(rawYaml: string): BacklogConfig {
     throw new BacklogError('INVALID_CONFIG', `YAML inválido en backlog.yaml: ${detail}`);
   }
 
-  const validation = BacklogConfigSchema.safeParse(parsed);
+  const validation = LegacyBacklogConfigSchema.safeParse(parsed);
   if (!validation.success) {
     throw new BacklogError(
       'INVALID_CONFIG',
@@ -165,14 +240,15 @@ export function parseBacklogConfig(rawYaml: string): BacklogConfig {
 }
 
 /**
- * Serializa `backlog.yaml` con orden estable de claves.
+ * Serializa `loomwork.yaml` con orden estable de claves.
  */
 export function serializeBacklogConfig(config: BacklogConfig): string {
   const ordered: BacklogConfig = {
-    version: config.version,
+    schemaVersion: config.schemaVersion,
     project: {
       name: config.project.name,
       ticketPrefix: config.project.ticketPrefix,
+      language: config.project.language,
     },
     phases: config.phases.map((p) => ({
       id: p.id,
@@ -197,6 +273,7 @@ export function serializeBacklogConfig(config: BacklogConfig): string {
       worker: config.roles.worker,
       sistema: config.roles.sistema,
     },
+    roster: normalizeRoster(config.roster),
     github: {
       owner: config.github.owner,
       repo: config.github.repo,
@@ -204,7 +281,20 @@ export function serializeBacklogConfig(config: BacklogConfig): string {
       projectId: config.github.projectId,
       fieldIds: { ...config.github.fieldIds },
     },
+    orca: { ...config.orca },
   };
+
+  if (config.wip !== undefined) {
+    ordered.wip = { ...config.wip };
+  }
+  if (config.dor !== undefined) {
+    ordered.dor = { ...config.dor };
+  }
+  if (config.tdd !== undefined) {
+    ordered.tdd = { ...config.tdd };
+  }
 
   return stringifyYaml(ordered, { lineWidth: 0, sortMapEntries: false });
 }
+
+export const serializeLoomworkConfig = serializeBacklogConfig;

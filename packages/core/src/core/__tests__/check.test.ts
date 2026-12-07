@@ -17,7 +17,7 @@ async function makeBacklogDir(tickets: Ticket[], nextId = tickets.length + 1): P
   tempDirs.push(dir);
   await fs.mkdir(path.join(dir, 'tickets'), { recursive: true });
   await fs.writeFile(
-    path.join(dir, 'backlog.yaml'),
+    path.join(dir, 'loomwork.yaml'),
     serializeBacklogConfig(DEFAULT_BACKLOG_CONFIG),
     'utf8',
   );

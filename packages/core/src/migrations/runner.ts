@@ -1,0 +1,44 @@
+import path from 'node:path';
+import type { LockOptions } from '../infra/lock.ts';
+import { LOOMWORK_DIR } from '../infra/storage-constants.ts';
+import { resolveBacklogLocations } from '../infra/worktree.ts';
+import { migration0001BacklogToLoomwork } from './0001-backlog-to-loomwork.ts';
+import type { BacklogMigration, MigrateOptions, MigrateSummary, MigrationResult } from './types.ts';
+
+export const REGISTERED_MIGRATIONS: readonly BacklogMigration[] = [migration0001BacklogToLoomwork];
+
+export async function runMigrations(options: {
+  cwd: string;
+  mainWorktreeDir?: string;
+  env?: NodeJS.ProcessEnv;
+  disablePush?: boolean;
+  lockOptions?: LockOptions;
+  migrate?: MigrateOptions;
+  migrations?: readonly BacklogMigration[];
+}): Promise<MigrateSummary> {
+  const env = options.env ?? process.env;
+  const mainWorktreeDir =
+    options.mainWorktreeDir ?? (await resolveBacklogLocations(options.cwd)).mainWorktreeDir;
+  const dryRun = Boolean(options.migrate?.dryRun);
+  const migrations = options.migrations ?? REGISTERED_MIGRATIONS;
+
+  const results: MigrationResult[] = [];
+  for (const migration of migrations) {
+    const result = await migration.run({
+      mainWorktreeDir,
+      env,
+      dryRun,
+      disablePush: Boolean(options.disablePush),
+      language: options.migrate?.language,
+      lockOptions: options.lockOptions,
+    });
+    results.push(result);
+  }
+
+  return {
+    dryRun,
+    changed: results.some((r) => r.applied),
+    backlogDir: path.join(mainWorktreeDir, LOOMWORK_DIR),
+    results,
+  };
+}

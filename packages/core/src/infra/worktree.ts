@@ -3,6 +3,13 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { BacklogError } from '../domain/errors.ts';
+import {
+  LEGACY_BACKLOG_DIR,
+  LEGACY_CONFIG_FILE,
+  LOOMWORK_BRANCH,
+  LOOMWORK_CONFIG_FILE,
+  LOOMWORK_DIR,
+} from './storage-constants.ts';
 
 const execFileAsync = promisify(execFile);
 
@@ -109,10 +116,12 @@ export async function resolveBacklogLocations(cwd: string): Promise<BacklogLocat
   }
 
   const mainWorktreeDir = path.resolve(main.path);
-  const backlogWorktree = worktrees.find((entry) => entry.branch === 'refs/heads/backlog');
-  const backlogDir = backlogWorktree
-    ? path.resolve(backlogWorktree.path)
-    : path.join(mainWorktreeDir, '.backlog');
+  const loomworkWorktree = worktrees.find(
+    (entry) => entry.branch === `refs/heads/${LOOMWORK_BRANCH}`,
+  );
+  const backlogDir = loomworkWorktree
+    ? path.resolve(loomworkWorktree.path)
+    : path.join(mainWorktreeDir, LOOMWORK_DIR);
 
   return {
     mainWorktreeDir,
@@ -122,14 +131,28 @@ export async function resolveBacklogLocations(cwd: string): Promise<BacklogLocat
 }
 
 /**
- * Verifica que `.backlog/` existe y está inicializado.
+ * Verifica que `.loomwork/` existe y está inicializado.
+ * Si detecta un almacenamiento antiguo `.backlog/backlog.yaml`, indica ejecutar `migrate`.
  */
-export function assertBacklogInitialized(backlogDir: string): void {
-  const configPath = path.join(backlogDir, 'backlog.yaml');
-  if (!existsSync(backlogDir) || !existsSync(configPath)) {
+export function assertBacklogInitialized(backlogDir: string, mainWorktreeDir?: string): void {
+  const configPath = path.join(backlogDir, LOOMWORK_CONFIG_FILE);
+  if (existsSync(backlogDir) && existsSync(configPath)) {
+    return;
+  }
+
+  const legacyInDir = path.join(backlogDir, LEGACY_CONFIG_FILE);
+  const baseMainDir = mainWorktreeDir ?? path.dirname(backlogDir);
+  const legacyInMain = path.join(baseMainDir, LEGACY_BACKLOG_DIR, LEGACY_CONFIG_FILE);
+
+  if (existsSync(legacyInDir) || existsSync(legacyInMain)) {
     throw new BacklogError(
-      'NOT_INITIALIZED',
-      `El backlog no está inicializado en "${backlogDir}". Ejecuta "pnpm backlog init" primero.`,
+      'MIGRATION_REQUIRED',
+      `Se encontró un backlog antiguo en "${LEGACY_BACKLOG_DIR}/${LEGACY_CONFIG_FILE}". Ejecuta "pnpm lw migrate" para migrarlo a "${LOOMWORK_DIR}/${LOOMWORK_CONFIG_FILE}".`,
     );
   }
+
+  throw new BacklogError(
+    'NOT_INITIALIZED',
+    `El backlog no está inicializado en "${backlogDir}". Ejecuta "pnpm lw init" primero.`,
+  );
 }

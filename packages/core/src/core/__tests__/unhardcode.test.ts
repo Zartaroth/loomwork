@@ -3,9 +3,16 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { parseBacklogConfig, serializeBacklogConfig, serializeTicket } from '../../domain/codec.ts';
+import {
+  parseBacklogConfig,
+  parseLegacyBacklogConfig,
+  serializeBacklogConfig,
+  serializeTicket,
+} from '../../domain/codec.ts';
 import type { Ticket, TicketFrontmatter } from '../../domain/types.ts';
 import { allocateNextTicketId } from '../../infra/id-allocator.ts';
+import { LOOMWORK_CONFIG_FILE } from '../../infra/storage-constants.ts';
+import { convertLegacyConfigToLoomwork } from '../../migrations/0001-backlog-to-loomwork.ts';
 import { runBacklogCheck } from '../check.ts';
 import { buildBacklogConfig, deriveTicketPrefix } from '../init-config.ts';
 
@@ -27,7 +34,7 @@ async function makeBacklog(
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'backlog-unhardcode-'));
   tempDirs.push(dir);
   await fs.mkdir(path.join(dir, 'tickets'), { recursive: true });
-  await fs.writeFile(path.join(dir, 'backlog.yaml'), serializeBacklogConfig(config), 'utf8');
+  await fs.writeFile(path.join(dir, LOOMWORK_CONFIG_FILE), serializeBacklogConfig(config), 'utf8');
   await fs.writeFile(path.join(dir, 'next-id'), `${nextId}\n`, 'utf8');
   for (const t of tickets) {
     await fs.writeFile(
@@ -128,7 +135,7 @@ describe('Validación de la configuración', () => {
     for (const prefix of ['fiv', 'F', '1AB', 'ABCDEFGHIJK', 'A-B']) {
       const raw = serializeBacklogConfig({
         ...buildBacklogConfig({ name: 'x', prefix: 'OK', areas: ['core'] }),
-        project: { name: 'x', ticketPrefix: prefix },
+        project: { name: 'x', ticketPrefix: prefix, language: 'en' },
       });
       expect(() => parseBacklogConfig(raw), prefix).toThrowError(/ticketPrefix|prefijo/i);
     }
@@ -156,10 +163,18 @@ describe('Asignador de identificadores', () => {
 });
 
 describe('Backlog real de Fivold (fixture)', () => {
-  it('sigue validando sin cambios', async () => {
+  it('sigue validando tras convertir backlog.yaml a loomwork.yaml', async () => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'backlog-fivold-'));
     tempDirs.push(dir);
     await fs.cp(FIXTURE_DIR, dir, { recursive: true });
+    const legacy = parseLegacyBacklogConfig(
+      await fs.readFile(path.join(dir, 'backlog.yaml'), 'utf8'),
+    );
+    await fs.writeFile(
+      path.join(dir, LOOMWORK_CONFIG_FILE),
+      serializeBacklogConfig(convertLegacyConfigToLoomwork(legacy, 'es')),
+      'utf8',
+    );
     const res = await runBacklogCheck(dir);
     expect(res.issues).toEqual([]);
     expect(res.ticketCount).toBeGreaterThan(0);
@@ -177,7 +192,7 @@ describe('Valores por defecto neutros de init', () => {
 
   it('sin opciones escribe nombre, prefijo derivado, áreas core/docs/repo y una fase 0 · Backlog', () => {
     const config = buildBacklogConfig({ name: 'loomwork' });
-    expect(config.project).toEqual({ name: 'loomwork', ticketPrefix: 'LW' });
+    expect(config.project).toEqual({ name: 'loomwork', ticketPrefix: 'LW', language: 'en' });
     expect(config.fields.areas).toEqual(['core', 'docs', 'repo']);
     expect(config.phases).toHaveLength(1);
     expect(config.phases[0]).toMatchObject({ id: 0, name: 'Backlog' });

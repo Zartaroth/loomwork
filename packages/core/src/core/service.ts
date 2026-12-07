@@ -20,7 +20,7 @@ import {
 } from '../infra/actor.ts';
 import { CliGitAdapter, type GitPort } from '../infra/git.ts';
 import { allocateNextTicketId } from '../infra/id-allocator.ts';
-import { withBacklogLock, type LockOptions } from '../infra/lock.ts';
+import { withBacklogLock } from '../infra/lock.ts';
 import {
   readAllTickets,
   readBacklogConfig,
@@ -33,6 +33,8 @@ import {
   resolveBacklogLocations,
   type BacklogLocations,
 } from '../infra/worktree.ts';
+import { runMigrations } from '../migrations/runner.ts';
+import type { MigrateOptions, MigrateSummary } from '../migrations/types.ts';
 import { buildBoardSummary, type BoardSummary } from './board.ts';
 import { runBacklogCheck, type CheckResult } from './check.ts';
 import { filterTickets } from './list-filter.ts';
@@ -52,6 +54,7 @@ import {
   buildProposedTicket,
 } from './mutations.ts';
 import type {
+  BacklogServiceOptions,
   CreateTicketInput,
   LockedBacklogContext,
   EditTicketInput,
@@ -66,20 +69,7 @@ import type {
 } from './service-types.ts';
 
 export { createSystemActorContext };
-
-export interface BacklogServiceOptions {
-  cwd?: string;
-  backlogDir?: string;
-  mainWorktreeDir?: string;
-  env?: NodeJS.ProcessEnv;
-  actorResolver?: ActorResolutionPort;
-  actorOverride?: ActorContext;
-  orca?: OrcaCliPort;
-  git?: GitPort;
-  disablePush?: boolean;
-  lockOptions?: LockOptions;
-  now?: () => Date;
-}
+export type { BacklogServiceOptions };
 
 /**
  * Núcleo único de lectura y escritura sobre el backlog de tickets (`@loomwork/core`).
@@ -129,7 +119,7 @@ export class BacklogService {
 
   private async resolveInitializedDir(): Promise<string> {
     const locations = await this.resolveLocations();
-    assertBacklogInitialized(locations.backlogDir);
+    assertBacklogInitialized(locations.backlogDir, locations.mainWorktreeDir);
     return locations.backlogDir;
   }
 
@@ -163,6 +153,17 @@ export class BacklogService {
       git: this.git,
       disablePush: this.options.disablePush,
       lockOptions: this.options.lockOptions,
+    });
+  }
+
+  async migrate(options: MigrateOptions = {}): Promise<MigrateSummary> {
+    return runMigrations({
+      cwd: this.cwd,
+      mainWorktreeDir: this.options.mainWorktreeDir,
+      env: this.env,
+      disablePush: this.options.disablePush,
+      lockOptions: this.options.lockOptions,
+      migrate: options,
     });
   }
 

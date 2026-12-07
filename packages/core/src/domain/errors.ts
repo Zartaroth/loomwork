@@ -3,6 +3,7 @@
  */
 export type BacklogErrorCode =
   | 'NOT_INITIALIZED'
+  | 'MIGRATION_REQUIRED'
   | 'WORKTREE_NOT_FOUND'
   | 'LOCK_TIMEOUT'
   | 'TICKET_NOT_FOUND'

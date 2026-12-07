@@ -346,7 +346,7 @@ describe('Sincronización GitHub Projects con doble de GitHubPort', () => {
       url: 'https://github.com/Zartaroth/fivold-platform/pull/99',
     });
 
-    const headBefore = await git(path.join(mainDir, '.backlog'), ['rev-parse', 'HEAD']);
+    const headBefore = await git(path.join(mainDir, '.loomwork'), ['rev-parse', 'HEAD']);
 
     // Dry-run incluso antes de sync --init
     const dryBeforeInit = await runGithubSync(service, fakeGh, { dryRun: true });
@@ -357,13 +357,13 @@ describe('Sincronización GitHub Projects con doble de GitHubPort', () => {
     expect(dryBeforeInit.closedIssues).toEqual(['FIV-0001']);
     expect(dryBeforeInit.commitSha).toBeNull();
     expect(fakeGh.writeCallCount).toBe(0);
-    expect(await git(path.join(mainDir, '.backlog'), ['rev-parse', 'HEAD'])).toBe(headBefore);
+    expect(await git(path.join(mainDir, '.loomwork'), ['rev-parse', 'HEAD'])).toBe(headBefore);
     expect((await service.show('FIV-0001')).frontmatter.status).toBe('en-revision');
 
     // Init + dry-run
     await runGithubSyncInit(service, fakeGh);
     fakeGh.resetWriteCount();
-    const headAfterInit = await git(path.join(mainDir, '.backlog'), ['rev-parse', 'HEAD']);
+    const headAfterInit = await git(path.join(mainDir, '.loomwork'), ['rev-parse', 'HEAD']);
 
     const dryAfterInit = await runGithubSync(service, fakeGh, { dryRun: true });
     expect(dryAfterInit.projectInitialized).toBe(true);
@@ -371,6 +371,6 @@ describe('Sincronización GitHub Projects con doble de GitHubPort', () => {
     expect(dryAfterInit.addedProjectItems).toEqual(['FIV-0001']);
     expect(dryAfterInit.savedTicketRefs).toEqual(['FIV-0001']);
     expect(fakeGh.writeCallCount).toBe(0);
-    expect(await git(path.join(mainDir, '.backlog'), ['rev-parse', 'HEAD'])).toBe(headAfterInit);
+    expect(await git(path.join(mainDir, '.loomwork'), ['rev-parse', 'HEAD'])).toBe(headAfterInit);
   });
 });

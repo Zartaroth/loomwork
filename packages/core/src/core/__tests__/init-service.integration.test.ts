@@ -45,7 +45,7 @@ describe('init con valores neutros y opciones', () => {
     const service = await makeRepo('loomwork');
     await service.init();
     const config = await service.getConfig();
-    expect(config.project).toEqual({ name: 'loomwork', ticketPrefix: 'LW' });
+    expect(config.project).toEqual({ name: 'loomwork', ticketPrefix: 'LW', language: 'en' });
     expect(config.fields.areas).toEqual(['core', 'docs', 'repo']);
     expect(config.phases.map((p) => [p.id, p.name])).toEqual([[0, 'Backlog']]);
   });
@@ -59,7 +59,7 @@ describe('init con valores neutros y opciones', () => {
       phases: [{ id: 1, name: 'Uno', description: 'd' }],
     });
     const config = await service.getConfig();
-    expect(config.project).toEqual({ name: 'Otro', ticketPrefix: 'OT' });
+    expect(config.project).toEqual({ name: 'Otro', ticketPrefix: 'OT', language: 'en' });
     expect(config.fields.areas).toEqual(['uno', 'dos']);
     expect(config.phases).toEqual([{ id: 1, name: 'Uno', description: 'd' }]);
   });

@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { BacklogError } from '../domain/errors.ts';
+import { LEGACY_BACKLOG_BRANCH, LOOMWORK_BRANCH } from './storage-constants.ts';
 import { listGitWorktrees } from './worktree.ts';
 
 const execFileAsync = promisify(execFile);
@@ -76,7 +77,7 @@ async function hasOriginRemote(cwd: string): Promise<boolean> {
 }
 
 /**
- * Adaptador git real sobre la rama huérfana `backlog` y su worktree `.backlog/`.
+ * Adaptador git real sobre la rama huérfana `loomwork` y su worktree `.loomwork/`.
  */
 export class CliGitAdapter implements GitPort {
   private readonly env: NodeJS.ProcessEnv;
@@ -91,13 +92,13 @@ export class CliGitAdapter implements GitPort {
   }): Promise<{ createdWorktree: boolean; createdBranch: boolean }> {
     const { mainWorktreeDir, backlogDir } = options;
     const worktrees = await listGitWorktrees(mainWorktreeDir);
-    const existing = worktrees.find((w) => w.branch === 'refs/heads/backlog');
+    const existing = worktrees.find((w) => w.branch === `refs/heads/${LOOMWORK_BRANCH}`);
 
     if (existing) {
       if (path.resolve(existing.path) !== path.resolve(backlogDir)) {
         throw new BacklogError(
           'GIT_ERROR',
-          `La rama "backlog" ya tiene un worktree registrado en "${existing.path}" en lugar de "${backlogDir}".`,
+          `La rama "${LOOMWORK_BRANCH}" ya tiene un worktree registrado en "${existing.path}" en lugar de "${backlogDir}".`,
         );
       }
       if (existsSync(backlogDir)) {
@@ -106,26 +107,51 @@ export class CliGitAdapter implements GitPort {
       await runGit(mainWorktreeDir, ['worktree', 'prune']);
     }
 
-    const localBranchExists = await refExists(mainWorktreeDir, 'refs/heads/backlog');
+    const localBranchExists = await refExists(mainWorktreeDir, `refs/heads/${LOOMWORK_BRANCH}`);
     if (localBranchExists) {
-      await runGit(mainWorktreeDir, ['worktree', 'add', backlogDir, 'backlog']);
+      await runGit(mainWorktreeDir, ['worktree', 'add', backlogDir, LOOMWORK_BRANCH]);
       return { createdWorktree: true, createdBranch: false };
     }
 
-    const remoteBranchExists = await refExists(mainWorktreeDir, 'refs/remotes/origin/backlog');
+    const remoteBranchExists = await refExists(
+      mainWorktreeDir,
+      `refs/remotes/origin/${LOOMWORK_BRANCH}`,
+    );
     if (remoteBranchExists) {
       await runGit(mainWorktreeDir, [
         'worktree',
         'add',
         '-b',
-        'backlog',
+        LOOMWORK_BRANCH,
         backlogDir,
-        'origin/backlog',
+        `origin/${LOOMWORK_BRANCH}`,
       ]);
       return { createdWorktree: true, createdBranch: true };
     }
 
-    await runGit(mainWorktreeDir, ['worktree', 'add', '--orphan', '-b', 'backlog', backlogDir]);
+    const legacyLocalExists = await refExists(
+      mainWorktreeDir,
+      `refs/heads/${LEGACY_BACKLOG_BRANCH}`,
+    );
+    const legacyRemoteExists = await refExists(
+      mainWorktreeDir,
+      `refs/remotes/origin/${LEGACY_BACKLOG_BRANCH}`,
+    );
+    if (legacyLocalExists || legacyRemoteExists) {
+      throw new BacklogError(
+        'MIGRATION_REQUIRED',
+        `Se detectó la rama heredada "${LEGACY_BACKLOG_BRANCH}". Ejecuta "pnpm lw migrate" antes de inicializar "${LOOMWORK_BRANCH}".`,
+      );
+    }
+
+    await runGit(mainWorktreeDir, [
+      'worktree',
+      'add',
+      '--orphan',
+      '-b',
+      LOOMWORK_BRANCH,
+      backlogDir,
+    ]);
     return { createdWorktree: true, createdBranch: true };
   }
 
@@ -193,8 +219,7 @@ export class CliGitAdapter implements GitPort {
     const retriedPending = existsSync(pendingPath);
     await fs.writeFile(pendingPath, `${new Date().toISOString()}\n`, 'utf8');
 
-    const script =
-      'git -C "$1" push origin backlog >/dev/null 2>&1 && rm -f "$1/.push-pending" || touch "$1/.push-pending"';
+    const script = `git -C "$1" push origin ${LOOMWORK_BRANCH} >/dev/null 2>&1 && rm -f "$1/.push-pending" || touch "$1/.push-pending"`;
     const child = spawn('sh', ['-c', script, '_', backlogDir], {
       detached: true,
       stdio: 'ignore',

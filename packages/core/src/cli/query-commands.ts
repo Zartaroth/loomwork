@@ -10,11 +10,13 @@ import {
   parsePhase,
   parseTicketId,
   readPhasesFile,
+  readRosterFile,
 } from './cli-parsers.ts';
 import {
   formatBoard,
   formatCheck,
   formatInitResult,
+  formatMigrateSummary,
   formatSyncInitResult,
   formatSyncResult,
   formatTicketDetail,
@@ -34,13 +36,14 @@ export function registerQueryCommands(
     program
       .command('init')
       .description(
-        'Crea la rama huérfana backlog, el worktree .backlog/ y la configuración inicial',
+        'Crea la rama huérfana loomwork, el worktree .loomwork/ y la configuración loomwork.yaml v1',
       )
       .option('--name <nombre>', 'Nombre del proyecto (por defecto, la carpeta del repositorio)')
       .option(
         '--prefix <PREFIJO>',
         'Prefijo de los ids de ticket, p. ej. LW (por defecto, derivado del nombre)',
       )
+      .option('--language <idioma>', 'Etiqueta de idioma BCP 47 (por defecto en)')
       .option(
         '--areas <areas>',
         'Áreas permitidas separadas por comas (por defecto core,docs,repo)',
@@ -48,22 +51,46 @@ export function registerQueryCommands(
       .option(
         '--phases <fichero.yaml>',
         'Fichero YAML con la lista de fases { id, name, description } (por defecto, solo 0 · Backlog)',
+      )
+      .option(
+        '--roster <fichero.yaml>',
+        'Fichero YAML con el roster { orchestrator, builder, solver, runner }',
       ),
   ).action(async (opts: Record<string, string | undefined>, cmd: Command) => {
     const res = await getService().init({
       name: opts.name,
       prefix: opts.prefix,
+      language: opts.language,
       areas: opts.areas
         ?.split(',')
         .map((a) => a.trim())
         .filter(Boolean),
       phases: opts.phases !== undefined ? await readPhasesFile(opts.phases, callerCwd) : undefined,
+      roster: opts.roster !== undefined ? await readRosterFile(opts.roster, callerCwd) : undefined,
     });
     if (isJsonMode(cmd)) {
       printJson({ ok: true, result: res });
       return;
     }
     writeStdout(formatInitResult(res));
+  });
+
+  addJsonOption(
+    program
+      .command('migrate')
+      .description('Migra el almacenamiento y el esquema del backlog de forma idempotente')
+      .option('--dry-run', 'Muestra el plan y el diff sin escribir cambios')
+      .option('--language <idioma>', 'Idioma del proyecto BCP 47 al migrar (por defecto en)'),
+  ).action(async (opts: { dryRun?: boolean; language?: string }, cmd: Command) => {
+    const res = await getService().migrate({
+      dryRun: Boolean(opts.dryRun),
+      language: opts.language,
+    });
+    if (isJsonMode(cmd)) {
+      printJson({ ok: true, result: res });
+      return;
+    }
+    writeStdout(formatMigrateSummary(res));
   });
 
   addJsonOption(

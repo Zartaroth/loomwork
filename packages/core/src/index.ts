@@ -5,6 +5,7 @@ export {
   AGENT_NAMES,
   HISTORY_ACTIONS,
   PROPOSE_TYPES,
+  ROSTER_ROLES,
   TICKET_PRIORITIES,
   TICKET_SIZES,
   TICKET_STATUSES,
@@ -16,8 +17,13 @@ export {
   type BacklogConfig,
   type HistoryAction,
   type HistoryEntry,
+  type LegacyBacklogConfig,
+  type LoomworkConfig,
   type PhaseConfig,
   type ProposeType,
+  type RosterConfig,
+  type RosterEntry,
+  type RosterRole,
   type StatusConfig,
   type Ticket,
   type TicketArea,
@@ -37,9 +43,15 @@ export {
   ActorNameSchema,
   ActorRoleSchema,
   AgentNameSchema,
+  BCP47_LANGUAGE_REGEX,
   BacklogConfigSchema,
   HistoryActionSchema,
   HistoryEntrySchema,
+  LanguageSchema,
+  LegacyBacklogConfigSchema,
+  LoomworkConfigSchema,
+  RosterEntrySchema,
+  RosterSchema,
   TICKET_AREA_REGEX,
   TICKET_ID_REGEX,
   TICKET_PREFIX_REGEX,
@@ -60,8 +72,11 @@ export {
   canonicalizeFrontmatter,
   normalizeMarkdownBody,
   parseBacklogConfig,
+  parseLegacyBacklogConfig,
+  parseLoomworkConfig,
   parseTicket,
   serializeBacklogConfig,
+  serializeLoomworkConfig,
   serializeTicket,
 } from './domain/codec.ts';
 export {
@@ -104,6 +119,15 @@ export {
   type SyncLockResult,
 } from './infra/lock.ts';
 export {
+  CURRENT_SCHEMA_VERSION,
+  LEGACY_BACKLOG_BRANCH,
+  LEGACY_BACKLOG_DIR,
+  LEGACY_CONFIG_FILE,
+  LOOMWORK_BRANCH,
+  LOOMWORK_CONFIG_FILE,
+  LOOMWORK_DIR,
+} from './infra/storage-constants.ts';
+export {
   ensureBaseFiles,
   listTicketFiles,
   readAllTickets,
@@ -130,9 +154,23 @@ export {
   deriveTicketPrefix,
   DEFAULT_AREAS,
   DEFAULT_BACKLOG_README,
+  DEFAULT_MANUAL_ROSTER,
   DEFAULT_PHASES,
   type BacklogInitOptions,
 } from './core/init-config.ts';
+export { REGISTERED_MIGRATIONS, runMigrations } from './migrations/runner.ts';
+export {
+  convertLegacyConfigToLoomwork,
+  mapAgentsToRoster,
+  migration0001BacklogToLoomwork,
+} from './migrations/0001-backlog-to-loomwork.ts';
+export type {
+  BacklogMigration,
+  MigrateOptions,
+  MigrateSummary,
+  MigrationContext,
+  MigrationResult,
+} from './migrations/types.ts';
 export {
   assertTicketIdMatchesPrefix,
   assertTicketMatchesConfig,
