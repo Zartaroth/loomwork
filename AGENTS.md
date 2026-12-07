@@ -42,9 +42,18 @@ mistakes not to repeat are in [docs/lessons.md](docs/lessons.md).
 9. **Ask, don't guess.** Product and scope decisions the spec leaves open go to
    the Orchestrator (`orca orchestration ask` in Orca mode).
 
-## Backlog storage
+## Backlog
 
-Loomwork's backlog lives on the `loomwork` orphan branch, checked out as
-`.loomwork/` with configuration in `.loomwork/loomwork.yaml` (migrated from
-`.backlog/` with `pnpm lw migrate`). The initial plan is in
-[SDD §8.4](docs/sdd/08-delivery-plan.md#84-initial-ticket-plan).
+Loomwork's own backlog lives on the `loomwork` orphan branch, checked out as
+`.loomwork/`, with its configuration in `.loomwork/loomwork.yaml`. Run the CLI
+from the repo root:
+
+```bash
+pnpm lw board            # columns
+pnpm lw show LW-0007     # your ticket: its spec is your brief
+pnpm lw start LW-0007    # when you begin
+pnpm lw review LW-0007 --pr 12
+pnpm lw propose --parent LW-0007 --type bug --title "…" --body-file f.md
+```
+
+State ids and CLI messages are still in Spanish until LW-0004 and LW-0009.
