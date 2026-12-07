@@ -63,8 +63,11 @@ pnpm lw plan LW-0007 --file plan.md    # write Plan tasks (- [ ] T1 …)
 pnpm lw plan-submit LW-0007            # submit Plan (→ plan-review / in-progress)
 pnpm lw task LW-0007 T1 --done         # check off a Plan task (--undone to uncheck)
 pnpm lw log LW-0007 --text "…"         # append a timestamped Log entry
+pnpm lw red LW-0007 [--commit <sha>]   # record red commit and contract tests (HEAD default)
+pnpm lw verify LW-0007                 # check contract test locks, write Report table
+pnpm lw unlock-test LW-0007 --file <p> --reason "…"  # Orchestrator/Owner: unlock a contract test
 pnpm lw report LW-0007 --file rep.md   # write Report before review
-pnpm lw review LW-0007 --pr 12         # move to in-review (requires non-empty Report)
+pnpm lw review LW-0007 --pr 12         # move to in-review (enforces Report and tdd policy gate)
 pnpm lw edit LW-0007 --spec-file s.md  # update Spec (owner/orchestrator)
 pnpm lw edit LW-0007 --epic EPIC-01     # link ticket to epic (or --epic none; owner/orchestrator)
 pnpm lw list --epic EPIC-01            # filter tickets by epic
