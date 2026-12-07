@@ -1,7 +1,6 @@
 import { parsePlanTasks } from '../domain/sections.ts';
 import { getStatusColumnLabel } from '../domain/status-labels.ts';
 import type {
-  AgentName,
   BacklogConfig,
   PhaseConfig,
   Ticket,
@@ -56,12 +55,12 @@ const PHASE_OPTION_COLORS: readonly ProjectOptionColor[] = [
   'PURPLE',
 ];
 
-const AGENT_OPTION_COLORS: Record<AgentName, ProjectOptionColor> = {
-  agy: 'BLUE',
-  sonnet: 'PURPLE',
-  haiku: 'GREEN',
-  opus: 'ORANGE',
-  titular: 'PINK',
+const ROLE_OPTION_COLORS: Record<string, ProjectOptionColor> = {
+  builder: 'BLUE',
+  solver: 'PURPLE',
+  runner: 'GREEN',
+  orchestrator: 'ORANGE',
+  owner: 'PINK',
 };
 
 const SIZE_OPTION_COLORS: Record<TicketSize, ProjectOptionColor> = {
@@ -86,13 +85,21 @@ const TYPE_LABEL_COLORS: Record<TicketType, string> = {
   spike: 'd4c5f9',
 };
 
-const AGENT_LABEL_COLORS: Record<AgentName, string> = {
-  agy: '1d76db',
-  sonnet: '5319e7',
-  haiku: '0e8a16',
-  opus: 'd93f0b',
-  titular: 'fbca04',
+const ROLE_LABEL_COLORS: Record<string, string> = {
+  builder: '1d76db',
+  solver: '5319e7',
+  runner: '0e8a16',
+  orchestrator: 'd93f0b',
+  owner: 'fbca04',
 };
+
+function resolveConfiguredRoles(config: BacklogConfig): string[] {
+  const keys = Object.keys(config.roster);
+  if (!keys.includes('owner')) {
+    keys.push('owner');
+  }
+  return keys;
+}
 
 /** Título del GitHub Project: `github.projectTitle` o `<project.name> · Backlog`. */
 export function resolveGithubProjectTitle(config: BacklogConfig): string {
@@ -174,11 +181,11 @@ export function buildExpectedRepoLabels(config: BacklogConfig): GitHubLabel[] {
     });
   }
 
-  for (const agent of config.fields.agents) {
+  for (const role of resolveConfiguredRoles(config)) {
     labels.push({
-      name: `agente:${agent}`,
-      color: AGENT_LABEL_COLORS[agent],
-      description: `Agente asignado: ${agent}`,
+      name: `role:${role}`,
+      color: ROLE_LABEL_COLORS[role] ?? '6e7781',
+      description: `Rol asignado: ${role}`,
     });
   }
 
@@ -189,7 +196,7 @@ export function buildTicketLabels(ticket: TicketFrontmatter): string[] {
   const set = new Set<string>([
     `tipo:${ticket.type}`,
     ...ticket.area.map((a) => `area:${a}`),
-    `agente:${ticket.agent}`,
+    `role:${ticket.role}`,
   ]);
   return [...set].sort((a, b) => a.localeCompare(b));
 }
@@ -234,11 +241,13 @@ export function buildExpectedProjectFieldSpecs(config: BacklogConfig): ProjectFi
     },
   ];
 
-  const agentOptions: GitHubSingleSelectOptionInput[] = config.fields.agents.map((a) => ({
-    name: a,
-    color: AGENT_OPTION_COLORS[a],
-    description: `Agente ${a}`,
-  }));
+  const agentOptions: GitHubSingleSelectOptionInput[] = resolveConfiguredRoles(config).map(
+    (role) => ({
+      name: role,
+      color: ROLE_OPTION_COLORS[role] ?? 'GRAY',
+      description: `Rol ${role}`,
+    }),
+  );
 
   const sizeOptions: GitHubSingleSelectOptionInput[] = config.fields.sizes.map((s) => ({
     name: s,
@@ -393,7 +402,7 @@ export function computeProjectItemFieldUpdates(
     [
       ['estado', formatStatusColumn(ticket.status, config)],
       ['fase', formatPhaseForTicket(ticket.phase, config)],
-      ['agente', ticket.agent],
+      ['agente', ticket.role],
       ['tamano', ticket.size],
       ['prioridad', ticket.priority],
     ] as const

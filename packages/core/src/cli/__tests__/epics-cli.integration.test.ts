@@ -19,8 +19,12 @@ afterEach(async () => {
 });
 
 const OPUS: ActorContext = {
-  role: 'opus',
-  actor: 'opus',
+  role: 'orchestrator',
+  tier: null,
+  actor: 'orchestrator',
+  ownedTicketId: null,
+  rule: 'override',
+  worktree: null,
   sessionId: 'sess-opus',
   dispatchId: null,
   terminalHandle: null,
@@ -30,7 +34,11 @@ const OPUS: ActorContext = {
 
 const AGY: ActorContext = {
   role: 'worker',
-  actor: 'agy',
+  tier: 'builder',
+  actor: 'worker:builder',
+  ownedTicketId: null,
+  rule: 'override',
+  worktree: null,
   sessionId: 'sess-agy',
   dispatchId: 'ctx_agy',
   terminalHandle: 'term_agy',

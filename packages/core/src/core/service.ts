@@ -1,5 +1,4 @@
 import type { AllowedTransitionOption } from '../domain/permissions.ts';
-import { assertTicketIdMatchesPrefix } from '../domain/config-rules.ts';
 import type {
   ActorContext,
   BacklogConfig,
@@ -55,9 +54,12 @@ import {
   saveAndCommitTicketOp,
 } from './service-ops.ts';
 import {
+  createCommitFn,
   queryAllowedTransitions,
   queryBoardSummary,
   queryFilteredTickets,
+  queryShowTicket,
+  resolveActorWithLocations,
   resolveServiceWhoami,
 } from './service-queries.ts';
 import type * as st from './service-types.ts';
@@ -83,7 +85,13 @@ export class BacklogService {
     this.cwd = options.cwd ?? this.env.INIT_CWD ?? process.cwd();
     this.orca = options.orca ?? new CliOrcaAdapter(this.env);
     this.actorResolver =
-      options.actorResolver ?? new OrcaActorResolver({ env: this.env, orca: this.orca });
+      options.actorResolver ??
+      new OrcaActorResolver({
+        env: this.env,
+        orca: this.orca,
+        cwd: this.cwd,
+        mainWorktreeDir: this.options.mainWorktreeDir,
+      });
     this.git = options.git ?? new CliGitAdapter(this.env);
     this.now = options.now ?? (() => new Date());
   }
@@ -117,27 +125,15 @@ export class BacklogService {
     return locations.backlogDir;
   }
 
-  private async resolveActorForTickets(
-    tickets: readonly TicketFrontmatter[],
-  ): Promise<ActorContext> {
-    return this.options.actorOverride ?? this.actorResolver.resolveActor(tickets);
+  private resolveActorForTickets(tickets: readonly TicketFrontmatter[]): Promise<ActorContext> {
+    return resolveActorWithLocations(tickets, this.options.actorOverride, this.actorResolver, () =>
+      this.resolveLocations(),
+    );
   }
 
-  private async commitAndPush(backlogDir: string, paths: readonly string[], message: string) {
-    const commitResult = await this.git.commit({ backlogDir, paths, message });
-    const pushResult = await this.git.triggerPush({
-      backlogDir,
-      disablePush: this.options.disablePush,
-    });
-    return {
-      commitSha: commitResult.sha,
-      pushStarted: pushResult.started,
-      retriedPendingPush: pushResult.retriedPending,
-    };
+  private get commitFn() {
+    return createCommitFn(this.git, this.options.disablePush);
   }
-
-  private readonly commitFn = (backlogDir: string, paths: readonly string[], message: string) =>
-    this.commitAndPush(backlogDir, paths, message);
 
   async init(options: BacklogInitOptions = {}): Promise<st.InitBacklogResult> {
     return runInitBacklog({
@@ -174,6 +170,10 @@ export class BacklogService {
       locations.backlogDir,
       this.options.actorOverride,
       this.actorResolver,
+      {
+        currentWorktreeDir: locations.currentWorktreeDir,
+        mainWorktreeDir: locations.mainWorktreeDir,
+      },
     );
   }
 
@@ -184,9 +184,7 @@ export class BacklogService {
   }
 
   async show(id: TicketId): Promise<Ticket> {
-    const backlogDir = await this.resolveInitializedDir();
-    assertTicketIdMatchesPrefix(id, (await readBacklogConfig(backlogDir)).project.ticketPrefix);
-    return readTicket(backlogDir, id);
+    return queryShowTicket(await this.resolveInitializedDir(), id);
   }
 
   async board(phaseFilter?: TicketPhase): Promise<BoardSummary> {
@@ -252,9 +250,18 @@ export class BacklogService {
     id: TicketId,
     dispatchId: string,
     explicitSessionId?: string | null,
+    explicitWorktree?: string | null,
   ): Promise<st.MutationResult> {
     return this.mutateTicket('assign', id, (ticket, ctx) =>
-      executeAssignTicket(ticket, ctx, this.orca, dispatchId, explicitSessionId, this.commitFn),
+      executeAssignTicket(
+        ticket,
+        ctx,
+        this.orca,
+        dispatchId,
+        explicitSessionId,
+        explicitWorktree,
+        this.commitFn,
+      ),
     );
   }
 

@@ -12,55 +12,32 @@ import {
   type TicketStatus,
 } from '../types.ts';
 
-const TITULAR: ActorContext = {
-  role: 'titular',
-  actor: 'titular',
-  sessionId: null,
-  dispatchId: null,
-  terminalHandle: null,
-  orcaAgent: null,
-  reason: 'test',
-};
+function makeActor(
+  role: ActorContext['role'],
+  actor: ActorContext['actor'],
+  sessionId: string | null = null,
+  dispatchId: string | null = null,
+): ActorContext {
+  return {
+    role,
+    tier: role === 'worker' ? actor.slice('worker:'.length) : null,
+    actor,
+    ownedTicketId: null,
+    rule: role === 'system' ? 'system' : 'override',
+    worktree: null,
+    sessionId,
+    dispatchId,
+    terminalHandle: null,
+    orcaAgent: null,
+    reason: 'test',
+  };
+}
 
-const OPUS: ActorContext = {
-  role: 'opus',
-  actor: 'opus',
-  sessionId: 'sess-opus',
-  dispatchId: null,
-  terminalHandle: null,
-  orcaAgent: 'claude/claude-opus-5-5',
-  reason: 'test',
-};
-
-const WORKER_OWN: ActorContext = {
-  role: 'worker',
-  actor: 'agy',
-  sessionId: 'sess-worker-1',
-  dispatchId: 'ctx_worker_1',
-  terminalHandle: 'structworker_1',
-  orcaAgent: 'antigravity/gemini-4-hydrogen',
-  reason: 'test',
-};
-
-const WORKER_OTHER: ActorContext = {
-  role: 'worker',
-  actor: 'sonnet',
-  sessionId: 'sess-worker-2',
-  dispatchId: 'ctx_worker_2',
-  terminalHandle: 'structworker_2',
-  orcaAgent: 'claude/claude-sonnet-5-5',
-  reason: 'test',
-};
-
-const SISTEMA: ActorContext = {
-  role: 'sistema',
-  actor: 'sistema',
-  sessionId: null,
-  dispatchId: null,
-  terminalHandle: null,
-  orcaAgent: null,
-  reason: 'sync',
-};
+const TITULAR = makeActor('owner', 'owner');
+const OPUS = makeActor('orchestrator', 'orchestrator', 'sess-opus');
+const WORKER_OWN = makeActor('worker', 'worker:builder', 'sess-worker-1', 'ctx_worker_1');
+const WORKER_OTHER = makeActor('worker', 'worker:solver', 'sess-worker-2', 'ctx_worker_2');
+const SISTEMA = makeActor('system', 'system');
 
 function makeTicket(
   status: TicketStatus,
@@ -72,7 +49,7 @@ function makeTicket(
     type: 'feature',
     phase: 1,
     area: ['core'],
-    agent: 'agy',
+    role: 'builder',
     size: 'M',
     priority: 'media',
     status,
@@ -82,8 +59,10 @@ function makeTicket(
     branch: 'feature/test',
     pr: null,
     github: null,
-    created: { at: '2026-12-03T10:00:00.000Z', by: 'opus' },
-    history: [{ at: '2026-12-03T10:00:00.000Z', by: 'opus', action: 'create', to: 'backlog' }],
+    created: { at: '2026-12-03T10:00:00.000Z', by: 'orchestrator' },
+    history: [
+      { at: '2026-12-03T10:00:00.000Z', by: 'orchestrator', action: 'create', to: 'backlog' },
+    ],
     ...overrides,
   };
 }

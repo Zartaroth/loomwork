@@ -1,10 +1,11 @@
+import path from 'node:path';
 import type { Command } from 'commander';
 import type { BacklogService } from '../core/service.ts';
 import type { MutationResult } from '../core/service-types.ts';
 import { BacklogError } from '../domain/errors.ts';
 import {
-  AgentNameSchema,
   TicketPrioritySchema,
+  TicketRoleSchema,
   TicketSizeSchema,
   TicketStatusSchema,
   TicketTypeSchema,
@@ -66,7 +67,7 @@ export function registerMutationCommands(
       .option('--epic <epic>', 'Épica asociada (EPIC-<nn>)')
       .option('--phase <N>', 'Id de fase (entero declarado en backlog.yaml) o null')
       .option('--area <areas>', 'Áreas separadas por comas')
-      .option('--agent <agente>', 'Agente asignado (agy|sonnet|haiku|opus|titular)')
+      .option('--role <rol>', 'Rol asignado (clave del roster o owner)')
       .option('--size <tamano>', 'Tamaño (S|M|L|XL)')
       .option('--priority <prioridad>', 'Prioridad (alta|media|baja)')
       .option('--deps <ids>', 'Dependencias separadas por comas')
@@ -82,7 +83,7 @@ export function registerMutationCommands(
       epic: opts.epic !== undefined ? parseEpicId(opts.epic) : undefined,
       phase: opts.phase !== undefined ? parsePhase(opts.phase) : null,
       area: opts.area !== undefined ? await parseAreas(opts.area, getService) : [],
-      agent: opts.agent !== undefined ? AgentNameSchema.parse(opts.agent) : 'agy',
+      role: opts.role !== undefined ? TicketRoleSchema.parse(opts.role) : undefined,
       size: opts.size !== undefined ? TicketSizeSchema.parse(opts.size) : 'M',
       priority: opts.priority !== undefined ? TicketPrioritySchema.parse(opts.priority) : 'media',
       deps: opts.deps !== undefined ? await parseDeps(opts.deps, getService) : [],
@@ -103,7 +104,7 @@ export function registerMutationCommands(
       .option('--epic <epic>', 'Épica asociada (solo owner/orchestrator)')
       .option('--phase <N>', 'Id de fase (entero declarado en backlog.yaml) o null')
       .option('--area <areas>', 'Áreas separadas por comas')
-      .option('--agent <agente>', 'Agente sugerido')
+      .option('--role <rol>', 'Rol sugerido (clave del roster o owner)')
       .option('--size <tamano>', 'Tamaño (S|M|L|XL)')
       .option('--priority <prioridad>', 'Prioridad (alta|media|baja)')
       .option('--spec-file <fichero>', 'Fichero Markdown con la spec')
@@ -124,7 +125,7 @@ export function registerMutationCommands(
       epic: opts.epic !== undefined ? parseNullableEpicId(opts.epic) : undefined,
       phase: opts.phase !== undefined ? parsePhase(opts.phase) : undefined,
       area: opts.area !== undefined ? await parseAreas(opts.area, getService) : undefined,
-      agent: opts.agent !== undefined ? AgentNameSchema.parse(opts.agent) : undefined,
+      role: opts.role !== undefined ? TicketRoleSchema.parse(opts.role) : undefined,
       size: opts.size !== undefined ? TicketSizeSchema.parse(opts.size) : undefined,
       priority: opts.priority !== undefined ? TicketPrioritySchema.parse(opts.priority) : undefined,
       spec,
@@ -158,7 +159,7 @@ export function registerMutationCommands(
       .option('--epic <epic>', 'Nueva épica (EPIC-<nn> o "none")')
       .option('--phase <N>', 'Nueva fase (id declarado en backlog.yaml o null)')
       .option('--area <areas>', 'Nuevas áreas separadas por comas')
-      .option('--agent <agente>', 'Nuevo agente')
+      .option('--role <rol>', 'Nuevo rol asignado')
       .option('--size <tamano>', 'Nuevo tamaño')
       .option('--priority <prioridad>', 'Nueva prioridad')
       .option('--deps <ids>', 'Nuevas dependencias separadas por comas (o "none")')
@@ -175,7 +176,7 @@ export function registerMutationCommands(
       epic: opts.epic !== undefined ? parseNullableEpicId(opts.epic) : undefined,
       phase: opts.phase !== undefined ? parsePhase(opts.phase) : undefined,
       area: opts.area !== undefined ? await parseAreas(opts.area, getService) : undefined,
-      agent: opts.agent !== undefined ? AgentNameSchema.parse(opts.agent) : undefined,
+      role: opts.role !== undefined ? TicketRoleSchema.parse(opts.role) : undefined,
       size: opts.size !== undefined ? TicketSizeSchema.parse(opts.size) : undefined,
       priority: opts.priority !== undefined ? TicketPrioritySchema.parse(opts.priority) : undefined,
       deps: opts.deps !== undefined ? await parseDeps(opts.deps, getService) : undefined,
@@ -200,10 +201,20 @@ export function registerMutationCommands(
   addJsonOption(
     program
       .command('assign <id>')
-      .description('Vincula un ticket a un dispatch de Orca (resuelve la sesión con worker-show)')
-      .requiredOption('--dispatch <ctx>', 'ID de dispatch de Orca (ctx_...)'),
-  ).action(async (rawId: string, opts: { dispatch: string }, cmd: Command) => {
-    const result = await getService().assign(await parseTicketId(rawId, getService), opts.dispatch);
+      .description(
+        'Vincula un ticket a un dispatch de Orca (resuelve sesión y worktree con worker-show)',
+      )
+      .requiredOption('--dispatch <ctx>', 'ID de dispatch de Orca (ctx_...)')
+      .option('--worktree <ruta>', 'Ruta del worktree asignado al worker'),
+  ).action(async (rawId: string, opts: { dispatch: string; worktree?: string }, cmd: Command) => {
+    const worktree =
+      opts.worktree !== undefined ? path.resolve(callerCwd, opts.worktree) : undefined;
+    const result = await getService().assign(
+      await parseTicketId(rawId, getService),
+      opts.dispatch,
+      undefined,
+      worktree,
+    );
     emitMutation(result, `asignado a ${opts.dispatch}`, cmd, onAfterWrite);
   });
 

@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import {
-  canonicalizeFrontmatter,
+  canonicalizeLegacyFrontmatter,
   normalizeMarkdownBody,
   serializeBacklogConfig,
 } from '../domain/codec.ts';
@@ -15,7 +15,12 @@ import {
   TicketFrontmatterV2Schema,
 } from '../domain/schema.ts';
 import { buildDefaultStatuses, resolveStatusLanguage } from '../domain/status-labels.ts';
-import { TICKET_STATUSES, type BacklogConfigV2, type TicketStatus } from '../domain/types.ts';
+import {
+  TICKET_STATUSES,
+  type BacklogConfigV1,
+  type BacklogConfigV2,
+  type TicketStatus,
+} from '../domain/types.ts';
 import { formatBacklogCommitMessage } from '../infra/git.ts';
 import { withBacklogLock } from '../infra/lock.ts';
 import { listTicketFiles } from '../infra/storage.ts';
@@ -70,7 +75,7 @@ interface MigratedTicketChange {
 const V2_SCHEMA_VERSION = 2;
 
 export function migrateV1ConfigToV2(
-  v1Config: ReturnType<typeof BacklogConfigV1Schema.parse>,
+  v1Config: BacklogConfigV1,
   languageOverride?: string,
 ): BacklogConfigV2 {
   const language = LanguageSchema.parse(languageOverride ?? v1Config.project.language);
@@ -152,7 +157,7 @@ export function migrateV1TicketContent(rawContent: string, relativePath: string)
   }
 
   const canonicalV2 = {
-    ...canonicalizeFrontmatter(validated.data),
+    ...canonicalizeLegacyFrontmatter(validated.data),
     comments: validated.data.comments.map((c) => ({ at: c.at, by: c.by, text: c.text })),
   };
   const yamlText = stringifyYaml(canonicalV2, {

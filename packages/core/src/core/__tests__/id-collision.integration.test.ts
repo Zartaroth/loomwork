@@ -32,8 +32,12 @@ afterEach(async () => {
 });
 
 const OPUS: ActorContext = {
-  role: 'opus',
-  actor: 'opus',
+  role: 'orchestrator',
+  tier: null,
+  actor: 'orchestrator',
+  ownedTicketId: null,
+  rule: 'orca-session',
+  worktree: null,
   sessionId: 'sess-opus',
   dispatchId: null,
   terminalHandle: null,

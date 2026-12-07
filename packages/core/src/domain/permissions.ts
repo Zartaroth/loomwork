@@ -1,3 +1,4 @@
+import path from 'node:path';
 import {
   findTransitionSpec,
   getOutgoingTransitions,
@@ -58,151 +59,151 @@ export interface ActionPermissionSpec {
 export const ACTION_PERMISSIONS: Readonly<Record<BacklogAction, ActionPermissionSpec>> = {
   create: {
     action: 'create',
-    allowedRoles: ['titular', 'opus'],
+    allowedRoles: ['owner', 'orchestrator'],
     workerRequiresOwnTicket: false,
     description: 'Crear un ticket en estado backlog',
   },
   propose: {
     action: 'propose',
-    allowedRoles: ['titular', 'opus', 'worker'],
+    allowedRoles: ['owner', 'orchestrator', 'worker'],
     workerRequiresOwnTicket: true,
     description: 'Proponer un ticket nuevo con parent (worker: solo su propio ticket)',
   },
   approve: {
     action: 'approve',
-    allowedRoles: ['titular', 'opus'],
+    allowedRoles: ['owner', 'orchestrator'],
     workerRequiresOwnTicket: false,
     description: 'Aprobar una propuesta (proposed → backlog)',
   },
   reject: {
     action: 'reject',
-    allowedRoles: ['titular', 'opus'],
+    allowedRoles: ['owner', 'orchestrator'],
     workerRequiresOwnTicket: false,
     description: 'Rechazar una propuesta (proposed → discarded)',
   },
   edit: {
     action: 'edit',
-    allowedRoles: ['titular', 'opus'],
+    allowedRoles: ['owner', 'orchestrator'],
     workerRequiresOwnTicket: false,
     description: 'Editar spec, campos, prioridad o dependencias',
   },
   assign: {
     action: 'assign',
-    allowedRoles: ['titular', 'opus'],
+    allowedRoles: ['owner', 'orchestrator'],
     workerRequiresOwnTicket: false,
-    description: 'Asignar agente y dispatch de Orca',
+    description: 'Asignar rol/worktree y dispatch de Orca',
   },
   start: {
     action: 'start',
-    allowedRoles: ['titular', 'opus', 'worker'],
+    allowedRoles: ['owner', 'orchestrator', 'worker'],
     workerRequiresOwnTicket: true,
     description: 'Iniciar un ticket (ready → planning)',
   },
   'plan-submit': {
     action: 'plan-submit',
-    allowedRoles: ['titular', 'opus', 'worker'],
+    allowedRoles: ['owner', 'orchestrator', 'worker'],
     workerRequiresOwnTicket: true,
     description: 'Enviar plan (planning → plan-review para L/XL o → in-progress para S/M)',
   },
   'plan-approve': {
     action: 'plan-approve',
-    allowedRoles: ['titular', 'opus'],
+    allowedRoles: ['owner', 'orchestrator'],
     workerRequiresOwnTicket: false,
     description: 'Aprobar plan (plan-review → in-progress)',
   },
   'plan-reject': {
     action: 'plan-reject',
-    allowedRoles: ['titular', 'opus'],
+    allowedRoles: ['owner', 'orchestrator'],
     workerRequiresOwnTicket: false,
     description: 'Rechazar plan con motivo (plan-review → planning)',
   },
   block: {
     action: 'block',
-    allowedRoles: ['titular', 'opus', 'worker'],
+    allowedRoles: ['owner', 'orchestrator', 'worker'],
     workerRequiresOwnTicket: true,
     description: 'Bloquear un ticket con motivo (in-progress → blocked)',
   },
   unblock: {
     action: 'unblock',
-    allowedRoles: ['titular', 'opus', 'worker'],
+    allowedRoles: ['owner', 'orchestrator', 'worker'],
     workerRequiresOwnTicket: true,
     description: 'Desbloquear un ticket (blocked → in-progress)',
   },
   review: {
     action: 'review',
-    allowedRoles: ['titular', 'opus', 'worker'],
+    allowedRoles: ['owner', 'orchestrator', 'worker'],
     workerRequiresOwnTicket: true,
     description: 'Enviar un ticket a revisión con PR (in-progress → in-review)',
   },
   'request-changes': {
     action: 'request-changes',
-    allowedRoles: ['titular', 'opus'],
+    allowedRoles: ['owner', 'orchestrator'],
     workerRequiresOwnTicket: false,
     description: 'Solicitar cambios en revisión (in-review → in-progress)',
   },
   complete: {
     action: 'complete',
-    allowedRoles: ['titular', 'sistema'],
+    allowedRoles: ['owner', 'system'],
     workerRequiresOwnTicket: false,
     description: 'Marcar un ticket como hecho (in-review/in-progress → done)',
   },
   discard: {
     action: 'discard',
-    allowedRoles: ['titular', 'opus'],
+    allowedRoles: ['owner', 'orchestrator'],
     workerRequiresOwnTicket: false,
     description: 'Descartar un ticket con motivo (→ discarded)',
   },
   reopen: {
     action: 'reopen',
-    allowedRoles: ['titular', 'opus'],
+    allowedRoles: ['owner', 'orchestrator'],
     workerRequiresOwnTicket: false,
     description: 'Reabrir un ticket descartado con motivo (discarded → backlog)',
   },
   unassign: {
     action: 'unassign',
-    allowedRoles: ['titular', 'opus'],
+    allowedRoles: ['owner', 'orchestrator'],
     workerRequiresOwnTicket: false,
     description: 'Devolver a ready con motivo y borrar asignación',
   },
   comment: {
     action: 'comment',
-    allowedRoles: ['titular', 'opus', 'worker'],
+    allowedRoles: ['owner', 'orchestrator', 'worker'],
     workerRequiresOwnTicket: true,
     description: 'Alias de log: añadir una entrada al Log del ticket',
   },
   plan: {
     action: 'plan',
-    allowedRoles: ['titular', 'opus', 'worker'],
+    allowedRoles: ['owner', 'orchestrator', 'worker'],
     workerRequiresOwnTicket: true,
     description: 'Escribir o sustituir el Plan del ticket',
   },
   task: {
     action: 'task',
-    allowedRoles: ['titular', 'opus', 'worker'],
+    allowedRoles: ['owner', 'orchestrator', 'worker'],
     workerRequiresOwnTicket: true,
     description: 'Marcar o desmarcar una tarea del Plan',
   },
   log: {
     action: 'log',
-    allowedRoles: ['titular', 'opus', 'worker'],
+    allowedRoles: ['owner', 'orchestrator', 'worker'],
     workerRequiresOwnTicket: true,
     description: 'Añadir una entrada al Log del ticket',
   },
   report: {
     action: 'report',
-    allowedRoles: ['titular', 'opus', 'worker'],
+    allowedRoles: ['owner', 'orchestrator', 'worker'],
     workerRequiresOwnTicket: true,
     description: 'Escribir o sustituir el Report del ticket',
   },
   epic: {
     action: 'epic',
-    allowedRoles: ['titular', 'opus'],
+    allowedRoles: ['owner', 'orchestrator'],
     workerRequiresOwnTicket: false,
     description: 'Gestionar épicas (create, edit, list, show, close, discard, reopen)',
   },
   'ticket-epic': {
     action: 'ticket-epic',
-    allowedRoles: ['titular', 'opus'],
+    allowedRoles: ['owner', 'orchestrator'],
     workerRequiresOwnTicket: false,
     description: 'Asignar o modificar la épica de un ticket (--epic)',
   },
@@ -212,14 +213,14 @@ export const ACTION_PERMISSIONS: Readonly<Record<BacklogAction, ActionPermission
  * Mapea el nombre de actor almacenado en YAML (`history[].by`) al rol de autorización.
  */
 export function actorNameToRole(actor: ActorName): ActorRole {
-  if (actor === 'titular') {
-    return 'titular';
+  if (actor === 'owner') {
+    return 'owner';
   }
-  if (actor === 'opus') {
-    return 'opus';
+  if (actor === 'orchestrator') {
+    return 'orchestrator';
   }
-  if (actor === 'sistema') {
-    return 'sistema';
+  if (actor === 'system') {
+    return 'system';
   }
   return 'worker';
 }
@@ -231,8 +232,24 @@ export function isTicketOwnedByActor(ticket: TicketFrontmatter, actor: ActorCont
   if (actor.role !== 'worker') {
     return true;
   }
+  if (actor.ownedTicketId !== null && ticket.id === actor.ownedTicketId) {
+    return true;
+  }
+  if (actor.rule === 'worktree') {
+    if (!actor.worktree || !ticket.assignee?.worktree) {
+      return false;
+    }
+    return path.resolve(ticket.assignee.worktree) === path.resolve(actor.worktree);
+  }
   if (!ticket.assignee) {
     return false;
+  }
+  if (
+    actor.worktree &&
+    ticket.assignee.worktree &&
+    path.resolve(ticket.assignee.worktree) === path.resolve(actor.worktree)
+  ) {
+    return true;
   }
   if (actor.sessionId && ticket.assignee.session === actor.sessionId) {
     return true;

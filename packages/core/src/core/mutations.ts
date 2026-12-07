@@ -122,7 +122,7 @@ export function buildCreatedTicket(
       type: input.type,
       phase: input.phase ?? null,
       area: [...(input.area ?? [])],
-      agent: input.agent ?? 'agy',
+      role: input.role ?? 'builder',
       size: input.size ?? 'M',
       priority: input.priority ?? 'media',
       status: 'backlog',
@@ -195,7 +195,7 @@ export function buildProposedTicket(
       type: input.type,
       phase: input.phase !== undefined ? input.phase : parentTicket.phase,
       area: input.area ?? [...parentTicket.area],
-      agent: input.agent ?? 'agy',
+      role: input.role ?? 'builder',
       size: input.size ?? 'M',
       priority: input.priority ?? 'media',
       status: 'proposed',
@@ -282,7 +282,7 @@ export function applyEditToTicket(
   if (patch.type !== undefined) fm.type = patch.type;
   if (patch.phase !== undefined) fm.phase = patch.phase;
   if (patch.area !== undefined) fm.area = [...patch.area];
-  if (patch.agent !== undefined) fm.agent = patch.agent;
+  if (patch.role !== undefined) fm.role = patch.role;
   if (patch.size !== undefined) fm.size = patch.size;
   if (patch.priority !== undefined) fm.priority = patch.priority;
   if (patch.branch !== undefined) fm.branch = patch.branch;
@@ -408,15 +408,21 @@ export function applyAssignToTicket(
   sessionId: string | null,
   actor: ActorContext,
   timestamp: string,
+  worktree?: string | null,
 ): Ticket {
   const perm = canActorPerformAction('assign', actor);
   if (!perm.allowed) {
     throw new BacklogError('PERMISSION_DENIED', perm.reason);
   }
+  const normalizedWorktree = worktree?.trim() ? worktree.trim() : null;
   return {
     frontmatter: {
       ...ticket.frontmatter,
-      assignee: { dispatch: dispatchId, session: sessionId },
+      assignee: {
+        dispatch: dispatchId,
+        session: sessionId,
+        ...(normalizedWorktree ? { worktree: normalizedWorktree } : {}),
+      },
       history: [
         ...ticket.frontmatter.history,
         { at: timestamp, by: actor.actor, action: 'assign' },

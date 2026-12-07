@@ -2,7 +2,6 @@ import { BacklogConfigSchema } from '../domain/schema.ts';
 import { BacklogError } from '../domain/errors.ts';
 import { buildDefaultStatuses } from '../domain/status-labels.ts';
 import {
-  AGENT_NAMES,
   TICKET_PRIORITIES,
   TICKET_SIZES,
   TICKET_TYPES,
@@ -42,12 +41,11 @@ export const DEFAULT_MANUAL_ROSTER: RosterConfig = {
 };
 
 function cloneRoster(roster: RosterConfig): RosterConfig {
-  return {
-    orchestrator: { ...roster.orchestrator },
-    builder: { ...roster.builder },
-    solver: { ...roster.solver },
-    runner: { ...roster.runner },
-  };
+  const cloned: RosterConfig = {};
+  for (const [key, entry] of Object.entries(roster)) {
+    cloned[key] = { ...entry };
+  }
+  return cloned;
 }
 
 export const DEFAULT_AREAS: readonly string[] = ['core', 'docs', 'repo'];
@@ -100,16 +98,16 @@ export function buildBacklogConfig(options: BacklogInitOptions = {}): BacklogCon
     fields: {
       types: [...TICKET_TYPES],
       areas: [...(options.areas ?? DEFAULT_AREAS)],
-      agents: [...AGENT_NAMES],
       sizes: [...TICKET_SIZES],
       priorities: [...TICKET_PRIORITIES],
     },
     roles: {
-      titular: 'Control total del backlog, único actor humano autorizado a marcar hecho a mano.',
-      opus: 'Coordinador: crea, edita, asigna, aprueba/rechaza propuestas y solicita cambios.',
+      owner: 'Control total del backlog, único actor humano autorizado a marcar hecho a mano.',
+      orchestrator:
+        'Coordinador: crea, edita, asigna, aprueba/rechaza propuestas, aprueba planes y solicita cambios.',
       worker:
-        'Agente en ejecución: mueve su propio ticket (start, block, unblock, review), comenta y propone subtickets.',
-      sistema: 'Sincronización automática: marca hecho cuando el PR enlazado está fusionado.',
+        'Agente en ejecución: mueve su propio ticket (start, plan-submit, block, unblock, review), escribe plan/log/report y propone subtickets.',
+      system: 'Sincronización automática: marca hecho cuando el PR enlazado está fusionado.',
     },
     roster: cloneRoster(options.roster ?? DEFAULT_MANUAL_ROSTER),
     github: {

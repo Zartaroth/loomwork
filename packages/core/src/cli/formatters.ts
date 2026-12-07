@@ -35,7 +35,7 @@ export function formatTicketRow(ticket: TicketFrontmatter): string {
   const phase = ticket.phase === null ? '-' : `F${ticket.phase}`;
   const areas = ticket.area.length > 0 ? ticket.area.join(',') : '-';
   const pr = ticket.pr !== null ? ` #${ticket.pr}` : '';
-  return `${ticket.id}  [${ticket.status}]${epic}  ${phase}  ${ticket.priority}  ${ticket.agent}  (${areas})${pr}  ${ticket.title}`;
+  return `${ticket.id}  [${ticket.status}]${epic}  ${phase}  ${ticket.priority}  ${ticket.role}  (${areas})${pr}  ${ticket.title}`;
 }
 
 export function formatTicketDetail(
@@ -50,9 +50,9 @@ export function formatTicketDetail(
     `${fm.id}: ${fm.title}`,
     `Estado: ${fm.status} | Tipo: ${fm.type} | Fase: ${fm.phase ?? 'sin fase'} | Tamaño: ${fm.size} | Prioridad: ${fm.priority}`,
     `Épica: ${epicLabel}`,
-    `Agente: ${fm.agent} | Área: ${fm.area.length > 0 ? fm.area.join(', ') : 'ninguna'}`,
+    `Rol: ${fm.role} | Área: ${fm.area.length > 0 ? fm.area.join(', ') : 'ninguna'}`,
     `Dependencias: ${fm.deps.length > 0 ? fm.deps.join(', ') : 'ninguna'} | Parent: ${fm.parent ?? 'ninguno'}`,
-    `Asignado: ${fm.assignee ? `${fm.assignee.dispatch ?? '-'} (sesión ${fm.assignee.session ?? '-'})` : 'sin asignar'}`,
+    `Asignado: ${fm.assignee ? `${fm.assignee.dispatch ?? '-'} (sesión ${fm.assignee.session ?? '-'}${fm.assignee.worktree ? `, worktree ${fm.assignee.worktree}` : ''})` : 'sin asignar'}`,
     `Rama: ${fm.branch ?? '-'} | PR: ${fm.pr ?? '-'}`,
     `Creado: ${fm.created.at} por ${fm.created.by}`,
     '',
@@ -137,7 +137,10 @@ export function formatCheck(result: CheckResult): string {
 
 export function formatWhoami(actor: ActorContext): string {
   return [
-    `Actor: ${actor.actor} (rol: ${actor.role})`,
+    `Actor: ${actor.actor} (rol: ${actor.role}, tier: ${actor.tier ?? 'ninguno'})`,
+    `Ticket propio: ${actor.ownedTicketId ?? 'ninguno'}`,
+    `Regla: ${actor.rule}`,
+    `Worktree: ${actor.worktree ?? 'ninguno'}`,
     `Sesión: ${actor.sessionId ?? 'ninguna'}`,
     `Dispatch: ${actor.dispatchId ?? 'ninguno'}`,
     `Terminal: ${actor.terminalHandle ?? 'ninguna'}`,

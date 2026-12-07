@@ -5,8 +5,8 @@ import { parseLegacyBacklogConfig, serializeBacklogConfig } from '../domain/code
 import { BacklogError } from '../domain/errors.ts';
 import { BacklogConfigV1Schema, LanguageSchema } from '../domain/schema.ts';
 import type {
-  AgentName,
   BacklogConfigV1,
+  LegacyAgentName,
   LegacyBacklogConfig,
   RosterConfig,
 } from '../domain/types.ts';
@@ -37,7 +37,7 @@ import type { BacklogMigration, MigrationContext, MigrationResult } from './type
 /**
  * Convierte la lista histórica `fields.agents` al `roster` v1 de `loomwork.yaml`.
  */
-export function mapAgentsToRoster(agents: readonly AgentName[]): RosterConfig {
+export function mapAgentsToRoster(agents: readonly LegacyAgentName[]): RosterConfig {
   const has = new Set(agents);
   return {
     orchestrator: has.has('opus')

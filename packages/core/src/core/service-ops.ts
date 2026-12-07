@@ -10,7 +10,7 @@ import {
   type TicketId,
   type TicketStatus,
 } from '../domain/types.ts';
-import { resolveDispatchSessionId, type OrcaCliPort } from '../infra/actor.ts';
+import { resolveDispatchAssignment, type OrcaCliPort } from '../infra/actor.ts';
 import { readAllEpics } from '../infra/epic-storage.ts';
 import { parseTicket, serializeTicket } from '../domain/codec.ts';
 import { isPathInHead, unstagePaths } from '../infra/git.ts';
@@ -180,15 +180,24 @@ async function rollbackNewTicket(
   }
 }
 
+function resolveDefaultTicketRole(config: LockedBacklogContext['config']): string {
+  if ('builder' in config.roster) {
+    return 'builder';
+  }
+  return Object.keys(config.roster).find((k) => k !== 'orchestrator') ?? 'orchestrator';
+}
+
 export async function executeCreateTicket(
   ctx: LockedBacklogContext,
   input: CreateTicketInput,
   commitAndPush: CommitAndPushFn,
 ): Promise<MutationResult> {
+  const resolvedInput: CreateTicketInput =
+    input.role === undefined ? { ...input, role: resolveDefaultTicketRole(ctx.config) } : input;
   const reservation = await reserveTicketId(ctx);
   const ticket = buildCreatedTicket(
     reservation.id,
-    input,
+    resolvedInput,
     ctx.actor,
     ctx.byId,
     ctx.timestamp,
@@ -214,10 +223,12 @@ export async function executeProposeTicket(
       `Tipo inválido para propose: "${input.type}". Permitidos: ${PROPOSE_TYPES.join(', ')}.`,
     );
   }
+  const resolvedInput: ProposeTicketInput =
+    input.role === undefined ? { ...input, role: resolveDefaultTicketRole(ctx.config) } : input;
   const reservation = await reserveTicketId(ctx);
   const ticket = buildProposedTicket(
     reservation.id,
-    input,
+    resolvedInput,
     ctx.actor,
     ctx.byId,
     ctx.timestamp,
@@ -246,7 +257,7 @@ export async function executeEditTicket(
     ctx.timestamp,
     ctx.epicsById,
   );
-  if (patch.area !== undefined || patch.phase !== undefined) {
+  if (patch.area !== undefined || patch.phase !== undefined || patch.role !== undefined) {
     assertTicketMatchesConfig(updated.frontmatter, ctx.config);
   }
   return saveAndCommitTicketOp(
@@ -263,10 +274,21 @@ export async function executeAssignTicket(
   orca: OrcaCliPort,
   dispatchId: string,
   explicitSessionId: string | null | undefined,
+  explicitWorktree: string | null | undefined,
   commitAndPush: CommitAndPushFn,
 ): Promise<MutationResult> {
-  const sessionId = await resolveDispatchSessionId(orca, dispatchId, explicitSessionId);
-  const updated = applyAssignToTicket(ticket, dispatchId, sessionId, ctx.actor, ctx.timestamp);
+  const assignment = await resolveDispatchAssignment(orca, dispatchId, {
+    sessionId: explicitSessionId,
+    worktree: explicitWorktree,
+  });
+  const updated = applyAssignToTicket(
+    ticket,
+    dispatchId,
+    assignment.sessionId,
+    ctx.actor,
+    ctx.timestamp,
+    assignment.worktree,
+  );
   return saveAndCommitTicketOp(
     ctx.backlogDir,
     updated,

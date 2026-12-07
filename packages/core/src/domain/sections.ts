@@ -1,8 +1,9 @@
 import { BacklogError } from './errors.ts';
+import { isValidActorName } from './schema.ts';
 import {
-  ACTOR_NAMES,
   TICKET_SECTION_NAMES,
   type ActorName,
+  type LegacyActorName,
   type LogEntry,
   type PlanTask,
   type TicketSectionName,
@@ -23,11 +24,10 @@ const HEADING_TO_SECTION: Readonly<Record<string, TicketSectionName>> = {
   '## Report': 'report',
 };
 
-const ACTOR_NAME_SET = new Set<string>(ACTOR_NAMES);
 const PLAN_TASK_LINE_REGEX = /^(\s*[-*]\s+\[)([ xX])(\])(?:\s+(.*))?$/;
 const TASK_ID_PREFIX_REGEX = /^(T([1-9]\d*))(?:\s+([\s\S]+))?$/;
 const STRICT_TASK_ID_REGEX = /^T[1-9]\d*$/;
-const LOG_LINE_REGEX = /^- (\S+) · ([a-z]+) · (.+)$/;
+const LOG_LINE_REGEX = /^- (\S+) · ([a-z0-9:-]+) · (.+)$/;
 const ISO_TIMESTAMP_REGEX = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
 
 export interface SectionInspection {
@@ -332,7 +332,11 @@ export function setPlanTaskState(planMarkdown: string, taskId: string, done: boo
 /**
  * Formatea una entrada de `## Log`: `- <ISO timestamp> · <actor> · <text>`.
  */
-export function formatLogEntry(timestamp: string, actor: ActorName, text: string): string {
+export function formatLogEntry(
+  timestamp: string,
+  actor: ActorName | LegacyActorName,
+  text: string,
+): string {
   const normalizedText = text
     .replace(/\r?\n+/g, ' ')
     .replace(/\s+/g, ' ')
@@ -352,7 +356,7 @@ export function formatLogEntry(timestamp: string, actor: ActorName, text: string
 export function appendLogEntry(
   logMarkdown: string,
   timestamp: string,
-  actor: ActorName,
+  actor: ActorName | LegacyActorName,
   text: string,
 ): string {
   const line = formatLogEntry(timestamp, actor, text);
@@ -395,7 +399,7 @@ export function parseLogEntries(logMarkdown: string): LogParseResult {
       errors.push(`Línea ${i + 1} de Log: timestamp ISO inválido "${at}".`);
       continue;
     }
-    if (!ACTOR_NAME_SET.has(by)) {
+    if (!isValidActorName(by)) {
       errors.push(`Línea ${i + 1} de Log: actor desconocido "${by}".`);
       continue;
     }

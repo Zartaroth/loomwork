@@ -144,12 +144,12 @@ describe('AC4: migration 0003-ticket-sections on v2 backlog fixture with comment
     await runLw(['migrate'], repoDir);
 
     const afterCommits = (await git(loomworkDir, ['log', '--format=%H'])).split('\n');
-    expect(afterCommits.length).toBe(beforeCommits.length + 1);
+    expect(afterCommits.length).toBe(beforeCommits.length + 2);
 
     const migratedConfig = parseYaml(
       await fs.readFile(path.join(loomworkDir, 'loomwork.yaml'), 'utf8'),
     ) as { schemaVersion: number };
-    expect(migratedConfig.schemaVersion).toBe(3);
+    expect(migratedConfig.schemaVersion).toBe(4);
 
     const ticketFiles = (await fs.readdir(path.join(loomworkDir, 'tickets'))).filter((f) =>
       f.endsWith('.md'),
@@ -172,20 +172,20 @@ describe('AC4: migration 0003-ticket-sections on v2 backlog fixture with comment
 
     const lw1Raw = await fs.readFile(path.join(loomworkDir, 'tickets', 'LW-0001.md'), 'utf8');
     expect(lw1Raw).toContain(
-      '- 2026-12-07T01:57:00.000Z · opus · Keep workspace dependencies pinned via workspace:*.',
+      '- 2026-12-07T01:57:00.000Z · orchestrator · Keep workspace dependencies pinned via workspace:*.',
     );
     expect(lw1Raw).toContain(
-      '- 2026-12-07T01:58:00.000Z · agy · Verified bundle:check and pre-push hook.',
+      '- 2026-12-07T01:58:00.000Z · worker:builder · Verified bundle:check and pre-push hook.',
     );
 
     const lw6Raw = await fs.readFile(path.join(loomworkDir, 'tickets', 'LW-0006.md'), 'utf8');
     expect(lw6Raw).toContain(
-      '- 2026-12-07T02:10:00.000Z · titular · Confirm epic id format EPIC-NN before starting.',
+      '- 2026-12-07T02:10:00.000Z · owner · Confirm epic id format EPIC-NN before starting.',
     );
 
     const lw28Raw = await fs.readFile(legacyTicketPath, 'utf8');
     expect(lw28Raw).toContain('## Spec\n\n## Objective\n\nFree-form legacy v2 spec.');
-    expect(lw28Raw).toContain('- 2026-12-07T03:10:00.000Z · opus · Legacy ticket comment.');
+    expect(lw28Raw).toContain('- 2026-12-07T03:10:00.000Z · orchestrator · Legacy ticket comment.');
 
     const { stdout: checkOut } = await runLw(['check'], repoDir);
     expect(checkOut).toMatch(/OK:/);

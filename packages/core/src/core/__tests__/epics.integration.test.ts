@@ -41,28 +41,40 @@ afterEach(async () => {
 });
 
 const TITULAR: ActorContext = {
-  role: 'titular',
-  actor: 'titular',
+  role: 'owner',
+  tier: null,
+  actor: 'owner',
+  ownedTicketId: null,
+  rule: 'override',
+  worktree: null,
   sessionId: null,
   dispatchId: null,
   terminalHandle: null,
   orcaAgent: null,
-  reason: 'test-titular',
+  reason: 'test-owner',
 };
 
 const OPUS: ActorContext = {
-  role: 'opus',
-  actor: 'opus',
+  role: 'orchestrator',
+  tier: null,
+  actor: 'orchestrator',
+  ownedTicketId: null,
+  rule: 'override',
+  worktree: null,
   sessionId: 'sess-opus',
   dispatchId: null,
   terminalHandle: null,
   orcaAgent: 'claude/claude-opus-5-5',
-  reason: 'test-opus',
+  reason: 'test-orchestrator',
 };
 
 const AGY: ActorContext = {
   role: 'worker',
-  actor: 'agy',
+  tier: 'builder',
+  actor: 'worker:builder',
+  ownedTicketId: null,
+  rule: 'override',
+  worktree: null,
   sessionId: 'sess-agy',
   dispatchId: 'ctx_agy',
   terminalHandle: 'term_agy',
@@ -71,13 +83,17 @@ const AGY: ActorContext = {
 };
 
 const SISTEMA: ActorContext = {
-  role: 'sistema',
-  actor: 'sistema',
+  role: 'system',
+  tier: null,
+  actor: 'system',
+  ownedTicketId: null,
+  rule: 'system',
+  worktree: null,
   sessionId: null,
   dispatchId: null,
   terminalHandle: null,
   orcaAgent: null,
-  reason: 'test-sistema',
+  reason: 'test-system',
 };
 
 async function moveTicketToDone(
@@ -109,8 +125,10 @@ describe('Epics acceptance criteria (LW-0006)', () => {
         phase: 1,
         sdd: 'docs/sdd/04-backlog-model.md#41-hierarchy',
         status: 'open',
-        created: { at: '2026-12-07T10:00:00.000Z', by: 'opus' },
-        history: [{ at: '2026-12-07T10:00:00.000Z', by: 'opus', action: 'create', to: 'open' }],
+        created: { at: '2026-12-07T10:00:00.000Z', by: 'orchestrator' },
+        history: [
+          { at: '2026-12-07T10:00:00.000Z', by: 'orchestrator', action: 'create', to: 'open' },
+        ],
       },
       body: '## Goal\n\nGroup tickets under optional epics.\n\n## Scope\n\n- core\n- plugin\n',
     };
@@ -128,10 +146,10 @@ id: EPIC-07
 history:
   - action: create
     to: open
-    by: titular
+    by: owner
     at: 2026-12-07T10:00:00.000Z
 created:
-  by: titular
+  by: owner
   at: 2026-12-07T10:00:00.000Z
 ---
 `;
@@ -403,8 +421,10 @@ created:
         id: 'EPIC-06',
         title: 'Mismatched file',
         status: 'open',
-        created: { at: '2026-12-07T10:00:00.000Z', by: 'opus' },
-        history: [{ at: '2026-12-07T10:00:00.000Z', by: 'opus', action: 'create', to: 'open' }],
+        created: { at: '2026-12-07T10:00:00.000Z', by: 'orchestrator' },
+        history: [
+          { at: '2026-12-07T10:00:00.000Z', by: 'orchestrator', action: 'create', to: 'open' },
+        ],
       },
       body: '',
     };

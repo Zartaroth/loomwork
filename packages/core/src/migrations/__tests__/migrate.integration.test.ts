@@ -156,8 +156,8 @@ describe('AC2 & AC3: migrate from legacy .backlog/ storage to .loomwork/', () =>
     expect(await git(repoDir, ['branch', '--list', 'loomwork'])).toContain('loomwork');
 
     const afterCommits = (await git(loomworkDir, ['log', '--format=%H:%s'])).split('\n');
-    expect(afterCommits.length).toBe(beforeCommits.length + 3);
-    expect(afterCommits.slice(3)).toEqual(beforeCommits);
+    expect(afterCommits.length).toBe(beforeCommits.length + 4);
+    expect(afterCommits.slice(4)).toEqual(beforeCommits);
 
     if (bareDir) {
       expect(await git(bareDir, ['branch', '--list', 'loomwork'])).toContain('loomwork');
@@ -167,7 +167,7 @@ describe('AC2 & AC3: migrate from legacy .backlog/ storage to .loomwork/', () =>
     const migratedYaml = parseYaml(
       await fs.readFile(path.join(loomworkDir, 'loomwork.yaml'), 'utf8'),
     ) as Record<string, unknown>;
-    expect(migratedYaml.schemaVersion).toBe(3);
+    expect(migratedYaml.schemaVersion).toBe(4);
     expect(migratedYaml.version).toBeUndefined();
     expect((migratedYaml.project as Record<string, unknown>).language).toBe('es');
     expect((migratedYaml.project as Record<string, unknown>).ticketPrefix).toBe('FIV');

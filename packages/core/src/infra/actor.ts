@@ -1,292 +1,229 @@
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
+import path from 'node:path';
 import { BacklogError } from '../domain/errors.ts';
-import type { ActorContext, ActorName, TicketFrontmatter } from '../domain/types.ts';
+import { ROSTER_KEY_REGEX } from '../domain/schema.ts';
+import type {
+  ActorContext,
+  ActorName,
+  ActorRole,
+  RosterConfig,
+  TicketFrontmatter,
+} from '../domain/types.ts';
+import {
+  CliOrcaAdapter,
+  extractWorktreePath,
+  parseWorkerShowResponse,
+  resolveDispatchAssignment,
+  type OrcaCliPort,
+  type OrcaWorkerDetail,
+  type OrcaWorkerSummary,
+} from './orca-cli.ts';
+import { resolveBacklogLocations } from './worktree.ts';
 
-const execFileAsync = promisify(execFile);
+export {
+  CliOrcaAdapter,
+  extractWorktreePath,
+  parseWorkerShowResponse,
+  resolveDispatchAssignment,
+  type OrcaCliPort,
+  type OrcaWorkerDetail,
+  type OrcaWorkerSummary,
+};
 
-export interface OrcaWorkerSummary {
-  dispatchId: string;
-  taskId: string;
-  state: string;
-  liveness: string;
-  agent?: string;
-  terminal?: string;
-  workspace?: string;
-}
+const RESERVED_ROSTER_TIERS = new Set(['orchestrator', 'owner', 'system', 'worker']);
 
-export interface OrcaWorkerDetail {
-  dispatchId: string;
-  sessionId: string | null;
-  terminalHandle: string | null;
-  agent: string | null;
-  model: string | null;
+export interface ActorResolutionContext {
+  currentWorktreeDir?: string | null;
+  mainWorktreeDir?: string | null;
+  roster?: RosterConfig | null;
 }
 
 /**
- * Puerto para consultar trabajadores activos en Orca sin acoplarse al binario.
- */
-export interface OrcaCliPort {
-  isAvailable(): boolean;
-  listWorkers(): Promise<OrcaWorkerSummary[]>;
-  showWorker(dispatchId: string): Promise<OrcaWorkerDetail | null>;
-}
-
-/**
- * Puerto de resolución de identidad del actor (§4.1).
+ * Puerto de resolución de identidad del actor (§2.3).
  */
 export interface ActorResolutionPort {
-  resolveActor(tickets: readonly TicketFrontmatter[]): Promise<ActorContext>;
+  resolveActor(
+    tickets: readonly TicketFrontmatter[],
+    context?: ActorResolutionContext,
+  ): Promise<ActorContext>;
 }
 
-interface RawWorkerShowResponse {
-  ok?: boolean;
-  result?: {
-    dispatchId?: string;
-    dispatch?: {
-      id?: string;
-      processIncarnation?: string | null;
-      assigneeHandle?: string | null;
-      assigneePaneKey?: string | null;
-    };
-    worker?: {
-      dispatchId?: string;
-      agentTerminalHandle?: string | null;
-      effects?: Array<{
-        kind?: string;
-        role?: string;
-        id?: string;
-        sessionId?: string;
-      }>;
-      startOptions?: {
-        agent?: string;
-        launch?: {
-          effective?: {
-            agent?: string;
-            model?: string;
-          };
-          requested?: {
-            agent?: string;
-            model?: string;
-          };
-        };
-      };
-    };
-    projection?: {
-      provider?: {
-        id?: string;
-        model?: string;
-      };
-    };
-    terminal?: string | null;
-    terminalResource?: {
-      terminalHandle?: string | null;
-      endpointIncarnation?: string | null;
-    };
-  };
+function isWorkerTierKey(value: string | null | undefined): value is string {
+  if (!value) return false;
+  return ROSTER_KEY_REGEX.test(value) && !RESERVED_ROSTER_TIERS.has(value);
 }
 
-interface RawWorkerListResponse {
-  ok?: boolean;
-  result?: {
-    workers?: OrcaWorkerSummary[];
-  };
-}
-
-function extractSessionFromIncarnation(value: string | null | undefined): string | null {
-  if (!value) {
-    return null;
-  }
-  if (value.startsWith('structured:')) {
-    return value.slice('structured:'.length) || null;
-  }
-  if (value.startsWith('structured-agent-session-')) {
-    const rest = value.slice('structured-agent-session-'.length);
-    const colon = rest.indexOf(':');
-    return (colon >= 0 ? rest.slice(0, colon) : rest) || null;
-  }
-  return null;
-}
-
-/**
- * Extrae los datos de sesión y modelo de la respuesta JSON de `worker-show --full`.
- */
-export function parseWorkerShowResponse(
-  raw: RawWorkerShowResponse,
-  dispatchId: string,
-): OrcaWorkerDetail | null {
-  if (!raw.ok || !raw.result) {
-    return null;
-  }
-  const res = raw.result;
-  const terminalEffect = res.worker?.effects?.find(
-    (item) => item.kind === 'terminal' && item.role === 'agent',
-  );
-  const sessionId =
-    terminalEffect?.sessionId ??
-    extractSessionFromIncarnation(res.dispatch?.processIncarnation) ??
-    extractSessionFromIncarnation(res.terminalResource?.endpointIncarnation) ??
-    extractSessionFromIncarnation(res.dispatch?.assigneePaneKey) ??
-    null;
-
-  const terminalHandle =
-    res.worker?.agentTerminalHandle ??
-    terminalEffect?.id ??
-    res.terminalResource?.terminalHandle ??
-    res.dispatch?.assigneeHandle ??
-    res.terminal ??
-    null;
-
-  const effective = res.worker?.startOptions?.launch?.effective;
-  const requested = res.worker?.startOptions?.launch?.requested;
-  const agent =
-    res.projection?.provider?.id ??
-    effective?.agent ??
-    requested?.agent ??
-    res.worker?.startOptions?.agent ??
-    null;
-  const model = res.projection?.provider?.model ?? effective?.model ?? requested?.model ?? null;
-
-  return {
-    dispatchId: res.dispatch?.id ?? res.worker?.dispatchId ?? res.dispatchId ?? dispatchId,
-    sessionId,
-    terminalHandle,
-    agent,
-    model,
-  };
-}
-
-/**
- * Adaptador real que invoca el binario indicado por `$ORCA_CLI_COMMAND`.
- */
-export class CliOrcaAdapter implements OrcaCliPort {
-  private readonly cliCommand: string | null;
-
-  constructor(env: NodeJS.ProcessEnv = process.env) {
-    const cmd = env.ORCA_CLI_COMMAND?.trim();
-    this.cliCommand = cmd && cmd.length > 0 ? cmd : null;
-  }
-
-  isAvailable(): boolean {
-    return this.cliCommand !== null;
-  }
-
-  async listWorkers(): Promise<OrcaWorkerSummary[]> {
-    if (!this.cliCommand) {
-      return [];
-    }
-    try {
-      const { stdout } = await execFileAsync(
-        this.cliCommand,
-        ['orchestration', 'worker-list', '--environment', 'local', '--json'],
-        { encoding: 'utf8', timeout: 5_000 },
-      );
-      const parsed = JSON.parse(stdout) as RawWorkerListResponse;
-      return parsed.ok && Array.isArray(parsed.result?.workers) ? parsed.result.workers : [];
-    } catch {
-      return [];
-    }
-  }
-
-  async showWorker(dispatchId: string): Promise<OrcaWorkerDetail | null> {
-    if (!this.cliCommand) {
-      return null;
-    }
-    try {
-      const { stdout } = await execFileAsync(
-        this.cliCommand,
-        ['orchestration', 'worker-show', '--dispatch', dispatchId, '--json', '--full'],
-        { encoding: 'utf8', timeout: 5_000 },
-      );
-      const parsed = JSON.parse(stdout) as RawWorkerShowResponse;
-      return parseWorkerShowResponse(parsed, dispatchId);
-    } catch {
-      return null;
-    }
-  }
-}
-
-function matchKnownActorName(value: string | null | undefined): ActorName | null {
-  if (!value) {
-    return null;
-  }
+function inferDefaultTierFromAgentString(value: string | null | undefined): string | null {
+  if (!value) return null;
   const normalized = value.toLowerCase();
   if (
     normalized.includes('antigravity') ||
     normalized.includes('gemini') ||
     normalized.includes('agy')
   ) {
-    return 'agy';
+    return 'builder';
   }
-  if (normalized.includes('sonnet')) {
-    return 'sonnet';
+  if (normalized.includes('sonnet')) return 'solver';
+  if (normalized.includes('haiku')) return 'runner';
+  return null;
+}
+
+function matchTierFromRoster(
+  orcaAgent: string | null | undefined,
+  orcaModel: string | null | undefined,
+  roster: RosterConfig | null | undefined,
+  preferredTier: string | null,
+): string | null {
+  if (!roster) return null;
+  const entries = Object.entries(roster).filter(([key]) => isWorkerTierKey(key));
+  const targetModel = orcaModel?.toLowerCase() ?? orcaAgent?.toLowerCase() ?? '';
+  if (targetModel) {
+    const modelMatches = entries
+      .filter(([, entry]) => entry.model && targetModel.includes(entry.model.toLowerCase()))
+      .map(([key]) => key);
+    if (modelMatches.length === 1 && modelMatches[0]) return modelMatches[0];
+    if (modelMatches.length > 1 && preferredTier && modelMatches.includes(preferredTier)) {
+      return preferredTier;
+    }
   }
-  if (normalized.includes('haiku')) {
-    return 'haiku';
-  }
-  if (normalized.includes('opus')) {
-    return 'opus';
+  const targetTool = orcaAgent?.toLowerCase() ?? '';
+  if (targetTool) {
+    const toolMatches = entries
+      .filter(([, entry]) => targetTool.includes(entry.tool.toLowerCase()))
+      .map(([key]) => key);
+    if (toolMatches.length === 1 && toolMatches[0]) return toolMatches[0];
+    if (toolMatches.length > 1 && preferredTier && toolMatches.includes(preferredTier)) {
+      return preferredTier;
+    }
   }
   return null;
 }
 
-/**
- * Traduce el nombre de agente/modelo reportado por Orca al nombre corto del backlog.
- */
-export function mapOrcaAgentToActorName(
-  orcaAgent: string | null | undefined,
-  fallback: ActorName = 'agy',
-): ActorName {
-  return matchKnownActorName(orcaAgent) ?? fallback;
+function defaultWorkerTier(roster: RosterConfig | null | undefined): string {
+  if (!roster || 'builder' in roster) return 'builder';
+  return Object.keys(roster).find((key) => isWorkerTierKey(key)) ?? 'builder';
+}
+
+function validateEnvTier(raw: string | undefined): string | null {
+  const trimmed = raw?.trim();
+  if (!trimmed) return null;
+  if (!isWorkerTierKey(trimmed)) {
+    throw new BacklogError(
+      'ACTOR_RESOLUTION_FAILED',
+      `LOOMWORK_TIER inválido "${trimmed}": debe ser una clave kebab-case distinta de owner/orchestrator/system/worker.`,
+    );
+  }
+  return trimmed;
 }
 
 /**
- * Resuelve el actor llamante combinando variables de entorno de Orca, tickets asignados y CLI de Orca.
+ * Resuelve el actor llamante según la precedencia de §2.3:
+ * 1. worktree enlazado → worker
+ * 2. orca-worker (sesión/terminal Orca) → worker
+ * 3. variables explícitas LOOMWORK_ROLE / LOOMWORK_TIER → env
+ * 4. sesión Orca sin worker → orchestrator
+ * 5. checkout principal sin variables → owner
  */
 export class OrcaActorResolver implements ActorResolutionPort {
   private readonly env: NodeJS.ProcessEnv;
   private readonly orca: OrcaCliPort;
+  private readonly cwd?: string;
+  private readonly fixedCurrentWorktreeDir?: string | null;
+  private readonly fixedMainWorktreeDir?: string | null;
+  private readonly fixedRoster?: RosterConfig | null;
 
-  constructor(options: { env?: NodeJS.ProcessEnv; orca?: OrcaCliPort } = {}) {
+  constructor(
+    options: {
+      env?: NodeJS.ProcessEnv;
+      orca?: OrcaCliPort;
+      cwd?: string;
+      currentWorktreeDir?: string | null;
+      mainWorktreeDir?: string | null;
+      roster?: RosterConfig | null;
+    } = {},
+  ) {
     this.env = options.env ?? process.env;
     this.orca = options.orca ?? new CliOrcaAdapter(this.env);
+    this.cwd = options.cwd ?? this.env.INIT_CWD;
+    this.fixedCurrentWorktreeDir = options.currentWorktreeDir;
+    this.fixedMainWorktreeDir = options.mainWorktreeDir;
+    this.fixedRoster = options.roster;
   }
 
-  async resolveActor(tickets: readonly TicketFrontmatter[]): Promise<ActorContext> {
+  private async resolveWorktreePair(
+    context?: ActorResolutionContext,
+  ): Promise<{ current: string | null; main: string | null }> {
+    const current = context?.currentWorktreeDir ?? this.fixedCurrentWorktreeDir ?? null;
+    const main = context?.mainWorktreeDir ?? this.fixedMainWorktreeDir ?? null;
+    if (current && main) {
+      return { current: path.resolve(current), main: path.resolve(main) };
+    }
+    if (!this.cwd) {
+      return { current: null, main: null };
+    }
+    try {
+      const loc = await resolveBacklogLocations(this.cwd);
+      return {
+        current: path.resolve(loc.currentWorktreeDir),
+        main: path.resolve(main ?? loc.mainWorktreeDir),
+      };
+    } catch {
+      return { current: null, main: null };
+    }
+  }
+
+  async resolveActor(
+    tickets: readonly TicketFrontmatter[],
+    context?: ActorResolutionContext,
+  ): Promise<ActorContext> {
     const sessionId = this.env.ORCA_AGENT_SESSION_ID?.trim() || null;
     const terminalHandle = this.env.ORCA_TERMINAL_HANDLE?.trim() || null;
+    const roster = context?.roster ?? this.fixedRoster ?? null;
+    const envTier = validateEnvTier(this.env.LOOMWORK_TIER);
+    const { current: currentWt, main: mainWt } = await this.resolveWorktreePair(context);
 
-    if (!sessionId && !terminalHandle) {
+    // Regla 1: worktree enlazado distinto del checkout principal -> siempre worker (fail closed).
+    if (currentWt && mainWt && currentWt !== mainWt) {
+      const assignedByWt = tickets.find(
+        (t) => t.assignee?.worktree && path.resolve(t.assignee.worktree) === currentWt,
+      );
+      const preferredTier =
+        assignedByWt && isWorkerTierKey(assignedByWt.role) ? assignedByWt.role : null;
+      const tier = preferredTier ?? envTier ?? defaultWorkerTier(roster);
+      const actor = `worker:${tier}` as ActorName;
       return {
-        role: 'titular',
-        actor: 'titular',
-        sessionId: null,
-        dispatchId: null,
-        terminalHandle: null,
+        role: 'worker',
+        tier,
+        actor,
+        ownedTicketId: assignedByWt?.id ?? null,
+        rule: 'worktree',
+        worktree: currentWt,
+        sessionId,
+        dispatchId: assignedByWt?.assignee?.dispatch ?? null,
+        terminalHandle,
         orcaAgent: null,
-        reason:
-          'Sin ORCA_AGENT_SESSION_ID ni ORCA_TERMINAL_HANDLE: sesión local del titular o panel.',
+        reason: assignedByWt
+          ? `Worktree enlazado (${currentWt}) asignado a ${assignedByWt.id} (${actor}).`
+          : `Worktree enlazado (${currentWt}) sin ticket asignado: worker sin propiedad (solo lectura).`,
       };
     }
 
-    const assignedTicket = sessionId
+    // Regla 2: coincidencia de worker en Orca.
+    const assignedBySession = sessionId
       ? tickets.find((t) => t.assignee?.session === sessionId)
       : undefined;
-
-    const workers = this.orca.isAvailable() ? await this.orca.listWorkers() : [];
+    const workers =
+      (sessionId || terminalHandle) && this.orca.isAvailable() ? await this.orca.listWorkers() : [];
 
     let matchedWorker = terminalHandle
       ? workers.find((w) => w.terminal === terminalHandle)
       : undefined;
-
-    if (!matchedWorker && assignedTicket?.assignee?.dispatch) {
-      matchedWorker = workers.find((w) => w.dispatchId === assignedTicket.assignee?.dispatch);
+    if (!matchedWorker && assignedBySession?.assignee?.dispatch) {
+      matchedWorker = workers.find((w) => w.dispatchId === assignedBySession.assignee?.dispatch);
     }
 
     let matchedDetail: OrcaWorkerDetail | null = null;
     if (!matchedWorker && sessionId && this.orca.isAvailable()) {
-      const liveWorkers = workers.filter((w) => w.liveness === 'live');
-      for (const candidate of liveWorkers) {
+      for (const candidate of workers.filter((w) => w.liveness === 'live')) {
         const detail = await this.orca.showWorker(candidate.dispatchId);
         if (detail?.sessionId === sessionId) {
           matchedWorker = candidate;
@@ -296,93 +233,124 @@ export class OrcaActorResolver implements ActorResolutionPort {
       }
     }
 
-    if (matchedWorker || assignedTicket || terminalHandle?.startsWith('structworker_')) {
-      const fallbackAgent =
-        assignedTicket &&
-        (assignedTicket.agent === 'agy' ||
-          assignedTicket.agent === 'sonnet' ||
-          assignedTicket.agent === 'haiku')
-          ? assignedTicket.agent
-          : 'agy';
-
-      let actor = matchKnownActorName(matchedWorker?.agent);
-      if (!actor && matchedWorker && this.orca.isAvailable()) {
-        matchedDetail ??= await this.orca.showWorker(matchedWorker.dispatchId);
-        actor =
-          matchKnownActorName(matchedDetail?.model) ?? matchKnownActorName(matchedDetail?.agent);
+    if (matchedWorker || assignedBySession || terminalHandle?.startsWith('structworker_')) {
+      if (matchedWorker && !matchedDetail && this.orca.isAvailable()) {
+        const hasModel = inferDefaultTierFromAgentString(matchedWorker.agent) !== null;
+        if (!hasModel) {
+          matchedDetail = await this.orca.showWorker(matchedWorker.dispatchId);
+        }
       }
-      const resolvedActor = actor ?? fallbackAgent;
+      const preferredTier =
+        assignedBySession && isWorkerTierKey(assignedBySession.role)
+          ? assignedBySession.role
+          : null;
+      const tier =
+        preferredTier ??
+        matchTierFromRoster(
+          matchedWorker?.agent ?? matchedDetail?.agent,
+          matchedDetail?.model,
+          roster,
+          preferredTier,
+        ) ??
+        inferDefaultTierFromAgentString(matchedWorker?.agent) ??
+        inferDefaultTierFromAgentString(matchedDetail?.model) ??
+        inferDefaultTierFromAgentString(matchedDetail?.agent) ??
+        envTier ??
+        defaultWorkerTier(roster);
+      const actor = `worker:${tier}` as ActorName;
       const resolvedOrcaAgent =
-        matchedWorker?.agent && matchKnownActorName(matchedWorker.agent)
-          ? matchedWorker.agent
-          : matchedDetail?.agent && matchedDetail?.model
-            ? `${matchedDetail.agent}/${matchedDetail.model}`
-            : (matchedWorker?.agent ?? matchedDetail?.model ?? null);
-
-      const reasons: string[] = [];
-      if (assignedTicket) {
-        reasons.push(`coincide con assignee.session de ${assignedTicket.id}`);
-      }
-      if (matchedWorker) {
-        reasons.push(
-          `worker vivo en Orca (${matchedWorker.dispatchId}, agente ${resolvedOrcaAgent ?? resolvedActor})`,
-        );
-      } else if (terminalHandle?.startsWith('structworker_')) {
-        reasons.push(`ORCA_TERMINAL_HANDLE de worker estructurado (${terminalHandle})`);
-      }
+        matchedWorker?.agent ??
+        (matchedDetail?.agent && matchedDetail?.model
+          ? `${matchedDetail.agent}/${matchedDetail.model}`
+          : (matchedDetail?.model ?? matchedDetail?.agent ?? null));
 
       return {
         role: 'worker',
-        actor: resolvedActor,
+        tier,
+        actor,
+        ownedTicketId: assignedBySession?.id ?? null,
+        rule: 'orca-worker',
+        worktree: assignedBySession?.assignee?.worktree ?? matchedDetail?.worktree ?? null,
         sessionId,
-        dispatchId: matchedWorker?.dispatchId ?? assignedTicket?.assignee?.dispatch ?? null,
+        dispatchId: matchedWorker?.dispatchId ?? assignedBySession?.assignee?.dispatch ?? null,
         terminalHandle,
         orcaAgent: resolvedOrcaAgent,
-        reason: `Identificado como worker (${resolvedActor}): ${reasons.join('; ')}.`,
+        reason: `Identificado como worker (${actor}) por sesión/terminal de Orca.`,
       };
     }
 
-    if (!sessionId) {
+    // Regla 3: variables explícitas LOOMWORK_ROLE / LOOMWORK_TIER (modo manual).
+    const rawEnvRole = this.env.LOOMWORK_ROLE?.trim();
+    if (rawEnvRole) {
+      if (rawEnvRole !== 'owner' && rawEnvRole !== 'orchestrator' && rawEnvRole !== 'worker') {
+        throw new BacklogError(
+          'ACTOR_RESOLUTION_FAILED',
+          `LOOMWORK_ROLE inválido "${rawEnvRole}": debe ser owner, orchestrator o worker.`,
+        );
+      }
+      const role: ActorRole = rawEnvRole;
+      if (role === 'worker') {
+        const tier = envTier ?? defaultWorkerTier(roster);
+        const actor = `worker:${tier}` as ActorName;
+        return {
+          role: 'worker',
+          tier,
+          actor,
+          ownedTicketId: null,
+          rule: 'env',
+          worktree: null,
+          sessionId,
+          dispatchId: null,
+          terminalHandle,
+          orcaAgent: null,
+          reason: `Modo manual: LOOMWORK_ROLE=worker con tier "${tier}".`,
+        };
+      }
       return {
-        role: 'titular',
-        actor: 'titular',
-        sessionId: null,
+        role,
+        tier: null,
+        actor: role,
+        ownedTicketId: null,
+        rule: 'env',
+        worktree: null,
+        sessionId,
         dispatchId: null,
         terminalHandle,
         orcaAgent: null,
-        reason: `Sin ORCA_AGENT_SESSION_ID y terminal (${terminalHandle}) no corresponde a un worker: sesión del titular.`,
+        reason: `Modo manual: LOOMWORK_ROLE=${role}.`,
       };
     }
 
+    // Regla 4: sesión Orca sin worker coincidente -> orchestrator.
+    if (sessionId) {
+      return {
+        role: 'orchestrator',
+        tier: null,
+        actor: 'orchestrator',
+        ownedTicketId: null,
+        rule: 'orca-session',
+        worktree: null,
+        sessionId,
+        dispatchId: null,
+        terminalHandle,
+        orcaAgent: null,
+        reason: `ORCA_AGENT_SESSION_ID (${sessionId}) activo sin coincidencia de worker: orchestrator.`,
+      };
+    }
+
+    // Regla 5: checkout principal sin variables Orca ni Loomwork -> owner.
     return {
-      role: 'opus',
-      actor: 'opus',
-      sessionId,
+      role: 'owner',
+      tier: null,
+      actor: 'owner',
+      ownedTicketId: null,
+      rule: 'main-checkout',
+      worktree: null,
+      sessionId: null,
       dispatchId: null,
       terminalHandle,
       orcaAgent: null,
-      reason: `ORCA_AGENT_SESSION_ID (${sessionId}) activo sin coincidencia con ningún worker ni ticket asignado: rol coordinador (opus).`,
+      reason: 'Checkout principal sin variables Orca ni Loomwork: sesión local del owner.',
     };
   }
-}
-
-export async function resolveDispatchSessionId(
-  orca: OrcaCliPort,
-  dispatchId: string,
-  explicitSessionId?: string | null,
-): Promise<string | null> {
-  if (explicitSessionId !== undefined && explicitSessionId !== null) {
-    return explicitSessionId;
-  }
-  if (!orca.isAvailable()) {
-    return null;
-  }
-  const detail = await orca.showWorker(dispatchId);
-  if (!detail) {
-    throw new BacklogError(
-      'ACTOR_RESOLUTION_FAILED',
-      `No se encontró el dispatch "${dispatchId}" en Orca (worker-show).`,
-    );
-  }
-  return detail.sessionId;
 }

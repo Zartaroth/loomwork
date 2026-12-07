@@ -19,7 +19,7 @@ function makeValidTicket(): Ticket {
   const sections = {
     spec: '## Objetivo\n\nConstruir el módulo de clientes.',
     plan: '- [ ] T1 Crear endpoints',
-    log: '- 2026-12-03T22:20:00.000Z · agy · Migración preparada.',
+    log: '- 2026-12-03T22:20:00.000Z · worker:builder · Migración preparada.',
     report: 'Pendiente.',
   };
   return {
@@ -29,7 +29,7 @@ function makeValidTicket(): Ticket {
       type: 'feature',
       phase: 1,
       area: ['api', 'docs'],
-      agent: 'agy',
+      role: 'builder',
       size: 'L',
       priority: 'alta',
       status: 'in-progress',
@@ -39,33 +39,33 @@ function makeValidTicket(): Ticket {
       branch: 'feature/api-customers',
       pr: 26,
       github: { issue: 31, item: 'PVTI_789' },
-      created: { at: '2026-12-03T22:10:00.000Z', by: 'opus' },
+      created: { at: '2026-12-03T22:10:00.000Z', by: 'orchestrator' },
       history: [
-        { at: '2026-12-03T22:10:00.000Z', by: 'opus', action: 'create', to: 'backlog' },
+        { at: '2026-12-03T22:10:00.000Z', by: 'orchestrator', action: 'create', to: 'backlog' },
         {
           at: '2026-12-03T22:12:00.000Z',
-          by: 'opus',
+          by: 'orchestrator',
           action: 'move',
           from: 'backlog',
           to: 'ready',
         },
         {
           at: '2026-12-03T22:15:00.000Z',
-          by: 'agy',
+          by: 'worker:builder',
           action: 'move',
           from: 'ready',
           to: 'planning',
         },
         {
           at: '2026-12-03T22:16:00.000Z',
-          by: 'agy',
+          by: 'worker:builder',
           action: 'move',
           from: 'planning',
           to: 'plan-review',
         },
         {
           at: '2026-12-03T22:18:00.000Z',
-          by: 'opus',
+          by: 'orchestrator',
           action: 'move',
           from: 'plan-review',
           to: 'in-progress',
@@ -119,16 +119,16 @@ status: backlog
 title: Ticket desordenado
 id: FIV-0001
 created:
-  by: opus
+  by: orchestrator
   at: 2026-12-03T22:10:00.000Z
 history:
   - to: backlog
     action: create
-    by: opus
+    by: orchestrator
     at: 2026-12-03T22:10:00.000Z
 priority: media
 size: M
-agent: agy
+role: builder
 area: [tools]
 phase: 0
 type: chore
@@ -154,7 +154,7 @@ Cuerpo con CRLF\r\n\r\n`;
       'type',
       'phase',
       'area',
-      'agent',
+      'role',
       'size',
       'priority',
       'status',
