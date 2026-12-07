@@ -51,12 +51,14 @@ checkout; manual mode uses `LOOMWORK_ROLE` / `LOOMWORK_TIER`):
 
 ```bash
 pnpm lw whoami                         # resolved role, tier, owned ticket and rule
-pnpm lw board                          # columns
+pnpm lw board                          # columns and the WIP counter
 pnpm lw show LW-0007                   # your ticket: its spec is your brief
+pnpm lw dor LW-0007                    # Definition of Ready checklist (--json), no move
 pnpm lw create --title "…" --type feature --role builder
 pnpm lw edit LW-0007 --role solver     # update ticket role (--spec-file, --epic…)
 pnpm lw assign LW-0007 --dispatch ctx_… [--worktree /path/to/wt]
-pnpm lw start LW-0007                  # when you begin (ready → planning)
+pnpm lw start LW-0007                  # when you begin (ready → planning), within WIP limits
+pnpm lw start LW-0007 --force          # Owner only: start over the WIP limit (recorded)
 pnpm lw plan LW-0007 --file plan.md    # write Plan tasks (- [ ] T1 …)
 pnpm lw plan-submit LW-0007            # submit Plan (→ plan-review / in-progress)
 pnpm lw task LW-0007 T1 --done         # check off a Plan task (--undone to uncheck)
@@ -75,5 +77,9 @@ pnpm lw epic close EPIC-01             # close when all tickets are done/discard
 pnpm lw epic discard EPIC-01 --reason "…"
 pnpm lw epic reopen EPIC-01            # reopen closed or discarded epic
 ```
+
+`move <id> ready` checks the Definition of Ready and `start` the WIP limits
+([SDD §4.5–4.6](docs/sdd/04-backlog-model.md#45-definition-of-ready)); both are
+configured in the `dor` and `wip` sections of `loomwork.yaml`.
 
 CLI messages are still in Spanish until LW-0009.

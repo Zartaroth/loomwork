@@ -1,5 +1,6 @@
 import type { BoardSummary } from '../core/board.ts';
 import type { CheckResult } from '../core/check.ts';
+import type { DorReport } from '../domain/readiness.ts';
 import type {
   EpicDetail,
   EpicListEntry,
@@ -96,7 +97,16 @@ export function formatBoard(summary: BoardSummary): string {
     summary.phase === 'all'
       ? `Tablero completo (${summary.total} tickets)`
       : `Tablero · Fase ${summary.phase} (${summary.total} tickets)`;
-  const lines = [header, '='.repeat(header.length)];
+  const lines = [
+    header,
+    '='.repeat(header.length),
+    `WIP ${summary.wip.active}/${summary.wip.maxActive} (max ${summary.wip.maxActivePerActor} per actor)`,
+  ];
+  for (const over of summary.wip.over) {
+    lines.push(
+      `  ! over limit ${over.limit}${over.actorKey ? ` for ${over.actorKey}` : ''}: ${over.active.join(', ')}`,
+    );
+  }
 
   for (const col of summary.columns) {
     lines.push(`\n${col.label} (${col.count})`);
@@ -109,6 +119,16 @@ export function formatBoard(summary: BoardSummary): string {
     }
   }
   return lines.join('\n');
+}
+
+export function formatDorReport(report: DorReport): string {
+  const failed = report.rules.filter((r) => !r.ok).length;
+  const header = report.ready
+    ? `${report.ticketId}: meets the Definition of Ready.`
+    : `${report.ticketId}: fails the Definition of Ready (${failed} rule(s)).`;
+  return [header, ...report.rules.map((r) => `  ${r.ok ? '✓' : '✗'} ${r.id}: ${r.message}`)].join(
+    '\n',
+  );
 }
 
 export function formatCheck(result: CheckResult): string {

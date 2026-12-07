@@ -224,12 +224,13 @@ export function registerMutationCommands(
       .description('Mueve un ticket a otro estado validando transición, dependencias y rol')
       .option('--reason <motivo>', 'Motivo obligatorio para ciertos estados')
       .option('--pr <numero>', 'Número de PR')
-      .option('--branch <rama>', 'Rama asociada'),
+      .option('--branch <rama>', 'Rama asociada')
+      .option('--force', 'Owner only: start above the WIP limit (recorded in history)'),
   ).action(
     async (
       rawId: string,
       rawStatus: string,
-      opts: { reason?: string; pr?: string; branch?: string },
+      opts: { reason?: string; pr?: string; branch?: string; force?: boolean },
       cmd: Command,
     ) => {
       const toStatus = TicketStatusSchema.parse(rawStatus);
@@ -237,6 +238,7 @@ export function registerMutationCommands(
         reason: opts.reason,
         pr: opts.pr !== undefined ? parsePositiveInt(opts.pr, 'pr') : undefined,
         branch: opts.branch,
+        force: opts.force === true ? true : undefined,
       });
       emitMutation(result, `movido a ${toStatus}`, cmd, onAfterWrite);
     },
@@ -246,10 +248,12 @@ export function registerMutationCommands(
     program
       .command('start <id>')
       .description('Atajo: ready → planning')
-      .option('--branch <rama>', 'Rama de trabajo'),
-  ).action(async (rawId: string, opts: { branch?: string }, cmd: Command) => {
+      .option('--branch <rama>', 'Rama de trabajo')
+      .option('--force', 'Owner only: start above the WIP limit (recorded in history)'),
+  ).action(async (rawId: string, opts: { branch?: string; force?: boolean }, cmd: Command) => {
     const result = await getService().start(await parseTicketId(rawId, getService), {
       branch: opts.branch,
+      force: opts.force === true ? true : undefined,
     });
     emitMutation(result, 'iniciado (planning)', cmd, onAfterWrite);
   });

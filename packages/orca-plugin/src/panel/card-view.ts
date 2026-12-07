@@ -47,6 +47,7 @@ function buildTicketBadges(
   prBadge: string;
   depsBadge: string;
   areasHtml: string;
+  dorBadge: string;
 } {
   const fm = card.frontmatter;
   const liveDot = card.liveAgent
@@ -73,7 +74,33 @@ function buildTicketBadges(
     .map((area) => `<span class="chip chip-area">${escapeHtmlText(area)}</span>`)
     .join('');
 
-  return { liveDot, epicBadge, prBadge, depsBadge, areasHtml };
+  return { liveDot, epicBadge, prBadge, depsBadge, areasHtml, dorBadge: renderDorBadge(card) };
+}
+
+/** Reglas de la Definition of Ready que incumple un ticket en `ready` (vacío si no aplica). */
+export function failingDorRules(card: TicketCardDto): string[] {
+  if (card.frontmatter.status !== 'ready' || !card.dor || card.dor.ready) {
+    return [];
+  }
+  return card.dor.rules.filter((r) => !r.ok).map((r) => `${r.id}: ${r.message}`);
+}
+
+function renderDorBadge(card: TicketCardDto): string {
+  const failing = failingDorRules(card);
+  if (failing.length === 0) {
+    return '';
+  }
+  return `<span class="chip chip-dor-warn" title="${escapeHtmlText(`Fails the Definition of Ready:\n${failing.join('\n')}`)}">⚠ DoR</span>`;
+}
+
+export function renderWipBadge(
+  wip: NonNullable<NonNullable<PanelAppState['snapshot']>['wip']>,
+): string {
+  const over = wip.over.length > 0;
+  const title = over
+    ? `WIP over the limit: ${wip.over.map((v) => `${v.actorKey ?? 'total'} ${v.active.length}/${v.limit}`).join(', ')}`
+    : `Active tickets (planning, plan-review, in-progress). Max ${wip.maxActivePerActor} per actor.`;
+  return `<span class="wip-badge${over ? ' is-over' : ''}" title="${escapeHtmlText(title)}">WIP ${wip.active}/${wip.maxActive}</span>`;
 }
 
 export function renderKanbanCard(card: TicketCardDto, state: PanelAppState): string {
@@ -92,7 +119,10 @@ export function renderKanbanCard(card: TicketCardDto, state: PanelAppState): str
     .filter(Boolean)
     .join(' ');
 
-  const { liveDot, epicBadge, prBadge, depsBadge, areasHtml } = buildTicketBadges(card, state);
+  const { liveDot, epicBadge, prBadge, depsBadge, areasHtml, dorBadge } = buildTicketBadges(
+    card,
+    state,
+  );
 
   return `
     <article
@@ -120,6 +150,7 @@ export function renderKanbanCard(card: TicketCardDto, state: PanelAppState): str
         ${areasHtml}
         ${prBadge}
         ${depsBadge}
+        ${dorBadge}
       </div>
     </article>
   `;
@@ -139,7 +170,7 @@ export function renderCompactListRow(card: TicketCardDto, state: PanelAppState):
     .filter(Boolean)
     .join(' ');
 
-  const { liveDot, epicBadge, prBadge, depsBadge } = buildTicketBadges(card, state);
+  const { liveDot, epicBadge, prBadge, depsBadge, dorBadge } = buildTicketBadges(card, state);
 
   return `
     <article
@@ -163,6 +194,7 @@ export function renderCompactListRow(card: TicketCardDto, state: PanelAppState):
         ${epicBadge}
         ${prBadge}
         ${depsBadge}
+        ${dorBadge}
       </div>
     </article>
   `;

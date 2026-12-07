@@ -96,6 +96,8 @@ export interface MoveTicketOptions {
   reason?: string;
   pr?: number;
   branch?: string;
+  /** Solo el Owner: pasa por encima del límite WIP en `start` y queda en el historial. */
+  force?: boolean;
 }
 
 export interface MutationResult {

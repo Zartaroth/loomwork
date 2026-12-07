@@ -117,7 +117,34 @@ export {
   TicketStatusSchema,
   TicketTypeSchema,
   isValidActorName,
+  DorConfigSchema,
+  WipConfigSchema,
 } from './domain/schema.ts';
+export {
+  DEFAULT_DOR_CONFIG,
+  READY_SIZES,
+  evaluateDefinitionOfReady,
+  formatDorFailure,
+  normalizeSpecHeading,
+  parseSpecSubsections,
+  resolveDorConfig,
+  type DorConfig,
+  type DorReport,
+  type DorRuleId,
+  type DorRuleResult,
+} from './domain/readiness.ts';
+export {
+  DEFAULT_WIP_CONFIG,
+  WIP_ACTIVE_STATUSES,
+  evaluateWipForStart,
+  formatWipViolation,
+  resolveWipConfig,
+  summarizeWip,
+  wipActorKey,
+  type WipConfig,
+  type WipSummary,
+  type WipViolation,
+} from './domain/wip.ts';
 export {
   SECTION_HEADINGS,
   appendLogEntry,

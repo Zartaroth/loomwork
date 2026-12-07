@@ -12,6 +12,7 @@ import {
   type OrcaWorkerDetail,
   type OrcaWorkerSummary,
 } from '../actor.ts';
+import { READY_SPEC } from '../../test-support/ready-spec.ts';
 
 const execFileAsync = promisify(execFile);
 
@@ -138,11 +139,7 @@ describe('LW-0008 generic roles and fail-closed identity', () => {
   it('AC1: linked worktree identity and fail-closed permissions', async () => {
     const { root, repoDir, loomworkDir } = await createTempGitRepo();
 
-    const specPath = await createSpecFile(
-      root,
-      'spec-lw1.md',
-      '## Objective\nTest incident.\n\n## Done when\n- [ ] AC1\n',
-    );
+    const specPath = await createSpecFile(root, 'spec-lw1.md', `${READY_SPEC}\n`);
     await runLw(
       [
         'create',
@@ -345,7 +342,7 @@ describe('LW-0008 generic roles and fail-closed identity', () => {
     const { root, repoDir, loomworkDir } = await createTempGitRepo({ rosterYaml: customRoster });
 
     // Create & edit with custom tier `reviewer`.
-    const specPath = await createSpecFile(root, 'spec-rev.md', '## Objective\nReview.\n');
+    const specPath = await createSpecFile(root, 'spec-rev.md', `${READY_SPEC}\n`);
     await runLw(
       [
         'create',

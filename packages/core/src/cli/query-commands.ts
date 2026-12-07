@@ -16,6 +16,7 @@ import {
 import {
   formatBoard,
   formatCheck,
+  formatDorReport,
   formatInitResult,
   formatMigrateSummary,
   formatSyncInitResult,
@@ -152,6 +153,19 @@ export function registerQueryCommands(
       return;
     }
     writeStdout(formatTicketDetail(ticket, epicSummary));
+  });
+
+  addJsonOption(
+    program
+      .command('dor <id>')
+      .description('Prints the Definition of Ready checklist of a ticket without moving it'),
+  ).action(async (rawId: string, _opts, cmd: Command) => {
+    const report = await getService().dor(await parseTicketId(rawId, getService));
+    if (isJsonMode(cmd)) {
+      printJson({ ok: true, dor: report });
+      return;
+    }
+    writeStdout(formatDorReport(report));
   });
 
   addJsonOption(

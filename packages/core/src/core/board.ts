@@ -1,3 +1,4 @@
+import { summarizeWip, type WipSummary } from '../domain/wip.ts';
 import { getStatusColumnLabel } from '../domain/status-labels.ts';
 import {
   TICKET_STATUSES,
@@ -18,6 +19,8 @@ export interface BoardSummary {
   total: number;
   phase: TicketPhase | 'all';
   columns: BoardColumn[];
+  /** Contadores WIP de todo el backlog (§4.6), sin filtrar por fase. */
+  wip: WipSummary;
 }
 
 /**
@@ -26,7 +29,7 @@ export interface BoardSummary {
 export function buildBoardSummary(
   tickets: readonly TicketFrontmatter[],
   phaseFilter?: TicketPhase | null,
-  config?: Pick<BacklogConfig, 'project' | 'statuses'> | null,
+  config?: Pick<BacklogConfig, 'project' | 'statuses' | 'wip'> | null,
 ): BoardSummary {
   const filtered =
     phaseFilter === undefined ? tickets : tickets.filter((t) => t.phase === phaseFilter);
@@ -51,5 +54,6 @@ export function buildBoardSummary(
         tickets: items,
       };
     }),
+    wip: summarizeWip(tickets, config ?? {}),
   };
 }

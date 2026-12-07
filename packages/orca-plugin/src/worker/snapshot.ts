@@ -1,10 +1,14 @@
 import {
   canActorPerformAction,
+  evaluateDefinitionOfReady,
   getAllowedTransitions,
   readAllEpics,
   readAllTickets,
   readBacklogConfig,
   runBacklogCheck,
+  summarizeWip,
+  type AllowedTransitionOption,
+  type DorReport,
   type TicketFrontmatter,
   type TicketId,
 } from '../../vendor/backlog-core.mjs';
@@ -19,6 +23,26 @@ import type { OrcaWorkerApi, WorkspaceListItem } from '../types/orca-api.ts';
 import { OWNER_ACTOR } from './identity.ts';
 import type { ResolvedBacklogLocation } from './location.ts';
 import { resolveGithubRepoUrl, type PrStatusCache } from './pr-cache.ts';
+
+/**
+ * El núcleo rechaza con `DOR_FAILED` toda entrada a `ready` que no cumple la Definition of
+ * Ready: el panel desactiva esa columna con las reglas incumplidas como motivo.
+ */
+export function applyDorToTransitions(
+  transitions: readonly AllowedTransitionOption[],
+  dor: DorReport,
+): AllowedTransitionOption[] {
+  if (dor.ready) {
+    return [...transitions];
+  }
+  const reason = `Definition of Ready: ${dor.rules
+    .filter((r) => !r.ok)
+    .map((r) => r.message)
+    .join(' ')}`;
+  return transitions.map((t) =>
+    t.to === 'ready' && t.allowed ? { ...t, allowed: false, reason } : t,
+  );
+}
 
 export async function createBacklogSnapshot(options: {
   orca: OrcaWorkerApi;
@@ -67,7 +91,11 @@ export async function createBacklogSnapshot(options: {
       if (fm.pr) {
         prNumbers.push(fm.pr);
       }
-      const allowedTransitions = getAllowedTransitions(fm, OWNER_ACTOR, ticketsById);
+      const dor = evaluateDefinitionOfReady(fm, entry.sections.spec, config, ticketsById);
+      const allowedTransitions = applyDorToTransitions(
+        getAllowedTransitions(fm, OWNER_ACTOR, ticketsById),
+        dor,
+      );
       const { depsInfo, pendingCount } = computePendingDeps(fm, ticketsById);
       const liveAgent = resolveTicketLiveAgent(fm, agentRecords, workspaces);
       const prStatus = fm.pr ? prCache.getCached(fm.pr) : null;
@@ -95,6 +123,7 @@ export async function createBacklogSnapshot(options: {
           approve: canActorPerformAction('approve', OWNER_ACTOR, fm).allowed,
           reject: canActorPerformAction('reject', OWNER_ACTOR, fm).allowed,
         },
+        dor,
       };
     });
 
@@ -116,6 +145,10 @@ export async function createBacklogSnapshot(options: {
       })),
       tickets: cards,
       checkIssuesCount: checkResult.issues.length,
+      wip: summarizeWip(
+        rawTickets.map((t) => t.frontmatter),
+        config,
+      ),
       updatedAt: new Date().toISOString(),
     };
   } catch (error) {

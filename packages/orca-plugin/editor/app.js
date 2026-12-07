@@ -407,7 +407,26 @@
     const prBadge = fm.pr ? `<span class="chip chip-pr pr-${card.prStatus?.state ?? "open"}" title="PR #${fm.pr}${card.prStatus ? ` (${card.prStatus.label})` : ""}">#${fm.pr}${card.prStatus ? ` \xB7 ${escapeHtmlText(card.prStatus.label)}` : ""}</span>` : "";
     const depsBadge = card.pendingDepsCount > 0 ? `<span class="chip chip-deps-pending" title="Dependencias pendientes de finalizar">${card.pendingDepsCount} dep.</span>` : fm.deps.length > 0 ? `<span class="chip chip-deps-ok" title="Todas las dependencias est\xE1n hechas">${fm.deps.length} dep. \u2713</span>` : "";
     const areasHtml = fm.area.map((area) => `<span class="chip chip-area">${escapeHtmlText(area)}</span>`).join("");
-    return { liveDot, epicBadge, prBadge, depsBadge, areasHtml };
+    return { liveDot, epicBadge, prBadge, depsBadge, areasHtml, dorBadge: renderDorBadge(card) };
+  }
+  function failingDorRules(card) {
+    if (card.frontmatter.status !== "ready" || !card.dor || card.dor.ready) {
+      return [];
+    }
+    return card.dor.rules.filter((r) => !r.ok).map((r) => `${r.id}: ${r.message}`);
+  }
+  function renderDorBadge(card) {
+    const failing = failingDorRules(card);
+    if (failing.length === 0) {
+      return "";
+    }
+    return `<span class="chip chip-dor-warn" title="${escapeHtmlText(`Fails the Definition of Ready:
+${failing.join("\n")}`)}">\u26A0 DoR</span>`;
+  }
+  function renderWipBadge(wip) {
+    const over = wip.over.length > 0;
+    const title = over ? `WIP over the limit: ${wip.over.map((v) => `${v.actorKey ?? "total"} ${v.active.length}/${v.limit}`).join(", ")}` : `Active tickets (planning, plan-review, in-progress). Max ${wip.maxActivePerActor} per actor.`;
+    return `<span class="wip-badge${over ? " is-over" : ""}" title="${escapeHtmlText(title)}">WIP ${wip.active}/${wip.maxActive}</span>`;
   }
   function renderKanbanCard(card, state) {
     const fm = card.frontmatter;
@@ -421,7 +440,10 @@
       isSelected ? "is-selected" : "",
       isDragging ? "is-dragging" : ""
     ].filter(Boolean).join(" ");
-    const { liveDot, epicBadge, prBadge, depsBadge, areasHtml } = buildTicketBadges(card, state);
+    const { liveDot, epicBadge, prBadge, depsBadge, areasHtml, dorBadge } = buildTicketBadges(
+      card,
+      state
+    );
     return `
     <article
       class="${classes}"
@@ -448,6 +470,7 @@
         ${areasHtml}
         ${prBadge}
         ${depsBadge}
+        ${dorBadge}
       </div>
     </article>
   `;
@@ -462,7 +485,7 @@
       isFocused ? "is-focused" : "",
       isSelected ? "is-selected" : ""
     ].filter(Boolean).join(" ");
-    const { liveDot, epicBadge, prBadge, depsBadge } = buildTicketBadges(card, state);
+    const { liveDot, epicBadge, prBadge, depsBadge, dorBadge } = buildTicketBadges(card, state);
     return `
     <article
       class="${classes}"
@@ -485,6 +508,7 @@
         ${epicBadge}
         ${prBadge}
         ${depsBadge}
+        ${dorBadge}
       </div>
     </article>
   `;
@@ -778,6 +802,7 @@
         <div class="brand">
           <span class="brand-title">Backlog</span>
           ${snapshot?.status === "ready" ? `<span class="repo-badge" title="${escapeHtmlText(snapshot.backlogDir ?? "")}">${snapshot.source === "setting" ? "Ruta manual" : escapeHtmlText(snapshot.config?.project.name ?? "backlog")}</span>` : ""}
+          ${snapshot?.status === "ready" && snapshot.wip ? renderWipBadge(snapshot.wip) : ""}
           ${snapshot && snapshot.checkIssuesCount > 0 ? `<span class="badge-warn" title="Problemas detectados por backlog check">${snapshot.checkIssuesCount} avisos</span>` : ""}
         </div>
       </div>
@@ -1066,6 +1091,17 @@
   }
 
   // src/panel/detail-drawer.ts
+  function renderDorWarning(card) {
+    const failing = failingDorRules(card);
+    if (failing.length === 0) {
+      return "";
+    }
+    return `
+    <div class="drawer-section dor-warning" role="status">
+      <div class="section-label"><span class="chip chip-dor-warn">\u26A0 DoR</span> Fails the Definition of Ready</div>
+      <ul class="dor-rules">${failing.map((rule) => `<li>${escapeHtmlText(rule)}</li>`).join("")}</ul>
+    </div>`;
+  }
   function buildHistoryTimeline(card) {
     const entries = [];
     for (const h of card.frontmatter.history) {
@@ -1229,6 +1265,7 @@
 
       <div class="drawer-body">
         ${linksHtml}
+        ${renderDorWarning(card)}
 
         <div class="drawer-section">
           <div class="section-label">Acciones permitidas (owner)</div>

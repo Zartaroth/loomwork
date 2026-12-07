@@ -110,25 +110,69 @@ code changes. A worker inside a linked worktree with no owned ticket
 
 ## 4.5 Definition of Ready
 
-`→ ready` is rejected, with the failing rules listed, unless:
+Every transition into `ready` (`move <id> ready` from `backlog`, and the moves
+back to `ready` from `planning`, `plan-review`, `in-progress` or `blocked`) is
+rejected with `DOR_FAILED` unless all the rules below hold. The refusal lists
+**every** failing rule at once, not only the first:
 
-- the spec has the sections the configuration requires (by default objective,
-  context, scope and "done when", each non-empty);
-- "done when" has at least one checkbox;
-- the size is not XL;
-- every dependency is `done`;
-- the role is set and exists in the roster;
-- the tests policy of [09](09-test-driven-workflow.md) is met. The acceptance
-  criteria have ids, and a `bug` names the regression test to write.
+- **sections** — the Spec has each required section as a `###` heading, not
+  empty. Headings match case-insensitively and without punctuation
+  (`### Done when:` → `done-when`), and by leading words (`### Context to read`
+  satisfies `context`);
+- **done-when** — "Done when" has at least one checkbox;
+- **acceptance-ids** — when `requireAcceptanceIds`, "Done when" has at least one
+  acceptance criterion with an id (`- [ ] AC1 …`) and no id is repeated. Other
+  checkboxes are process items (red commit first, checks green, PR with a
+  changeset) and are allowed;
+- **size** — S, M or L (an XL is refused: split it);
+- **deps** — every dependency is `done`;
+- **role** — the ticket role exists in the roster;
+- **bug-regression-test** — when `bugNeedsRegressionTest`, a `bug` names its
+  regression test in "Done when" (the tests policy of
+  [09](09-test-driven-workflow.md)).
 
-Rules are configurable per project in `loomwork.yaml`.
+When pending dependencies are the only failure of `backlog → ready`, the error
+stays `DEPENDENCY_NOT_MET`.
+
+The rules are configured in `loomwork.yaml`; every key is optional and these are
+the defaults when the `dor` section or a key is missing:
+
+```yaml
+dor:
+  requiredSections: [objective, context, scope, done-when]
+  requireAcceptanceIds: true
+  bugNeedsRegressionTest: true
+```
+
+`lw dor <id>` (also `--json`) prints the checklist without moving the ticket, so
+a spec can be fixed before `move`. `lw check` warns (`DOR_NOT_MET`), without
+failing, about tickets already in `ready` that do not meet the DoR, so backlogs
+created before these rules keep working. The Orca panel shows a warning badge on
+those tickets, lists the failing rules in the detail panel and disables the drop
+into `ready` with the reason.
 
 ## 4.6 WIP limits
 
-`loomwork.yaml` sets a maximum of tickets in `planning`, `plan-review` or
-`in-progress`, per actor and in total (default 4, the number Orca recommends
-for parallel workers). `start` beyond the limit is rejected with the reason;
-the boards show the counters.
+A ticket is **active** in `planning`, `plan-review` or `in-progress`. `start`
+(`ready → planning`) is rejected with `WIP_LIMIT`, naming the active tickets,
+when it would exceed either limit:
+
+```yaml
+wip:
+  maxActive: 4 # whole backlog (the number Orca recommends for parallel workers)
+  maxActivePerActor: 2 # per assignee
+```
+
+Both keys are optional, with the defaults above. The per-actor limit groups
+tickets by assignee: its dispatch, else its session, else its worktree; an
+unassigned ticket counts for the actor that started it.
+
+The Owner can pass `--force` (`start <id> --force` or `move <id> planning
+--force`) to go over the limit; the history entry records `forced: true` and the
+limits it exceeded. Nobody else can use `--force`.
+
+`lw board` and the Orca board header show the counter (`WIP 3/4`), and
+`lw check` warns (`WIP_OVER_LIMIT`) when the backlog is already over a limit.
 
 ## 4.7 Storage guarantees
 

@@ -128,6 +128,7 @@ export const HistoryEntrySchema = z.object({
   reason: z.string().min(1).optional(),
   pr: z.number().int().positive().optional(),
   rules: HistoryRuleVersionSchema.optional(),
+  forced: z.literal(true).optional(),
 });
 
 export const EpicHistoryEntrySchema = z.object({
@@ -195,6 +196,31 @@ const RolesDescriptionSchema = z.strictObject({
   system: z.string().trim().min(1),
 });
 
+const SpecHeadingKeySchema = z
+  .string()
+  .trim()
+  .regex(
+    /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+    'Cada sección de dor.requiredSections va en kebab-case (p. ej. done-when).',
+  );
+
+/**
+ * Sección `dor` (§4.5). Todas las claves son opcionales: las ausentes toman su valor por defecto.
+ */
+export const DorConfigSchema = z.strictObject({
+  requiredSections: z.array(SpecHeadingKeySchema).optional(),
+  requireAcceptanceIds: z.boolean().optional(),
+  bugNeedsRegressionTest: z.boolean().optional(),
+});
+
+/**
+ * Sección `wip` (§4.6). Todas las claves son opcionales: las ausentes toman su valor por defecto.
+ */
+export const WipConfigSchema = z.strictObject({
+  maxActive: z.number().int().positive().optional(),
+  maxActivePerActor: z.number().int().positive().optional(),
+});
+
 export const BacklogConfigSchema = z.strictObject({
   schemaVersion: z.literal(4),
   project: ConfigProjectSchema,
@@ -205,8 +231,8 @@ export const BacklogConfigSchema = z.strictObject({
   roster: RosterSchema,
   github: GithubConfigSchema,
   orca: PlainObjectSchema.default({}),
-  wip: PlainObjectSchema.optional(),
-  dor: PlainObjectSchema.optional(),
+  wip: WipConfigSchema.optional(),
+  dor: DorConfigSchema.optional(),
   tdd: PlainObjectSchema.optional(),
 });
 

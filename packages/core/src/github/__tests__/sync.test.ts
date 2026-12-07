@@ -10,6 +10,7 @@ import type { ActorContext } from '../../domain/types.ts';
 import { PROJECT_FIELD_NAMES } from '../mapping.ts';
 import { runGithubSync, runGithubSyncInit } from '../sync.ts';
 import { FakeGitHubPort } from './fake-github-port.ts';
+import { READY_SPEC } from '../../test-support/ready-spec.ts';
 
 const execFileAsync = promisify(execFile);
 const tempDirs: string[] = [];
@@ -148,7 +149,7 @@ describe('Sincronización GitHub Projects con doble de GitHubPort', () => {
       role: 'builder',
       size: 'L',
       priority: 'alta',
-      body: '## Objetivo\n\nImplementar endpoints de clientes.\n',
+      body: `${READY_SPEC}\n\nImplementar endpoints de clientes.\n`,
     });
     await service.move('FIV-0001', 'ready');
     await service.assign('FIV-0001', 'ctx_agy', 'sess-agy');
@@ -162,6 +163,7 @@ describe('Sincronización GitHub Projects con doble de GitHubPort', () => {
 
     // Ticket sin fase (phase: null)
     await service.create({
+      spec: READY_SPEC,
       title: 'DPoP navegador',
       type: 'chore',
       phase: null,
@@ -246,6 +248,7 @@ describe('Sincronización GitHub Projects con doble de GitHubPort', () => {
     await runGithubSyncInit(service, fakeGh);
 
     await service.create({
+      spec: READY_SPEC,
       title: 'Ticket reabrible',
       type: 'fix',
       phase: 0,
@@ -277,6 +280,7 @@ describe('Sincronización GitHub Projects con doble de GitHubPort', () => {
 
     // Ticket 1 en in-review con PR #26 fusionado
     await service.create({
+      spec: READY_SPEC,
       title: 'PR listo para cerrar',
       type: 'feature',
       phase: 1,
@@ -292,6 +296,7 @@ describe('Sincronización GitHub Projects con doble de GitHubPort', () => {
 
     // Ticket 2 en in-progress con PR #27 ya fusionado (debe avisar y NO mover)
     await service.create({
+      spec: READY_SPEC,
       title: 'PR fusionado aún in-progress',
       type: 'fix',
       phase: 1,
@@ -345,6 +350,7 @@ describe('Sincronización GitHub Projects con doble de GitHubPort', () => {
     const fakeGh = new FakeGitHubPort();
 
     await service.create({
+      spec: READY_SPEC,
       title: 'Ticket en revisión',
       type: 'feature',
       phase: 0,
@@ -414,6 +420,7 @@ describe('Sincronización GitHub Projects con doble de GitHubPort', () => {
 
     // Crear ticket con rol reviewer y simular issue existente con etiqueta heredada agente:agy
     await service.create({
+      spec: READY_SPEC,
       title: 'Revisión de seguridad',
       type: 'chore',
       phase: 0,
