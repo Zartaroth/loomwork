@@ -2,7 +2,12 @@ import type { GitPort } from '../infra/git.ts';
 import { withBacklogLock, type LockOptions } from '../infra/lock.ts';
 import { ensureBaseFiles } from '../infra/storage.ts';
 import type { BacklogLocations } from '../infra/worktree.ts';
-import { DEFAULT_BACKLOG_CONFIG, DEFAULT_BACKLOG_README } from './init-config.ts';
+import path from 'node:path';
+import {
+  buildBacklogConfig,
+  DEFAULT_BACKLOG_README,
+  type BacklogInitOptions,
+} from './init-config.ts';
 import type { InitBacklogResult } from './service-types.ts';
 
 export async function runInitBacklog(options: {
@@ -10,8 +15,14 @@ export async function runInitBacklog(options: {
   git: GitPort;
   disablePush?: boolean;
   lockOptions?: LockOptions;
+  init?: BacklogInitOptions;
 }): Promise<InitBacklogResult> {
   const { locations, git, disablePush, lockOptions } = options;
+  // Se valida antes de tocar git: unas opciones inválidas no dejan rama ni worktree a medias.
+  const config = buildBacklogConfig({
+    ...options.init,
+    name: options.init?.name ?? path.basename(locations.mainWorktreeDir),
+  });
   const { createdWorktree, createdBranch } = await git.ensureWorktree({
     mainWorktreeDir: locations.mainWorktreeDir,
     backlogDir: locations.backlogDir,
@@ -21,7 +32,7 @@ export async function runInitBacklog(options: {
     locations.backlogDir,
     async () => {
       const createdFiles = await ensureBaseFiles(locations.backlogDir, {
-        config: DEFAULT_BACKLOG_CONFIG,
+        config,
         readme: DEFAULT_BACKLOG_README,
       });
       let commitSha: string | null = null;

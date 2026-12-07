@@ -10,6 +10,7 @@ import { BacklogError } from '../../domain/errors.ts';
 import type { ActorContext } from '../../domain/types.ts';
 import { FakeGitHubPort } from '../../github/__tests__/fake-github-port.ts';
 import { BacklogService } from '../service.ts';
+import { FIVOLD_INIT_OPTIONS } from '../../test-support/fivold.ts';
 
 const execFileAsync = promisify(execFile);
 const tempRoots: string[] = [];
@@ -83,7 +84,7 @@ describe('Integración Git del backlog contra repositorio temporal', () => {
       disablePush: true,
     });
 
-    const firstInit = await opusSvc.init();
+    const firstInit = await opusSvc.init(FIVOLD_INIT_OPTIONS);
     expect(firstInit.createdBranch).toBe(true);
     expect(firstInit.createdWorktree).toBe(true);
     expect(firstInit.alreadyInitialized).toBe(false);
@@ -95,14 +96,14 @@ describe('Integración Git del backlog contra repositorio temporal', () => {
     expect(await git(mainDir, ['branch', '--show-current'])).toBe('develop');
 
     // Segunda llamada a init: idempotente
-    const secondInit = await opusSvc.init();
+    const secondInit = await opusSvc.init(FIVOLD_INIT_OPTIONS);
     expect(secondInit.alreadyInitialized).toBe(true);
 
     // Simular un .gitignore existente sin tablero.fivoldboard ni newline final y verificar idempotencia
     const gitignorePath = path.join(mainDir, '.backlog', '.gitignore');
     await fs.writeFile(gitignorePath, '.lock\n.push-pending', 'utf8');
-    await opusSvc.init();
-    await opusSvc.init();
+    await opusSvc.init(FIVOLD_INIT_OPTIONS);
+    await opusSvc.init(FIVOLD_INIT_OPTIONS);
     const gitignoreLines = (await fs.readFile(gitignorePath, 'utf8'))
       .split(/\r?\n/)
       .filter(Boolean);
@@ -189,7 +190,7 @@ describe('Integración Git del backlog contra repositorio temporal', () => {
       actorOverride: OPUS_ACTOR,
       disablePush: true,
     });
-    await svc.init();
+    await svc.init(FIVOLD_INIT_OPTIONS);
 
     const results = await Promise.all(
       [1, 2, 3, 4, 5].map((n) =>
@@ -221,7 +222,7 @@ describe('Integración Git del backlog contra repositorio temporal', () => {
       actorOverride: OPUS_ACTOR,
       disablePush: true,
     });
-    await svc.init();
+    await svc.init(FIVOLD_INIT_OPTIONS);
     const fakeGh = new FakeGitHubPort();
     let afterWriteCalls = 0;
 
@@ -311,7 +312,7 @@ describe('Integración Git del backlog contra repositorio temporal', () => {
       actorOverride: OPUS_ACTOR,
       disablePush: false,
     });
-    await svc.init();
+    await svc.init(FIVOLD_INIT_OPTIONS);
 
     // Rompemos temporalmente el remoto para provocar fallo en el push en segundo plano
     await git(mainDir, ['remote', 'set-url', 'origin', path.join(mainDir, 'missing.git')]);

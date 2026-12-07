@@ -21,6 +21,6 @@ export function registerCommands(
 ): void {
   const onAfterWrite =
     options.onAfterWrite ?? (() => triggerBackgroundSync({ cwd: callerCwd, env: process.env }));
-  registerQueryCommands(program, getService, getGitHub);
+  registerQueryCommands(program, getService, getGitHub, callerCwd);
   registerMutationCommands(program, getService, callerCwd, onAfterWrite);
 }

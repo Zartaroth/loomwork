@@ -13,7 +13,7 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test:unit test:integration",
-    "lw": "pnpm --filter @loomwork/core exec tsx src/cli/main.ts",
+    "lw": "node scripts/lw.mjs",
     "changeset": "changeset",
     "prepare": "husky || true"
   },

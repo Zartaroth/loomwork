@@ -4,7 +4,6 @@ import {
   ACTOR_ROLES,
   AGENT_NAMES,
   HISTORY_ACTIONS,
-  TICKET_AREAS,
   TICKET_PRIORITIES,
   TICKET_SIZES,
   TICKET_STATUSES,
@@ -13,24 +12,44 @@ import {
 } from './types.ts';
 
 /**
- * Expresión regular oficial para identificadores `FIV-NNNN`.
+ * Prefijo de ticket válido (`project.ticketPrefix`): mayúsculas y dígitos, 2–10 caracteres.
  */
-export const TICKET_ID_REGEX = /^FIV-\d{4,}$/;
+export const TICKET_PREFIX_REGEX = /^[A-Z][A-Z0-9]{1,9}$/;
 
 /**
- * Esquema Zod para identificadores `FIV-NNNN`.
+ * Forma genérica de un identificador `<PREFIJO>-NNNN`. Que el prefijo sea el del backlog
+ * concreto se comprueba contra su configuración (véase `config-rules.ts`).
+ */
+export const TICKET_ID_REGEX = /^[A-Z][A-Z0-9]{1,9}-\d{4,}$/;
+
+/**
+ * Un área es kebab-case en minúsculas (`core`, `board-ui`).
+ */
+export const TICKET_AREA_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/**
+ * Esquema Zod para la forma `<PREFIJO>-NNNN`.
  */
 export const TicketIdSchema = z
   .string()
-  .regex(TICKET_ID_REGEX, 'El identificador debe tener el formato FIV-NNNN (p. ej. FIV-0007).')
+  .regex(TICKET_ID_REGEX, 'El identificador debe tener el formato <PREFIJO>-NNNN (p. ej. LW-0007).')
   .transform((value) => value as TicketId);
+
+export const TicketPrefixSchema = z
+  .string()
+  .regex(
+    TICKET_PREFIX_REGEX,
+    'ticketPrefix debe cumplir ^[A-Z][A-Z0-9]{1,9}$ (p. ej. LW): prefijo en mayúsculas de 2 a 10 caracteres.',
+  );
 
 const IsoTimestampSchema = z.string().refine((value) => !Number.isNaN(Date.parse(value)), {
   message: 'La fecha debe ser un timestamp ISO 8601 válido.',
 });
 
 export const TicketTypeSchema = z.enum(TICKET_TYPES);
-export const TicketAreaSchema = z.enum(TICKET_AREAS);
+export const TicketAreaSchema = z
+  .string()
+  .regex(TICKET_AREA_REGEX, 'El área debe estar en minúsculas y en kebab-case (p. ej. board-ui).');
 export const AgentNameSchema = z.enum(AGENT_NAMES);
 export const ActorNameSchema = z.enum(ACTOR_NAMES);
 export const ActorRoleSchema = z.enum(ACTOR_ROLES);
@@ -39,9 +58,9 @@ export const TicketPrioritySchema = z.enum(TICKET_PRIORITIES);
 export const TicketStatusSchema = z.enum(TICKET_STATUSES);
 export const HistoryActionSchema = z.enum(HISTORY_ACTIONS);
 
-export const TicketPhaseSchema = z
-  .union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)])
-  .nullable();
+export const PhaseIdSchema = z.number().int().nonnegative();
+
+export const TicketPhaseSchema = PhaseIdSchema.nullable();
 
 export const TicketAssigneeSchema = z.object({
   dispatch: z.string().min(1).nullable(),
@@ -98,6 +117,12 @@ export const TicketFrontmatterSchema = z.object({
   comments: z.array(TicketCommentSchema),
 });
 
+export const PhaseConfigSchema = z.object({
+  id: PhaseIdSchema,
+  name: z.string().trim().min(1),
+  description: z.string().trim().min(1),
+});
+
 /**
  * Esquema Zod de la configuración global en `.backlog/backlog.yaml`.
  */
@@ -105,22 +130,14 @@ export const BacklogConfigSchema = z.object({
   version: z.number().int().positive(),
   project: z.object({
     name: z.string().trim().min(1),
-    ticketPrefix: z.string().trim().min(1),
+    ticketPrefix: TicketPrefixSchema,
   }),
-  phases: z.array(
-    z.object({
-      id: z.union([
-        z.literal(0),
-        z.literal(1),
-        z.literal(2),
-        z.literal(3),
-        z.literal(4),
-        z.literal(5),
-      ]),
-      name: z.string().trim().min(1),
-      description: z.string().trim().min(1),
+  phases: z
+    .array(PhaseConfigSchema)
+    .min(1, 'Debe declararse al menos una fase.')
+    .refine((phases) => new Set(phases.map((p) => p.id)).size === phases.length, {
+      message: 'Los ids de fase no pueden repetirse.',
     }),
-  ),
   statuses: z.array(
     z.object({
       id: TicketStatusSchema,

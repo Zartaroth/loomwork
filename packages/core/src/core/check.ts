@@ -2,7 +2,8 @@ import { ACTION_PERMISSIONS, actorNameToRole } from '../domain/permissions.ts';
 import { findTransitionSpec } from '../domain/state-machine.ts';
 import { parseTicket } from '../domain/codec.ts';
 import { BacklogError } from '../domain/errors.ts';
-import type { Ticket, TicketFrontmatter, TicketId } from '../domain/types.ts';
+import { validateTicketAgainstConfig } from '../domain/config-rules.ts';
+import type { BacklogConfig, Ticket, TicketFrontmatter, TicketId } from '../domain/types.ts';
 import { readNextIdNumber } from '../infra/id-allocator.ts';
 import { listTicketFiles, readBacklogConfig } from '../infra/storage.ts';
 
@@ -256,8 +257,9 @@ function detectDependencyCycles(ticketsById: ReadonlyMap<TicketId, Ticket>): Che
 export async function runBacklogCheck(backlogDir: string): Promise<CheckResult> {
   const issues: CheckIssue[] = [];
 
+  let config: BacklogConfig | null = null;
   try {
-    await readBacklogConfig(backlogDir);
+    config = await readBacklogConfig(backlogDir);
   } catch (error) {
     issues.push({
       ticketId: null,
@@ -316,7 +318,10 @@ export async function runBacklogCheck(backlogDir: string): Promise<CheckResult> 
       continue;
     }
 
-    const numericPart = Number.parseInt(parsed.frontmatter.id.slice(4), 10);
+    const numericPart = Number.parseInt(
+      parsed.frontmatter.id.slice(parsed.frontmatter.id.lastIndexOf('-') + 1),
+      10,
+    );
     if (!Number.isNaN(numericPart) && numericPart > maxNumericId) {
       maxNumericId = numericPart;
     }
@@ -373,6 +378,12 @@ export async function runBacklogCheck(backlogDir: string): Promise<CheckResult> 
             message: `${fm.id}: está en "listo" pero su dependencia ${depId} está en "${dep.frontmatter.status}" (debe estar en "hecho").`,
           });
         }
+      }
+    }
+
+    if (config) {
+      for (const message of validateTicketAgainstConfig(fm, config)) {
+        issues.push({ ticketId: fm.id, code: 'INVALID_TICKET', message: `${fm.id}: ${message}` });
       }
     }
 

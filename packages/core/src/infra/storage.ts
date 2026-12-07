@@ -65,13 +65,13 @@ export async function writeBacklogConfig(backlogDir: string, config: BacklogConf
 }
 
 /**
- * Lee un ticket individual por su identificador `FIV-NNNN`.
+ * Lee un ticket individual por su identificador `<PREFIJO>-NNNN`.
  */
 export async function readTicket(backlogDir: string, id: TicketId): Promise<Ticket> {
   if (!TICKET_ID_REGEX.test(id)) {
     throw new BacklogError(
       'VALIDATION_ERROR',
-      `Identificador de ticket inválido "${id}". Debe tener formato FIV-NNNN.`,
+      `Identificador de ticket inválido "${id}". Debe tener formato <PREFIJO>-NNNN.`,
     );
   }
   const filePath = ticketAbsolutePath(backlogDir, id);
@@ -91,7 +91,7 @@ export async function readTicket(backlogDir: string, id: TicketId): Promise<Tick
 }
 
 /**
- * Escribe un ticket en `.backlog/tickets/FIV-NNNN.md`.
+ * Escribe un ticket en `.backlog/tickets/<PREFIJO>-NNNN.md`.
  */
 export async function writeTicket(backlogDir: string, ticket: Ticket): Promise<void> {
   const ticketsDir = path.join(backlogDir, TICKETS_DIR);

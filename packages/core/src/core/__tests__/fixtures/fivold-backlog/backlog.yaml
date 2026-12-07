@@ -1,0 +1,96 @@
+version: 1
+project:
+  name: fivold-platform
+  ticketPrefix: FIV
+phases:
+  - id: 0
+    name: Base
+    description: Repositorios, plantilla API, OAuth/SSO, monorepo web, shell, tema y permisos.
+  - id: 1
+    name: Comercial
+    description: Customers, núcleo de projects, quotes, documents (PDF) y portal comercial.
+  - id: 2
+    name: Órdenes y automatización
+    description: Purchase orders, integraciones (Drive, WhatsApp), automatizaciones y avisos.
+  - id: 3
+    name: Proyectos en curso
+    description: Fases con reglas, entregables, equipo y aprobaciones del cliente en el portal.
+  - id: 4
+    name: Repositorios
+    description: Módulo repositories e integración con GitHub App.
+  - id: 5
+    name: Tableros
+    description: Boards Kanban/Scrum, puntos, sprints, métricas y tiempo real.
+statuses:
+  - id: propuesta
+    column: Propuestas
+    description: Un worker la ha pedido; espera aprobación de opus o del titular.
+  - id: backlog
+    column: Backlog
+    description: Aceptado, pendiente de preparar su spec o dependencias.
+  - id: listo
+    column: Listo
+    description: Spec completa y dependencias hechas; listo para despachar.
+  - id: en-curso
+    column: En curso
+    description: Un worker está trabajando actualmente en el ticket.
+  - id: bloqueado
+    column: Bloqueado
+    description: Parado con motivo obligatorio.
+  - id: en-revision
+    column: En revisión
+    description: PR abierto, esperando la revisión de opus.
+  - id: hecho
+    column: Hecho
+    description: PR fusionado o trabajo cerrado por el titular.
+  - id: descartado
+    column: Descartado
+    description: No se hará, con motivo obligatorio.
+fields:
+  types:
+    - feature
+    - bug
+    - fix
+    - chore
+    - docs
+    - spike
+  areas:
+    - api
+    - panel
+    - portal
+    - packages
+    - e2e
+    - docs
+    - tools
+  agents:
+    - agy
+    - sonnet
+    - haiku
+    - opus
+    - titular
+  sizes:
+    - S
+    - M
+    - L
+    - XL
+  priorities:
+    - alta
+    - media
+    - baja
+roles:
+  titular: Control total del backlog, único actor humano autorizado a marcar hecho a mano.
+  opus: "Coordinador: crea, edita, asigna, aprueba/rechaza propuestas y solicita cambios."
+  worker: "Agente en ejecución: mueve su propio ticket (start, block, unblock, review), comenta y propone subtickets."
+  sistema: "Sincronización automática: marca hecho cuando el PR enlazado está fusionado."
+github:
+  owner: Zartaroth
+  repo: fivold-platform
+  projectNumber: 1
+  projectId: PVT_kwHOApFR_M4Bufsi
+  fieldIds:
+    estado: PVTSSF_lAHOApFR_M4Bufsizhsj9Iw
+    fase: PVTSSF_lAHOApFR_M4Bufsizhsj9I0
+    agente: PVTSSF_lAHOApFR_M4Bufsizhsj9I4
+    tamano: PVTSSF_lAHOApFR_M4Bufsizhsj9I8
+    prioridad: PVTSSF_lAHOApFR_M4Bufsizhsj9JA
+    areas: PVTF_lAHOApFR_M4Bufsizhsj9JE

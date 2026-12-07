@@ -5,7 +5,6 @@ export {
   AGENT_NAMES,
   HISTORY_ACTIONS,
   PROPOSE_TYPES,
-  TICKET_AREAS,
   TICKET_PRIORITIES,
   TICKET_SIZES,
   TICKET_STATUSES,
@@ -41,7 +40,9 @@ export {
   BacklogConfigSchema,
   HistoryActionSchema,
   HistoryEntrySchema,
+  TICKET_AREA_REGEX,
   TICKET_ID_REGEX,
+  TICKET_PREFIX_REGEX,
   TicketAreaSchema,
   TicketAssigneeSchema,
   TicketCommentSchema,
@@ -124,7 +125,21 @@ export {
 } from './infra/worktree.ts';
 export { buildBoardSummary, type BoardColumn, type BoardSummary } from './core/board.ts';
 export { runBacklogCheck, type CheckIssue, type CheckResult } from './core/check.ts';
-export { DEFAULT_BACKLOG_CONFIG, DEFAULT_BACKLOG_README } from './core/init-config.ts';
+export {
+  buildBacklogConfig,
+  deriveTicketPrefix,
+  DEFAULT_AREAS,
+  DEFAULT_BACKLOG_README,
+  DEFAULT_PHASES,
+  type BacklogInitOptions,
+} from './core/init-config.ts';
+export {
+  assertTicketIdMatchesPrefix,
+  assertTicketMatchesConfig,
+  invalidTicketIdMessage,
+  ticketIdRegexFor,
+  validateTicketAgainstConfig,
+} from './domain/config-rules.ts';
 export {
   BacklogService,
   createSystemActorContext,

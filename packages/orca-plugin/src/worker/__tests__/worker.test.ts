@@ -38,7 +38,15 @@ async function createTempBacklogRepo(): Promise<{ repoDir: string; backlogDir: s
       reason: 'Setup test',
     },
   });
-  const initRes = await service.init();
+  const initRes = await service.init({
+    name: 'fivold-platform',
+    prefix: 'FIV',
+    areas: ['api', 'panel', 'portal', 'packages', 'e2e', 'docs', 'tools'],
+    phases: [
+      { id: 0, name: 'Base', description: 'Fase base.' },
+      { id: 1, name: 'Comercial', description: 'Fase comercial.' },
+    ],
+  });
   return { repoDir, backlogDir: initRes.backlogDir };
 }
 

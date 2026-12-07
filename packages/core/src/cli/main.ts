@@ -47,7 +47,7 @@ export async function runCli(
 
   program
     .name('backlog')
-    .description('CLI y único escritor del backlog de tickets de Fivold')
+    .description('CLI y único escritor del backlog de tickets')
     .showHelpAfterError('(usa --help para ver las opciones disponibles)');
 
   addJsonOption(program);

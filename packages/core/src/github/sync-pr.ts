@@ -4,8 +4,6 @@ import { formatPhaseName } from './mapping.ts';
 import type { GitHubIssue, GitHubMilestone, GitHubPort } from './port.ts';
 import type { SyncTicketAction } from './sync-types.ts';
 
-const TICKET_TITLE_PREFIX_REGEX = /^\[(FIV-\d{4,})\]/;
-
 export function indexMilestonesByPhase(
   config: BacklogConfig,
   milestones: readonly GitHubMilestone[],
@@ -21,11 +19,22 @@ export function indexMilestonesByPhase(
   return result;
 }
 
-export function indexIssuesByTicketId(issues: readonly GitHubIssue[]): Map<TicketId, GitHubIssue> {
+/**
+ * Regex del título de un issue sincronizado: `[<PREFIJO>-NNNN] …`, con el prefijo del backlog.
+ */
+export function ticketTitleRegexFor(prefix: string): RegExp {
+  return new RegExp(`^\\[(${prefix}-\\d{4,})\\]`);
+}
+
+export function indexIssuesByTicketId(
+  issues: readonly GitHubIssue[],
+  prefix: string,
+): Map<TicketId, GitHubIssue> {
+  const titleRegex = ticketTitleRegexFor(prefix);
   const byTicketId = new Map<TicketId, GitHubIssue>();
   const ordered = [...issues].sort((a, b) => a.number - b.number);
   for (const issue of ordered) {
-    const match = TICKET_TITLE_PREFIX_REGEX.exec(issue.title);
+    const match = titleRegex.exec(issue.title);
     if (match?.[1]) {
       const id = match[1] as TicketId;
       if (!byTicketId.has(id)) {

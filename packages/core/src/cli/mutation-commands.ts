@@ -48,7 +48,7 @@ export function registerMutationCommands(
       .description('Crea un ticket nuevo en estado backlog')
       .requiredOption('--title <titulo>', 'Título del ticket')
       .requiredOption('--type <tipo>', 'Tipo: feature|bug|fix|chore|docs|spike')
-      .option('--phase <N>', 'Fase 0-5 o null')
+      .option('--phase <N>', 'Id de fase (entero declarado en backlog.yaml) o null')
       .option('--area <areas>', 'Áreas separadas por comas')
       .option('--agent <agente>', 'Agente asignado (agy|sonnet|haiku|opus|titular)')
       .option('--size <tamano>', 'Tamaño (S|M|L|XL)')
@@ -63,12 +63,12 @@ export function registerMutationCommands(
       title: opts.title ?? '',
       type: TicketTypeSchema.parse(opts.type),
       phase: opts.phase !== undefined ? parsePhase(opts.phase) : null,
-      area: opts.area !== undefined ? parseAreas(opts.area) : [],
+      area: opts.area !== undefined ? await parseAreas(opts.area, getService) : [],
       agent: opts.agent !== undefined ? AgentNameSchema.parse(opts.agent) : 'agy',
       size: opts.size !== undefined ? TicketSizeSchema.parse(opts.size) : 'M',
       priority: opts.priority !== undefined ? TicketPrioritySchema.parse(opts.priority) : 'media',
-      deps: opts.deps !== undefined ? parseDeps(opts.deps) : [],
-      parent: opts.parent !== undefined ? parseTicketId(opts.parent) : null,
+      deps: opts.deps !== undefined ? await parseDeps(opts.deps, getService) : [],
+      parent: opts.parent !== undefined ? await parseTicketId(opts.parent, getService) : null,
       branch: opts.branch ?? null,
       body,
     });
@@ -82,7 +82,7 @@ export function registerMutationCommands(
       .requiredOption('--parent <id>', 'Ticket padre del que nace la propuesta')
       .requiredOption('--type <tipo>', 'Tipo: feature|bug|fix|chore|docs')
       .requiredOption('--title <titulo>', 'Título de la propuesta')
-      .option('--phase <N>', 'Fase 0-5 o null')
+      .option('--phase <N>', 'Id de fase (entero declarado en backlog.yaml) o null')
       .option('--area <areas>', 'Áreas separadas por comas')
       .option('--agent <agente>', 'Agente sugerido')
       .option('--size <tamano>', 'Tamaño (S|M|L|XL)')
@@ -98,11 +98,11 @@ export function registerMutationCommands(
     }
     const body = await readBodyFile(opts.bodyFile, callerCwd);
     const result = await getService().propose({
-      parent: parseTicketId(opts.parent ?? ''),
+      parent: await parseTicketId(opts.parent ?? '', getService),
       type: rawType as ProposeType,
       title: opts.title ?? '',
       phase: opts.phase !== undefined ? parsePhase(opts.phase) : undefined,
-      area: opts.area !== undefined ? parseAreas(opts.area) : undefined,
+      area: opts.area !== undefined ? await parseAreas(opts.area, getService) : undefined,
       agent: opts.agent !== undefined ? AgentNameSchema.parse(opts.agent) : undefined,
       size: opts.size !== undefined ? TicketSizeSchema.parse(opts.size) : undefined,
       priority: opts.priority !== undefined ? TicketPrioritySchema.parse(opts.priority) : undefined,
@@ -114,7 +114,7 @@ export function registerMutationCommands(
   addJsonOption(
     program.command('approve <id>').description('Aprueba una propuesta (propuesta → backlog)'),
   ).action(async (rawId: string, _opts, cmd: Command) => {
-    const result = await getService().approve(parseTicketId(rawId));
+    const result = await getService().approve(await parseTicketId(rawId, getService));
     emitMutation(result, 'propuesta aprobada', cmd, onAfterWrite);
   });
 
@@ -124,7 +124,7 @@ export function registerMutationCommands(
       .description('Rechaza una propuesta (propuesta → descartado)')
       .requiredOption('--reason <motivo>', 'Motivo del rechazo'),
   ).action(async (rawId: string, opts: { reason: string }, cmd: Command) => {
-    const result = await getService().reject(parseTicketId(rawId), opts.reason);
+    const result = await getService().reject(await parseTicketId(rawId, getService), opts.reason);
     emitMutation(result, 'propuesta rechazada', cmd, onAfterWrite);
   });
 
@@ -134,7 +134,7 @@ export function registerMutationCommands(
       .description('Edita campos o spec de un ticket')
       .option('--title <titulo>', 'Nuevo título')
       .option('--type <tipo>', 'Nuevo tipo')
-      .option('--phase <N>', 'Nueva fase (0-5 o null)')
+      .option('--phase <N>', 'Nueva fase (id declarado en backlog.yaml o null)')
       .option('--area <areas>', 'Nuevas áreas separadas por comas')
       .option('--agent <agente>', 'Nuevo agente')
       .option('--size <tamano>', 'Nuevo tamaño')
@@ -146,20 +146,20 @@ export function registerMutationCommands(
       .option('--body-file <fichero>', 'Fichero Markdown con la nueva spec'),
   ).action(async (rawId: string, opts: Record<string, string | undefined>, cmd: Command) => {
     const body = await readBodyFile(opts.bodyFile, callerCwd);
-    const result = await getService().edit(parseTicketId(rawId), {
+    const result = await getService().edit(await parseTicketId(rawId, getService), {
       title: opts.title,
       type: opts.type !== undefined ? TicketTypeSchema.parse(opts.type) : undefined,
       phase: opts.phase !== undefined ? parsePhase(opts.phase) : undefined,
-      area: opts.area !== undefined ? parseAreas(opts.area) : undefined,
+      area: opts.area !== undefined ? await parseAreas(opts.area, getService) : undefined,
       agent: opts.agent !== undefined ? AgentNameSchema.parse(opts.agent) : undefined,
       size: opts.size !== undefined ? TicketSizeSchema.parse(opts.size) : undefined,
       priority: opts.priority !== undefined ? TicketPrioritySchema.parse(opts.priority) : undefined,
-      deps: opts.deps !== undefined ? parseDeps(opts.deps) : undefined,
+      deps: opts.deps !== undefined ? await parseDeps(opts.deps, getService) : undefined,
       parent:
         opts.parent !== undefined
           ? opts.parent === 'null'
             ? null
-            : parseTicketId(opts.parent)
+            : await parseTicketId(opts.parent, getService)
           : undefined,
       branch: opts.branch !== undefined ? (opts.branch === 'null' ? null : opts.branch) : undefined,
       pr:
@@ -179,7 +179,7 @@ export function registerMutationCommands(
       .description('Vincula un ticket a un dispatch de Orca (resuelve la sesión con worker-show)')
       .requiredOption('--dispatch <ctx>', 'ID de dispatch de Orca (ctx_...)'),
   ).action(async (rawId: string, opts: { dispatch: string }, cmd: Command) => {
-    const result = await getService().assign(parseTicketId(rawId), opts.dispatch);
+    const result = await getService().assign(await parseTicketId(rawId, getService), opts.dispatch);
     emitMutation(result, `asignado a ${opts.dispatch}`, cmd, onAfterWrite);
   });
 
@@ -198,7 +198,7 @@ export function registerMutationCommands(
       cmd: Command,
     ) => {
       const toStatus = TicketStatusSchema.parse(rawStatus);
-      const result = await getService().move(parseTicketId(rawId), toStatus, {
+      const result = await getService().move(await parseTicketId(rawId, getService), toStatus, {
         reason: opts.reason,
         pr: opts.pr !== undefined ? parsePositiveInt(opts.pr, 'pr') : undefined,
         branch: opts.branch,
@@ -213,7 +213,9 @@ export function registerMutationCommands(
       .description('Atajo: listo → en-curso')
       .option('--branch <rama>', 'Rama de trabajo'),
   ).action(async (rawId: string, opts: { branch?: string }, cmd: Command) => {
-    const result = await getService().start(parseTicketId(rawId), { branch: opts.branch });
+    const result = await getService().start(await parseTicketId(rawId, getService), {
+      branch: opts.branch,
+    });
     emitMutation(result, 'iniciado', cmd, onAfterWrite);
   });
 
@@ -223,13 +225,13 @@ export function registerMutationCommands(
       .description('Atajo: en-curso → bloqueado')
       .requiredOption('--reason <motivo>', 'Motivo del bloqueo'),
   ).action(async (rawId: string, opts: { reason: string }, cmd: Command) => {
-    const result = await getService().block(parseTicketId(rawId), opts.reason);
+    const result = await getService().block(await parseTicketId(rawId, getService), opts.reason);
     emitMutation(result, 'bloqueado', cmd, onAfterWrite);
   });
 
   addJsonOption(program.command('unblock <id>').description('Atajo: bloqueado → en-curso')).action(
     async (rawId: string, _opts, cmd: Command) => {
-      const result = await getService().unblock(parseTicketId(rawId));
+      const result = await getService().unblock(await parseTicketId(rawId, getService));
       emitMutation(result, 'desbloqueado', cmd, onAfterWrite);
     },
   );
@@ -242,7 +244,7 @@ export function registerMutationCommands(
       .option('--branch <rama>', 'Rama del PR'),
   ).action(async (rawId: string, opts: { pr: string; branch?: string }, cmd: Command) => {
     const result = await getService().review(
-      parseTicketId(rawId),
+      await parseTicketId(rawId, getService),
       parsePositiveInt(opts.pr, 'pr'),
       opts.branch,
     );
@@ -255,7 +257,10 @@ export function registerMutationCommands(
       .description('Atajo: en-revision → en-curso')
       .requiredOption('--reason <motivo>', 'Motivo de los cambios solicitados'),
   ).action(async (rawId: string, opts: { reason: string }, cmd: Command) => {
-    const result = await getService().requestChanges(parseTicketId(rawId), opts.reason);
+    const result = await getService().requestChanges(
+      await parseTicketId(rawId, getService),
+      opts.reason,
+    );
     emitMutation(result, 'cambios solicitados', cmd, onAfterWrite);
   });
 
@@ -265,7 +270,7 @@ export function registerMutationCommands(
       .description('Atajo: → descartado')
       .requiredOption('--reason <motivo>', 'Motivo del descarte'),
   ).action(async (rawId: string, opts: { reason: string }, cmd: Command) => {
-    const result = await getService().discard(parseTicketId(rawId), opts.reason);
+    const result = await getService().discard(await parseTicketId(rawId, getService), opts.reason);
     emitMutation(result, 'descartado', cmd, onAfterWrite);
   });
 
@@ -275,7 +280,7 @@ export function registerMutationCommands(
       .description('Añade un comentario al ticket')
       .requiredOption('--text <texto>', 'Texto del comentario'),
   ).action(async (rawId: string, opts: { text: string }, cmd: Command) => {
-    const result = await getService().comment(parseTicketId(rawId), opts.text);
+    const result = await getService().comment(await parseTicketId(rawId, getService), opts.text);
     emitMutation(result, 'comentario añadido', cmd, onAfterWrite);
   });
 }

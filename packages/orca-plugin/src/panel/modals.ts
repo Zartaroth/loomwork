@@ -1,8 +1,7 @@
-import type { TicketPhase } from '../../vendor/backlog-core.d.mts';
+import type { PhaseConfig, TicketPhase } from '../../vendor/backlog-core.d.mts';
 import {
   PANEL_AGENT_NAMES,
   PANEL_PROPOSE_TYPES,
-  PANEL_TICKET_AREAS,
   PANEL_TICKET_PRIORITIES,
   PANEL_TICKET_SIZES,
   PANEL_TICKET_TYPES,
@@ -24,24 +23,26 @@ Describe en 2-4 líneas qué tiene que existir o funcionar al acabar.
 - [ ] PR abierto contra develop
 `;
 
-function renderPhaseOptions(selected: TicketPhase, phasesCount = 6): string {
+function renderPhaseOptions(selected: TicketPhase, phases: readonly PhaseConfig[]): string {
   const opts = [`<option value="null"${selected === null ? ' selected' : ''}>Sin fase</option>`];
-  for (let i = 0; i < phasesCount; i += 1) {
+  for (const phase of phases) {
     opts.push(
-      `<option value="${i}"${selected === i ? ' selected' : ''}>Fase ${i}</option>`,
+      `<option value="${phase.id}"${selected === phase.id ? ' selected' : ''}>Fase ${phase.id} · ${escapeHtmlText(phase.name)}</option>`,
     );
   }
   return opts.join('');
 }
 
-function renderAreaCheckboxes(selected: readonly string[]): string {
-  return PANEL_TICKET_AREAS.map(
-    (area) => `
+function renderAreaCheckboxes(selected: readonly string[], areas: readonly string[]): string {
+  return areas
+    .map(
+      (area) => `
     <label class="area-check">
       <input type="checkbox" name="area" value="${area}"${selected.includes(area) ? ' checked' : ''} />
       <span>${area}</span>
     </label>`,
-  ).join('');
+    )
+    .join('');
 }
 
 export function renderModalHtml(state: PanelAppState): string {
@@ -49,6 +50,9 @@ export function renderModalHtml(state: PanelAppState): string {
   if (modal.kind === 'none') {
     return '';
   }
+  const phases = state.snapshot?.config?.phases ?? [];
+  const areas = state.snapshot?.config?.fields.areas ?? [];
+  const prefix = state.snapshot?.config?.project.ticketPrefix ?? 'ID';
 
   if (modal.kind === 'transition') {
     return `
@@ -97,7 +101,7 @@ export function renderModalHtml(state: PanelAppState): string {
         ? fm.phase
         : typeof state.filters.phase === 'number'
           ? state.filters.phase
-          : 0;
+          : (phases[0]?.id ?? null);
 
     return `
       <div class="modal-backdrop" data-modal-backdrop="1">
@@ -121,7 +125,7 @@ export function renderModalHtml(state: PanelAppState): string {
               <label class="field">
                 <span>Fase</span>
                 <select name="phase" class="select">
-                  ${renderPhaseOptions(defaultPhase)}
+                  ${renderPhaseOptions(defaultPhase, phases)}
                 </select>
               </label>
               <label class="field">
@@ -149,11 +153,11 @@ export function renderModalHtml(state: PanelAppState): string {
             </div>
             <div class="field">
               <span>Áreas</span>
-              <div class="area-checks">${renderAreaCheckboxes(fm?.area ?? ['api'])}</div>
+              <div class="area-checks">${renderAreaCheckboxes(fm?.area ?? [], areas)}</div>
             </div>
             <label class="field">
               <span>Dependencias (IDs separados por coma)</span>
-              <input name="deps" type="text" class="input" value="${escapeHtmlText((fm?.deps ?? []).join(', '))}" placeholder="FIV-0001, FIV-0002" />
+              <input name="deps" type="text" class="input" value="${escapeHtmlText((fm?.deps ?? []).join(', '))}" placeholder="${prefix}-0001, ${prefix}-0002" />
             </label>
             <label class="field">
               <span>Spec (Markdown)</span>
@@ -185,7 +189,7 @@ export function renderModalHtml(state: PanelAppState): string {
           <form id="modal-convert-form" data-ticket-id="${escapeHtmlText(fm.id)}" class="modal-form">
             <label class="field">
               <span>Ticket padre (parent)</span>
-              <input name="parent" type="text" class="input" value="${escapeHtmlText(fm.parent ?? '')}" placeholder="FIV-0003" />
+              <input name="parent" type="text" class="input" value="${escapeHtmlText(fm.parent ?? '')}" placeholder="${prefix}-0003" />
             </label>
             <div class="form-grid-3">
               <label class="field">
@@ -197,7 +201,7 @@ export function renderModalHtml(state: PanelAppState): string {
               <label class="field">
                 <span>Fase</span>
                 <select name="phase" class="select">
-                  ${renderPhaseOptions(fm.phase)}
+                  ${renderPhaseOptions(fm.phase, phases)}
                 </select>
               </label>
               <label class="field">
@@ -221,7 +225,7 @@ export function renderModalHtml(state: PanelAppState): string {
             </div>
             <div class="field">
               <span>Áreas</span>
-              <div class="area-checks">${renderAreaCheckboxes(fm.area)}</div>
+              <div class="area-checks">${renderAreaCheckboxes(fm.area, areas)}</div>
             </div>
             <label class="area-check">
               <input type="checkbox" name="markReady" />
