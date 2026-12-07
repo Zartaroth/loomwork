@@ -8,7 +8,7 @@ import {
   buildDesiredIssueSnapshot,
   computeIssueDiff,
   computeProjectItemFieldUpdates,
-  GITHUB_PROJECT_TITLE,
+  resolveGithubProjectTitle,
 } from './mapping.ts';
 import type { GitHubIssue, GitHubPort, GitHubProjectDetails, GitHubProjectItem } from './port.ts';
 import {
@@ -48,12 +48,13 @@ async function runSingleSyncPass(
   if (config.github.projectId) {
     projectDetails = await github.getProjectDetails(config.github.projectId);
   } else if (dryRun) {
-    const found = await github.findUserProjectByTitle(owner, GITHUB_PROJECT_TITLE);
+    const projectTitle = resolveGithubProjectTitle(config);
+    const found = await github.findUserProjectByTitle(owner, projectTitle);
     if (found) {
       projectDetails = await github.getProjectDetails(found.id);
     } else {
       warnings.push(
-        `El Project v2 "${GITHUB_PROJECT_TITLE}" aún no está inicializado en backlog.yaml ni en GitHub (ejecuta "pnpm backlog sync --init" antes de sincronizar en real).`,
+        `El Project v2 "${projectTitle}" aún no está inicializado en backlog.yaml ni en GitHub (ejecuta "pnpm backlog sync --init" antes de sincronizar en real).`,
       );
     }
   } else {
@@ -349,17 +350,18 @@ export async function runGithubSync(
 ): Promise<SyncResult> {
   const dryRun = Boolean(options.dryRun);
   const config = await service.getConfig();
-  const { owner, repo } = await resolveGitHubTarget(service, config, options.owner, options.repo);
 
-  if (dryRun) {
-    return runSingleSyncPass(service, github, true, config, owner, repo);
-  }
-
-  if (!config.github.projectId) {
+  if (!dryRun && !config.github.projectId) {
     throw new BacklogError(
       'NOT_INITIALIZED',
       'Falta inicializar la sección github de backlog.yaml. Ejecuta "pnpm backlog sync --init" primero.',
     );
+  }
+
+  const { owner, repo } = await resolveGitHubTarget(service, config, options.owner, options.repo);
+
+  if (dryRun) {
+    return runSingleSyncPass(service, github, true, config, owner, repo);
   }
 
   const locations = await service.resolveLocations();

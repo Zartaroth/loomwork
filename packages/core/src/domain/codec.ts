@@ -283,6 +283,9 @@ export function serializeBacklogConfig(config: BacklogConfig | BacklogConfigV1):
       repo: config.github.repo,
       projectNumber: config.github.projectNumber,
       projectId: config.github.projectId,
+      ...(config.github.projectTitle === undefined
+        ? {}
+        : { projectTitle: config.github.projectTitle }),
       fieldIds: { ...config.github.fieldIds },
     },
     orca: { ...config.orca },

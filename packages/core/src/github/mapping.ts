@@ -20,9 +20,6 @@ import type {
   ProjectOptionColor,
 } from './port.ts';
 
-export const GITHUB_PROJECT_TITLE = 'fivold · Backlog';
-export const DEFAULT_GITHUB_OWNER = 'Zartaroth';
-export const DEFAULT_GITHUB_REPO = 'fivold-platform';
 export const NO_PHASE_OPTION = 'Sin fase';
 
 export const PROJECT_FIELD_NAMES = {
@@ -95,6 +92,11 @@ const AGENT_LABEL_COLORS: Record<AgentName, string> = {
   opus: 'd93f0b',
   titular: 'fbca04',
 };
+
+/** Título del GitHub Project: `github.projectTitle` o `<project.name> · Backlog`. */
+export function resolveGithubProjectTitle(config: BacklogConfig): string {
+  return config.github.projectTitle ?? `${config.project.name} · Backlog`;
+}
 
 export function parseGitHubRemoteUrl(remoteUrl: string): { owner: string; repo: string } | null {
   const trimmed = remoteUrl.trim();
@@ -379,33 +381,15 @@ export function computeProjectItemFieldUpdates(
     key: Exclude<ProjectFieldKey, 'areas'>;
     name: string;
     optionName: string;
-  }> = [
-    {
-      key: 'estado',
-      name: PROJECT_FIELD_NAMES.estado,
-      optionName: formatStatusColumn(ticket.status, config),
-    },
-    {
-      key: 'fase',
-      name: PROJECT_FIELD_NAMES.fase,
-      optionName: formatPhaseForTicket(ticket.phase, config),
-    },
-    {
-      key: 'agente',
-      name: PROJECT_FIELD_NAMES.agente,
-      optionName: ticket.agent,
-    },
-    {
-      key: 'tamano',
-      name: PROJECT_FIELD_NAMES.tamano,
-      optionName: ticket.size,
-    },
-    {
-      key: 'prioridad',
-      name: PROJECT_FIELD_NAMES.prioridad,
-      optionName: ticket.priority,
-    },
-  ];
+  }> = (
+    [
+      ['estado', formatStatusColumn(ticket.status, config)],
+      ['fase', formatPhaseForTicket(ticket.phase, config)],
+      ['agente', ticket.agent],
+      ['tamano', ticket.size],
+      ['prioridad', ticket.priority],
+    ] as const
+  ).map(([key, optionName]) => ({ key, name: PROJECT_FIELD_NAMES[key], optionName }));
 
   for (const desired of desiredSingleSelects) {
     const field = fieldsByName.get(desired.name);

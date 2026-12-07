@@ -1,7 +1,7 @@
 import type { BacklogService } from '../core/service.ts';
 import type { BacklogConfig, TicketId } from '../domain/types.ts';
 import type { SyncLockOptions } from '../infra/lock.ts';
-import { DEFAULT_GITHUB_OWNER, DEFAULT_GITHUB_REPO, parseGitHubRemoteUrl } from './mapping.ts';
+import { parseGitHubRemoteUrl } from './mapping.ts';
 
 export interface SyncOptions {
   owner?: string;
@@ -77,14 +77,20 @@ export async function resolveGitHubTarget(
   explicitOwner?: string,
   explicitRepo?: string,
 ): Promise<{ owner: string; repo: string }> {
-  let owner = explicitOwner ?? config.github.owner;
-  let repo = explicitRepo ?? config.github.repo;
+  let owner: string | null | undefined = explicitOwner ?? config.github.owner;
+  let repo: string | null | undefined = explicitRepo ?? config.github.repo;
 
   if (!owner || !repo) {
     const originUrl = await service.getOriginUrl();
     const parsed = originUrl ? parseGitHubRemoteUrl(originUrl) : null;
-    owner = owner ?? parsed?.owner ?? DEFAULT_GITHUB_OWNER;
-    repo = repo ?? parsed?.repo ?? DEFAULT_GITHUB_REPO;
+    owner = owner ?? parsed?.owner;
+    repo = repo ?? parsed?.repo;
+  }
+
+  if (!owner || !repo) {
+    throw new Error(
+      'No se pudo determinar el owner/repo de GitHub: configura el remote origin o pasa --owner y --repo.',
+    );
   }
 
   return { owner, repo };

@@ -203,6 +203,7 @@ const GithubConfigSchema = z.object({
   repo: z.string().trim().min(1).nullable(),
   projectNumber: z.number().int().positive().nullable(),
   projectId: z.string().trim().min(1).nullable(),
+  projectTitle: z.string().trim().min(1).optional(),
   fieldIds: z.record(z.string(), z.string()),
 });
 
