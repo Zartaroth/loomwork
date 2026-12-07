@@ -1,11 +1,6 @@
 import type { AllowedTransitionOption, TicketStatus } from '../../vendor/backlog-core.d.mts';
 import type { TicketCardDto } from '../protocol.ts';
-import {
-  AGENT_LABELS,
-  escapeHtmlText,
-  PRIORITY_LABELS,
-  renderAgentIconSvg,
-} from './icons.ts';
+import { AGENT_LABELS, escapeHtmlText, PRIORITY_LABELS, renderAgentIconSvg } from './icons.ts';
 import type { PanelAppState } from './state.ts';
 
 export function getColumnDropEvaluation(
@@ -37,8 +32,12 @@ export function getColumnDropEvaluation(
   };
 }
 
-function buildTicketBadges(card: TicketCardDto): {
+function buildTicketBadges(
+  card: TicketCardDto,
+  state: PanelAppState,
+): {
   liveDot: string;
+  epicBadge: string;
   prBadge: string;
   depsBadge: string;
   areasHtml: string;
@@ -46,6 +45,11 @@ function buildTicketBadges(card: TicketCardDto): {
   const fm = card.frontmatter;
   const liveDot = card.liveAgent
     ? `<span class="live-agent-pill tone-${card.liveAgent.tone}" title="${escapeHtmlText(`${card.liveAgent.title ?? AGENT_LABELS[fm.agent]}: ${card.liveAgent.label}`)}"><span class="live-dot ${card.liveAgent.pulse ? 'is-pulsing' : ''}"></span><span>${escapeHtmlText(card.liveAgent.label)}</span></span>`
+    : '';
+
+  const epicSummary = fm.epic ? state.snapshot?.epics?.find((e) => e.id === fm.epic) : undefined;
+  const epicBadge = fm.epic
+    ? `<span class="chip chip-epic" title="${escapeHtmlText(epicSummary ? `${fm.epic}: ${epicSummary.title}` : fm.epic)}">${escapeHtmlText(fm.epic)}</span>`
     : '';
 
   const prBadge = fm.pr
@@ -63,7 +67,7 @@ function buildTicketBadges(card: TicketCardDto): {
     .map((area) => `<span class="chip chip-area">${escapeHtmlText(area)}</span>`)
     .join('');
 
-  return { liveDot, prBadge, depsBadge, areasHtml };
+  return { liveDot, epicBadge, prBadge, depsBadge, areasHtml };
 }
 
 export function renderKanbanCard(card: TicketCardDto, state: PanelAppState): string {
@@ -82,7 +86,7 @@ export function renderKanbanCard(card: TicketCardDto, state: PanelAppState): str
     .filter(Boolean)
     .join(' ');
 
-  const { liveDot, prBadge, depsBadge, areasHtml } = buildTicketBadges(card);
+  const { liveDot, epicBadge, prBadge, depsBadge, areasHtml } = buildTicketBadges(card, state);
 
   return `
     <article
@@ -106,6 +110,7 @@ export function renderKanbanCard(card: TicketCardDto, state: PanelAppState): str
           <span>${AGENT_LABELS[fm.agent]}</span>
         </span>
         <span class="chip chip-size">${escapeHtmlText(fm.size)}</span>
+        ${epicBadge}
         ${areasHtml}
         ${prBadge}
         ${depsBadge}
@@ -128,7 +133,7 @@ export function renderCompactListRow(card: TicketCardDto, state: PanelAppState):
     .filter(Boolean)
     .join(' ');
 
-  const { liveDot, prBadge, depsBadge } = buildTicketBadges(card);
+  const { liveDot, epicBadge, prBadge, depsBadge } = buildTicketBadges(card, state);
 
   return `
     <article
@@ -149,6 +154,7 @@ export function renderCompactListRow(card: TicketCardDto, state: PanelAppState):
           <span>${AGENT_LABELS[fm.agent]}</span>
         </span>
         <span class="chip chip-size">${escapeHtmlText(fm.size)}</span>
+        ${epicBadge}
         ${prBadge}
         ${depsBadge}
       </div>

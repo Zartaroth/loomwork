@@ -724,6 +724,11 @@ body {
 .chip-size {
   font-family: var(--orca-font-mono, monospace);
 }
+.chip-epic {
+  font-family: var(--orca-font-mono, monospace);
+  color: var(--tone-violet);
+  background: color-mix(in srgb, var(--tone-violet) 12%, transparent);
+}
 .chip-pr {
   font-family: var(--orca-font-mono, monospace);
 }

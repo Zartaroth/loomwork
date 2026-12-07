@@ -379,13 +379,15 @@
       spec: match.spec
     };
   }
-  function buildTicketBadges(card) {
+  function buildTicketBadges(card, state) {
     const fm = card.frontmatter;
     const liveDot = card.liveAgent ? `<span class="live-agent-pill tone-${card.liveAgent.tone}" title="${escapeHtmlText(`${card.liveAgent.title ?? AGENT_LABELS[fm.agent]}: ${card.liveAgent.label}`)}"><span class="live-dot ${card.liveAgent.pulse ? "is-pulsing" : ""}"></span><span>${escapeHtmlText(card.liveAgent.label)}</span></span>` : "";
+    const epicSummary = fm.epic ? state.snapshot?.epics?.find((e) => e.id === fm.epic) : void 0;
+    const epicBadge = fm.epic ? `<span class="chip chip-epic" title="${escapeHtmlText(epicSummary ? `${fm.epic}: ${epicSummary.title}` : fm.epic)}">${escapeHtmlText(fm.epic)}</span>` : "";
     const prBadge = fm.pr ? `<span class="chip chip-pr pr-${card.prStatus?.state ?? "open"}" title="PR #${fm.pr}${card.prStatus ? ` (${card.prStatus.label})` : ""}">#${fm.pr}${card.prStatus ? ` \xB7 ${escapeHtmlText(card.prStatus.label)}` : ""}</span>` : "";
     const depsBadge = card.pendingDepsCount > 0 ? `<span class="chip chip-deps-pending" title="Dependencias pendientes de finalizar">${card.pendingDepsCount} dep.</span>` : fm.deps.length > 0 ? `<span class="chip chip-deps-ok" title="Todas las dependencias est\xE1n hechas">${fm.deps.length} dep. \u2713</span>` : "";
     const areasHtml = fm.area.map((area) => `<span class="chip chip-area">${escapeHtmlText(area)}</span>`).join("");
-    return { liveDot, prBadge, depsBadge, areasHtml };
+    return { liveDot, epicBadge, prBadge, depsBadge, areasHtml };
   }
   function renderKanbanCard(card, state) {
     const fm = card.frontmatter;
@@ -399,7 +401,7 @@
       isSelected ? "is-selected" : "",
       isDragging ? "is-dragging" : ""
     ].filter(Boolean).join(" ");
-    const { liveDot, prBadge, depsBadge, areasHtml } = buildTicketBadges(card);
+    const { liveDot, epicBadge, prBadge, depsBadge, areasHtml } = buildTicketBadges(card, state);
     return `
     <article
       class="${classes}"
@@ -422,6 +424,7 @@
           <span>${AGENT_LABELS[fm.agent]}</span>
         </span>
         <span class="chip chip-size">${escapeHtmlText(fm.size)}</span>
+        ${epicBadge}
         ${areasHtml}
         ${prBadge}
         ${depsBadge}
@@ -439,7 +442,7 @@
       isFocused ? "is-focused" : "",
       isSelected ? "is-selected" : ""
     ].filter(Boolean).join(" ");
-    const { liveDot, prBadge, depsBadge } = buildTicketBadges(card);
+    const { liveDot, epicBadge, prBadge, depsBadge } = buildTicketBadges(card, state);
     return `
     <article
       class="${classes}"
@@ -459,6 +462,7 @@
           <span>${AGENT_LABELS[fm.agent]}</span>
         </span>
         <span class="chip chip-size">${escapeHtmlText(fm.size)}</span>
+        ${epicBadge}
         ${prBadge}
         ${depsBadge}
       </div>
@@ -1211,6 +1215,10 @@
 
         <div class="meta-grid">
           <div><span class="meta-k">Fase</span><span class="meta-v">${fm.phase === null ? "Sin fase" : `Fase ${fm.phase}`}</span></div>
+          <div><span class="meta-k">\xC9pica</span><span class="meta-v">${fm.epic ? (() => {
+      const epicInfo = state.snapshot?.epics?.find((e) => e.id === fm.epic);
+      return `<span class="mono">${escapeHtmlText(fm.epic)}</span>${epicInfo ? ` \xB7 ${escapeHtmlText(epicInfo.title)}` : ""}`;
+    })() : "\u2014"}</span></div>
           <div><span class="meta-k">Agente</span><span class="meta-v inline-v">${renderAgentIconSvg(fm.agent)} ${AGENT_LABELS[fm.agent]}</span></div>
           <div><span class="meta-k">Tipo</span><span class="meta-v">${escapeHtmlText(fm.type)}</span></div>
           <div><span class="meta-k">Tama\xF1o</span><span class="meta-v">${escapeHtmlText(fm.size)}</span></div>

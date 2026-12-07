@@ -250,6 +250,14 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
 
         <div class="meta-grid">
           <div><span class="meta-k">Fase</span><span class="meta-v">${fm.phase === null ? 'Sin fase' : `Fase ${fm.phase}`}</span></div>
+          <div><span class="meta-k">Épica</span><span class="meta-v">${
+            fm.epic
+              ? (() => {
+                  const epicInfo = state.snapshot?.epics?.find((e) => e.id === fm.epic);
+                  return `<span class="mono">${escapeHtmlText(fm.epic)}</span>${epicInfo ? ` · ${escapeHtmlText(epicInfo.title)}` : ''}`;
+                })()
+              : '—'
+          }</span></div>
           <div><span class="meta-k">Agente</span><span class="meta-v inline-v">${renderAgentIconSvg(fm.agent)} ${AGENT_LABELS[fm.agent]}</span></div>
           <div><span class="meta-k">Tipo</span><span class="meta-v">${escapeHtmlText(fm.type)}</span></div>
           <div><span class="meta-k">Tamaño</span><span class="meta-v">${escapeHtmlText(fm.size)}</span></div>

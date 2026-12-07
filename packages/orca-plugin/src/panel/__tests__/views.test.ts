@@ -249,4 +249,23 @@ describe('adaptive views rendering', () => {
     expect(specBlockMatch?.[1]).toContain('<input type="checkbox"');
     expect(specBlockMatch?.[1]).not.toContain('disabled');
   });
+
+  it('muestra el chip de épica en la tarjeta y el id y título de la épica en el detalle', () => {
+    const state = createInitialPanelState({ surface: 'panel', viewportWidth: 960 });
+    state.loading = false;
+    const snapshot = sampleSnapshot();
+    snapshot.epics = [{ id: 'EPIC-01', title: 'Core epics support', status: 'open' }];
+    snapshot.tickets[0]!.frontmatter.epic = 'EPIC-01';
+    state.snapshot = snapshot;
+
+    const boardHtml = renderBoardHtml(state);
+    expect(boardHtml).toContain('class="chip chip-epic"');
+    expect(boardHtml).toContain('EPIC-01');
+    expect(boardHtml).toContain('EPIC-01: Core epics support');
+
+    state.selectedTicketId = 'FIV-0001';
+    const drawerHtml = renderDetailDrawerHtml(state);
+    expect(drawerHtml).toContain('EPIC-01');
+    expect(drawerHtml).toContain('Core epics support');
+  });
 });

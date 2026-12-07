@@ -1,6 +1,7 @@
 import {
   canActorPerformAction,
   getAllowedTransitions,
+  readAllEpics,
   readAllTickets,
   readBacklogConfig,
   runBacklogCheck,
@@ -45,9 +46,10 @@ export async function createBacklogSnapshot(options: {
   }
 
   try {
-    const [config, rawTickets, checkResult] = await Promise.all([
+    const [config, rawTickets, rawEpics, checkResult] = await Promise.all([
       readBacklogConfig(located.backlogDir),
       readAllTickets(located.backlogDir),
+      readAllEpics(located.backlogDir),
       runBacklogCheck(located.backlogDir).catch(() => ({ ok: true, issues: [] })),
     ]);
 
@@ -107,6 +109,11 @@ export async function createBacklogSnapshot(options: {
       source: located.source,
       actor: TITULAR_ACTOR,
       config,
+      epics: rawEpics.map((e) => ({
+        id: e.frontmatter.id,
+        title: e.frontmatter.title,
+        status: e.frontmatter.status,
+      })),
       tickets: cards,
       checkIssuesCount: checkResult.issues.length,
       updatedAt: new Date().toISOString(),
