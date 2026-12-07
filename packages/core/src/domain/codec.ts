@@ -91,7 +91,14 @@ function canonicalizeAssignee(
 
 function canonicalizeTdd(tdd: TicketTdd): TicketTdd {
   const result: TicketTdd = {
-    red: tdd.red,
+    red:
+      typeof tdd.red === 'string'
+        ? tdd.red
+        : {
+            sha: tdd.red.sha,
+            by: tdd.red.by,
+            dispatch: tdd.red.dispatch ?? null,
+          },
     tests: [...tdd.tests],
   };
   if (tdd.verified !== undefined) {
@@ -124,6 +131,7 @@ export function canonicalizeFrontmatter(fm: TicketFrontmatter): TicketFrontmatte
     type: fm.type,
     phase: fm.phase,
     area: [...fm.area],
+    ...(fm.critical !== undefined ? { critical: fm.critical } : {}),
     role: fm.role,
     size: fm.size,
     priority: fm.priority,

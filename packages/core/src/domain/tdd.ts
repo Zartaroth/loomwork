@@ -1,10 +1,13 @@
 import {
   TICKET_SIZES,
   TICKET_TYPES,
+  type ActorName,
   type BacklogConfig,
   type TddConfigInput,
   type TddPolicyValue,
+  type TicketFrontmatter,
   type TicketSize,
+  type TicketTdd,
   type TicketType,
 } from './types.ts';
 
@@ -12,6 +15,7 @@ export type ResolvedTddPolicy = Record<TicketType, Record<TicketSize, TddPolicyV
 
 export interface TddConfig {
   testFilePatterns: string[];
+  criticalAreas: string[];
   policy: ResolvedTddPolicy;
   baseBranch?: string;
   testCommand: string;
@@ -40,6 +44,7 @@ export const DEFAULT_TDD_POLICY: Readonly<ResolvedTddPolicy> = {
 
 export const DEFAULT_TDD_CONFIG: Readonly<TddConfig> = {
   testFilePatterns: [...DEFAULT_TEST_FILE_PATTERNS],
+  criticalAreas: [],
   policy: DEFAULT_TDD_POLICY,
   testCommand: DEFAULT_TEST_COMMAND,
   relatedCommand: DEFAULT_RELATED_COMMAND,
@@ -74,6 +79,7 @@ export function resolveTddConfig(config: Pick<BacklogConfig, 'tdd'>): TddConfig 
   }
   return {
     testFilePatterns: [...(input.testFilePatterns ?? DEFAULT_TEST_FILE_PATTERNS)],
+    criticalAreas: [...(input.criticalAreas ?? [])],
     policy,
     ...(input.baseBranch !== undefined ? { baseBranch: input.baseBranch } : {}),
     testCommand: input.testCommand ?? DEFAULT_TEST_COMMAND,
@@ -97,6 +103,9 @@ export function cloneTddConfigInput(tdd: TddConfigInput): TddConfigInput {
   const cloned: TddConfigInput = {};
   if (tdd.testFilePatterns !== undefined) {
     cloned.testFilePatterns = [...tdd.testFilePatterns];
+  }
+  if (tdd.criticalAreas !== undefined) {
+    cloned.criticalAreas = [...tdd.criticalAreas];
   }
   if (tdd.policy !== undefined) {
     const policy: NonNullable<TddConfigInput['policy']> = {};
@@ -212,4 +221,73 @@ export function globToRegExp(pattern: string): RegExp {
 export function matchesTestFilePatterns(filePath: string, patterns: readonly string[]): boolean {
   const normalized = filePath.replace(/\\/g, '/').replace(/^\.\//, '');
   return patterns.some((pattern) => globToRegExp(pattern).test(normalized));
+}
+
+export interface TicketCriticality {
+  critical: boolean;
+  source: 'ticket-override' | 'critical-area' | 'none';
+  matchedAreas: string[];
+}
+
+/**
+ * Evalúa si un ticket es crítico según `tdd.criticalAreas` y el override `ticket.critical` (§9.4).
+ */
+export function evaluateTicketCriticality(
+  ticket: Pick<TicketFrontmatter, 'area' | 'critical'>,
+  config: Pick<BacklogConfig, 'tdd'>,
+): TicketCriticality {
+  const criticalAreas = resolveTddConfig(config).criticalAreas;
+  const matchedAreas = ticket.area.filter((area) => criticalAreas.includes(area));
+  if (ticket.critical === true) {
+    return { critical: true, source: 'ticket-override', matchedAreas };
+  }
+  if (ticket.critical === false) {
+    return { critical: false, source: 'ticket-override', matchedAreas };
+  }
+  if (matchedAreas.length > 0) {
+    return { critical: true, source: 'critical-area', matchedAreas };
+  }
+  return { critical: false, source: 'none', matchedAreas: [] };
+}
+
+export function isTicketCritical(
+  ticket: Pick<TicketFrontmatter, 'area' | 'critical'>,
+  config: Pick<BacklogConfig, 'tdd'>,
+): boolean {
+  return evaluateTicketCriticality(ticket, config).critical;
+}
+
+export function getTddRedSha(red: TicketTdd['red']): string {
+  return typeof red === 'string' ? red : red.sha;
+}
+
+export interface TddRedAuthor {
+  sha: string;
+  by: ActorName | null;
+  dispatch: string | null;
+}
+
+/**
+ * Extrae el autor y dispatch del commit red; para el formato legado en cadena consulta
+ * la última entrada `red` del historial (o devuelve autor desconocido si falta).
+ */
+export function resolveTddRedAuthor(
+  ticket: Pick<TicketFrontmatter, 'tdd' | 'history'>,
+): TddRedAuthor | null {
+  const red = ticket.tdd?.red;
+  if (!red) {
+    return null;
+  }
+  if (typeof red !== 'string') {
+    return { sha: red.sha, by: red.by, dispatch: red.dispatch ?? null };
+  }
+  const redEntry = [...ticket.history].reverse().find((entry) => entry.action === 'red');
+  if (!redEntry) {
+    return { sha: red, by: null, dispatch: null };
+  }
+  const dispatch =
+    'dispatch' in redEntry && typeof redEntry.dispatch === 'string' && redEntry.dispatch.trim()
+      ? redEntry.dispatch.trim()
+      : null;
+  return { sha: red, by: redEntry.by ?? null, dispatch };
 }

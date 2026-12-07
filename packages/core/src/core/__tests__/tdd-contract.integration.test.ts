@@ -163,7 +163,11 @@ describe('test contract integration (AC1, AC3, AC4, rebase, check)', () => {
     );
     const res = await workerForTicket.red(id);
     expect(res.ticket.frontmatter.tdd).toEqual({
-      red: redSha,
+      red: {
+        sha: redSha,
+        by: 'worker:builder',
+        dispatch: `ctx_${id}`,
+      },
       tests: ['src/__tests__/impl.test.ts'],
     });
 

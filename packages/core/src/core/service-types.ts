@@ -44,6 +44,7 @@ export interface CreateTicketInput {
   epic?: EpicId;
   phase?: TicketPhase;
   area?: TicketArea[];
+  critical?: boolean;
   role?: TicketRole;
   size?: TicketSize;
   priority?: TicketPriority;
@@ -61,6 +62,7 @@ export interface ProposeTicketInput {
   epic?: EpicId | null;
   phase?: TicketPhase;
   area?: TicketArea[];
+  critical?: boolean;
   role?: TicketRole;
   size?: TicketSize;
   priority?: TicketPriority;
@@ -74,6 +76,7 @@ export interface EditTicketInput {
   epic?: EpicId | null;
   phase?: TicketPhase;
   area?: TicketArea[];
+  critical?: boolean | null;
   role?: TicketRole;
   size?: TicketSize;
   priority?: TicketPriority;
@@ -113,6 +116,23 @@ export interface UnlockTestOptions {
 
 export interface TestTicketOptions {
   all?: boolean;
+}
+
+export interface MutationImportInput {
+  reportPath: string;
+  parent: TicketId;
+  max?: number;
+  minSurvivors?: number;
+}
+
+export interface MutationImportResult {
+  reportHash: string;
+  parent: TicketId;
+  totalFiles: number;
+  eligibleFiles: number;
+  proposed: MutationResult[];
+  skippedAlreadyImported: string[];
+  skippedByMax: string[];
 }
 
 export interface VerifyContractResult extends MutationResult {

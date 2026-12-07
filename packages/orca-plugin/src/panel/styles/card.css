@@ -207,3 +207,9 @@
   background: color-mix(in srgb, var(--tone-warning) 14%, transparent);
   font-weight: 600;
 }
+
+.chip-critical {
+  color: var(--tone-danger);
+  background: color-mix(in srgb, var(--tone-danger) 14%, transparent);
+  font-weight: 600;
+}

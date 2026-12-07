@@ -7,6 +7,7 @@ import {
 } from '../../../vendor/backlog-core.mjs';
 import type { BacklogSnapshot, TicketCardDto } from '../../protocol.ts';
 import { OWNER_ACTOR } from '../../worker/identity.ts';
+import { renderKanbanCard } from '../card-view.ts';
 import { renderDetailDrawerHtml } from '../detail-drawer.ts';
 import { createInitialPanelState } from '../state.ts';
 
@@ -94,5 +95,91 @@ describe('LW-0024 test contract in detail drawer', () => {
     expect(html).toContain('unlocked (Spec clarified)');
     expect(html).toContain('verify ok');
     expect(html).toContain('1234567');
+  });
+
+  it('marks critical tickets on cards and detail drawer and shows structured red author', () => {
+    const configWithCritical = {
+      ...buildBacklogConfig({ name: 'loomwork', prefix: 'LW', areas: ['core', 'security'] }),
+      tdd: { criticalAreas: ['security'] },
+    };
+
+    const critFm: TicketFrontmatter = {
+      id: 'LW-0025',
+      title: 'Critical ticket',
+      type: 'feature',
+      phase: 1,
+      area: ['security'],
+      role: 'builder',
+      size: 'L',
+      priority: 'alta',
+      status: 'in-progress',
+      deps: [],
+      parent: null,
+      assignee: null,
+      branch: null,
+      pr: null,
+      github: null,
+      tdd: {
+        red: {
+          sha: '1122334455667788990011223344556677889900',
+          by: 'worker:solver',
+          dispatch: 'ctx_solver',
+        },
+        tests: ['packages/core/src/crit.test.ts'],
+      },
+      created: { at: '2026-12-07T10:00:00.000Z', by: 'orchestrator' },
+      history: [
+        { at: '2026-12-07T10:00:00.000Z', by: 'orchestrator', action: 'create', to: 'backlog' },
+      ],
+    };
+
+    const overriddenFm: TicketFrontmatter = {
+      ...critFm,
+      id: 'LW-0026',
+      area: ['security'],
+      critical: false,
+      tdd: undefined,
+    };
+
+    const makeCard = (fm: TicketFrontmatter): TicketCardDto => ({
+      frontmatter: fm,
+      body: '## Spec\n\nSpec\n',
+      sections: { spec: 'Spec', plan: '', log: '', report: '' },
+      allowedTransitions: getAllowedTransitions(fm, OWNER_ACTOR, new Map([[fm.id, fm]])),
+      depsInfo: [],
+      pendingDepsCount: 0,
+      liveAgent: null,
+      prStatus: null,
+      links: { prUrl: null, worktreeWorkspaceId: null, workerTerminalId: null },
+      permissions: { edit: true, comment: true, approve: true, reject: true },
+    });
+
+    const critCard = makeCard(critFm);
+    const overriddenCard = makeCard(overriddenFm);
+
+    const state = createInitialPanelState({ surface: 'panel', viewportWidth: 1200 });
+    state.loading = false;
+    state.snapshot = {
+      status: 'ready',
+      backlogDir: '/tmp/repo/.loomwork',
+      mainWorktreeDir: '/tmp/repo',
+      source: 'workspace',
+      actor: OWNER_ACTOR,
+      config: configWithCritical,
+      tickets: [critCard, overriddenCard],
+      checkIssuesCount: 0,
+      wip: summarizeWip([critFm, overriddenFm], configWithCritical),
+      updatedAt: '2026-12-07T14:00:00.000Z',
+    };
+    state.selectedTicketId = 'LW-0025';
+
+    expect(renderKanbanCard(critCard, state)).toContain('chip-critical');
+    expect(renderKanbanCard(overriddenCard, state)).not.toContain('chip-critical');
+
+    const drawerHtml = renderDetailDrawerHtml(state);
+    expect(drawerHtml).toContain('chip-critical');
+    expect(drawerHtml).toContain('1122334');
+    expect(drawerHtml).toContain('worker:solver');
+    expect(drawerHtml).toContain('ctx_solver');
   });
 });

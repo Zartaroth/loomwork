@@ -17,7 +17,7 @@ import {
   STATUS_META,
   transitionButtonLabel,
 } from './icons.ts';
-import { failingDorRules } from './card-view.ts';
+import { failingDorRules, isCardCritical } from './card-view.ts';
 import type { PanelAppState } from './state.ts';
 import { findTicketCard } from './state.ts';
 
@@ -58,6 +58,12 @@ function renderTddSection(card: TicketCardDto): string {
           .join('')}</ul>`
       : '<span class="muted-text">Sin ficheros de test registrados.</span>';
 
+  const redSha = typeof tdd.red === 'string' ? tdd.red : tdd.red.sha;
+  const redAuthor =
+    typeof tdd.red === 'string'
+      ? ''
+      : ` · ${escapeHtmlText(tdd.red.by)}${tdd.red.dispatch ? ` (${escapeHtmlText(tdd.red.dispatch)})` : ''}`;
+
   return `
     <div class="drawer-section tdd-section" data-section="tdd">
       <div class="section-label-row">
@@ -67,7 +73,7 @@ function renderTddSection(card: TicketCardDto): string {
       <div class="tdd-card">
         <div class="tdd-meta-row">
           <span class="meta-k">Red commit</span>
-          <code class="mono" title="${escapeHtmlText(tdd.red)}">${escapeHtmlText(tdd.red.slice(0, 7))}</code>
+          <span><code class="mono" title="${escapeHtmlText(redSha)}">${escapeHtmlText(redSha.slice(0, 7))}</code>${redAuthor ? `<span class="muted-text">${redAuthor}</span>` : ''}</span>
         </div>
         <div class="tdd-tests-block">
           <span class="meta-k">Contract tests (${tdd.tests.length})</span>
@@ -280,6 +286,11 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
           <div class="drawer-badges">
             <span class="card-id">${escapeHtmlText(fm.id)}</span>
             <span class="status-badge tone-${statusMeta.tone}">${escapeHtmlText(statusLabel)}</span>
+            ${
+              isCardCritical(card, config)
+                ? '<span class="chip chip-critical" title="Ticket crítico: requiere tester separado (solver → red → builder)">Crítico</span>'
+                : ''
+            }
             ${
               card.liveAgent
                 ? `<span class="live-agent-pill tone-${card.liveAgent.tone}"><span class="live-dot ${card.liveAgent.pulse ? 'is-pulsing' : ''}"></span><span>${escapeHtmlText(card.liveAgent.label)}</span></span>`

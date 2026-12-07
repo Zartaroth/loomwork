@@ -10,9 +10,11 @@ import type {
   TicketId,
   TicketPhase,
 } from '../domain/types.ts';
-import type { ActorResolutionContext, ActorResolutionPort } from '../infra/actor.ts';
+import type { ActorResolutionContext, ActorResolutionPort, OrcaCliPort } from '../infra/actor.ts';
+import { OrcaActorResolver } from '../infra/actor.ts';
 import type { GitPort } from '../infra/git.ts';
 import { readAllTickets, readBacklogConfig, readTicket } from '../infra/storage.ts';
+import * as worktree from '../infra/worktree.ts';
 import { buildBoardSummary, type BoardSummary } from './board.ts';
 import { filterTickets } from './list-filter.ts';
 import type { CommitAndPushFn } from './service-ops.ts';
@@ -121,6 +123,29 @@ export async function queryAllowedTransitions(
 export async function queryShowTicket(backlogDir: string, id: TicketId): Promise<Ticket> {
   assertTicketIdMatchesPrefix(id, (await readBacklogConfig(backlogDir)).project.ticketPrefix);
   return readTicket(backlogDir, id);
+}
+
+export function createServiceActorResolver(
+  options: { actorResolver?: ActorResolutionPort; mainWorktreeDir?: string },
+  env: NodeJS.ProcessEnv,
+  cwd: string,
+  orca: OrcaCliPort,
+): ActorResolutionPort {
+  return (
+    options.actorResolver ??
+    new OrcaActorResolver({ env, orca, cwd, mainWorktreeDir: options.mainWorktreeDir })
+  );
+}
+
+export async function resolveServiceLocations(
+  cwd: string,
+  backlogDir?: string,
+  mainWorktreeDir?: string,
+): Promise<worktree.BacklogLocations> {
+  if (backlogDir) {
+    return { mainWorktreeDir: mainWorktreeDir ?? cwd, backlogDir, currentWorktreeDir: cwd };
+  }
+  return worktree.resolveBacklogLocations(cwd);
 }
 
 export function createCommitFn(git: GitPort, disablePush?: boolean): CommitAndPushFn {
