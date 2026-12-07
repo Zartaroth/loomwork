@@ -181,3 +181,10 @@ a background push with retry, a write lock with `O_EXCL` and staleness, a
 separate sync lock with coalescing, and `loomwork check`. `check` validates the
 schema, dependencies, cycles, history coherence and roles, and now also the
 plan and section ownership.
+
+History is forward compatible: an entry whose `action` this version does not
+know (written by a newer Loomwork, e.g. a worker dogfooding a command from its
+branch) is accepted when the action matches `^[a-z][a-z-]*$`. It is kept
+byte-for-byte, extra fields included, when any command writes the ticket back;
+`check` reports it as an `UNKNOWN_HISTORY_ACTION` warning, never an error, and
+follows its `to` when it names a valid state.

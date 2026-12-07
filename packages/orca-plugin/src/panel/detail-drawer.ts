@@ -126,7 +126,7 @@ function buildHistoryTimeline(card: TicketCardDto): TimelineEntry[] {
       by: h.by,
       kind: 'history',
       title,
-      detail: h.reason,
+      detail: typeof h.reason === 'string' ? h.reason : undefined,
     });
   }
   entries.sort((a, b) => a.at.localeCompare(b.at));

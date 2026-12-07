@@ -1172,7 +1172,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
         by: h.by,
         kind: "history",
         title,
-        detail: h.reason
+        detail: typeof h.reason === "string" ? h.reason : void 0
       });
     }
     entries.sort((a, b) => a.at.localeCompare(b.at));

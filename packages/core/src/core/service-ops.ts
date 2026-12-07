@@ -5,6 +5,7 @@ import { BacklogError } from '../domain/errors.ts';
 import { evaluateTransition } from '../domain/permissions.ts';
 import { evaluateDefinitionOfReady, formatDorFailure } from '../domain/readiness.ts';
 import { evaluateWipForStart, formatWipViolation } from '../domain/wip.ts';
+import { isForeignHistoryEntry } from '../domain/history-entry.ts';
 import {
   PROPOSE_TYPES,
   type ActorContext,
@@ -342,7 +343,7 @@ export async function executeMoveTicket(
   );
   if (forced) {
     const last = updated.frontmatter.history.at(-1);
-    if (last) {
+    if (last && !isForeignHistoryEntry(last)) {
       last.forced = true;
       last.reason ??= forced;
     }
