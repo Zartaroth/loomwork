@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { BacklogService } from '../../core/service.ts';
 import { FIVOLD_INIT_OPTIONS } from '../../test-support/fivold.ts';
 import type { ActorContext } from '../../domain/types.ts';
-import { GITHUB_PROJECT_TITLE, PROJECT_FIELD_NAMES } from '../mapping.ts';
+import { PROJECT_FIELD_NAMES } from '../mapping.ts';
 import { runGithubSync, runGithubSyncInit } from '../sync.ts';
 import { FakeGitHubPort } from './fake-github-port.ts';
 
@@ -79,7 +79,7 @@ describe('Sincronización GitHub Projects con doble de GitHubPort', () => {
     const first = await runGithubSyncInit(service, fakeGh);
     expect(first.owner).toBe('Zartaroth');
     expect(first.repo).toBe('fivold-platform');
-    expect(first.projectTitle).toBe(GITHUB_PROJECT_TITLE);
+    expect(first.projectTitle).toBe('fivold-platform · Backlog');
     expect(first.createdProject).toBe(true);
     expect(first.createdFields).toEqual([
       PROJECT_FIELD_NAMES.estado,

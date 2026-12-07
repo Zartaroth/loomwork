@@ -201,9 +201,7 @@ export {
   type FetchGitHubAdapterOptions,
 } from './github/github-adapter.ts';
 export {
-  DEFAULT_GITHUB_OWNER,
-  DEFAULT_GITHUB_REPO,
-  GITHUB_PROJECT_TITLE,
+  resolveGithubProjectTitle,
   NO_PHASE_OPTION,
   PROJECT_FIELD_NAMES,
   buildDesiredIssueSnapshot,

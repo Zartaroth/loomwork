@@ -50,6 +50,9 @@ export async function persistGithubConfig(
       repo: githubConfig.repo,
       projectNumber: githubConfig.projectNumber,
       projectId: githubConfig.projectId,
+      ...(githubConfig.projectTitle === undefined
+        ? {}
+        : { projectTitle: githubConfig.projectTitle }),
       fieldIds: { ...githubConfig.fieldIds },
     },
   };

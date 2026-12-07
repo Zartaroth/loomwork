@@ -19,9 +19,6 @@ import type {
   ProjectOptionColor,
 } from './port.ts';
 
-export const GITHUB_PROJECT_TITLE = 'fivold · Backlog';
-export const DEFAULT_GITHUB_OWNER = 'Zartaroth';
-export const DEFAULT_GITHUB_REPO = 'fivold-platform';
 export const NO_PHASE_OPTION = 'Sin fase';
 
 export const PROJECT_FIELD_NAMES = {
@@ -92,6 +89,11 @@ const AGENT_LABEL_COLORS: Record<AgentName, string> = {
   opus: 'd93f0b',
   titular: 'fbca04',
 };
+
+/** Título del GitHub Project: `github.projectTitle` o `<project.name> · Backlog`. */
+export function resolveGithubProjectTitle(config: BacklogConfig): string {
+  return config.github.projectTitle ?? `${config.project.name} · Backlog`;
+}
 
 export function parseGitHubRemoteUrl(remoteUrl: string): { owner: string; repo: string } | null {
   const trimmed = remoteUrl.trim();
