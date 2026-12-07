@@ -102,7 +102,7 @@ export async function listCommitAddedOrModifiedFiles(
     .split(/\r?\n/)
     .map((line) => line.trim().replace(/\\/g, '/'))
     .filter((line) => line.length > 0);
-  return [...new Set(paths)].sort((a, b) => a.localeCompare(b));
+  return [...new Set(paths)].sort();
 }
 
 /**
@@ -206,4 +206,96 @@ export async function findRenamedContractTarget(
     }
   }
   return null;
+}
+
+const DEFAULT_BASE_BRANCH_CANDIDATES = [
+  'origin/develop',
+  'origin/main',
+  'develop',
+  'main',
+] as const;
+
+async function tryResolveCommitSha(repoDir: string, ref: string): Promise<string | null> {
+  try {
+    const out = await runCodeGit(repoDir, ['rev-parse', '--verify', `${ref}^{commit}`]);
+    return out.trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Resuelve la rama base (`tdd.baseBranch`, o `origin/develop` / `origin/main` / `develop` / `main`)
+ * y calcula su `git merge-base` con `HEAD`.
+ */
+export async function resolveBaseAndMergeBase(
+  repoDir: string,
+  configuredBaseBranch?: string,
+): Promise<{ baseRef: string; mergeBaseSha: string }> {
+  let baseRef: string | null = null;
+  let baseCommitSha: string | null = null;
+
+  if (configuredBaseBranch?.trim()) {
+    const trimmed = configuredBaseBranch.trim();
+    const resolved = await tryResolveCommitSha(repoDir, trimmed);
+    if (!resolved) {
+      throw new BacklogError(
+        'GIT_ERROR',
+        `La rama base configurada "${trimmed}" no existe en el repositorio.`,
+      );
+    }
+    baseRef = trimmed;
+    baseCommitSha = resolved;
+  } else {
+    for (const candidate of DEFAULT_BASE_BRANCH_CANDIDATES) {
+      const resolved = await tryResolveCommitSha(repoDir, candidate);
+      if (resolved) {
+        baseRef = candidate;
+        baseCommitSha = resolved;
+        break;
+      }
+    }
+  }
+
+  if (!baseRef || !baseCommitSha) {
+    throw new BacklogError(
+      'GIT_ERROR',
+      'No se pudo resolver la rama base (probadas: origin/develop, origin/main, develop, main). Configura tdd.baseBranch en loomwork.yaml.',
+    );
+  }
+
+  try {
+    const mergeBaseOut = await runCodeGit(repoDir, ['merge-base', baseRef, 'HEAD']);
+    const mergeBaseSha = mergeBaseOut.trim();
+    return { baseRef, mergeBaseSha: mergeBaseSha || baseCommitSha };
+  } catch {
+    return { baseRef, mergeBaseSha: baseCommitSha };
+  }
+}
+
+/**
+ * Lista los ficheros cambiados (incluidos los cambios en el árbol de trabajo y sin seguimiento,
+ * excluyendo los borrados) entre `mergeBaseSha` y el estado actual del worktree.
+ */
+export async function listChangedFilesSinceBase(
+  repoDir: string,
+  mergeBaseSha: string,
+): Promise<string[]> {
+  const [diffOut, untrackedOut] = await Promise.all([
+    runCodeGit(repoDir, ['diff', '--name-only', '--diff-filter=d', mergeBaseSha]),
+    runCodeGit(repoDir, ['ls-files', '--others', '--exclude-standard']),
+  ]);
+
+  const paths = [...diffOut.split(/\r?\n/), ...untrackedOut.split(/\r?\n/)]
+    .map((line) => line.trim().replace(/\\/g, '/'))
+    .filter(
+      (line) =>
+        line.length > 0 &&
+        !line.endsWith('/') &&
+        line !== '.loomwork' &&
+        !line.startsWith('.loomwork/') &&
+        line !== '.backlog' &&
+        !line.startsWith('.backlog/'),
+    );
+  return [...new Set(paths)].sort();
 }

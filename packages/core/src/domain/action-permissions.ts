@@ -27,6 +27,7 @@ export type BacklogAction =
   | 'task'
   | 'log'
   | 'report'
+  | 'test'
   | 'red'
   | 'verify'
   | 'unlock-test'
@@ -183,7 +184,13 @@ export const ACTION_PERMISSIONS: Readonly<Record<BacklogAction, ActionPermission
     action: 'report',
     allowedRoles: ['owner', 'orchestrator', 'worker'],
     workerRequiresOwnTicket: true,
-    description: 'Escribir o sustituir el Report del ticket',
+    description: 'Escribir o sustituir la parte libre del Report del ticket',
+  },
+  test: {
+    action: 'test',
+    allowedRoles: ['owner', 'orchestrator', 'worker'],
+    workerRequiresOwnTicket: true,
+    description: 'Ejecutar los tests afectados del ticket con salida compacta',
   },
   red: {
     action: 'red',

@@ -322,22 +322,11 @@ export function renderTestContractSection(
   return lines.join('\n');
 }
 
-/**
- * Inserta o reemplaza una subsección `### <título>` dentro de `## Report`, conservando el resto del contenido.
- */
-export function upsertReportSubsection(
-  reportMarkdown: string,
+function findReportSubsectionRange(
+  lines: readonly string[],
   subsectionHeading: string,
-  sectionBlock: string,
-): string {
-  const existing = normalizeContent(reportMarkdown);
-  const block = normalizeContent(sectionBlock);
-  if (existing.length === 0) {
-    return block;
-  }
-
+): { startIdx: number; endIdx: number } | null {
   const targetKey = subsectionHeading.trim().toLowerCase();
-  const lines = existing.split('\n');
   let fence: { char: '`' | '~'; length: number } | null = null;
   let startIdx = -1;
   let endIdx = lines.length;
@@ -362,11 +351,49 @@ export function upsertReportSubsection(
     }
   }
 
-  if (startIdx === -1) {
+  return startIdx === -1 ? null : { startIdx, endIdx };
+}
+
+/**
+ * Extrae una subsección `### <título>` completa de `## Report`, o `null` si no existe.
+ */
+export function extractReportSubsection(
+  reportMarkdown: string,
+  subsectionHeading: string,
+): string | null {
+  const existing = normalizeContent(reportMarkdown);
+  if (existing.length === 0) {
+    return null;
+  }
+  const lines = existing.split('\n');
+  const range = findReportSubsectionRange(lines, subsectionHeading);
+  if (!range) {
+    return null;
+  }
+  return normalizeContent(lines.slice(range.startIdx, range.endIdx).join('\n'));
+}
+
+/**
+ * Inserta o reemplaza una subsección `### <título>` dentro de `## Report`, conservando el resto del contenido.
+ */
+export function upsertReportSubsection(
+  reportMarkdown: string,
+  subsectionHeading: string,
+  sectionBlock: string,
+): string {
+  const existing = normalizeContent(reportMarkdown);
+  const block = normalizeContent(sectionBlock);
+  if (existing.length === 0) {
+    return block;
+  }
+
+  const lines = existing.split('\n');
+  const range = findReportSubsectionRange(lines, subsectionHeading);
+  if (!range) {
     return `${existing}\n\n${block}`;
   }
 
-  const before = normalizeContent(lines.slice(0, startIdx).join('\n'));
-  const after = normalizeContent(lines.slice(endIdx).join('\n'));
+  const before = normalizeContent(lines.slice(0, range.startIdx).join('\n'));
+  const after = normalizeContent(lines.slice(range.endIdx).join('\n'));
   return [before, block, after].filter((part) => part.length > 0).join('\n\n');
 }

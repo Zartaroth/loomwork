@@ -1,4 +1,5 @@
 import type { ContractFileResult } from '../domain/test-contract.ts';
+import type { VerifyEvidenceEntry } from '../domain/test-runner.ts';
 import type {
   ActorContext,
   BacklogConfig,
@@ -110,12 +111,18 @@ export interface UnlockTestOptions {
   reason: string;
 }
 
+export interface TestTicketOptions {
+  all?: boolean;
+}
+
 export interface VerifyContractResult extends MutationResult {
   ok: boolean;
+  contractOk: boolean;
   redCommit: string;
   resolvedRedCommit: string;
   rebased: boolean;
   files: ContractFileResult[];
+  evidence: VerifyEvidenceEntry[];
 }
 
 export interface MutationResult {

@@ -14,7 +14,8 @@
   "scripts": {
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json",
-    "test:unit": "vitest run"
+    "test:unit": "vitest run",
+    "test": "vitest run"
   },
   "prettier": "./prettier.config.js",
   "devDependencies": {

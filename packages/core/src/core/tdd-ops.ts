@@ -8,31 +8,26 @@ import {
   matchesTestFilePatterns,
   resolveTddConfig,
   resolveTicketTddPolicy,
+  type TddConfig,
 } from '../domain/tdd.ts';
+import type { Ticket, TicketId, TicketTddUnlock } from '../domain/types.ts';
 import {
-  evaluateTestFileContract,
-  renderTestContractSection,
-  upsertReportSubsection,
-  type ContractFileResult,
-} from '../domain/test-contract.ts';
-import type { Ticket, TicketTdd, TicketTddUnlock } from '../domain/types.ts';
-import {
-  findRebasedCommitByPatchId,
-  findRenamedContractTarget,
   getCodeHeadInfo,
-  isCommitAncestor,
   listCommitAddedOrModifiedFiles,
-  readFileAtCodeCommit,
   resolveCodeCommitSha,
 } from '../infra/code-git.ts';
-import { ticketRelativePath, writeTicket } from '../infra/storage.ts';
+import {
+  ensureGitignoreEntries,
+  GITIGNORE_RELATIVE_PATH,
+  ticketRelativePath,
+  writeTicket,
+} from '../infra/storage.ts';
 import type { CommitAndPushFn } from './service-ops.ts';
 import type {
   LockedBacklogContext,
   MutationResult,
   RedTicketOptions,
   UnlockTestOptions,
-  VerifyContractResult,
 } from './service-types.ts';
 
 function normalizeRepoPath(rawPath: string): string {
@@ -53,7 +48,7 @@ export function resolveCodeWorktreeDir(
   return locations.currentWorktreeDir;
 }
 
-async function saveAndCommitTddTicket(
+export async function saveAndCommitTddTicket(
   backlogDir: string,
   ticket: Ticket,
   message: string,
@@ -66,6 +61,25 @@ async function saveAndCommitTddTicket(
     message,
   );
   return { ticket, ...gitRes };
+}
+
+export async function runRedWorkflow(
+  host: {
+    mutateTicket: <TResult>(
+      lockOwner: string,
+      id: TicketId,
+      fn: (ticket: Ticket, ctx: LockedBacklogContext) => Promise<TResult> | TResult,
+    ) => Promise<TResult>;
+    resolveLocations: () => Promise<BacklogLocations>;
+    commitFn: CommitAndPushFn;
+  },
+  id: TicketId,
+  options: RedTicketOptions = {},
+): Promise<MutationResult> {
+  const locations = await host.resolveLocations();
+  return host.mutateTicket('red', id, (ticket, ctx) =>
+    executeRedTicket(ticket, ctx, locations.currentWorktreeDir, options, host.commitFn),
+  );
 }
 
 export async function executeRedTicket(
@@ -127,131 +141,44 @@ export async function executeRedTicket(
   );
 }
 
-export async function executeVerifyTicket(
+export async function ensureRunsGitignored(
+  backlogDir: string,
+  actorName: string,
+  commitAndPush: CommitAndPushFn,
+): Promise<void> {
+  const modified = await ensureGitignoreEntries(backlogDir, ['runs/']);
+  if (modified) {
+    await commitAndPush(
+      backlogDir,
+      [GITIGNORE_RELATIVE_PATH],
+      `asegurar runs/ en .gitignore [${actorName}]`,
+    );
+  }
+}
+
+export interface PreparedTicketTestContext {
+  ticketId: TicketId;
+  backlogDir: string;
+  codeWorktreeDir: string;
+  tddConfig: TddConfig;
+}
+
+export async function prepareTicketTestContext(
   ticket: Ticket,
   ctx: LockedBacklogContext,
-  codeWorktreeDir: string,
+  locations: BacklogLocations,
   commitAndPush: CommitAndPushFn,
-): Promise<VerifyContractResult> {
-  const perm = canActorPerformAction('verify', ctx.actor, ticket.frontmatter);
+): Promise<PreparedTicketTestContext> {
+  const perm = canActorPerformAction('test', ctx.actor, ticket.frontmatter);
   if (!perm.allowed) {
     throw new BacklogError('PERMISSION_DENIED', perm.reason);
   }
-
-  const id = ticket.frontmatter.id;
-  const existingTdd = ticket.frontmatter.tdd;
-  if (!existingTdd?.red) {
-    throw new BacklogError(
-      'VALIDATION_ERROR',
-      `${id} has no recorded red commit; run "red ${id}" first.`,
-    );
-  }
-
-  const redSha = existingTdd.red;
-  let resolvedRedCommit = redSha;
-  let rebased = false;
-
-  const isAncestor = await isCommitAncestor(codeWorktreeDir, redSha, 'HEAD');
-  if (!isAncestor) {
-    const rebasedSha = await findRebasedCommitByPatchId(codeWorktreeDir, redSha);
-    if (!rebasedSha) {
-      throw new BacklogError(
-        'VALIDATION_ERROR',
-        `Recorded red commit ${redSha.slice(0, 7)} is not an ancestor of HEAD and no commit in HEAD history matches its git patch-id. Use "unlock-test" to update the test contract.`,
-      );
-    }
-    resolvedRedCommit = rebasedSha;
-    rebased = true;
-  }
-
-  const headInfo = await getCodeHeadInfo(codeWorktreeDir);
-  const unlocksByFile = new Map<string, TicketTddUnlock>();
-  for (const unlock of existingTdd.unlocks ?? []) {
-    unlocksByFile.set(unlock.file, unlock);
-  }
-
-  const results: ContractFileResult[] = [];
-  for (const file of existingTdd.tests) {
-    const unlock = unlocksByFile.get(file);
-    if (unlock) {
-      results.push({
-        file,
-        status: 'unlocked',
-        findings: [],
-        unlockReason: unlock.reason,
-      });
-      continue;
-    }
-
-    const [redContent, headContent] = await Promise.all([
-      readFileAtCodeCommit(codeWorktreeDir, resolvedRedCommit, file),
-      readFileAtCodeCommit(codeWorktreeDir, 'HEAD', file),
-    ]);
-    const renamedTo =
-      headContent === null
-        ? await findRenamedContractTarget(codeWorktreeDir, resolvedRedCommit, 'HEAD', file)
-        : null;
-
-    const findings = evaluateTestFileContract({
-      file,
-      redContent: redContent ?? '',
-      headContent,
-      renamedTo,
-    });
-    results.push({
-      file,
-      status: findings.length === 0 ? 'ok' : 'flagged',
-      findings,
-    });
-  }
-
-  const ok = results.every((row) => row.status !== 'flagged');
-  const contractSection = renderTestContractSection(
-    results,
-    rebased ? { rebasedFrom: redSha, rebasedTo: resolvedRedCommit } : {},
-  );
-  const nextReport = upsertReportSubsection(
-    ticket.sections.report,
-    '### Test contract',
-    contractSection,
-  );
-  const nextSections = { ...ticket.sections, report: nextReport };
-  const nextTdd: TicketTdd = {
-    ...existingTdd,
-    verified: {
-      at: ctx.timestamp,
-      ok,
-      commit: headInfo.sha,
-    },
-  };
-
-  const updated: Ticket = {
-    frontmatter: {
-      ...ticket.frontmatter,
-      tdd: nextTdd,
-      history: [
-        ...ticket.frontmatter.history,
-        { at: ctx.timestamp, by: ctx.actor.actor, action: 'verify' },
-      ],
-    },
-    sections: nextSections,
-    body: serializeTicketSections(nextSections),
-  };
-
-  const saved = await saveAndCommitTddTicket(
-    ctx.backlogDir,
-    updated,
-    `${id} verify ${ok ? 'ok' : 'flagged'} [${ctx.actor.actor}]`,
-    commitAndPush,
-  );
-
+  await ensureRunsGitignored(ctx.backlogDir, ctx.actor.actor, commitAndPush);
   return {
-    ...saved,
-    ok,
-    redCommit: redSha,
-    resolvedRedCommit,
-    rebased,
-    files: results,
+    ticketId: ticket.frontmatter.id,
+    backlogDir: ctx.backlogDir,
+    codeWorktreeDir: resolveCodeWorktreeDir(locations, ticket.frontmatter),
+    tddConfig: resolveTddConfig(ctx.config),
   };
 }
 

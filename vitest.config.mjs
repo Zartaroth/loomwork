@@ -1,0 +1,49 @@
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  test: {
+    passWithNoTests: true,
+    projects: [
+      {
+        test: {
+          name: 'config',
+          root: './packages/config',
+          environment: 'node',
+          include: ['eslint/**/*.test.ts'],
+          testTimeout: 30_000,
+          restoreMocks: true,
+        },
+      },
+      {
+        test: {
+          name: 'orca-plugin',
+          root: './packages/orca-plugin',
+          environment: 'node',
+          include: ['src/**/*.test.ts'],
+          restoreMocks: true,
+        },
+      },
+      {
+        test: {
+          name: 'core:unit',
+          root: './packages/core',
+          environment: 'node',
+          include: ['src/**/*.test.ts'],
+          exclude: ['src/**/*.integration.test.ts'],
+          restoreMocks: true,
+        },
+      },
+      {
+        test: {
+          name: 'core:integration',
+          root: './packages/core',
+          environment: 'node',
+          include: ['src/**/*.integration.test.ts'],
+          fileParallelism: false,
+          testTimeout: 30_000,
+          restoreMocks: true,
+        },
+      },
+    ],
+  },
+});

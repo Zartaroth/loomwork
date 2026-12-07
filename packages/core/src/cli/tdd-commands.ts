@@ -2,13 +2,40 @@ import type { Command } from 'commander';
 import type { BacklogService } from '../core/service.ts';
 import { parseTicketId } from './cli-parsers.ts';
 import { addJsonOption, isJsonMode } from './cli-parsers.ts';
-import { formatMutationResult, formatVerifyResult, printJson, writeStdout } from './formatters.ts';
+import {
+  formatMutationResult,
+  formatTestRunResult,
+  formatVerifyResult,
+  printJson,
+  writeStdout,
+} from './formatters.ts';
 
 export function registerTddCommands(
   program: Command,
   getService: () => BacklogService,
   onAfterWrite?: () => void,
 ): void {
+  addJsonOption(
+    program
+      .command('test <id>')
+      .description(
+        'Ejecuta los tests afectados del ticket con salida compacta y guarda el log completo',
+      )
+      .option('--all', 'Ejecuta el comando completo tdd.testCommand en lugar de relatedCommand'),
+  ).action(async (rawId: string, opts: { all?: boolean }, cmd: Command) => {
+    const result = await getService().test(await parseTicketId(rawId, getService), {
+      all: Boolean(opts.all),
+    });
+    if (isJsonMode(cmd)) {
+      printJson(result);
+    } else {
+      writeStdout(formatTestRunResult(result));
+    }
+    if (!result.ok) {
+      process.exitCode = 1;
+    }
+  });
+
   addJsonOption(
     program
       .command('red <id>')

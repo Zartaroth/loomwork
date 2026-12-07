@@ -1,5 +1,6 @@
 import type { AllowedTransitionOption } from '../domain/permissions.ts';
 import type { DorReport } from '../domain/readiness.ts';
+import type { TestRunResult } from '../domain/test-runner.ts';
 import type {
   ActorContext,
   BacklogConfig,
@@ -33,6 +34,8 @@ import * as svcOps from './service-ops.ts';
 import * as svcQueries from './service-queries.ts';
 import type * as st from './service-types.ts';
 import * as tddOps from './tdd-ops.ts';
+import * as tddVerifyOps from './tdd-verify-ops.ts';
+import * as testRunnerOps from './test-runner-ops.ts';
 
 export { createSystemActorContext };
 export type BacklogServiceOptions = st.BacklogServiceOptions;
@@ -347,25 +350,21 @@ export class BacklogService {
     return this.log(id, text);
   }
   red(id: TicketId, options: st.RedTicketOptions = {}): Promise<st.MutationResult> {
-    return this.mutateTicket('red', id, async (ticket, ctx) =>
-      tddOps.executeRedTicket(
-        ticket,
-        ctx,
-        (await this.resolveLocations()).currentWorktreeDir,
-        options,
-        this.commitFn,
-      ),
-    );
+    return tddOps.runRedWorkflow(this.tddHost, id, options);
+  }
+  private get tddHost(): testRunnerOps.TddWorkflowHost {
+    return {
+      mutateTicket: (owner, id, fn) => this.mutateTicket(owner, id, fn),
+      resolveLocations: () => this.resolveLocations(),
+      commitFn: this.commitFn,
+      env: this.env,
+    };
+  }
+  test(id: TicketId, options: st.TestTicketOptions = {}): Promise<TestRunResult> {
+    return testRunnerOps.runTestWorkflow(this.tddHost, id, options);
   }
   verify(id: TicketId): Promise<st.VerifyContractResult> {
-    return this.mutateTicket<st.VerifyContractResult>('verify', id, async (ticket, ctx) =>
-      tddOps.executeVerifyTicket(
-        ticket,
-        ctx,
-        (await this.resolveLocations()).currentWorktreeDir,
-        this.commitFn,
-      ),
-    );
+    return tddVerifyOps.runVerifyWorkflow(this.tddHost, id);
   }
   unlockTest(id: TicketId, options: st.UnlockTestOptions): Promise<st.MutationResult> {
     return this.mutateTicket('unlock-test', id, (t, ctx) =>

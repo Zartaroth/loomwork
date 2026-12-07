@@ -137,19 +137,26 @@ export {
   isValidRepoRelativePath,
 } from './domain/schema.ts';
 export {
+  DEFAULT_RELATED_COMMAND,
+  DEFAULT_TDD_CHECKS,
   DEFAULT_TDD_CONFIG,
   DEFAULT_TDD_POLICY,
+  DEFAULT_TEST_COMMAND,
   DEFAULT_TEST_FILE_PATTERNS,
   cloneTddConfigInput,
   globToRegExp,
   matchesTestFilePatterns,
+  quoteShellArg,
+  resolveAreaChecks,
   resolveTddConfig,
   resolveTicketTddPolicy,
+  substituteCommandPlaceholders,
   type ResolvedTddPolicy,
   type TddConfig,
 } from './domain/tdd.ts';
 export {
   evaluateTestFileContract,
+  extractReportSubsection,
   renderTestContractSection,
   upsertReportSubsection,
   type ContractFileResult,
@@ -158,6 +165,7 @@ export {
   type EvaluateTestFileContractInput,
   type RenderTestContractOptions,
 } from './domain/test-contract.ts';
+export * from './domain/test-runner.ts';
 export {
   DEFAULT_DOR_CONFIG,
   READY_SIZES,
@@ -384,6 +392,7 @@ export type {
   RedTicketOptions,
   SaveGithubConfigResult,
   SaveTicketGithubRefsResult,
+  TestTicketOptions,
   TicketGithubRefUpdate,
   UnlockTestOptions,
   VerifyContractResult,

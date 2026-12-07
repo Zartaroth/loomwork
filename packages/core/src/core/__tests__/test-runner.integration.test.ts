@@ -378,11 +378,16 @@ describe('test runner and verify evidence (LW-0029)', () => {
     const coreRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
     const cliMain = path.join(coreRoot, 'src/cli/main.ts');
     const tsxCli = path.join(coreRoot, 'node_modules/tsx/dist/cli.mjs');
+    const cleanEnv = { ...process.env };
+    delete cleanEnv.INIT_CWD;
+    delete cleanEnv.ORCA_AGENT_SESSION_ID;
+    delete cleanEnv.ORCA_TERMINAL_HANDLE;
     let exitCode = 0;
     let stdout: string;
     try {
       const res = await execFileAsync(process.execPath, [tsxCli, cliMain, 'test', id], {
         cwd: repoDir,
+        env: cleanEnv,
         encoding: 'utf8',
       });
       stdout = res.stdout;
