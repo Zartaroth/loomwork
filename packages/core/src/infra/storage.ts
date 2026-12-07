@@ -25,7 +25,41 @@ export const REQUIRED_GITIGNORE_ENTRIES = [
   '.sync.lock',
   '.sync-requested',
   'tablero.fivoldboard',
+  'runs/',
 ] as const;
+
+export const GITIGNORE_RELATIVE_PATH = '.gitignore';
+
+/**
+ * Asegura que todas las entradas indicadas están presentes en `.loomwork/.gitignore`.
+ * Devuelve `true` si creó o modificó el fichero.
+ */
+export async function ensureGitignoreEntries(
+  backlogDir: string,
+  entries: readonly string[],
+): Promise<boolean> {
+  const gitignorePath = path.join(backlogDir, GITIGNORE_FILE);
+  if (!existsSync(gitignorePath)) {
+    await fs.writeFile(gitignorePath, `${entries.join('\n')}\n`, 'utf8');
+    return true;
+  }
+  const existingRaw = await fs.readFile(gitignorePath, 'utf8');
+  const existingLines = new Set(
+    existingRaw
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0),
+  );
+  const missing = entries.filter((entry) => !existingLines.has(entry));
+  if (missing.length === 0) {
+    return false;
+  }
+  const normalized = existingRaw.replace(/\r?\n/g, '\n');
+  const prefix =
+    normalized.length === 0 || normalized.endsWith('\n') ? normalized : `${normalized}\n`;
+  await fs.writeFile(gitignorePath, `${prefix}${missing.join('\n')}\n`, 'utf8');
+  return true;
+}
 
 export function ticketRelativePath(id: TicketId): string {
   return path.posix.join(TICKETS_DIR, `${id}.md`);

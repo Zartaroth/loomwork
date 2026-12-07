@@ -333,11 +333,15 @@ const TddPolicyMapSchema = z.strictObject({
 });
 
 /**
- * Sección `tdd` (§9.3). Todas las claves son opcionales: las ausentes toman su valor por defecto.
+ * Sección `tdd` (§9.3 y §9.5). Todas las claves son opcionales: las ausentes toman su valor por defecto.
  */
 export const TddConfigSchema = z.strictObject({
   testFilePatterns: z.array(z.string().trim().min(1)).optional(),
   policy: TddPolicyMapSchema.optional(),
+  baseBranch: z.string().trim().min(1).optional(),
+  testCommand: z.string().trim().min(1).optional(),
+  relatedCommand: z.string().trim().min(1).optional(),
+  checks: z.record(TicketAreaSchema, z.array(z.string().trim().min(1))).optional(),
 });
 
 export type { TddPolicyValue };

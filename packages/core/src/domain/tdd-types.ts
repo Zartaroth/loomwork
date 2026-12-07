@@ -41,9 +41,13 @@ export interface TicketTdd {
 export type TddTypePolicyInput = Partial<Record<TicketSize, TddPolicyValue>>;
 
 /**
- * Sección `tdd` de `loomwork.yaml` (§9.3): cada clave es opcional y toma su valor por defecto.
+ * Sección `tdd` de `loomwork.yaml` (§9.3 y §9.5): cada clave es opcional y toma su valor por defecto.
  */
 export interface TddConfigInput {
   testFilePatterns?: string[];
   policy?: Partial<Record<TicketType, TddTypePolicyInput>>;
+  baseBranch?: string;
+  testCommand?: string;
+  relatedCommand?: string;
+  checks?: Record<string, string[]>;
 }

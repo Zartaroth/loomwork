@@ -8,6 +8,8 @@ import {
   BacklogError,
   BacklogService,
   parseTicket,
+  readBacklogConfig,
+  writeBacklogConfig,
   type ActorContext,
   type TicketId,
 } from '../../index.ts';
@@ -71,12 +73,22 @@ async function setupRepo(): Promise<{
 
   const orch = new BacklogService({ cwd: repoDir, actorOverride: ORCH, disablePush: true });
   await orch.init({ name: 'tdd-test', prefix: 'LW', areas: ['core'] });
+  const backlogDir = path.join(repoDir, '.loomwork');
+  const config = await readBacklogConfig(backlogDir);
+  config.tdd = {
+    baseBranch: 'develop',
+    relatedCommand: 'node -e "process.exit(0)"',
+    testCommand: 'node -e "process.exit(0)"',
+  };
+  await writeBacklogConfig(backlogDir, config);
+  await git(backlogDir, ['add', 'loomwork.yaml']);
+  await git(backlogDir, ['commit', '-m', 'chore: configure noop test runner']);
   const worker = new BacklogService({
     cwd: repoDir,
     actorOverride: { ...WORKER, worktree: repoDir },
     disablePush: true,
   });
-  return { repoDir, backlogDir: path.join(repoDir, '.loomwork'), orch, worker };
+  return { repoDir, backlogDir, orch, worker };
 }
 
 async function prepareInProgressTicket(

@@ -95,15 +95,27 @@ Everywhere else, one worker writes tests and code, protected by the red commit.
 
 ## 9.5 Spending little
 
-- **Affected tests only while working.** A turbo filter on changed packages plus
-  the test runner's related mode (`vitest related`).
-- **Minimal output.** Agents run tests through `loomwork test`, which uses a
-  compact reporter (failures and a summary) and writes the full output to
-  `.loomwork/runs/<ticket>/<n>.log`, read only when needed.
-- **One full run, at the end.** `loomwork verify` runs the contract tests, the
-  affected tests and the area's checks once, before `review`, and writes the
-  evidence table into the **Report** automatically. The worker does not paste
-  output, and the Orchestrator reads a table.
+- **Affected tests only while working.** `pnpm lw test <id>` runs
+  `tdd.relatedCommand` (default `pnpm vitest related --run {files}`) against the
+  files changed between the `git merge-base` of `{base}` and `HEAD` (committed
+  plus working tree; if nothing changed, it reports so without running tests).
+  Passing `--all` runs `tdd.testCommand` (default
+  `pnpm turbo run test --filter=...[{base}]`). `{base}` resolves `tdd.baseBranch`
+  if set, otherwise `origin/develop`, `origin/main`, `develop`, or `main` in
+  order, and substitutes its `merge-base` SHA.
+- **Minimal output.** `pnpm lw test <id>` prints only failure lines plus a
+  one-line summary with the log path, and writes the full output to
+  `.loomwork/runs/<ticket>/<n>.log` (`runs/` is added to `.loomwork/.gitignore`
+  on `init` and on the first `test` run).
+- **One full run, at the end.** `pnpm lw verify <id>` runs the contract lock
+  check, then executes once each in order: the contract tests (`tdd.tests` via
+  `relatedCommand`), `testCommand`, and the deduplicated commands declared in
+  `tdd.checks` for the ticket's areas (default `{}`). It logs each command to
+  `.loomwork/runs/<ticket>/<n>.log`, writes both `### Test contract` and
+  `### Evidence` (command, result, duration, log path) into `## Report`, and
+  fails if any contract rule or command fails. `pnpm lw report <id>` replaces
+  only the free text of `## Report`, preserving the `### Test contract` and
+  `### Evidence` subsections owned by `verify`.
 - **Mutation testing, periodically.** Stryker on the core (and on any package
   marked critical) once per epic or phase, run by a runner. Surviving
   mutants become `proposed` tickets. It is never run per ticket.

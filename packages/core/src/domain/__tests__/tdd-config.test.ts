@@ -1,12 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { buildBacklogConfig } from '../../core/init-config.ts';
-import { parseTicket, serializeTicket, serializeTicketSections } from '../codec.ts';
+import {
+  parseBacklogConfig,
+  parseTicket,
+  serializeBacklogConfig,
+  serializeTicket,
+  serializeTicketSections,
+} from '../codec.ts';
 import { upsertReportSubsection } from '../test-contract.ts';
 import {
   DEFAULT_TDD_CONFIG,
   matchesTestFilePatterns,
+  resolveAreaChecks,
   resolveTddConfig,
   resolveTicketTddPolicy,
+  substituteCommandPlaceholders,
 } from '../tdd.ts';
 import type { Ticket } from '../types.ts';
 
@@ -137,5 +145,47 @@ describe('tdd config and helpers', () => {
     expect(updated).toContain('`new.test.ts` | ok');
     expect(updated).not.toContain('`old.test.ts`');
     expect(updated).toContain('### Checks\n\nAll green.');
+  });
+
+  it('AC3: resolves and roundtrips tdd testCommand, relatedCommand, baseBranch, and checks with placeholders', () => {
+    const config = buildBacklogConfig({ name: 'demo', prefix: 'DM', areas: ['core', 'web'] });
+    const defaults = resolveTddConfig(config);
+    expect(defaults.testCommand).toBe('pnpm turbo run test --filter=...[{base}]');
+    expect(defaults.relatedCommand).toBe('pnpm vitest related --run {files}');
+    expect(defaults.checks).toEqual({});
+    expect(defaults.baseBranch).toBeUndefined();
+
+    config.tdd = {
+      baseBranch: 'origin/develop',
+      testCommand: 'pnpm turbo run test --filter=...[{base}]',
+      relatedCommand: 'pnpm vitest related --run {files}',
+      checks: {
+        core: ['pnpm lint', 'pnpm typecheck'],
+        web: ['pnpm --filter web lint', 'pnpm typecheck'],
+      },
+    };
+    const yaml = serializeBacklogConfig(config);
+    const reparsed = parseBacklogConfig(yaml);
+    expect(reparsed.tdd).toEqual(config.tdd);
+
+    const resolved = resolveTddConfig(reparsed);
+    expect(resolved.baseBranch).toBe('origin/develop');
+    expect(resolved.checks.core).toEqual(['pnpm lint', 'pnpm typecheck']);
+
+    expect(
+      substituteCommandPlaceholders(resolved.testCommand, { base: 'abc1234', files: [] }),
+    ).toBe('pnpm turbo run test --filter=...[abc1234]');
+    expect(
+      substituteCommandPlaceholders(resolved.relatedCommand, {
+        base: 'abc1234',
+        files: ['packages/core/src/a.ts', 'packages/core/src/my file.test.ts'],
+      }),
+    ).toBe("pnpm vitest related --run packages/core/src/a.ts 'packages/core/src/my file.test.ts'");
+
+    expect(resolveAreaChecks(['core', 'web'], resolved.checks)).toEqual([
+      'pnpm lint',
+      'pnpm typecheck',
+      'pnpm --filter web lint',
+    ]);
   });
 });

@@ -9,6 +9,11 @@ import type {
   MutationResult,
   VerifyContractResult,
 } from '../core/service-types.ts';
+import {
+  formatRunDuration,
+  formatTestRunResult as formatDomainTestRunResult,
+  type TestRunResult,
+} from '../domain/test-runner.ts';
 import { parsePlanTasks } from '../domain/sections.ts';
 import {
   TICKET_STATUSES,
@@ -219,10 +224,14 @@ export function formatMutationResult(result: MutationResult, verb: string): stri
   return `${fm.id}: ${verb} (${fm.status})${sha}`;
 }
 
+export function formatTestRunResult(result: TestRunResult): string {
+  return formatDomainTestRunResult(result);
+}
+
 export function formatVerifyResult(result: VerifyContractResult): string {
   const fm = result.ticket.frontmatter;
   const sha = result.commitSha ? ` [commit ${result.commitSha.slice(0, 7)}]` : '';
-  const statusLabel = result.ok ? 'OK' : 'FLAGGED';
+  const statusLabel = result.ok ? 'OK' : result.contractOk ? 'FAILED' : 'FLAGGED';
   const lines = [
     `${fm.id}: verify ${statusLabel} (red ${result.resolvedRedCommit.slice(0, 7)}${
       result.rebased ? ` ← rebased from ${result.redCommit.slice(0, 7)} via patch-id` : ''
@@ -237,6 +246,13 @@ export function formatVerifyResult(result: VerifyContractResult): string {
       const detail = file.findings.map((f) => `[${f.rule}] ${f.message}`).join('; ');
       lines.push(`  ✗ ${file.file}: ${detail}`);
     }
+  }
+  for (const entry of result.evidence) {
+    const icon = entry.ok ? '✓' : '✗';
+    const label = entry.ok ? 'pass' : 'fail';
+    lines.push(
+      `  ${icon} ${entry.command}: ${label} (${formatRunDuration(entry.durationMs)}) · ${entry.logPath}`,
+    );
   }
   return lines.join('\n');
 }

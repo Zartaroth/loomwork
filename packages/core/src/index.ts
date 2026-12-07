@@ -136,28 +136,9 @@ export {
   WipConfigSchema,
   isValidRepoRelativePath,
 } from './domain/schema.ts';
-export {
-  DEFAULT_TDD_CONFIG,
-  DEFAULT_TDD_POLICY,
-  DEFAULT_TEST_FILE_PATTERNS,
-  cloneTddConfigInput,
-  globToRegExp,
-  matchesTestFilePatterns,
-  resolveTddConfig,
-  resolveTicketTddPolicy,
-  type ResolvedTddPolicy,
-  type TddConfig,
-} from './domain/tdd.ts';
-export {
-  evaluateTestFileContract,
-  renderTestContractSection,
-  upsertReportSubsection,
-  type ContractFileResult,
-  type ContractFinding,
-  type ContractViolationRule,
-  type EvaluateTestFileContractInput,
-  type RenderTestContractOptions,
-} from './domain/test-contract.ts';
+export * from './domain/tdd.ts';
+export * from './domain/test-contract.ts';
+export * from './domain/test-runner.ts';
 export {
   DEFAULT_DOR_CONFIG,
   READY_SIZES,
@@ -384,6 +365,7 @@ export type {
   RedTicketOptions,
   SaveGithubConfigResult,
   SaveTicketGithubRefsResult,
+  TestTicketOptions,
   TicketGithubRefUpdate,
   UnlockTestOptions,
   VerifyContractResult,

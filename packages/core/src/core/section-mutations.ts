@@ -7,6 +7,8 @@ import {
   setPlanTaskState,
   unwrapLeadingSectionHeading,
 } from '../domain/sections.ts';
+import { extractReportSubsection, upsertReportSubsection } from '../domain/test-contract.ts';
+import { VERIFY_OWNED_REPORT_SUBSECTIONS } from '../domain/test-runner.ts';
 import type { ActorContext, Ticket, TicketSections } from '../domain/types.ts';
 
 export function applyPlanToTicket(
@@ -90,7 +92,13 @@ export function applyReportToTicket(
   if (!perm.allowed) {
     throw new BacklogError('PERMISSION_DENIED', perm.reason);
   }
-  const nextReport = unwrapLeadingSectionHeading(content, 'report');
+  let nextReport = unwrapLeadingSectionHeading(content, 'report');
+  for (const heading of VERIFY_OWNED_REPORT_SUBSECTIONS) {
+    const ownedBlock = extractReportSubsection(ticket.sections.report, heading);
+    if (ownedBlock !== null) {
+      nextReport = upsertReportSubsection(nextReport, heading, ownedBlock);
+    }
+  }
   const sections: TicketSections = { ...ticket.sections, report: nextReport };
   return {
     frontmatter: {
