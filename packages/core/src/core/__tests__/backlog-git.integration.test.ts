@@ -278,9 +278,19 @@ describe('Integración Git del backlog contra repositorio temporal', () => {
       ]);
       expect(afterWriteCalls).toBe(1);
 
-      // sync --init --json
+      // sync --init --json (el origin del test no es de GitHub: owner/repo explícitos)
       const initOut = JSON.parse(
-        await runWithCapture(['node', 'backlog', 'sync', '--init', '--json']),
+        await runWithCapture([
+          'node',
+          'backlog',
+          'sync',
+          '--init',
+          '--owner',
+          'Zartaroth',
+          '--repo',
+          'fivold-platform',
+          '--json',
+        ]),
       ) as { ok: boolean; mode: string; result: { createdProject: boolean } };
       expect(initOut.ok).toBe(true);
       expect(initOut.mode).toBe('init');

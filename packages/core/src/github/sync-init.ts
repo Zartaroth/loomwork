@@ -4,7 +4,7 @@ import {
   buildExpectedProjectFieldSpecs,
   buildExpectedRepoLabels,
   formatPhaseName,
-  GITHUB_PROJECT_TITLE,
+  resolveGithubProjectTitle,
 } from './mapping.ts';
 import type { GitHubPort, GitHubProjectField, GitHubSingleSelectOptionInput } from './port.ts';
 import { resolveGitHubTarget, type SyncInitResult, type SyncOptions } from './sync-types.ts';
@@ -120,6 +120,8 @@ export async function runGithubSyncInit(
   const config = await service.getConfig();
   const { owner, repo } = await resolveGitHubTarget(service, config, options.owner, options.repo);
 
+  const projectTitle = resolveGithubProjectTitle(config);
+
   const repoNodeId = await github.getRepositoryNodeId(owner, repo);
   let project = config.github.projectId
     ? await github
@@ -134,7 +136,7 @@ export async function runGithubSyncInit(
     : null;
 
   if (!project) {
-    project = await github.findUserProjectByTitle(owner, GITHUB_PROJECT_TITLE);
+    project = await github.findUserProjectByTitle(owner, projectTitle);
   }
 
   let createdProject = false;
@@ -144,7 +146,7 @@ export async function runGithubSyncInit(
     createdProject = true;
     linkedRepository = true;
     if (!dryRun) {
-      project = await github.createUserProject(owner, GITHUB_PROJECT_TITLE, repoNodeId);
+      project = await github.createUserProject(owner, projectTitle, repoNodeId);
     }
   } else if (!project.linkedRepoIds.includes(repoNodeId)) {
     linkedRepository = true;
@@ -212,6 +214,7 @@ export async function runGithubSyncInit(
   );
 
   const nextGithubConfig: BacklogConfig['github'] = {
+    ...config.github,
     owner,
     repo,
     projectNumber: project?.number ?? null,
@@ -234,7 +237,7 @@ export async function runGithubSyncInit(
     dryRun,
     owner,
     repo,
-    projectTitle: GITHUB_PROJECT_TITLE,
+    projectTitle,
     projectNumber: project?.number ?? null,
     projectId: project?.id ?? null,
     createdProject,

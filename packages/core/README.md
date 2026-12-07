@@ -62,7 +62,7 @@ pnpm backlog sync [--dry-run] [--quiet]
 La sincronización mantiene en GitHub un **espejo de solo lectura** del backlog sin usar GitHub Actions. Usa `fetch` contra las APIs REST y GraphQL v2 de GitHub con el token devuelto por `gh auth token` (que nunca se escribe en disco ni en los logs). El token requiere el scope `project` (`gh auth refresh -s project`).
 
 1. **Inicialización idempotente (`pnpm backlog sync --init`):**
-   - Crea o enlaza el Project v2 `fivold · Backlog` del usuario `Zartaroth` con el repositorio `Zartaroth/fivold-platform`.
+   - Crea o enlaza el Project v2 del usuario con el repositorio. El título es `github.projectTitle` de `loomwork.yaml` o, si falta, `<project.name> · Backlog`. El owner y el repositorio salen de `github.owner`/`github.repo` o, si faltan, del remote `origin`; `--owner` y `--repo` los sobrescriben. Sin ninguno de ellos el comando falla (no hay valores por defecto). Si la configuración ya guarda `projectId`, se reutiliza ese Project.
    - Crea los campos de selección única `Estado` (8 columnas), `Fase` (`Fase N · <nombre>` y `Sin fase`), `Agente`, `Tamaño` y `Prioridad`, y el campo de texto `Áreas`.
    - Crea las etiquetas `tipo:*`, `area:*` y `agente:*`, y los milestones `Fase N · <nombre>`.
    - Guarda los identificadores en la sección `github:` de `.backlog/backlog.yaml`.

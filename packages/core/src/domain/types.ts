@@ -239,6 +239,7 @@ export interface BacklogConfig {
     repo: string | null;
     projectNumber: number | null;
     projectId: string | null;
+    projectTitle?: string;
     fieldIds: Record<string, string>;
   };
   orca: Record<string, unknown>;
@@ -273,6 +274,7 @@ export interface LegacyBacklogConfig {
     repo: string | null;
     projectNumber: number | null;
     projectId: string | null;
+    projectTitle?: string;
     fieldIds: Record<string, string>;
   };
 }
