@@ -1,8 +1,4 @@
-import type {
-  TicketFrontmatter,
-  TicketId,
-  TicketStatus,
-} from '../../vendor/backlog-core.d.mts';
+import type { TicketFrontmatter, TicketId, TicketStatus } from '../../vendor/backlog-core.d.mts';
 import {
   DEFAULT_FILTERS,
   isListGroupCollapsed,
@@ -88,10 +84,7 @@ export function createInitialPanelState(options?: {
   };
 }
 
-export function findTicketCard(
-  state: PanelAppState,
-  id: TicketId | null,
-): TicketCardDto | null {
+export function findTicketCard(state: PanelAppState, id: TicketId | null): TicketCardDto | null {
   if (!id || !state.snapshot) {
     return null;
   }
@@ -171,7 +164,7 @@ export function getVisibleTicketOrder(
       if (isListGroupCollapsed(status, options.collapsedListGroups)) {
         continue;
       }
-    } else if (status === 'descartado' && !options.discardedExpanded) {
+    } else if (status === 'discarded' && !options.discardedExpanded) {
       continue;
     }
     for (const card of grouped[status]) {

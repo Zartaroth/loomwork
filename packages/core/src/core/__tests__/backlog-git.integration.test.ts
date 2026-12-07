@@ -152,13 +152,14 @@ describe('Integración Git del backlog contra repositorio temporal', () => {
     });
     expect(t2.ticket.frontmatter.id).toBe('FIV-0002');
 
-    // FIV-0002 no puede pasar a listo mientras FIV-0001 no esté hecho
-    await expect(opusFromChild.move('FIV-0002', 'listo')).rejects.toThrowError(BacklogError);
+    // FIV-0002 no puede pasar a ready mientras FIV-0001 no esté done
+    await expect(opusFromChild.move('FIV-0002', 'ready')).rejects.toThrowError(BacklogError);
 
     // Flujo completo de FIV-0001
-    await opusFromChild.move('FIV-0001', 'listo');
+    await opusFromChild.move('FIV-0001', 'ready');
     await opusFromChild.assign('FIV-0001', 'ctx_agy', 'sess-agy');
     await agyFromChild.start('FIV-0001', { branch: 'feature/base-api' });
+    await agyFromChild.planSubmit('FIV-0001');
     await agyFromChild.block('FIV-0001', 'esperando definición');
     await agyFromChild.unblock('FIV-0001');
     await agyFromChild.comment('FIV-0001', 'Listo para revisión');
@@ -169,17 +170,17 @@ describe('Integración Git del backlog contra repositorio temporal', () => {
     });
     await opusFromChild.approve('FIV-0003');
     await agyFromChild.review('FIV-0001', 1);
-    await titularFromChild.move('FIV-0001', 'hecho');
+    await titularFromChild.move('FIV-0001', 'done');
 
-    // Ahora FIV-0002 sí puede pasar a listo
-    await opusFromChild.move('FIV-0002', 'listo');
+    // Ahora FIV-0002 sí puede pasar a ready
+    await opusFromChild.move('FIV-0002', 'ready');
 
     const check = await opusFromChild.check();
     expect(check.ok).toBe(true);
     expect(check.ticketCount).toBe(3);
 
     const logOutput = await git(path.join(mainDir, '.loomwork'), ['log', '--oneline']);
-    expect(logOutput).toContain('chore(backlog): FIV-0001 en-curso → en-revision [agy]');
+    expect(logOutput).toContain('chore(backlog): FIV-0001 in-progress → in-review [agy]');
     expect(logOutput).toContain('chore(backlog): inicializar rama y configuración del backlog');
   });
 

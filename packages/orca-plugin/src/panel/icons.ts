@@ -1,41 +1,69 @@
-import type { AgentName, TicketPriority, TicketStatus } from '../../vendor/backlog-core.d.mts';
+import type {
+  AgentName,
+  BacklogConfig,
+  TicketPriority,
+  TicketStatus,
+} from '../../vendor/backlog-core.d.mts';
 
 export const STATUS_META: Record<
   TicketStatus,
   { label: string; shortLabel: string; tone: string }
 > = {
-  propuesta: { label: 'Propuestas', shortLabel: 'Prop.', tone: 'violet' },
+  proposed: { label: 'Proposals', shortLabel: 'Prop.', tone: 'violet' },
   backlog: { label: 'Backlog', shortLabel: 'Backlog', tone: 'neutral' },
-  listo: { label: 'Listo', shortLabel: 'Listo', tone: 'blue' },
-  'en-curso': { label: 'En curso', shortLabel: 'En curso', tone: 'accent' },
-  bloqueado: { label: 'Bloqueado', shortLabel: 'Bloq.', tone: 'danger' },
-  'en-revision': { label: 'En revisión', shortLabel: 'Revisión', tone: 'amber' },
-  hecho: { label: 'Hecho', shortLabel: 'Hecho', tone: 'success' },
-  descartado: { label: 'Descartado', shortLabel: 'Desc.', tone: 'muted' },
+  ready: { label: 'Ready', shortLabel: 'Ready', tone: 'blue' },
+  planning: { label: 'Planning', shortLabel: 'Plan.', tone: 'blue' },
+  'plan-review': { label: 'Plan review', shortLabel: 'P.Rev.', tone: 'amber' },
+  'in-progress': { label: 'In progress', shortLabel: 'Prog.', tone: 'accent' },
+  blocked: { label: 'Blocked', shortLabel: 'Block.', tone: 'danger' },
+  'in-review': { label: 'In review', shortLabel: 'Review', tone: 'amber' },
+  done: { label: 'Done', shortLabel: 'Done', tone: 'success' },
+  discarded: { label: 'Discarded', shortLabel: 'Disc.', tone: 'muted' },
 };
+
+export function getColumnLabel(
+  status: TicketStatus,
+  config: BacklogConfig | null | undefined,
+): string {
+  const configured = config?.statuses?.find((item) => item.id === status)?.column?.trim();
+  if (configured) {
+    return configured;
+  }
+  return STATUS_META[status].label;
+}
 
 export const TRANSITION_ACTION_LABELS: Record<string, string> = {
-  'propuesta->backlog': 'Aprobar',
-  'propuesta->descartado': 'Rechazar',
-  'backlog->listo': 'Marcar listo',
-  'listo->backlog': 'Devolver a backlog',
-  'listo->en-curso': 'Iniciar',
-  'en-curso->listo': 'Devolver a listo',
-  'en-curso->bloqueado': 'Bloquear',
-  'bloqueado->en-curso': 'Reanudar',
-  'bloqueado->listo': 'Devolver a listo',
-  'en-curso->en-revision': 'Enviar a revisión',
-  'en-revision->en-curso': 'Pedir cambios',
-  'en-revision->hecho': 'Marcar hecho',
-  'en-curso->hecho': 'Marcar hecho',
-  'descartado->backlog': 'Reabrir',
+  'proposed->backlog': 'Aprobar',
+  'proposed->discarded': 'Rechazar',
+  'backlog->ready': 'Marcar listo',
+  'ready->backlog': 'Devolver a backlog',
+  'ready->planning': 'Iniciar',
+  'planning->plan-review': 'Enviar plan a revisión',
+  'planning->in-progress': 'Iniciar ejecución',
+  'plan-review->in-progress': 'Aprobar plan',
+  'plan-review->planning': 'Rechazar plan',
+  'planning->ready': 'Desasignar',
+  'plan-review->ready': 'Desasignar',
+  'in-progress->ready': 'Desasignar',
+  'blocked->ready': 'Desasignar',
+  'in-progress->blocked': 'Bloquear',
+  'blocked->in-progress': 'Reanudar',
+  'in-progress->in-review': 'Enviar a revisión',
+  'in-review->in-progress': 'Pedir cambios',
+  'in-review->done': 'Marcar hecho',
+  'in-progress->done': 'Marcar hecho',
+  'discarded->backlog': 'Reabrir',
 };
 
-export function transitionButtonLabel(from: TicketStatus, to: TicketStatus): string {
-  if (to === 'descartado' && from !== 'propuesta') {
+export function transitionButtonLabel(
+  from: TicketStatus,
+  to: TicketStatus,
+  config?: BacklogConfig | null,
+): string {
+  if (to === 'discarded' && from !== 'proposed') {
     return 'Descartar';
   }
-  return TRANSITION_ACTION_LABELS[`${from}->${to}`] ?? `Mover a ${STATUS_META[to].label}`;
+  return TRANSITION_ACTION_LABELS[`${from}->${to}`] ?? `Mover a ${getColumnLabel(to, config)}`;
 }
 
 export const PRIORITY_LABELS: Record<TicketPriority, string> = {

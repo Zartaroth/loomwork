@@ -84,7 +84,7 @@ describe('AC5: init writes loomwork.yaml v1 on loomwork branch in .loomwork/', (
     expect(branches).toContain('loomwork');
 
     const config = parseYaml(await fs.readFile(configPath, 'utf8')) as Record<string, unknown>;
-    expect(config.schemaVersion).toBe(1);
+    expect(config.schemaVersion).toBe(2);
     expect(config.version).toBeUndefined();
     expect(config.project).toMatchObject({ name: 'mi-proyecto', language: 'es' });
     expect(config.orca).toEqual({});
@@ -103,7 +103,7 @@ describe('AC5: init writes loomwork.yaml v1 on loomwork branch in .loomwork/', (
     const defaultConfig = parseYaml(
       await fs.readFile(path.join(repoDefault, '.loomwork', 'loomwork.yaml'), 'utf8'),
     ) as Record<string, unknown>;
-    expect(defaultConfig.schemaVersion).toBe(1);
+    expect(defaultConfig.schemaVersion).toBe(2);
     expect((defaultConfig.project as Record<string, unknown>).language).toBe('en');
     expect(defaultConfig.roster).toEqual({
       orchestrator: { tool: 'manual' },

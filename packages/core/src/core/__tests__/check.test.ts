@@ -66,7 +66,7 @@ function baseTicket(id: `FIV-${string}`, overrides: Partial<Ticket['frontmatter'
 describe('Validador `check` sobre integridad e historial manipulado', () => {
   it('aprueba un backlog limpio con dependencias hechas e historial válido', async () => {
     const t1 = baseTicket('FIV-0001', {
-      status: 'hecho',
+      status: 'done',
       pr: 1,
       history: [
         { at: '2026-12-03T10:00:00.000Z', by: 'opus', action: 'create', to: 'backlog' },
@@ -75,34 +75,41 @@ describe('Validador `check` sobre integridad e historial manipulado', () => {
           by: 'opus',
           action: 'move',
           from: 'backlog',
-          to: 'listo',
+          to: 'ready',
         },
         {
           at: '2026-12-03T10:02:00.000Z',
           by: 'agy',
           action: 'move',
-          from: 'listo',
-          to: 'en-curso',
+          from: 'ready',
+          to: 'planning',
+        },
+        {
+          at: '2026-12-03T10:02:30.000Z',
+          by: 'agy',
+          action: 'move',
+          from: 'planning',
+          to: 'in-progress',
         },
         {
           at: '2026-12-03T10:03:00.000Z',
           by: 'agy',
           action: 'move',
-          from: 'en-curso',
-          to: 'en-revision',
+          from: 'in-progress',
+          to: 'in-review',
           pr: 1,
         },
         {
           at: '2026-12-03T10:04:00.000Z',
           by: 'sistema',
           action: 'move',
-          from: 'en-revision',
-          to: 'hecho',
+          from: 'in-review',
+          to: 'done',
         },
       ],
     });
     const t2 = baseTicket('FIV-0002', {
-      status: 'listo',
+      status: 'ready',
       deps: ['FIV-0001'],
       history: [
         { at: '2026-12-03T10:00:00.000Z', by: 'opus', action: 'create', to: 'backlog' },
@@ -111,7 +118,7 @@ describe('Validador `check` sobre integridad e historial manipulado', () => {
           by: 'opus',
           action: 'move',
           from: 'backlog',
-          to: 'listo',
+          to: 'ready',
         },
       ],
     });
@@ -122,8 +129,8 @@ describe('Validador `check` sobre integridad e historial manipulado', () => {
     expect(result.issues).toEqual([]);
   });
 
-  it('detecta ciclos de dependencias, dependencias inexistentes y listo con dependencia sin hacer', async () => {
-    const t1 = baseTicket('FIV-0001', { status: 'listo', deps: ['FIV-0002'] });
+  it('detecta ciclos de dependencias, dependencias inexistentes y ready con dependencia sin hacer', async () => {
+    const t1 = baseTicket('FIV-0001', { status: 'ready', deps: ['FIV-0002'] });
     const t2 = baseTicket('FIV-0002', { status: 'backlog', deps: ['FIV-0001', 'FIV-9999'] });
     const dir = await makeBacklogDir([t1, t2], 3);
 
@@ -132,12 +139,12 @@ describe('Validador `check` sobre integridad e historial manipulado', () => {
     const codes = result.issues.map((i) => i.code);
     expect(codes).toContain('DEPENDENCY_CYCLE');
     expect(codes).toContain('MISSING_DEPENDENCY');
-    expect(codes).toContain('UNMET_LISTO_DEPENDENCY');
+    expect(codes).toContain('UNMET_READY_DEPENDENCY');
   });
 
-  it('detecta un historial manipulado por un rol sin permiso (worker pasando a hecho o editando)', async () => {
+  it('detecta un historial manipulado por un rol sin permiso (worker pasando a done o editando)', async () => {
     const tampered = baseTicket('FIV-0001', {
-      status: 'hecho',
+      status: 'done',
       pr: 1,
       history: [
         { at: '2026-12-03T10:00:00.000Z', by: 'opus', action: 'create', to: 'backlog' },
@@ -147,29 +154,36 @@ describe('Validador `check` sobre integridad e historial manipulado', () => {
           by: 'opus',
           action: 'move',
           from: 'backlog',
-          to: 'listo',
+          to: 'ready',
         },
         {
           at: '2026-12-03T10:03:00.000Z',
           by: 'agy',
           action: 'move',
-          from: 'listo',
-          to: 'en-curso',
+          from: 'ready',
+          to: 'planning',
+        },
+        {
+          at: '2026-12-03T10:03:30.000Z',
+          by: 'agy',
+          action: 'move',
+          from: 'planning',
+          to: 'in-progress',
         },
         {
           at: '2026-12-03T10:04:00.000Z',
           by: 'agy',
           action: 'move',
-          from: 'en-curso',
-          to: 'en-revision',
+          from: 'in-progress',
+          to: 'in-review',
           pr: 1,
         },
         {
           at: '2026-12-03T10:05:00.000Z',
           by: 'opus',
           action: 'move',
-          from: 'en-revision',
-          to: 'hecho',
+          from: 'in-review',
+          to: 'done',
         },
       ],
     });
@@ -184,7 +198,7 @@ describe('Validador `check` sobre integridad e historial manipulado', () => {
 
   it('detecta discontinuidad en el historial, saltos inválidos y estado final incoherente', async () => {
     const broken = baseTicket('FIV-0001', {
-      status: 'en-curso',
+      status: 'in-progress',
       history: [
         { at: '2026-12-03T10:00:00.000Z', by: 'opus', action: 'create', to: 'backlog' },
         {
@@ -192,7 +206,7 @@ describe('Validador `check` sobre integridad e historial manipulado', () => {
           by: 'opus',
           action: 'move',
           from: 'backlog',
-          to: 'en-revision',
+          to: 'in-review',
         },
       ],
     });

@@ -1,12 +1,13 @@
-import type { ActorRole, TicketStatus } from './types.ts';
+import type { ActorRole, TicketSize, TicketStatus } from './types.ts';
 
 /**
- * Definición declarativa de una transición válida en la máquina de estados (§3 y §4.2).
+ * Definición declarativa de una transición válida en la máquina de estados (§4.3 y §4.4).
  */
 export interface TransitionSpec {
   readonly from: TicketStatus;
   readonly to: TicketStatus;
   readonly allowedRoles: readonly ActorRole[];
+  readonly allowedSizes?: readonly TicketSize[];
   readonly requiresReason: boolean;
   readonly requiresDepsDone: boolean;
   readonly requiresPr: boolean;
@@ -16,12 +17,12 @@ export interface TransitionSpec {
 }
 
 /**
- * Tabla declarativa de todas las transiciones válidas del backlog.
+ * Tabla declarativa de todas las transiciones válidas del backlog (esquema v2).
  * Cualquier par `(from, to)` fuera de esta tabla está prohibido.
  */
 export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
   {
-    from: 'propuesta',
+    from: 'proposed',
     to: 'backlog',
     allowedRoles: ['titular', 'opus'],
     requiresReason: false,
@@ -32,8 +33,8 @@ export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
     description: 'Aprobar propuesta y pasarla al backlog',
   },
   {
-    from: 'propuesta',
-    to: 'descartado',
+    from: 'proposed',
+    to: 'discarded',
     allowedRoles: ['titular', 'opus'],
     requiresReason: true,
     requiresDepsDone: false,
@@ -44,7 +45,7 @@ export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
   },
   {
     from: 'backlog',
-    to: 'listo',
+    to: 'ready',
     allowedRoles: ['titular', 'opus'],
     requiresReason: false,
     requiresDepsDone: true,
@@ -53,7 +54,7 @@ export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
     description: 'Preparar ticket para despacho (requiere dependencias hechas)',
   },
   {
-    from: 'listo',
+    from: 'ready',
     to: 'backlog',
     allowedRoles: ['titular', 'opus'],
     requiresReason: false,
@@ -63,29 +64,109 @@ export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
     description: 'Devolver ticket al backlog',
   },
   {
-    from: 'listo',
-    to: 'en-curso',
+    from: 'ready',
+    to: 'planning',
     allowedRoles: ['titular', 'opus', 'worker'],
     requiresReason: false,
     requiresDepsDone: true,
     requiresPr: false,
     clearsAssignee: false,
     shortcut: 'start',
-    description: 'Iniciar trabajo en el ticket',
+    description: 'Iniciar planificación del ticket',
   },
   {
-    from: 'en-curso',
-    to: 'listo',
+    from: 'planning',
+    to: 'plan-review',
+    allowedRoles: ['titular', 'opus', 'worker'],
+    allowedSizes: ['L', 'XL'],
+    requiresReason: false,
+    requiresDepsDone: false,
+    requiresPr: false,
+    clearsAssignee: false,
+    shortcut: 'plan-submit',
+    description: 'Enviar plan a revisión (tamaño L/XL)',
+  },
+  {
+    from: 'planning',
+    to: 'in-progress',
+    allowedRoles: ['titular', 'opus', 'worker'],
+    allowedSizes: ['S', 'M'],
+    requiresReason: false,
+    requiresDepsDone: false,
+    requiresPr: false,
+    clearsAssignee: false,
+    shortcut: 'plan-submit',
+    description: 'Enviar plan y comenzar ejecución (tamaño S/M)',
+  },
+  {
+    from: 'plan-review',
+    to: 'in-progress',
+    allowedRoles: ['titular', 'opus'],
+    requiresReason: false,
+    requiresDepsDone: false,
+    requiresPr: false,
+    clearsAssignee: false,
+    shortcut: 'plan-approve',
+    description: 'Aprobar plan y pasar a ejecución',
+  },
+  {
+    from: 'plan-review',
+    to: 'planning',
+    allowedRoles: ['titular', 'opus'],
+    requiresReason: true,
+    requiresDepsDone: false,
+    requiresPr: false,
+    clearsAssignee: false,
+    shortcut: 'plan-reject',
+    description: 'Rechazar plan con motivo y devolver a planificación',
+  },
+  {
+    from: 'planning',
+    to: 'ready',
     allowedRoles: ['titular', 'opus'],
     requiresReason: true,
     requiresDepsDone: false,
     requiresPr: false,
     clearsAssignee: true,
-    description: 'Devolver a listo y borrar asignación del worker',
+    shortcut: 'unassign',
+    description: 'Devolver a ready desde planning y borrar asignación',
   },
   {
-    from: 'en-curso',
-    to: 'bloqueado',
+    from: 'plan-review',
+    to: 'ready',
+    allowedRoles: ['titular', 'opus'],
+    requiresReason: true,
+    requiresDepsDone: false,
+    requiresPr: false,
+    clearsAssignee: true,
+    shortcut: 'unassign',
+    description: 'Devolver a ready desde plan-review y borrar asignación',
+  },
+  {
+    from: 'in-progress',
+    to: 'ready',
+    allowedRoles: ['titular', 'opus'],
+    requiresReason: true,
+    requiresDepsDone: false,
+    requiresPr: false,
+    clearsAssignee: true,
+    shortcut: 'unassign',
+    description: 'Devolver a ready y borrar asignación del worker',
+  },
+  {
+    from: 'blocked',
+    to: 'ready',
+    allowedRoles: ['titular', 'opus'],
+    requiresReason: true,
+    requiresDepsDone: false,
+    requiresPr: false,
+    clearsAssignee: true,
+    shortcut: 'unassign',
+    description: 'Devolver ticket bloqueado a ready y borrar asignación',
+  },
+  {
+    from: 'in-progress',
+    to: 'blocked',
     allowedRoles: ['titular', 'opus', 'worker'],
     requiresReason: true,
     requiresDepsDone: false,
@@ -95,8 +176,8 @@ export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
     description: 'Bloquear ticket indicando el motivo',
   },
   {
-    from: 'bloqueado',
-    to: 'en-curso',
+    from: 'blocked',
+    to: 'in-progress',
     allowedRoles: ['titular', 'opus', 'worker'],
     requiresReason: false,
     requiresDepsDone: false,
@@ -106,18 +187,8 @@ export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
     description: 'Reanudar ticket bloqueado',
   },
   {
-    from: 'bloqueado',
-    to: 'listo',
-    allowedRoles: ['titular', 'opus'],
-    requiresReason: true,
-    requiresDepsDone: false,
-    requiresPr: false,
-    clearsAssignee: true,
-    description: 'Devolver ticket bloqueado a listo y borrar asignación',
-  },
-  {
-    from: 'en-curso',
-    to: 'en-revision',
+    from: 'in-progress',
+    to: 'in-review',
     allowedRoles: ['titular', 'opus', 'worker'],
     requiresReason: false,
     requiresDepsDone: false,
@@ -127,8 +198,8 @@ export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
     description: 'Enviar a revisión con PR abierto',
   },
   {
-    from: 'en-revision',
-    to: 'en-curso',
+    from: 'in-review',
+    to: 'in-progress',
     allowedRoles: ['titular', 'opus'],
     requiresReason: true,
     requiresDepsDone: false,
@@ -138,28 +209,30 @@ export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
     description: 'Solicitar cambios en el PR',
   },
   {
-    from: 'en-revision',
-    to: 'hecho',
+    from: 'in-review',
+    to: 'done',
     allowedRoles: ['titular', 'sistema'],
     requiresReason: false,
     requiresDepsDone: false,
     requiresPr: false,
     clearsAssignee: false,
-    description: 'Marcar como hecho tras fusión del PR o cierre manual',
+    shortcut: 'complete',
+    description: 'Marcar como done tras fusión del PR o cierre manual',
   },
   {
-    from: 'en-curso',
-    to: 'hecho',
+    from: 'in-progress',
+    to: 'done',
     allowedRoles: ['titular'],
     requiresReason: false,
     requiresDepsDone: false,
     requiresPr: false,
     clearsAssignee: false,
-    description: 'Cerrar como hecho trabajo del titular sin PR',
+    shortcut: 'complete',
+    description: 'Cerrar como done trabajo del titular sin PR',
   },
   {
     from: 'backlog',
-    to: 'descartado',
+    to: 'discarded',
     allowedRoles: ['titular', 'opus'],
     requiresReason: true,
     requiresDepsDone: false,
@@ -169,30 +242,52 @@ export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
     description: 'Descartar ticket del backlog',
   },
   {
-    from: 'listo',
-    to: 'descartado',
+    from: 'ready',
+    to: 'discarded',
     allowedRoles: ['titular', 'opus'],
     requiresReason: true,
     requiresDepsDone: false,
     requiresPr: false,
     clearsAssignee: false,
     shortcut: 'discard',
-    description: 'Descartar ticket listo',
+    description: 'Descartar ticket en ready',
   },
   {
-    from: 'en-curso',
-    to: 'descartado',
+    from: 'planning',
+    to: 'discarded',
     allowedRoles: ['titular', 'opus'],
     requiresReason: true,
     requiresDepsDone: false,
     requiresPr: false,
     clearsAssignee: false,
     shortcut: 'discard',
-    description: 'Descartar ticket en curso',
+    description: 'Descartar ticket en planning',
   },
   {
-    from: 'bloqueado',
-    to: 'descartado',
+    from: 'plan-review',
+    to: 'discarded',
+    allowedRoles: ['titular', 'opus'],
+    requiresReason: true,
+    requiresDepsDone: false,
+    requiresPr: false,
+    clearsAssignee: false,
+    shortcut: 'discard',
+    description: 'Descartar ticket en plan-review',
+  },
+  {
+    from: 'in-progress',
+    to: 'discarded',
+    allowedRoles: ['titular', 'opus'],
+    requiresReason: true,
+    requiresDepsDone: false,
+    requiresPr: false,
+    clearsAssignee: false,
+    shortcut: 'discard',
+    description: 'Descartar ticket in-progress',
+  },
+  {
+    from: 'blocked',
+    to: 'discarded',
     allowedRoles: ['titular', 'opus'],
     requiresReason: true,
     requiresDepsDone: false,
@@ -202,24 +297,25 @@ export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
     description: 'Descartar ticket bloqueado',
   },
   {
-    from: 'en-revision',
-    to: 'descartado',
+    from: 'in-review',
+    to: 'discarded',
     allowedRoles: ['titular', 'opus'],
     requiresReason: true,
     requiresDepsDone: false,
     requiresPr: false,
     clearsAssignee: false,
     shortcut: 'discard',
-    description: 'Descartar ticket en revisión',
+    description: 'Descartar ticket in-review',
   },
   {
-    from: 'descartado',
+    from: 'discarded',
     to: 'backlog',
     allowedRoles: ['titular', 'opus'],
     requiresReason: true,
     requiresDepsDone: false,
     requiresPr: false,
     clearsAssignee: false,
+    shortcut: 'reopen',
     description: 'Reabrir ticket descartado al backlog',
   },
 ] as const;
@@ -229,7 +325,7 @@ const TRANSITION_INDEX = new Map<string, TransitionSpec>(
 );
 
 /**
- * Busca la especificación de transición `(from, to)`. Devuelve `undefined` si no existe.
+ * Busca la especificación de transición `(from, to)` vigente (v2). Devuelve `undefined` si no existe.
  */
 export function findTransitionSpec(
   from: TicketStatus,

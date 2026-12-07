@@ -56,4 +56,4 @@ pnpm lw review LW-0007 --pr 12
 pnpm lw propose --parent LW-0007 --type bug --title "…" --body-file f.md
 ```
 
-State ids and CLI messages are still in Spanish until LW-0004 and LW-0009.
+CLI messages are still in Spanish until LW-0009.

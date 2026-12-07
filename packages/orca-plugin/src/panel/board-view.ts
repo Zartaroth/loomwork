@@ -17,6 +17,7 @@ import { getColumnDropEvaluation, renderKanbanCard } from './card-view.ts';
 import {
   AGENT_LABELS,
   escapeHtmlText,
+  getColumnLabel,
   PRIORITY_LABELS,
   renderExpandIconSvg,
   renderFilterIconSvg,
@@ -173,11 +174,11 @@ function renderPhaseBar(state: PanelAppState): string {
 
   const activeCounts = activeSummary?.countsByStatus;
   const breakdownHtml = activeCounts
-    ? (['listo', 'en-curso', 'bloqueado', 'en-revision', 'hecho'] as const)
+    ? (['ready', 'planning', 'plan-review', 'in-progress', 'blocked', 'in-review', 'done'] as const)
         .filter((s) => activeCounts[s] > 0)
         .map(
           (s) =>
-            `<span class="status-pill tone-${STATUS_META[s].tone}">${STATUS_META[s].shortLabel}: ${activeCounts[s]}</span>`,
+            `<span class="status-pill tone-${STATUS_META[s].tone}">${escapeHtmlText(getColumnLabel(s, snapshot.config))}: ${activeCounts[s]}</span>`,
         )
         .join('')
     : '';
@@ -210,7 +211,7 @@ export function renderBoardHtml(state: PanelAppState): string {
   const viewMode = resolveViewMode(state.surface, state.viewportWidth);
   const snapshot = state.snapshot;
   const proposalsCount =
-    snapshot?.tickets.filter((item) => item.frontmatter.status === 'propuesta').length ?? 0;
+    snapshot?.tickets.filter((item) => item.frontmatter.status === 'proposed').length ?? 0;
 
   const openBoardBtn =
     state.surface === 'panel'
@@ -306,7 +307,7 @@ export function renderBoardHtml(state: PanelAppState): string {
     state.rejectedDrag
       ? `<div class="banner banner-danger" role="alert">
           <div class="banner-body">
-            <strong>Arrastre rechazado (${escapeHtmlText(state.rejectedDrag.ticketId)}: ${escapeHtmlText(STATUS_META[state.rejectedDrag.from].label)} → ${escapeHtmlText(STATUS_META[state.rejectedDrag.to].label)})</strong>
+            <strong>Arrastre rechazado (${escapeHtmlText(state.rejectedDrag.ticketId)}: ${escapeHtmlText(getColumnLabel(state.rejectedDrag.from, snapshot.config))} → ${escapeHtmlText(getColumnLabel(state.rejectedDrag.to, snapshot.config))})</strong>
             <span>${escapeHtmlText(state.rejectedDrag.reason)}</span>
           </div>
           <button type="button" class="btn-close-banner" data-dismiss-banner="drag" aria-label="Cerrar aviso">×</button>
@@ -344,8 +345,9 @@ export function renderBoardHtml(state: PanelAppState): string {
 
   const columnsHtml = KANBAN_STATUS_ORDER.map((status: TicketStatus) => {
     const meta = STATUS_META[status];
+    const colLabel = getColumnLabel(status, snapshot.config);
     const items = grouped[status];
-    const isCollapsed = status === 'descartado' && !state.discardedExpanded;
+    const isCollapsed = status === 'discarded' && !state.discardedExpanded;
 
     let dropClass = '';
     let dropOverlay = '';
@@ -372,16 +374,16 @@ export function renderBoardHtml(state: PanelAppState): string {
         <section
           class="kanban-col is-collapsed ${dropClass}"
           data-status-col="${status}"
-          aria-label="Columna ${meta.label} (plegada)"
+          aria-label="Columna ${escapeHtmlText(colLabel)} (plegada)"
         >
           <button
             type="button"
             id="btn-toggle-discarded"
             class="collapsed-rail"
-            title="Expandir columna Descartado (${items.length})"
+            title="Expandir columna ${escapeHtmlText(colLabel)} (${items.length})"
           >
             <span class="col-count">${items.length}</span>
-            <span class="collapsed-title">${meta.label}</span>
+            <span class="collapsed-title">${escapeHtmlText(colLabel)}</span>
           </button>
         </section>
       `;
@@ -393,16 +395,16 @@ export function renderBoardHtml(state: PanelAppState): string {
         : '<div class="col-empty">Sin tickets</div>';
 
     return `
-      <section class="kanban-col ${dropClass}" data-status-col="${status}" aria-label="${meta.label}">
+      <section class="kanban-col ${dropClass}" data-status-col="${status}" aria-label="${escapeHtmlText(colLabel)}">
         <div class="col-header">
           <div class="col-title-wrap">
             <span class="status-dot tone-${meta.tone}"></span>
-            <h2 class="col-title">${meta.label}</h2>
+            <h2 class="col-title">${escapeHtmlText(colLabel)}</h2>
           </div>
           <div class="col-header-right">
             <span class="col-count">${items.length}</span>
             ${
-              status === 'descartado'
+              status === 'discarded'
                 ? '<button type="button" id="btn-toggle-discarded" class="btn btn-ghost btn-xs" title="Plegar columna">Plegar</button>'
                 : ''
             }

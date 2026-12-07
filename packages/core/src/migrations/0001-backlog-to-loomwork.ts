@@ -1,20 +1,18 @@
 import { existsSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { parse as parseYaml } from 'yaml';
 import { parseLegacyBacklogConfig, serializeBacklogConfig } from '../domain/codec.ts';
 import { BacklogError } from '../domain/errors.ts';
-import { BacklogConfigSchema, LanguageSchema } from '../domain/schema.ts';
+import { BacklogConfigV1Schema, LanguageSchema } from '../domain/schema.ts';
 import type {
   AgentName,
-  BacklogConfig,
+  BacklogConfigV1,
   LegacyBacklogConfig,
   RosterConfig,
 } from '../domain/types.ts';
 import { formatBacklogCommitMessage } from '../infra/git.ts';
 import { withBacklogLock } from '../infra/lock.ts';
 import {
-  CURRENT_SCHEMA_VERSION,
   LEGACY_BACKLOG_BRANCH,
   LEGACY_BACKLOG_DIR,
   LEGACY_CONFIG_FILE,
@@ -63,10 +61,10 @@ export function mapAgentsToRoster(agents: readonly AgentName[]): RosterConfig {
 export function convertLegacyConfigToLoomwork(
   legacy: LegacyBacklogConfig,
   language = 'en',
-): BacklogConfig {
+): BacklogConfigV1 {
   const validatedLanguage = LanguageSchema.parse(language);
-  const candidate: BacklogConfig = {
-    schemaVersion: CURRENT_SCHEMA_VERSION,
+  const candidate: BacklogConfigV1 = {
+    schemaVersion: 1,
     project: {
       name: legacy.project.name,
       ticketPrefix: legacy.project.ticketPrefix,
@@ -92,68 +90,7 @@ export function convertLegacyConfigToLoomwork(
     },
     orca: {},
   };
-  return BacklogConfigSchema.parse(candidate);
-}
-
-async function maybeUpgradeOlderLoomworkSchema(
-  ctx: MigrationContext,
-  loomworkDir: string,
-  id: string,
-  description: string,
-): Promise<MigrationResult | null> {
-  const loomworkConfigPath = path.join(loomworkDir, LOOMWORK_CONFIG_FILE);
-  if (!existsSync(loomworkConfigPath)) {
-    return null;
-  }
-  const raw = await fs.readFile(loomworkConfigPath, 'utf8');
-  const parsed = parseYaml(raw) as Record<string, unknown> | null;
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    return null;
-  }
-  if (parsed.schemaVersion === CURRENT_SCHEMA_VERSION) {
-    return emptyMigrationResult(id, description);
-  }
-  if (typeof parsed.schemaVersion === 'number' && parsed.schemaVersion < CURRENT_SCHEMA_VERSION) {
-    const upgraded = BacklogConfigSchema.parse({
-      ...parsed,
-      schemaVersion: CURRENT_SCHEMA_VERSION,
-    });
-    const nextRaw = serializeBacklogConfig(upgraded);
-    const diff = buildConfigDiff(
-      `a/${LOOMWORK_CONFIG_FILE}`,
-      raw,
-      `b/${LOOMWORK_CONFIG_FILE}`,
-      nextRaw,
-    );
-    const plan = [
-      `Actualizar ${LOOMWORK_CONFIG_FILE} de schemaVersion ${String(parsed.schemaVersion)} a ${CURRENT_SCHEMA_VERSION}`,
-    ];
-    if (ctx.dryRun) {
-      return { ...emptyMigrationResult(id, description), plan, diff };
-    }
-    let commitSha: string | null = null;
-    await withBacklogLock(
-      loomworkDir,
-      async () => {
-        await fs.writeFile(loomworkConfigPath, nextRaw, 'utf8');
-        await runMigrationGit(loomworkDir, ['add', '--', LOOMWORK_CONFIG_FILE]);
-        const msg = formatBacklogCommitMessage(
-          `migrar ${LOOMWORK_CONFIG_FILE} a schemaVersion ${CURRENT_SCHEMA_VERSION}`,
-        );
-        await runMigrationGit(loomworkDir, ['commit', '-m', msg]);
-        commitSha = (await runMigrationGit(loomworkDir, ['rev-parse', 'HEAD'])).trim();
-      },
-      { ...ctx.lockOptions, owner: 'migrate' },
-    );
-    return {
-      ...emptyMigrationResult(id, description),
-      applied: true,
-      plan,
-      diff,
-      commitSha,
-    };
-  }
-  return null;
+  return BacklogConfigV1Schema.parse(candidate);
 }
 
 export const migration0001BacklogToLoomwork: BacklogMigration = {
@@ -184,13 +121,7 @@ export const migration0001BacklogToLoomwork: BacklogMigration = {
       : path.join(mainWorktreeDir, LOOMWORK_DIR);
 
     if (loomworkBranchExists && !legacyBranchExists && !existsSync(legacyDir)) {
-      const upgraded = await maybeUpgradeOlderLoomworkSchema(
-        ctx,
-        targetLoomworkDir,
-        this.id,
-        this.description,
-      );
-      return upgraded ?? emptyMigrationResult(this.id, this.description);
+      return emptyMigrationResult(this.id, this.description);
     }
 
     const legacyConfigPath = path.join(legacyDir, LEGACY_CONFIG_FILE);

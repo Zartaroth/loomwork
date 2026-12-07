@@ -11,7 +11,7 @@ export const PROPOSE_TYPES = ['feature', 'bug', 'fix', 'chore', 'docs'] as const
 export type ProposeType = (typeof PROPOSE_TYPES)[number];
 
 /**
- * Área de un ticket: kebab-case en minúsculas, declarada en `fields.areas` de `backlog.yaml`.
+ * Área de un ticket: kebab-case en minúsculas, declarada en `fields.areas` de `loomwork.yaml`.
  */
 export type TicketArea = string;
 
@@ -46,9 +46,26 @@ export const TICKET_PRIORITIES = ['alta', 'media', 'baja'] as const;
 export type TicketPriority = (typeof TICKET_PRIORITIES)[number];
 
 /**
- * Los 8 estados del flujo del backlog (§3).
+ * Los 10 estados del flujo del backlog (§4.3).
  */
 export const TICKET_STATUSES = [
+  'proposed',
+  'backlog',
+  'ready',
+  'planning',
+  'plan-review',
+  'in-progress',
+  'blocked',
+  'in-review',
+  'done',
+  'discarded',
+] as const;
+export type TicketStatus = (typeof TICKET_STATUSES)[number];
+
+/**
+ * Estados heredados en español (esquema v1 y `.backlog/backlog.yaml`).
+ */
+export const LEGACY_SPANISH_STATUSES = [
   'propuesta',
   'backlog',
   'listo',
@@ -58,7 +75,7 @@ export const TICKET_STATUSES = [
   'hecho',
   'descartado',
 ] as const;
-export type TicketStatus = (typeof TICKET_STATUSES)[number];
+export type LegacySpanishStatus = (typeof LEGACY_SPANISH_STATUSES)[number];
 
 /**
  * Acciones registradas en el historial de un ticket.
@@ -75,12 +92,17 @@ export const HISTORY_ACTIONS = [
 export type HistoryAction = (typeof HISTORY_ACTIONS)[number];
 
 /**
+ * Versión de reglas con la que se registró una entrada heredada del historial.
+ */
+export type HistoryRuleVersion = 'v1';
+
+/**
  * Identificador de ticket con formato `<PREFIJO>-NNNN`; el prefijo es `project.ticketPrefix`.
  */
 export type TicketId = `${string}-${string}`;
 
 /**
- * Id de fase (entero no negativo declarado en `phases` de `backlog.yaml`) o `null`.
+ * Id de fase (entero no negativo declarado en `phases` de `loomwork.yaml`) o `null`.
  */
 export type TicketPhase = number | null;
 
@@ -119,6 +141,7 @@ export interface HistoryEntry {
   to?: TicketStatus;
   reason?: string;
   pr?: number;
+  rules?: HistoryRuleVersion;
 }
 
 /**
@@ -176,7 +199,7 @@ export interface ActorContext {
 }
 
 /**
- * Definición de fase en `backlog.yaml`.
+ * Definición de fase en `loomwork.yaml`.
  */
 export interface PhaseConfig {
   id: number;
@@ -185,10 +208,19 @@ export interface PhaseConfig {
 }
 
 /**
- * Definición de estado en `backlog.yaml`.
+ * Definición de estado en `loomwork.yaml`.
  */
 export interface StatusConfig {
   id: TicketStatus;
+  column: string;
+  description: string;
+}
+
+/**
+ * Definición de estado en `loomwork.yaml` v1 / `backlog.yaml`.
+ */
+export interface LegacyStatusConfig {
+  id: LegacySpanishStatus;
   column: string;
   description: string;
 }
@@ -214,10 +246,10 @@ export interface RosterEntry {
 export type RosterConfig = Record<RosterRole, RosterEntry>;
 
 /**
- * Configuración global en `.loomwork/loomwork.yaml` (esquema v1).
+ * Configuración global en `.loomwork/loomwork.yaml` (esquema v2).
  */
 export interface BacklogConfig {
-  schemaVersion: 1;
+  schemaVersion: 2;
   project: {
     name: string;
     ticketPrefix: string;
@@ -250,6 +282,14 @@ export interface BacklogConfig {
 export type LoomworkConfig = BacklogConfig;
 
 /**
+ * Configuración en `.loomwork/loomwork.yaml` (esquema v1, previo a estados en inglés).
+ */
+export interface BacklogConfigV1 extends Omit<BacklogConfig, 'schemaVersion' | 'statuses'> {
+  schemaVersion: 1;
+  statuses: LegacyStatusConfig[];
+}
+
+/**
  * Configuración heredada en `.backlog/backlog.yaml` anterior a `loomwork.yaml` v1.
  */
 export interface LegacyBacklogConfig {
@@ -259,7 +299,7 @@ export interface LegacyBacklogConfig {
     ticketPrefix: string;
   };
   phases: PhaseConfig[];
-  statuses: StatusConfig[];
+  statuses: LegacyStatusConfig[];
   fields: {
     types: TicketType[];
     areas: TicketArea[];

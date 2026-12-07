@@ -5,6 +5,7 @@ import {
   AGENT_LABELS,
   escapeHtmlText,
   formatShortDate,
+  getColumnLabel,
   PRIORITY_LABELS,
   renderAgentIconSvg,
   STATUS_META,
@@ -75,7 +76,9 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
   const viewMode = resolveViewMode(state.surface, state.viewportWidth);
 
   const fm = card.frontmatter;
+  const config = state.snapshot?.config;
   const statusMeta = STATUS_META[fm.status];
+  const statusLabel = getColumnLabel(fm.status, config);
   const checklist = extractChecklistStats(card.body);
   const timeline = buildTimeline(card);
   const byId = new Map(state.snapshot?.tickets.map((t) => [t.frontmatter.id, t]) ?? []);
@@ -84,9 +87,9 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
     .filter((tr) => tr.allowed)
     .map((tr) => {
       const toneClass =
-        tr.to === 'descartado'
+        tr.to === 'discarded'
           ? 'btn-danger-outline'
-          : tr.to === 'hecho' || tr.to === 'en-curso' || tr.to === 'backlog'
+          : tr.to === 'done' || tr.to === 'in-progress' || tr.to === 'backlog'
             ? 'btn-primary'
             : 'btn-secondary';
       return `<button
@@ -96,7 +99,7 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
         data-requires-reason="${tr.spec.requiresReason ? '1' : '0'}"
         data-requires-pr="${tr.spec.requiresPr ? '1' : '0'}"
         title="${escapeHtmlText(tr.spec.description)}"
-      >${escapeHtmlText(transitionButtonLabel(fm.status, tr.to))}</button>`;
+      >${escapeHtmlText(transitionButtonLabel(fm.status, tr.to, config))}</button>`;
     })
     .join('');
 
@@ -105,7 +108,7 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
     .map(
       (tr) => `
       <div class="blocked-transition-row" title="${escapeHtmlText(tr.reason ?? '')}">
-        <span class="blocked-target">→ ${escapeHtmlText(STATUS_META[tr.to].label)}</span>
+        <span class="blocked-target">→ ${escapeHtmlText(getColumnLabel(tr.to, config))}</span>
         <span class="blocked-reason">${escapeHtmlText(tr.reason ?? 'No permitido')}</span>
       </div>`,
     )
@@ -116,8 +119,10 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
       ? fm.deps
           .map((depId) => {
             const dep = byId.get(depId);
-            const done = dep?.frontmatter.status === 'hecho';
-            const statusText = dep ? STATUS_META[dep.frontmatter.status].label : 'No encontrada';
+            const done = dep?.frontmatter.status === 'done';
+            const statusText = dep
+              ? getColumnLabel(dep.frontmatter.status, config)
+              : 'No encontrada';
             return `<button type="button" class="dep-chip${done ? ' is-done' : ' is-pending'}" data-open-ticket="${escapeHtmlText(depId)}">
               <span>${done ? '✓' : '⏳'}</span>
               <span>${escapeHtmlText(depId)}</span>
@@ -170,9 +175,7 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
                 <time>${escapeHtmlText(formatShortDate(entry.at))}</time>
               </div>
               ${
-                entry.detail
-                  ? `<p class="timeline-detail">${escapeHtmlText(entry.detail)}</p>`
-                  : ''
+                entry.detail ? `<p class="timeline-detail">${escapeHtmlText(entry.detail)}</p>` : ''
               }
             </div>
           </div>`,
@@ -186,7 +189,7 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
         <div class="drawer-header-top">
           <div class="drawer-badges">
             <span class="card-id">${escapeHtmlText(fm.id)}</span>
-            <span class="status-badge tone-${statusMeta.tone}">${escapeHtmlText(statusMeta.label)}</span>
+            <span class="status-badge tone-${statusMeta.tone}">${escapeHtmlText(statusLabel)}</span>
             ${
               card.liveAgent
                 ? `<span class="live-agent-pill tone-${card.liveAgent.tone}"><span class="live-dot ${card.liveAgent.pulse ? 'is-pulsing' : ''}"></span><span>${escapeHtmlText(card.liveAgent.label)}</span></span>`

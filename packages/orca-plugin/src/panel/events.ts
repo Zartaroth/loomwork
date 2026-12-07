@@ -235,8 +235,8 @@ export function bindPanelEvents(
         state.modal = {
           kind: 'transition',
           ticketId: id,
-          from: 'propuesta',
-          to: 'descartado',
+          from: 'proposed',
+          to: 'discarded',
           requiresReason: true,
           requiresPr: false,
           defaultPr: null,

@@ -24,7 +24,7 @@ function sampleSnapshot(): BacklogSnapshot {
       agent: 'agy',
       size: 'L',
       priority: 'alta',
-      status: 'en-curso',
+      status: 'in-progress',
       deps: ['FIV-0002'],
       parent: null,
       assignee: { dispatch: 'ctx_1', session: 'sess_1' },
@@ -61,7 +61,7 @@ function sampleSnapshot(): BacklogSnapshot {
       ...card1.frontmatter,
       id: 'FIV-0002',
       title: 'Ticket descartado de ejemplo',
-      status: 'descartado',
+      status: 'discarded',
       deps: [],
       pr: null,
     },
@@ -127,7 +127,7 @@ describe('adaptive views rendering', () => {
     expect(html).not.toContain('Ticket descartado de ejemplo');
 
     state.compactFiltersOpen = true;
-    state.collapsedListGroups = { descartado: false };
+    state.collapsedListGroups = { discarded: false };
     const expandedHtml = renderBoardHtml(state);
     expect(expandedHtml).toContain('class="compact-filters-drawer"');
     expect(expandedHtml).toContain('Ticket descartado de ejemplo');
@@ -189,7 +189,7 @@ describe('adaptive views rendering', () => {
     const staleStorageState = {
       selectedTicketId: 'FIV-0001',
       proposalsOpen: true,
-      collapsedListGroups: { 'en-curso': true },
+      collapsedListGroups: { 'in-progress': true },
       filters: {
         phase: 0,
         agent: 'agy',
@@ -204,7 +204,7 @@ describe('adaptive views rendering', () => {
 
     expect(state.selectedTicketId).toBeNull();
     expect(state.proposalsOpen).toBe(false);
-    expect(state.collapsedListGroups).toEqual({ 'en-curso': true });
+    expect(state.collapsedListGroups).toEqual({ 'in-progress': true });
     expect(state.filters.agent).toBe('agy');
     expect(state.filters.priority).toBe('alta');
     expect(renderDetailDrawerHtml(state)).toBe('');

@@ -13,7 +13,7 @@ import type {
 } from './types.ts';
 
 /**
- * Acciones de la matriz declarativa de roles (§4.2).
+ * Acciones de la matriz declarativa de roles (§4.4).
  */
 export type BacklogAction =
   | 'create'
@@ -23,6 +23,9 @@ export type BacklogAction =
   | 'edit'
   | 'assign'
   | 'start'
+  | 'plan-submit'
+  | 'plan-approve'
+  | 'plan-reject'
   | 'block'
   | 'unblock'
   | 'review'
@@ -44,7 +47,7 @@ export interface ActionPermissionSpec {
 }
 
 /**
- * Matriz declarativa de permisos por acción (§4.2).
+ * Matriz declarativa de permisos por acción (§4.4).
  */
 export const ACTION_PERMISSIONS: Readonly<Record<BacklogAction, ActionPermissionSpec>> = {
   create: {
@@ -63,13 +66,13 @@ export const ACTION_PERMISSIONS: Readonly<Record<BacklogAction, ActionPermission
     action: 'approve',
     allowedRoles: ['titular', 'opus'],
     workerRequiresOwnTicket: false,
-    description: 'Aprobar una propuesta (propuesta → backlog)',
+    description: 'Aprobar una propuesta (proposed → backlog)',
   },
   reject: {
     action: 'reject',
     allowedRoles: ['titular', 'opus'],
     workerRequiresOwnTicket: false,
-    description: 'Rechazar una propuesta (propuesta → descartado)',
+    description: 'Rechazar una propuesta (proposed → discarded)',
   },
   edit: {
     action: 'edit',
@@ -87,55 +90,73 @@ export const ACTION_PERMISSIONS: Readonly<Record<BacklogAction, ActionPermission
     action: 'start',
     allowedRoles: ['titular', 'opus', 'worker'],
     workerRequiresOwnTicket: true,
-    description: 'Iniciar un ticket (listo → en-curso)',
+    description: 'Iniciar un ticket (ready → planning)',
+  },
+  'plan-submit': {
+    action: 'plan-submit',
+    allowedRoles: ['titular', 'opus', 'worker'],
+    workerRequiresOwnTicket: true,
+    description: 'Enviar plan (planning → plan-review para L/XL o → in-progress para S/M)',
+  },
+  'plan-approve': {
+    action: 'plan-approve',
+    allowedRoles: ['titular', 'opus'],
+    workerRequiresOwnTicket: false,
+    description: 'Aprobar plan (plan-review → in-progress)',
+  },
+  'plan-reject': {
+    action: 'plan-reject',
+    allowedRoles: ['titular', 'opus'],
+    workerRequiresOwnTicket: false,
+    description: 'Rechazar plan con motivo (plan-review → planning)',
   },
   block: {
     action: 'block',
     allowedRoles: ['titular', 'opus', 'worker'],
     workerRequiresOwnTicket: true,
-    description: 'Bloquear un ticket con motivo (en-curso → bloqueado)',
+    description: 'Bloquear un ticket con motivo (in-progress → blocked)',
   },
   unblock: {
     action: 'unblock',
     allowedRoles: ['titular', 'opus', 'worker'],
     workerRequiresOwnTicket: true,
-    description: 'Desbloquear un ticket (bloqueado → en-curso)',
+    description: 'Desbloquear un ticket (blocked → in-progress)',
   },
   review: {
     action: 'review',
     allowedRoles: ['titular', 'opus', 'worker'],
     workerRequiresOwnTicket: true,
-    description: 'Enviar un ticket a revisión con PR (en-curso → en-revision)',
+    description: 'Enviar un ticket a revisión con PR (in-progress → in-review)',
   },
   'request-changes': {
     action: 'request-changes',
     allowedRoles: ['titular', 'opus'],
     workerRequiresOwnTicket: false,
-    description: 'Solicitar cambios en revisión (en-revision → en-curso)',
+    description: 'Solicitar cambios en revisión (in-review → in-progress)',
   },
   complete: {
     action: 'complete',
     allowedRoles: ['titular', 'sistema'],
     workerRequiresOwnTicket: false,
-    description: 'Marcar un ticket como hecho (en-revision/en-curso → hecho)',
+    description: 'Marcar un ticket como hecho (in-review/in-progress → done)',
   },
   discard: {
     action: 'discard',
     allowedRoles: ['titular', 'opus'],
     workerRequiresOwnTicket: false,
-    description: 'Descartar un ticket con motivo (→ descartado)',
+    description: 'Descartar un ticket con motivo (→ discarded)',
   },
   reopen: {
     action: 'reopen',
     allowedRoles: ['titular', 'opus'],
     workerRequiresOwnTicket: false,
-    description: 'Reabrir un ticket descartado con motivo (descartado → backlog)',
+    description: 'Reabrir un ticket descartado con motivo (discarded → backlog)',
   },
   unassign: {
     action: 'unassign',
     allowedRoles: ['titular', 'opus'],
     workerRequiresOwnTicket: false,
-    description: 'Devolver a listo con motivo y borrar asignación',
+    description: 'Devolver a ready con motivo y borrar asignación',
   },
   comment: {
     action: 'comment',
@@ -219,13 +240,13 @@ export type TransitionEvaluation =
   | { allowed: false; reason: string; spec?: TransitionSpec };
 
 export interface TransitionEvaluationOptions {
-  /** Mapa de tickets del backlog para verificar dependencias en `listo`/`en-curso`. */
+  /** Mapa de tickets del backlog para verificar dependencias en `ready`/`planning`. */
   ticketsById?: ReadonlyMap<TicketId, TicketFrontmatter>;
   /** Motivo proporcionado para la transición (si se evalúa antes de ejecutar). */
   reason?: string;
   /** Número de PR proporcionado o ya presente en el ticket. */
   pr?: number | null;
-  /** Si se deben ignorar comprobaciones de parámetros aún no introducidos (p. ej. modal en BK-3). */
+  /** Si se deben ignorar comprobaciones de parámetros aún no introducidos (p. ej. modal en plugin). */
   ignoreInputRequirements?: boolean;
 }
 
@@ -269,13 +290,21 @@ export function evaluateTransition(
     };
   }
 
+  if (spec.allowedSizes && !spec.allowedSizes.includes(ticket.size)) {
+    return {
+      allowed: false,
+      spec,
+      reason: `Los tickets de tamaño "${ticket.size}" no pueden pasar de "${ticket.status}" a "${to}" (tamaños permitidos: ${spec.allowedSizes.join(', ')}).`,
+    };
+  }
+
   if (spec.requiresDepsDone && options.ticketsById) {
     const pendingDeps: string[] = [];
     for (const depId of ticket.deps) {
       const dep = options.ticketsById.get(depId);
       if (!dep) {
         pendingDeps.push(`${depId} (no existe)`);
-      } else if (dep.status !== 'hecho') {
+      } else if (dep.status !== 'done') {
         pendingDeps.push(`${depId} (${dep.status})`);
       }
     }
@@ -317,7 +346,7 @@ export interface AllowedTransitionOption {
 }
 
 /**
- * Consulta pensada para el panel Kanban (BK-3): devuelve todas las transiciones posibles
+ * Consulta pensada para el panel Kanban: devuelve todas las transiciones posibles
  * desde el estado actual del ticket indicando cuáles puede hacer este actor y por qué motivo
  * están desactivadas las demás.
  */

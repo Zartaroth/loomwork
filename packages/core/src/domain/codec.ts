@@ -8,6 +8,7 @@ import {
 } from './schema.ts';
 import type {
   BacklogConfig,
+  BacklogConfigV1,
   HistoryEntry,
   LegacyBacklogConfig,
   RosterConfig,
@@ -46,6 +47,9 @@ function normalizeHistoryEntry(entry: HistoryEntry): HistoryEntry {
   if (entry.pr !== undefined) {
     ordered.pr = entry.pr;
   }
+  if (entry.rules !== undefined) {
+    ordered.rules = entry.rules;
+  }
   return ordered;
 }
 
@@ -58,7 +62,7 @@ function normalizeComment(comment: TicketComment): TicketComment {
 }
 
 /**
- * Reconstruye el objeto del frontmatter con un orden de claves fijo (§2.2)
+ * Reconstruye el objeto del frontmatter con un orden de claves fijo (§4.2)
  * para garantizar serialización determinista y diffs limpios.
  */
 export function canonicalizeFrontmatter(fm: TicketFrontmatter): TicketFrontmatter {
@@ -170,7 +174,7 @@ function normalizeRoster(roster: RosterConfig): RosterConfig {
 }
 
 /**
- * Parsea y valida `.loomwork/loomwork.yaml` (esquema v1).
+ * Parsea y valida `.loomwork/loomwork.yaml` (esquema v2).
  * Si detecta un `schemaVersion` anterior o una configuración heredada con `version`,
  * lanza `MIGRATION_REQUIRED` indicando ejecutar `migrate`.
  */
@@ -240,10 +244,10 @@ export function parseLegacyBacklogConfig(rawYaml: string): LegacyBacklogConfig {
 }
 
 /**
- * Serializa `loomwork.yaml` con orden estable de claves.
+ * Serializa `loomwork.yaml` (v1 o v2) con orden estable de claves.
  */
-export function serializeBacklogConfig(config: BacklogConfig): string {
-  const ordered: BacklogConfig = {
+export function serializeBacklogConfig(config: BacklogConfig | BacklogConfigV1): string {
+  const ordered: BacklogConfig | BacklogConfigV1 = {
     schemaVersion: config.schemaVersion,
     project: {
       name: config.project.name,
@@ -282,7 +286,7 @@ export function serializeBacklogConfig(config: BacklogConfig): string {
       fieldIds: { ...config.github.fieldIds },
     },
     orca: { ...config.orca },
-  };
+  } as BacklogConfig | BacklogConfigV1;
 
   if (config.wip !== undefined) {
     ordered.wip = { ...config.wip };

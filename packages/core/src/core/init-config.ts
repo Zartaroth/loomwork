@@ -1,5 +1,6 @@
 import { BacklogConfigSchema } from '../domain/schema.ts';
 import { BacklogError } from '../domain/errors.ts';
+import { buildDefaultStatuses } from '../domain/status-labels.ts';
 import {
   AGENT_NAMES,
   TICKET_PRIORITIES,
@@ -82,60 +83,20 @@ export function deriveTicketPrefix(name: string): string {
 }
 
 /**
- * Construye la configuración que escribe `init`, validada con el esquema de `loomwork.yaml` v1.
+ * Construye la configuración que escribe `init`, validada con el esquema de `loomwork.yaml` v2.
  */
 export function buildBacklogConfig(options: BacklogInitOptions = {}): BacklogConfig {
   const name = options.name?.trim() || 'backlog';
+  const language = options.language ?? 'en';
   const config: BacklogConfig = {
     schemaVersion: CURRENT_SCHEMA_VERSION,
     project: {
       name,
       ticketPrefix: options.prefix ?? deriveTicketPrefix(name),
-      language: options.language ?? 'en',
+      language,
     },
     phases: (options.phases ?? DEFAULT_PHASES).map((p) => ({ ...p })),
-    statuses: [
-      {
-        id: 'propuesta',
-        column: 'Propuestas',
-        description: 'Un worker la ha pedido; espera aprobación de opus o del titular.',
-      },
-      {
-        id: 'backlog',
-        column: 'Backlog',
-        description: 'Aceptado, pendiente de preparar su spec o dependencias.',
-      },
-      {
-        id: 'listo',
-        column: 'Listo',
-        description: 'Spec completa y dependencias hechas; listo para despachar.',
-      },
-      {
-        id: 'en-curso',
-        column: 'En curso',
-        description: 'Un worker está trabajando actualmente en el ticket.',
-      },
-      {
-        id: 'bloqueado',
-        column: 'Bloqueado',
-        description: 'Parado con motivo obligatorio.',
-      },
-      {
-        id: 'en-revision',
-        column: 'En revisión',
-        description: 'PR abierto, esperando la revisión de opus.',
-      },
-      {
-        id: 'hecho',
-        column: 'Hecho',
-        description: 'PR fusionado o trabajo cerrado por el titular.',
-      },
-      {
-        id: 'descartado',
-        column: 'Descartado',
-        description: 'No se hará, con motivo obligatorio.',
-      },
-    ],
+    statuses: buildDefaultStatuses(language),
     fields: {
       types: [...TICKET_TYPES],
       areas: [...(options.areas ?? DEFAULT_AREAS)],

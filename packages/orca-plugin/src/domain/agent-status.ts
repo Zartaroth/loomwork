@@ -115,9 +115,7 @@ export function findMatchingWorkspace(
   if (!targetBranch) {
     return null;
   }
-  return (
-    workspaces.find((ws) => normalizeBranchRef(ws.branch) === targetBranch) ?? null
-  );
+  return workspaces.find((ws) => normalizeBranchRef(ws.branch) === targetBranch) ?? null;
 }
 
 /**
@@ -128,7 +126,7 @@ export function resolveTicketLiveAgent(
   records: readonly TrackedAgentRecord[],
   workspaces: readonly WorkspaceListItem[],
 ): LiveAgentInfo | null {
-  if (ticket.status === 'hecho' || ticket.status === 'descartado') {
+  if (ticket.status === 'done' || ticket.status === 'discarded') {
     return null;
   }
 

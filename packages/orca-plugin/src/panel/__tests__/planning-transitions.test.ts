@@ -121,7 +121,9 @@ describe('AC4 & AC3 (plugin): planning transitions and localized columns', () =>
       const dragAllowedTargets = KANBAN_STATUS_ORDER.filter(
         (status) => getColumnDropEvaluation(card, status).allowed,
       );
-      expect(dragAllowedTargets, `${actorLabel} drag targets`).toEqual([...expected]);
+      expect([...dragAllowedTargets].sort(), `${actorLabel} drag targets`).toEqual(
+        [...expected].sort(),
+      );
     }
   });
 

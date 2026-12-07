@@ -6,7 +6,7 @@ import {
   PANEL_TICKET_SIZES,
   PANEL_TICKET_TYPES,
 } from '../domain/constants.ts';
-import { AGENT_LABELS, escapeHtmlText, PRIORITY_LABELS, STATUS_META } from './icons.ts';
+import { AGENT_LABELS, escapeHtmlText, getColumnLabel, PRIORITY_LABELS } from './icons.ts';
 import { findTicketCard, type PanelAppState } from './state.ts';
 
 const DEFAULT_SPEC_TEMPLATE = `## Objetivo
@@ -59,7 +59,7 @@ export function renderModalHtml(state: PanelAppState): string {
       <div class="modal-backdrop" data-modal-backdrop="1">
         <div class="modal-card" role="dialog" aria-label="Confirmar transición">
           <div class="modal-header">
-            <h3>${escapeHtmlText(modal.ticketId)}: ${escapeHtmlText(STATUS_META[modal.from].label)} → ${escapeHtmlText(STATUS_META[modal.to].label)}</h3>
+            <h3>${escapeHtmlText(modal.ticketId)}: ${escapeHtmlText(getColumnLabel(modal.from, state.snapshot?.config))} → ${escapeHtmlText(getColumnLabel(modal.to, state.snapshot?.config))}</h3>
             <button type="button" class="btn btn-ghost btn-icon" data-close-modal="1">×</button>
           </div>
           <form id="modal-transition-form" class="modal-form">

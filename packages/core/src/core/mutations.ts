@@ -136,7 +136,7 @@ export function buildProposedTicket(
       agent: input.agent ?? 'agy',
       size: input.size ?? 'M',
       priority: input.priority ?? 'media',
-      status: 'propuesta',
+      status: 'proposed',
       deps: [],
       parent: input.parent,
       assignee: null,
@@ -144,7 +144,7 @@ export function buildProposedTicket(
       pr: null,
       github: null,
       created: { at: timestamp, by: actor.actor },
-      history: [{ at: timestamp, by: actor.actor, action: 'propose', to: 'propuesta' }],
+      history: [{ at: timestamp, by: actor.actor, action: 'propose', to: 'proposed' }],
       comments: [],
     },
     body: input.body ?? '',
@@ -176,10 +176,10 @@ export function applyEditToTicket(
       if (!dep) {
         throw new BacklogError('TICKET_NOT_FOUND', `La dependencia "${depId}" no existe.`);
       }
-      if (fm.status === 'listo' && dep.status !== 'hecho') {
+      if (fm.status === 'ready' && dep.status !== 'done') {
         throw new BacklogError(
           'DEPENDENCY_NOT_MET',
-          `${id} está en "listo" y la dependencia ${depId} está en "${dep.status}".`,
+          `${id} está en "ready" y la dependencia ${depId} está en "${dep.status}".`,
         );
       }
     }
@@ -272,6 +272,29 @@ export function applyTransitionToTicket(
   };
 
   return { updated: { frontmatter: fm, body: ticket.body }, fromStatus };
+}
+
+export function assertShortcutStatus(
+  ticket: TicketFrontmatter,
+  expected: TicketStatus,
+  shortcut: string,
+): void {
+  if (ticket.status !== expected) {
+    throw new BacklogError(
+      'INVALID_TRANSITION',
+      `El atajo "${shortcut}" exige que ${ticket.id} esté en estado "${expected}" (estado actual: "${ticket.status}").`,
+    );
+  }
+}
+
+export function resolvePlanSubmitTarget(ticket: TicketFrontmatter): TicketStatus {
+  if (ticket.status !== 'planning') {
+    throw new BacklogError(
+      'INVALID_TRANSITION',
+      `El atajo "plan-submit" exige que ${ticket.id} esté en estado "planning" (estado actual: "${ticket.status}").`,
+    );
+  }
+  return ticket.size === 'L' || ticket.size === 'XL' ? 'plan-review' : 'in-progress';
 }
 
 export function applyAssignToTicket(

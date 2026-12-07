@@ -1,5 +1,7 @@
+import { getStatusColumnLabel } from '../domain/status-labels.ts';
 import {
   TICKET_STATUSES,
+  type BacklogConfig,
   type TicketFrontmatter,
   type TicketPhase,
   type TicketStatus,
@@ -7,6 +9,7 @@ import {
 
 export interface BoardColumn {
   status: TicketStatus;
+  label: string;
   count: number;
   tickets: TicketFrontmatter[];
 }
@@ -18,11 +21,12 @@ export interface BoardSummary {
 }
 
 /**
- * Construye el resumen del tablero Kanban agrupado por las 8 columnas de §3.
+ * Construye el resumen del tablero Kanban agrupado por las 10 columnas de §4.3.
  */
 export function buildBoardSummary(
   tickets: readonly TicketFrontmatter[],
   phaseFilter?: TicketPhase | null,
+  config?: Pick<BacklogConfig, 'project' | 'statuses'> | null,
 ): BoardSummary {
   const filtered =
     phaseFilter === undefined ? tickets : tickets.filter((t) => t.phase === phaseFilter);
@@ -42,6 +46,7 @@ export function buildBoardSummary(
       const items = grouped.get(status) ?? [];
       return {
         status,
+        label: getStatusColumnLabel(status, config),
         count: items.length,
         tickets: items,
       };

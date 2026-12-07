@@ -15,6 +15,7 @@ import {
 import {
   CliOrcaAdapter,
   OrcaActorResolver,
+  resolveDispatchSessionId,
   type ActorResolutionPort,
   type OrcaCliPort,
 } from '../infra/actor.ts';
@@ -50,8 +51,10 @@ import {
   applyCommentToTicket,
   applyEditToTicket,
   applyTransitionToTicket,
+  assertShortcutStatus,
   buildCreatedTicket,
   buildProposedTicket,
+  resolvePlanSubmitTarget,
 } from './mutations.ts';
 import type {
   BacklogServiceOptions,
@@ -129,11 +132,7 @@ export class BacklogService {
     return this.options.actorOverride ?? this.actorResolver.resolveActor(tickets);
   }
 
-  private async commitAndPush(
-    backlogDir: string,
-    paths: readonly string[],
-    message: string,
-  ): Promise<{ commitSha: string | null; pushStarted: boolean; retriedPendingPush: boolean }> {
+  private async commitAndPush(backlogDir: string, paths: readonly string[], message: string) {
     const commitResult = await this.git.commit({ backlogDir, paths, message });
     const pushResult = await this.git.triggerPush({
       backlogDir,
@@ -144,6 +143,21 @@ export class BacklogService {
       pushStarted: pushResult.started,
       retriedPendingPush: pushResult.retriedPending,
     };
+  }
+
+  private async saveAndCommitTicket(
+    backlogDir: string,
+    ticket: Ticket,
+    message: string,
+    extraPaths: readonly string[] = [],
+  ): Promise<MutationResult> {
+    await writeTicket(backlogDir, ticket);
+    const gitRes = await this.commitAndPush(
+      backlogDir,
+      [ticketRelativePath(ticket.frontmatter.id), ...extraPaths],
+      message,
+    );
+    return { ticket, ...gitRes };
   }
 
   async init(options: BacklogInitOptions = {}): Promise<InitBacklogResult> {
@@ -202,8 +216,15 @@ export class BacklogService {
 
   async board(phaseFilter?: TicketPhase): Promise<BoardSummary> {
     const backlogDir = await this.resolveInitializedDir();
-    const tickets = (await readAllTickets(backlogDir)).map((t) => t.frontmatter);
-    return buildBoardSummary(tickets, phaseFilter);
+    const [config, tickets] = await Promise.all([
+      readBacklogConfig(backlogDir),
+      readAllTickets(backlogDir),
+    ]);
+    return buildBoardSummary(
+      tickets.map((t) => t.frontmatter),
+      phaseFilter,
+      config,
+    );
   }
 
   async check(): Promise<CheckResult> {
@@ -247,13 +268,12 @@ export class BacklogService {
         const id = await allocateNextTicketId(backlogDir, config.project.ticketPrefix);
         const ticket = buildCreatedTicket(id, input, actor, byId, timestamp);
         assertTicketMatchesConfig(ticket.frontmatter, config);
-        await writeTicket(backlogDir, ticket);
-        const gitRes = await this.commitAndPush(
+        return this.saveAndCommitTicket(
           backlogDir,
-          [ticketRelativePath(id), 'next-id'],
+          ticket,
           `${id} crear "${ticket.frontmatter.title}" [${actor.actor}]`,
+          ['next-id'],
         );
-        return { ticket, ...gitRes };
       },
     );
   }
@@ -271,13 +291,12 @@ export class BacklogService {
         const id = await allocateNextTicketId(backlogDir, config.project.ticketPrefix);
         const ticket = buildProposedTicket(id, input, actor, byId, timestamp);
         assertTicketMatchesConfig(ticket.frontmatter, config);
-        await writeTicket(backlogDir, ticket);
-        const gitRes = await this.commitAndPush(
+        return this.saveAndCommitTicket(
           backlogDir,
-          [ticketRelativePath(id), 'next-id'],
+          ticket,
           `${id} proponer desde ${input.parent} [${actor.actor}]`,
+          ['next-id'],
         );
-        return { ticket, ...gitRes };
       },
     );
   }
@@ -296,13 +315,7 @@ export class BacklogService {
         if (patch.area !== undefined || patch.phase !== undefined) {
           assertTicketMatchesConfig(updated.frontmatter, config);
         }
-        await writeTicket(backlogDir, updated);
-        const gitRes = await this.commitAndPush(
-          backlogDir,
-          [ticketRelativePath(id)],
-          `${id} editar ficha [${actor.actor}]`,
-        );
-        return { ticket: updated, ...gitRes };
+        return this.saveAndCommitTicket(backlogDir, updated, `${id} editar ficha [${actor.actor}]`);
       },
     );
   }
@@ -314,25 +327,13 @@ export class BacklogService {
   ): Promise<MutationResult> {
     return this.withLockedBacklog('assign', async ({ backlogDir, actor, timestamp }) => {
       const ticket = await readTicket(backlogDir, id);
-      let sessionId: string | null = explicitSessionId ?? null;
-      if (sessionId === null && this.orca.isAvailable()) {
-        const detail = await this.orca.showWorker(dispatchId);
-        if (!detail) {
-          throw new BacklogError(
-            'ACTOR_RESOLUTION_FAILED',
-            `No se encontró el dispatch "${dispatchId}" en Orca (worker-show).`,
-          );
-        }
-        sessionId = detail.sessionId;
-      }
+      const sessionId = await resolveDispatchSessionId(this.orca, dispatchId, explicitSessionId);
       const updated = applyAssignToTicket(ticket, dispatchId, sessionId, actor, timestamp);
-      await writeTicket(backlogDir, updated);
-      const gitRes = await this.commitAndPush(
+      return this.saveAndCommitTicket(
         backlogDir,
-        [ticketRelativePath(id)],
+        updated,
         `${id} asignar ${dispatchId} [${actor.actor}]`,
       );
-      return { ticket: updated, ...gitRes };
     });
   }
 
@@ -353,13 +354,11 @@ export class BacklogService {
           options,
           timestamp,
         );
-        await writeTicket(backlogDir, updated);
-        const gitRes = await this.commitAndPush(
+        return this.saveAndCommitTicket(
           backlogDir,
-          [ticketRelativePath(id)],
+          updated,
           `${id} ${fromStatus} → ${toStatus} [${actor.actor}]`,
         );
-        return { ticket: updated, ...gitRes };
       },
     );
   }
@@ -371,59 +370,60 @@ export class BacklogService {
     to: TicketStatus,
     options: MoveTicketOptions = {},
   ): Promise<MutationResult> {
-    const ticket = await this.show(id);
-    if (ticket.frontmatter.status !== expected) {
-      throw new BacklogError(
-        'INVALID_TRANSITION',
-        `El atajo "${shortcut}" exige que ${id} esté en estado "${expected}" (estado actual: "${ticket.frontmatter.status}").`,
-      );
-    }
+    assertShortcutStatus((await this.show(id)).frontmatter, expected, shortcut);
     return this.move(id, to, options);
   }
 
   approve(id: TicketId): Promise<MutationResult> {
-    return this.assertStatusAndMove(id, 'propuesta', 'approve', 'backlog');
+    return this.assertStatusAndMove(id, 'proposed', 'approve', 'backlog');
   }
 
   reject(id: TicketId, reason: string): Promise<MutationResult> {
-    return this.assertStatusAndMove(id, 'propuesta', 'reject', 'descartado', { reason });
+    return this.assertStatusAndMove(id, 'proposed', 'reject', 'discarded', { reason });
   }
 
   start(id: TicketId, options: { branch?: string } = {}): Promise<MutationResult> {
-    return this.assertStatusAndMove(id, 'listo', 'start', 'en-curso', options);
+    return this.assertStatusAndMove(id, 'ready', 'start', 'planning', options);
+  }
+
+  async planSubmit(id: TicketId): Promise<MutationResult> {
+    const ticket = await this.show(id);
+    return this.move(id, resolvePlanSubmitTarget(ticket.frontmatter));
+  }
+
+  planApprove(id: TicketId): Promise<MutationResult> {
+    return this.assertStatusAndMove(id, 'plan-review', 'plan-approve', 'in-progress');
+  }
+
+  planReject(id: TicketId, reason: string): Promise<MutationResult> {
+    return this.assertStatusAndMove(id, 'plan-review', 'plan-reject', 'planning', { reason });
   }
 
   block(id: TicketId, reason: string): Promise<MutationResult> {
-    return this.assertStatusAndMove(id, 'en-curso', 'block', 'bloqueado', { reason });
+    return this.assertStatusAndMove(id, 'in-progress', 'block', 'blocked', { reason });
   }
 
   unblock(id: TicketId): Promise<MutationResult> {
-    return this.assertStatusAndMove(id, 'bloqueado', 'unblock', 'en-curso');
+    return this.assertStatusAndMove(id, 'blocked', 'unblock', 'in-progress');
   }
 
   review(id: TicketId, pr: number, branch?: string): Promise<MutationResult> {
-    return this.assertStatusAndMove(id, 'en-curso', 'review', 'en-revision', { pr, branch });
+    return this.assertStatusAndMove(id, 'in-progress', 'review', 'in-review', { pr, branch });
   }
 
   requestChanges(id: TicketId, reason: string): Promise<MutationResult> {
-    return this.assertStatusAndMove(id, 'en-revision', 'request-changes', 'en-curso', { reason });
+    return this.assertStatusAndMove(id, 'in-review', 'request-changes', 'in-progress', { reason });
   }
 
   discard(id: TicketId, reason: string): Promise<MutationResult> {
-    return this.move(id, 'descartado', { reason });
+    return this.move(id, 'discarded', { reason });
   }
 
   async comment(id: TicketId, text: string): Promise<MutationResult> {
     return this.withLockedBacklog('comment', async ({ backlogDir, actor, timestamp }) => {
       const ticket = await readTicket(backlogDir, id);
       const updated = applyCommentToTicket(ticket, text, actor, timestamp);
-      await writeTicket(backlogDir, updated);
-      const gitRes = await this.commitAndPush(
-        backlogDir,
-        [ticketRelativePath(id)],
-        `${id} comentario [${actor.actor}]`,
-      );
-      return { ticket: updated, ...gitRes };
+      return this.saveAndCommitTicket(backlogDir, updated, `${id} comentario [${actor.actor}]`);
     });
   }
 

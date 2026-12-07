@@ -142,7 +142,7 @@ describe('Sincronización GitHub Projects con doble de GitHubPort', () => {
       priority: 'alta',
       body: '## Objetivo\n\nImplementar endpoints de clientes.\n',
     });
-    await service.move('FIV-0001', 'listo');
+    await service.move('FIV-0001', 'ready');
     await service.assign('FIV-0001', 'ctx_agy', 'sess-agy');
 
     // Propuesta que NO debe sincronizarse
@@ -193,7 +193,7 @@ describe('Sincronización GitHub Projects con doble de GitHubPort', () => {
         fv.kind === 'single_select' ? fv.name : fv.text,
       ]),
     );
-    expect(values1.get('Estado')).toBe('Listo');
+    expect(values1.get('Estado')).toBe('Ready');
     expect(values1.get('Fase')).toBe('Fase 1 · Comercial');
     expect(values1.get('Agente')).toBe('agy');
     expect(values1.get('Tamaño')).toBe('L');
@@ -262,33 +262,35 @@ describe('Sincronización GitHub Projects con doble de GitHubPort', () => {
     expect(issueReopened?.stateReason).toBe('reopened');
   });
 
-  it('transiciona PR fusionado en en-revision a hecho con actor sistema y avisa sin mover si está en en-curso', async () => {
+  it('transiciona PR fusionado en in-review a done con actor sistema y avisa sin mover si está en in-progress', async () => {
     const { service } = await createInitializedRepo();
     const fakeGh = new FakeGitHubPort();
     await runGithubSyncInit(service, fakeGh);
 
-    // Ticket 1 en en-revision con PR #26 fusionado
+    // Ticket 1 en in-review con PR #26 fusionado
     await service.create({
       title: 'PR listo para cerrar',
       type: 'feature',
       phase: 1,
       area: ['api'],
     });
-    await service.move('FIV-0001', 'listo');
+    await service.move('FIV-0001', 'ready');
     await service.assign('FIV-0001', 'ctx_agy', 'sess-agy');
     await service.asActor(AGY_ACTOR).start('FIV-0001');
+    await service.asActor(AGY_ACTOR).planSubmit('FIV-0001');
     await service.asActor(AGY_ACTOR).review('FIV-0001', 26);
 
-    // Ticket 2 en en-curso con PR #27 ya fusionado (debe avisar y NO mover)
+    // Ticket 2 en in-progress con PR #27 ya fusionado (debe avisar y NO mover)
     await service.create({
-      title: 'PR fusionado aún en-curso',
+      title: 'PR fusionado aún in-progress',
       type: 'fix',
       phase: 1,
       area: ['api'],
     });
-    await service.move('FIV-0002', 'listo');
+    await service.move('FIV-0002', 'ready');
     await service.edit('FIV-0002', { pr: 27 });
-    await service.move('FIV-0002', 'en-curso');
+    await service.move('FIV-0002', 'planning');
+    await service.move('FIV-0002', 'in-progress');
 
     fakeGh.pullRequests.set(26, {
       number: 26,
@@ -308,15 +310,17 @@ describe('Sincronización GitHub Projects con doble de GitHubPort', () => {
     const res = await runGithubSync(service, fakeGh);
     expect(res.transitionedToDone).toEqual(['FIV-0001']);
     expect(res.closedIssues).toEqual(['FIV-0001']);
-    expect(res.warnings.some((w) => w.includes('FIV-0002') && w.includes('en-curso'))).toBe(true);
+    expect(res.warnings.some((w) => w.includes('FIV-0002') && w.includes('in-progress'))).toBe(
+      true,
+    );
 
     const t1 = await service.show('FIV-0001');
-    expect(t1.frontmatter.status).toBe('hecho');
+    expect(t1.frontmatter.status).toBe('done');
     expect(t1.frontmatter.history.at(-1)?.by).toBe('sistema');
-    expect(t1.frontmatter.history.at(-1)?.to).toBe('hecho');
+    expect(t1.frontmatter.history.at(-1)?.to).toBe('done');
 
     const t2 = await service.show('FIV-0002');
-    expect(t2.frontmatter.status).toBe('en-curso');
+    expect(t2.frontmatter.status).toBe('in-progress');
 
     const issue1 = fakeGh.issues.get(t1.frontmatter.github?.issue ?? -1);
     expect(issue1?.state).toBe('closed');
@@ -335,8 +339,9 @@ describe('Sincronización GitHub Projects con doble de GitHubPort', () => {
       phase: 0,
       area: ['tools'],
     });
-    await service.move('FIV-0001', 'listo');
-    await service.move('FIV-0001', 'en-curso');
+    await service.move('FIV-0001', 'ready');
+    await service.move('FIV-0001', 'planning');
+    await service.move('FIV-0001', 'in-progress');
     await service.review('FIV-0001', 99);
     fakeGh.pullRequests.set(99, {
       number: 99,
@@ -358,7 +363,7 @@ describe('Sincronización GitHub Projects con doble de GitHubPort', () => {
     expect(dryBeforeInit.commitSha).toBeNull();
     expect(fakeGh.writeCallCount).toBe(0);
     expect(await git(path.join(mainDir, '.loomwork'), ['rev-parse', 'HEAD'])).toBe(headBefore);
-    expect((await service.show('FIV-0001')).frontmatter.status).toBe('en-revision');
+    expect((await service.show('FIV-0001')).frontmatter.status).toBe('in-review');
 
     // Init + dry-run
     await runGithubSyncInit(service, fakeGh);
