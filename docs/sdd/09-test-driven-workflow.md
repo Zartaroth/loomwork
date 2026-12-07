@@ -17,6 +17,7 @@ A ticket's **Spec** lists acceptance criteria with ids:
 
 ```markdown
 ### Done when
+
 - [ ] AC1 — Given a customer with projects, when it is deleted, then 409 CUSTOMER_HAS_PROJECTS
 - [ ] AC2 — Given an invalid RUC check digit, when creating, then 400 with field `taxId`
 ```
@@ -36,28 +37,48 @@ test **names**, not code, which costs very few tokens.
 
 1. The worker writes the contract tests first, runs them, and they fail.
 2. It commits them as `test(<scope>): red — <ticket>`, and
-   `loomwork ticket red <id>` records that commit in the ticket.
-3. From then on the contract tests are **locked**. `loomwork verify` compares
-   them with the red commit and flags:
-   - a deleted contract test;
-   - an added `skip`, `only` or `todo`;
-   - removed or weakened assertions (fewer `expect` calls, a matcher swapped
-     for a looser one, a literal replaced by `any`).
+   `pnpm lw red <id> [--commit <sha>]` (default `HEAD` of the caller's worktree)
+   records `tdd: { red: <sha>, tests: [<paths>] }` in the ticket front matter
+   using `tdd.testFilePatterns`.
+3. From then on the contract tests are **locked**. `pnpm lw verify <id>`
+   compares them at `HEAD` with the red commit (resolving rebased commits by
+   `git patch-id` when the recorded `red` commit is no longer an ancestor of
+   `HEAD`), writes a `### Test contract` table into `## Report`, records
+   `tdd.verified: { at, ok, commit }`, and flags:
+   - a deleted or renamed contract test file;
+   - an added `.skip`, `.only`, `.todo`, `xit`, `xdescribe` or `it.skip`-style call;
+   - fewer `expect(` calls in the file;
+   - a weakened matcher on a changed line (`toEqual`/`toStrictEqual` →
+     `toMatchObject`/`toBeTruthy`/`toBeDefined`, `toBe(literal)` →
+     `toBeTruthy`/`toBeDefined`, `toThrow(arg)` → `toThrow()`, or a literal
+     replaced by `expect.any(`/`expect.anything(`).
 4. Changing a contract test needs a reason in the **Log** and the
-   Orchestrator's approval (`loomwork ticket unlock-test`). It shows up in the
-   review.
+   Orchestrator's or Owner's approval (`pnpm lw unlock-test <id> --file <path> --reason "…"`),
+   recorded in `tdd.unlocks`, `history`, and `## Log`. `verify` then reports
+   that file as `unlocked (reason)` instead of flagging it.
 
 ## 9.3 Policy by type and size
 
-Configurable in `loomwork.yaml` (`tdd:`). Defaults:
+Configurable in `loomwork.yaml` (`tdd:`). Defaults when missing:
 
-| Ticket | Test contract | Red commit | `verify` |
-|---|---|---|---|
-| feature or fix, M/L | Required | Required | Required |
-| bug, any size | Regression test that reproduces it, required by the Definition of Ready | Required | Required |
-| feature or fix, S | Optional | — | Required |
-| refactor (chore) | Existing tests must not change | — | Required |
-| docs, chore without code | — | — | The area's checks |
+```yaml
+tdd:
+  testFilePatterns: ['**/*.test.ts', '**/*.spec.ts', '**/__tests__/**']
+  policy:
+    feature: { S: optional, M: required, L: required }
+    fix: { S: optional, M: required, L: required }
+    bug: { S: required, M: required, L: required }
+    chore: { S: none, M: none, L: none }
+    docs: { S: none, M: none, L: none }
+    spike: { S: none, M: none, L: none }
+```
+
+| Ticket              | Test contract (`policy`)            | Red commit | `review` gate                                            |
+| ------------------- | ----------------------------------- | ---------- | -------------------------------------------------------- |
+| feature or fix, M/L | `required`                          | Required   | Recorded `red` + passing `verify` after last code commit |
+| bug, any size       | `required` (regression test in DoR) | Required   | Recorded `red` + passing `verify` after last code commit |
+| feature or fix, S   | `optional`                          | Optional   | If `red` exists, passing `verify` after last code commit |
+| chore, docs, spike  | `none`                              | —          | No TDD gate                                              |
 
 ## 9.4 Separate tester for critical areas
 
@@ -89,9 +110,9 @@ Everywhere else, one worker writes tests and code, protected by the red commit.
 
 ## 9.6 What the roles do
 
-| Role | TDD duties |
-|---|---|
-| Orchestrator | Writes acceptance criteria with ids; reviews the test mapping of L plans; approves or denies test unlocks; schedules mutation runs |
-| Worker · builder/solver | Red first, locked tests, `loomwork test` while working, `loomwork verify` before review |
-| Worker · runner | Applies the same rules when its ticket touches code; runs mutation testing when dispatched |
-| Owner | Sets the `tdd` policy and the critical areas |
+| Role                    | TDD duties                                                                                                                         |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Orchestrator            | Writes acceptance criteria with ids; reviews the test mapping of L plans; approves or denies test unlocks; schedules mutation runs |
+| Worker · builder/solver | Red first, locked tests, `loomwork test` while working, `loomwork verify` before review                                            |
+| Worker · runner         | Applies the same rules when its ticket touches code; runs mutation testing when dispatched                                         |
+| Owner                   | Sets the `tdd` policy and the critical areas                                                                                       |

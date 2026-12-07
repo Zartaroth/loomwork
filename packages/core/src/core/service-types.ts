@@ -1,3 +1,4 @@
+import type { ContractFileResult } from '../domain/test-contract.ts';
 import type {
   ActorContext,
   BacklogConfig,
@@ -98,6 +99,23 @@ export interface MoveTicketOptions {
   branch?: string;
   /** Solo el Owner: pasa por encima del límite WIP en `start` y queda en el historial. */
   force?: boolean;
+}
+
+export interface RedTicketOptions {
+  commit?: string;
+}
+
+export interface UnlockTestOptions {
+  file: string;
+  reason: string;
+}
+
+export interface VerifyContractResult extends MutationResult {
+  ok: boolean;
+  redCommit: string;
+  resolvedRedCommit: string;
+  rebased: boolean;
+  files: ContractFileResult[];
 }
 
 export interface MutationResult {

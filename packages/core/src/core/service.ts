@@ -11,20 +11,11 @@ import type {
   TicketPhase,
   TicketStatus,
 } from '../domain/types.ts';
-import {
-  CliOrcaAdapter,
-  OrcaActorResolver,
-  type ActorResolutionPort,
-  type OrcaCliPort,
-} from '../infra/actor.ts';
+import * as actorInfra from '../infra/actor.ts';
 import { readEpic } from '../infra/epic-storage.ts';
 import { CliGitAdapter, type GitPort } from '../infra/git.ts';
 import { readAllTickets, readBacklogConfig, readTicket } from '../infra/storage.ts';
-import {
-  assertBacklogInitialized,
-  resolveBacklogLocations,
-  type BacklogLocations,
-} from '../infra/worktree.ts';
+import * as worktree from '../infra/worktree.ts';
 import { runMigrations } from '../migrations/runner.ts';
 import type { MigrateOptions, MigrateSummary } from '../migrations/types.ts';
 import type { BoardSummary } from './board.ts';
@@ -37,34 +28,11 @@ import {
 } from './github-refs.ts';
 import { runInitBacklog } from './init-backlog.ts';
 import type { BacklogInitOptions } from './init-config.ts';
-import {
-  applyLogToTicket,
-  applyPlanToTicket,
-  applyReportToTicket,
-  applyTaskToTicket,
-  assertShortcutStatus,
-  resolvePlanSubmitTarget,
-} from './mutations.ts';
-import {
-  executeAssignTicket,
-  executeCreateTicket,
-  executeEditTicket,
-  executeMoveTicket,
-  executeProposeTicket,
-  runWithLockedBacklog,
-  saveAndCommitTicketOp,
-} from './service-ops.ts';
-import {
-  createCommitFn,
-  queryAllowedTransitions,
-  queryBoardSummary,
-  queryDorReport,
-  queryFilteredTickets,
-  queryShowTicket,
-  resolveActorWithLocations,
-  resolveServiceWhoami,
-} from './service-queries.ts';
+import * as mut from './mutations.ts';
+import * as svcOps from './service-ops.ts';
+import * as svcQueries from './service-queries.ts';
 import type * as st from './service-types.ts';
+import * as tddOps from './tdd-ops.ts';
 
 export { createSystemActorContext };
 export type BacklogServiceOptions = st.BacklogServiceOptions;
@@ -76,8 +44,8 @@ export class BacklogService {
   private readonly options: st.BacklogServiceOptions;
   private readonly cwd: string;
   private readonly env: NodeJS.ProcessEnv;
-  private readonly orca: OrcaCliPort;
-  private readonly actorResolver: ActorResolutionPort;
+  private readonly orca: actorInfra.OrcaCliPort;
+  private readonly actorResolver: actorInfra.ActorResolutionPort;
   private readonly git: GitPort;
   private readonly now: () => Date;
 
@@ -85,10 +53,10 @@ export class BacklogService {
     this.options = options;
     this.env = options.env ?? process.env;
     this.cwd = options.cwd ?? this.env.INIT_CWD ?? process.cwd();
-    this.orca = options.orca ?? new CliOrcaAdapter(this.env);
+    this.orca = options.orca ?? new actorInfra.CliOrcaAdapter(this.env);
     this.actorResolver =
       options.actorResolver ??
-      new OrcaActorResolver({
+      new actorInfra.OrcaActorResolver({
         env: this.env,
         orca: this.orca,
         cwd: this.cwd,
@@ -110,7 +78,7 @@ export class BacklogService {
     return this.git.getOriginUrl(locations.mainWorktreeDir);
   }
 
-  async resolveLocations(): Promise<BacklogLocations> {
+  async resolveLocations(): Promise<worktree.BacklogLocations> {
     if (this.options.backlogDir) {
       return {
         mainWorktreeDir: this.options.mainWorktreeDir ?? this.cwd,
@@ -118,23 +86,26 @@ export class BacklogService {
         currentWorktreeDir: this.cwd,
       };
     }
-    return resolveBacklogLocations(this.cwd);
+    return worktree.resolveBacklogLocations(this.cwd);
   }
 
   private async resolveInitializedDir(): Promise<string> {
     const locations = await this.resolveLocations();
-    assertBacklogInitialized(locations.backlogDir, locations.mainWorktreeDir);
+    worktree.assertBacklogInitialized(locations.backlogDir, locations.mainWorktreeDir);
     return locations.backlogDir;
   }
 
   private resolveActorForTickets(tickets: readonly TicketFrontmatter[]): Promise<ActorContext> {
-    return resolveActorWithLocations(tickets, this.options.actorOverride, this.actorResolver, () =>
-      this.resolveLocations(),
+    return svcQueries.resolveActorWithLocations(
+      tickets,
+      this.options.actorOverride,
+      this.actorResolver,
+      () => this.resolveLocations(),
     );
   }
 
   private get commitFn() {
-    return createCommitFn(this.git, this.options.disablePush);
+    return svcQueries.createCommitFn(this.git, this.options.disablePush);
   }
 
   async init(options: BacklogInitOptions = {}): Promise<st.InitBacklogResult> {
@@ -167,43 +138,37 @@ export class BacklogService {
   }
 
   async whoami(): Promise<ActorContext> {
-    const locations = await this.resolveLocations();
-    return resolveServiceWhoami(
-      locations.backlogDir,
+    const loc = await this.resolveLocations();
+    return svcQueries.resolveServiceWhoami(
+      loc.backlogDir,
       this.options.actorOverride,
       this.actorResolver,
       {
-        currentWorktreeDir: locations.currentWorktreeDir,
-        mainWorktreeDir: locations.mainWorktreeDir,
+        currentWorktreeDir: loc.currentWorktreeDir,
+        mainWorktreeDir: loc.mainWorktreeDir,
       },
     );
   }
-
   async list(filter: st.ListTicketsFilter = {}): Promise<TicketFrontmatter[]> {
-    return queryFilteredTickets(await this.resolveInitializedDir(), filter, (tickets) =>
-      this.resolveActorForTickets(tickets),
+    return svcQueries.queryFilteredTickets(await this.resolveInitializedDir(), filter, (t) =>
+      this.resolveActorForTickets(t),
     );
   }
-
   async show(id: TicketId): Promise<Ticket> {
-    return queryShowTicket(await this.resolveInitializedDir(), id);
+    return svcQueries.queryShowTicket(await this.resolveInitializedDir(), id);
   }
-
   async board(phaseFilter?: TicketPhase): Promise<BoardSummary> {
-    return queryBoardSummary(await this.resolveInitializedDir(), phaseFilter);
+    return svcQueries.queryBoardSummary(await this.resolveInitializedDir(), phaseFilter);
   }
-
   async dor(id: TicketId): Promise<DorReport> {
-    return queryDorReport(await this.resolveInitializedDir(), id);
+    return svcQueries.queryDorReport(await this.resolveInitializedDir(), id);
   }
-
   async check(): Promise<CheckResult> {
     return runBacklogCheck(await this.resolveInitializedDir());
   }
-
   async allowedTransitions(id: TicketId): Promise<readonly AllowedTransitionOption[]> {
-    return queryAllowedTransitions(await this.resolveInitializedDir(), id, (tickets) =>
-      this.resolveActorForTickets(tickets),
+    return svcQueries.queryAllowedTransitions(await this.resolveInitializedDir(), id, (t) =>
+      this.resolveActorForTickets(t),
     );
   }
 
@@ -211,11 +176,11 @@ export class BacklogService {
     owner: string,
     fn: (ctx: st.LockedBacklogContext) => Promise<T>,
   ): Promise<T> {
-    return runWithLockedBacklog(
+    return svcOps.runWithLockedBacklog(
       await this.resolveInitializedDir(),
       owner,
       this.options.lockOptions,
-      (tickets) => this.resolveActorForTickets(tickets),
+      (t) => this.resolveActorForTickets(t),
       this.now,
       fn,
     );
@@ -223,32 +188,28 @@ export class BacklogService {
 
   create(input: st.CreateTicketInput): Promise<st.MutationResult> {
     return this.withLockedBacklog('create', (ctx) =>
-      executeCreateTicket(ctx, input, this.commitFn),
+      svcOps.executeCreateTicket(ctx, input, this.commitFn),
     );
   }
-
   propose(input: st.ProposeTicketInput): Promise<st.MutationResult> {
     return this.withLockedBacklog('propose', (ctx) =>
-      executeProposeTicket(ctx, input, this.commitFn),
+      svcOps.executeProposeTicket(ctx, input, this.commitFn),
     );
   }
 
-  private mutateTicket(
+  private mutateTicket<TResult = st.MutationResult>(
     lockOwner: string,
     id: TicketId,
-    fn: (
-      ticket: Ticket,
-      ctx: st.LockedBacklogContext,
-    ) => Promise<st.MutationResult> | st.MutationResult,
-  ): Promise<st.MutationResult> {
+    fn: (ticket: Ticket, ctx: st.LockedBacklogContext) => Promise<TResult> | TResult,
+  ): Promise<TResult> {
     return this.withLockedBacklog(lockOwner, async (ctx) =>
       fn(await readTicket(ctx.backlogDir, id), ctx),
     );
   }
 
   edit(id: TicketId, patch: st.EditTicketInput): Promise<st.MutationResult> {
-    return this.mutateTicket('edit', id, (ticket, ctx) =>
-      executeEditTicket(ticket, ctx, patch, this.commitFn),
+    return this.mutateTicket('edit', id, (t, ctx) =>
+      svcOps.executeEditTicket(t, ctx, patch, this.commitFn),
     );
   }
 
@@ -259,7 +220,7 @@ export class BacklogService {
     explicitWorktree?: string | null,
   ): Promise<st.MutationResult> {
     return this.mutateTicket('assign', id, (ticket, ctx) =>
-      executeAssignTicket(
+      svcOps.executeAssignTicket(
         ticket,
         ctx,
         this.orca,
@@ -276,8 +237,17 @@ export class BacklogService {
     toStatus: TicketStatus,
     options: st.MoveTicketOptions = {},
   ): Promise<st.MutationResult> {
-    return this.mutateTicket(`move:${toStatus}`, id, (ticket, ctx) =>
-      executeMoveTicket(ticket, ctx, toStatus, options, this.commitFn),
+    return this.mutateTicket(`move:${toStatus}`, id, async (ticket, ctx) =>
+      svcOps.executeMoveTicket(
+        ticket,
+        ctx,
+        toStatus,
+        options,
+        this.commitFn,
+        toStatus === 'in-review'
+          ? tddOps.resolveCodeWorktreeDir(await this.resolveLocations(), ticket.frontmatter)
+          : undefined,
+      ),
     );
   }
 
@@ -288,7 +258,7 @@ export class BacklogService {
     to: TicketStatus,
     options: st.MoveTicketOptions = {},
   ): Promise<st.MutationResult> {
-    assertShortcutStatus((await this.show(id)).frontmatter, expected, shortcut);
+    mut.assertShortcutStatus((await this.show(id)).frontmatter, expected, shortcut);
     return this.move(id, to, options);
   }
 
@@ -305,7 +275,7 @@ export class BacklogService {
     return this.assertStatusAndMove(id, 'ready', 'start', 'planning', options);
   }
   async planSubmit(id: TicketId): Promise<st.MutationResult> {
-    return this.move(id, resolvePlanSubmitTarget((await this.show(id)).frontmatter));
+    return this.move(id, mut.resolvePlanSubmitTarget((await this.show(id)).frontmatter));
   }
   planApprove(id: TicketId): Promise<st.MutationResult> {
     return this.assertStatusAndMove(id, 'plan-review', 'plan-approve', 'in-progress');
@@ -336,7 +306,7 @@ export class BacklogService {
     verb: string,
   ): Promise<st.MutationResult> {
     return this.mutateTicket(owner, id, (ticket, { backlogDir, actor, timestamp }) =>
-      saveAndCommitTicketOp(
+      svcOps.saveAndCommitTicketOp(
         backlogDir,
         mutate(ticket, actor, timestamp),
         `${id} ${verb} [${actor.actor}]`,
@@ -349,7 +319,7 @@ export class BacklogService {
     return this.updateSection(
       'plan',
       id,
-      (t, a, ts) => applyPlanToTicket(t, content, a, ts),
+      (t, a, ts) => mut.applyPlanToTicket(t, content, a, ts),
       'plan',
     );
   }
@@ -358,39 +328,68 @@ export class BacklogService {
     return this.updateSection(
       'task',
       id,
-      (t, a, ts) => applyTaskToTicket(t, taskId, options.done, a, ts),
+      (t, a, ts) => mut.applyTaskToTicket(t, taskId, options.done, a, ts),
       `tarea ${taskId} ${label}`,
     );
   }
   log(id: TicketId, text: string): Promise<st.MutationResult> {
-    return this.updateSection('log', id, (t, a, ts) => applyLogToTicket(t, text, a, ts), 'log');
+    return this.updateSection('log', id, (t, a, ts) => mut.applyLogToTicket(t, text, a, ts), 'log');
   }
   report(id: TicketId, content: string): Promise<st.MutationResult> {
     return this.updateSection(
       'report',
       id,
-      (t, a, ts) => applyReportToTicket(t, content, a, ts),
+      (t, a, ts) => mut.applyReportToTicket(t, content, a, ts),
       'report',
     );
   }
   comment(id: TicketId, text: string): Promise<st.MutationResult> {
     return this.log(id, text);
   }
+  red(id: TicketId, options: st.RedTicketOptions = {}): Promise<st.MutationResult> {
+    return this.mutateTicket('red', id, async (ticket, ctx) =>
+      tddOps.executeRedTicket(
+        ticket,
+        ctx,
+        (await this.resolveLocations()).currentWorktreeDir,
+        options,
+        this.commitFn,
+      ),
+    );
+  }
+  verify(id: TicketId): Promise<st.VerifyContractResult> {
+    return this.mutateTicket<st.VerifyContractResult>('verify', id, async (ticket, ctx) =>
+      tddOps.executeVerifyTicket(
+        ticket,
+        ctx,
+        (await this.resolveLocations()).currentWorktreeDir,
+        this.commitFn,
+      ),
+    );
+  }
+  unlockTest(id: TicketId, options: st.UnlockTestOptions): Promise<st.MutationResult> {
+    return this.mutateTicket('unlock-test', id, (t, ctx) =>
+      tddOps.executeUnlockTestTicket(t, ctx, options, this.commitFn),
+    );
+  }
 
-  async saveGithubConfig(
-    githubConfig: BacklogConfig['github'],
-  ): Promise<st.SaveGithubConfigResult> {
-    return this.withLockedBacklog('sync:config', async ({ backlogDir, actor }) =>
+  saveGithubConfig(githubConfig: BacklogConfig['github']): Promise<st.SaveGithubConfigResult> {
+    return this.withLockedBacklog('sync:config', ({ backlogDir, actor }) =>
       persistGithubConfig(backlogDir, githubConfig, actor, this.commitFn),
     );
   }
-  async saveTicketGithubRefs(
+  saveTicketGithubRefs(
     updates: readonly st.TicketGithubRefUpdate[],
   ): Promise<st.SaveTicketGithubRefsResult> {
     if (updates.length === 0) {
-      return { updatedIds: [], commitSha: null, pushStarted: false, retriedPendingPush: false };
+      return Promise.resolve({
+        updatedIds: [],
+        commitSha: null,
+        pushStarted: false,
+        retriedPendingPush: false,
+      });
     }
-    return this.withLockedBacklog('sync:refs', async ({ backlogDir, actor }) =>
+    return this.withLockedBacklog('sync:refs', ({ backlogDir, actor }) =>
       persistTicketGithubRefs(backlogDir, updates, actor, this.commitFn),
     );
   }
@@ -412,23 +411,23 @@ export class BacklogService {
     );
   }
   editEpic(id: EpicId, patch: st.EditEpicInput): Promise<st.EpicMutationResult> {
-    return this.mutateEpic('epic:edit', id, (epic, ctx) =>
-      epicOps.executeEditEpic(epic, ctx, patch, this.commitFn),
+    return this.mutateEpic('epic:edit', id, (e, ctx) =>
+      epicOps.executeEditEpic(e, ctx, patch, this.commitFn),
     );
   }
   closeEpic(id: EpicId): Promise<st.EpicMutationResult> {
-    return this.mutateEpic('epic:close', id, (epic, ctx) =>
-      epicOps.executeCloseEpic(epic, ctx, this.commitFn),
+    return this.mutateEpic('epic:close', id, (e, ctx) =>
+      epicOps.executeCloseEpic(e, ctx, this.commitFn),
     );
   }
   discardEpic(id: EpicId, reason: string): Promise<st.EpicMutationResult> {
-    return this.mutateEpic('epic:discard', id, (epic, ctx) =>
-      epicOps.executeDiscardEpic(epic, ctx, reason, this.commitFn),
+    return this.mutateEpic('epic:discard', id, (e, ctx) =>
+      epicOps.executeDiscardEpic(e, ctx, reason, this.commitFn),
     );
   }
   reopenEpic(id: EpicId, reason?: string): Promise<st.EpicMutationResult> {
-    return this.mutateEpic('epic:reopen', id, (epic, ctx) =>
-      epicOps.executeReopenEpic(epic, ctx, reason, this.commitFn),
+    return this.mutateEpic('epic:reopen', id, (e, ctx) =>
+      epicOps.executeReopenEpic(e, ctx, reason, this.commitFn),
     );
   }
   async listEpics(filter: st.ListEpicsFilter = {}): Promise<st.EpicListEntry[]> {

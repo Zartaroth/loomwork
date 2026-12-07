@@ -1102,6 +1102,35 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       <ul class="dor-rules">${failing.map((rule) => `<li>${escapeHtmlText(rule)}</li>`).join("")}</ul>
     </div>`;
   }
+  function renderTddSection(card) {
+    const tdd = card.frontmatter.tdd;
+    if (!tdd) {
+      return "";
+    }
+    const unlocksByFile = new Map((tdd.unlocks ?? []).map((u) => [u.file, u]));
+    const verifiedBadge = tdd.verified ? `<span class="tdd-badge tone-${tdd.verified.ok ? "success" : "danger"}">${tdd.verified.ok ? "\u2713 verify ok" : "\u2717 verify flagged"} \xB7 ${escapeHtmlText(formatShortDate(tdd.verified.at))}${tdd.verified.commit ? ` (${escapeHtmlText(tdd.verified.commit.slice(0, 7))})` : ""}</span>` : `<span class="tdd-badge tone-neutral">verify pendiente</span>`;
+    const testsHtml = tdd.tests.length > 0 ? `<ul class="tdd-tests-list">${tdd.tests.map((file) => {
+      const unlock = unlocksByFile.get(file);
+      return `<li><code class="mono">${escapeHtmlText(file)}</code>${unlock ? ` <span class="tdd-unlocked">unlocked (${escapeHtmlText(unlock.reason)})</span>` : ""}</li>`;
+    }).join("")}</ul>` : '<span class="muted-text">Sin ficheros de test registrados.</span>';
+    return `
+    <div class="drawer-section tdd-section" data-section="tdd">
+      <div class="section-label-row">
+        <span class="section-label">Contrato de tests (TDD)</span>
+        ${verifiedBadge}
+      </div>
+      <div class="tdd-card">
+        <div class="tdd-meta-row">
+          <span class="meta-k">Red commit</span>
+          <code class="mono" title="${escapeHtmlText(tdd.red)}">${escapeHtmlText(tdd.red.slice(0, 7))}</code>
+        </div>
+        <div class="tdd-tests-block">
+          <span class="meta-k">Contract tests (${tdd.tests.length})</span>
+          ${testsHtml}
+        </div>
+      </div>
+    </div>`;
+  }
   function buildHistoryTimeline(card) {
     const entries = [];
     for (const h of card.frontmatter.history) {
@@ -1128,6 +1157,12 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
         title = `registr\xF3 una entrada en el log`;
       } else if (h.action === "report") {
         title = `actualiz\xF3 el reporte`;
+      } else if (h.action === "red") {
+        title = `registr\xF3 el commit red`;
+      } else if (h.action === "verify") {
+        title = `verific\xF3 el contrato de tests`;
+      } else if (h.action === "unlock-test") {
+        title = `desbloque\xF3 un test del contrato`;
       }
       if (h.pr) {
         title += ` (PR #${h.pr})`;
@@ -1292,6 +1327,8 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
           <div class="section-label">Dependencias</div>
           <div class="deps-list">${depsHtml}</div>
         </div>
+
+        ${renderTddSection(card)}
 
         <div class="drawer-section" data-section="spec">
           <div class="section-label-row">

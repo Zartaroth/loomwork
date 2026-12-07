@@ -8,6 +8,7 @@ import {
 } from './schema.ts';
 import { parseTicketSections, serializeTicketSections } from './sections.ts';
 export { inspectTicketSections, parseTicketSections, serializeTicketSections } from './sections.ts';
+import { cloneTddConfigInput } from './tdd.ts';
 import type {
   BacklogConfig,
   BacklogConfigV1,
@@ -22,6 +23,7 @@ import type {
   TicketFrontmatter,
   TicketFrontmatterV3,
   TicketSections,
+  TicketTdd,
 } from './types.ts';
 
 const FRONTMATTER_REGEX = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n([\s\S]*))?$/;
@@ -77,6 +79,29 @@ function canonicalizeAssignee(
   };
 }
 
+function canonicalizeTdd(tdd: TicketTdd): TicketTdd {
+  const result: TicketTdd = {
+    red: tdd.red,
+    tests: [...tdd.tests],
+  };
+  if (tdd.verified !== undefined) {
+    result.verified = {
+      at: tdd.verified.at,
+      ok: tdd.verified.ok,
+      ...(tdd.verified.commit !== undefined ? { commit: tdd.verified.commit } : {}),
+    };
+  }
+  if (tdd.unlocks !== undefined && tdd.unlocks.length > 0) {
+    result.unlocks = tdd.unlocks.map((u) => ({
+      file: u.file,
+      reason: u.reason,
+      at: u.at,
+      by: u.by,
+    }));
+  }
+  return result;
+}
+
 /**
  * Reconstruye el objeto del frontmatter con un orden de claves fijo (§4.2)
  * para garantizar serialización determinista y diffs limpios.
@@ -99,6 +124,7 @@ export function canonicalizeFrontmatter(fm: TicketFrontmatter): TicketFrontmatte
     branch: fm.branch,
     pr: fm.pr,
     github: fm.github ? { issue: fm.github.issue, item: fm.github.item } : null,
+    ...(fm.tdd !== undefined ? { tdd: canonicalizeTdd(fm.tdd) } : {}),
     created: { at: fm.created.at, by: fm.created.by },
     history: fm.history.map(normalizeHistoryEntry),
   };
@@ -388,7 +414,7 @@ export function serializeBacklogConfig(
     base.dor = { ...config.dor };
   }
   if (config.tdd !== undefined) {
-    base.tdd = { ...config.tdd };
+    base.tdd = config.schemaVersion === 4 ? cloneTddConfigInput(config.tdd) : { ...config.tdd };
   }
 
   return stringifyYaml(base, { lineWidth: 0, sortMapEntries: false });

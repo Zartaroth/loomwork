@@ -153,7 +153,7 @@ describe('AC2: section ownership and history enforcement', () => {
       spec: READY_SPEC,
       title: 'Plan ownership',
       type: 'feature',
-      size: 'M',
+      size: 'S',
       area: ['core'],
     });
     await opus.move('LW-0001', 'ready');
@@ -214,7 +214,7 @@ describe('AC2: section ownership and history enforcement', () => {
       spec: READY_SPEC,
       title: 'Log and Report',
       type: 'feature',
-      size: 'M',
+      size: 'S',
       area: ['core'],
     });
     await opus.move('LW-0001', 'ready');
@@ -268,7 +268,7 @@ describe('AC3: gates on plan-submit, review, task Tn, and check validation', () 
       spec: READY_SPEC,
       title: 'Gate checks',
       type: 'feature',
-      size: 'M',
+      size: 'S',
       area: ['core'],
     });
     await opus.move('LW-0001', 'ready');

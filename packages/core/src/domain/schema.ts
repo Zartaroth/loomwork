@@ -48,7 +48,7 @@ import {
   TicketStatusSchema,
   TicketTypeSchema,
 } from './schema-shared.ts';
-import { ACTOR_ROLES, type ActorName } from './types.ts';
+import { ACTOR_ROLES, TDD_POLICY_VALUES, type ActorName, type TddPolicyValue } from './types.ts';
 
 export {
   BCP47_LANGUAGE_REGEX,
@@ -152,6 +152,48 @@ export const EpicFrontmatterSchema = z.object({
     .min(1, 'El historial de la épica debe contener al menos una entrada.'),
 });
 
+export const GIT_SHA_REGEX = /^[0-9a-f]{7,64}$/i;
+
+export function isValidRepoRelativePath(value: string): boolean {
+  if (value.length === 0 || value.includes('\0') || value.includes('\\')) {
+    return false;
+  }
+  if (value.startsWith('/') || value.endsWith('/')) {
+    return false;
+  }
+  const segments = value.split('/');
+  return segments.every((seg) => seg.length > 0 && seg !== '.' && seg !== '..');
+}
+
+export const RepoRelativePathSchema = z.string().trim().refine(isValidRepoRelativePath, {
+  message: 'La ruta debe ser relativa al repositorio (sin "/", "./" ni "..").',
+});
+
+export const TicketTddVerifiedSchema = z.object({
+  at: IsoTimestampSchema,
+  ok: z.boolean(),
+  commit: z
+    .string()
+    .regex(GIT_SHA_REGEX, 'El SHA del commit verificado debe ser hexadecimal (7-64 caracteres).')
+    .optional(),
+});
+
+export const TicketTddUnlockSchema = z.object({
+  file: RepoRelativePathSchema,
+  reason: z.string().trim().min(1, 'El motivo de unlock-test no puede estar vacío.'),
+  at: IsoTimestampSchema,
+  by: ActorNameSchema,
+});
+
+export const TicketTddSchema = z.object({
+  red: z
+    .string()
+    .regex(GIT_SHA_REGEX, 'El SHA del commit red debe ser hexadecimal (7-64 caracteres).'),
+  tests: z.array(RepoRelativePathSchema),
+  verified: TicketTddVerifiedSchema.optional(),
+  unlocks: z.array(TicketTddUnlockSchema).optional(),
+});
+
 export const TicketFrontmatterSchema = z.object({
   id: TicketIdSchema,
   epic: EpicIdSchema.optional(),
@@ -169,6 +211,7 @@ export const TicketFrontmatterSchema = z.object({
   branch: z.string().trim().min(1).nullable(),
   pr: z.number().int().positive().nullable(),
   github: TicketGithubRefSchema.nullable(),
+  tdd: TicketTddSchema.optional(),
   created: TicketCreatedSchema,
   history: z.array(HistoryEntrySchema).min(1, 'El historial debe contener al menos una entrada.'),
 });
@@ -221,6 +264,34 @@ export const WipConfigSchema = z.strictObject({
   maxActivePerActor: z.number().int().positive().optional(),
 });
 
+export const TddPolicyValueSchema = z.enum(TDD_POLICY_VALUES);
+
+const TddTypePolicySchema = z.strictObject({
+  S: TddPolicyValueSchema.optional(),
+  M: TddPolicyValueSchema.optional(),
+  L: TddPolicyValueSchema.optional(),
+  XL: TddPolicyValueSchema.optional(),
+});
+
+const TddPolicyMapSchema = z.strictObject({
+  feature: TddTypePolicySchema.optional(),
+  fix: TddTypePolicySchema.optional(),
+  bug: TddTypePolicySchema.optional(),
+  chore: TddTypePolicySchema.optional(),
+  docs: TddTypePolicySchema.optional(),
+  spike: TddTypePolicySchema.optional(),
+});
+
+/**
+ * Sección `tdd` (§9.3). Todas las claves son opcionales: las ausentes toman su valor por defecto.
+ */
+export const TddConfigSchema = z.strictObject({
+  testFilePatterns: z.array(z.string().trim().min(1)).optional(),
+  policy: TddPolicyMapSchema.optional(),
+});
+
+export type { TddPolicyValue };
+
 export const BacklogConfigSchema = z.strictObject({
   schemaVersion: z.literal(4),
   project: ConfigProjectSchema,
@@ -233,7 +304,7 @@ export const BacklogConfigSchema = z.strictObject({
   orca: PlainObjectSchema.default({}),
   wip: WipConfigSchema.optional(),
   dor: DorConfigSchema.optional(),
-  tdd: PlainObjectSchema.optional(),
+  tdd: TddConfigSchema.optional(),
 });
 
 export const LoomworkConfigSchema = BacklogConfigSchema;

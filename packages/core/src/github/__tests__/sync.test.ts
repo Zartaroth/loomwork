@@ -283,6 +283,7 @@ describe('Sincronización GitHub Projects con doble de GitHubPort', () => {
       spec: READY_SPEC,
       title: 'PR listo para cerrar',
       type: 'feature',
+      size: 'S',
       phase: 1,
       area: ['api'],
     });
@@ -353,6 +354,7 @@ describe('Sincronización GitHub Projects con doble de GitHubPort', () => {
       spec: READY_SPEC,
       title: 'Ticket en revisión',
       type: 'feature',
+      size: 'S',
       phase: 0,
       area: ['tools'],
     });
