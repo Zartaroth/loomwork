@@ -86,15 +86,7 @@
         return false;
       }
       if (query.length > 0) {
-        const haystack = [
-          fm.id,
-          fm.title,
-          fm.agent,
-          fm.type,
-          fm.branch ?? "",
-          ...fm.area,
-          item.body
-        ].join(" ").toLowerCase();
+        const haystack = [fm.id, fm.title, fm.agent, fm.type, fm.branch ?? "", ...fm.area, item.body].join(" ").toLowerCase();
         if (!haystack.includes(query)) {
           return false;
         }
@@ -1979,9 +1971,7 @@ Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
     if (!state.proposalsOpen || !state.snapshot) {
       return "";
     }
-    const proposals = state.snapshot.tickets.filter(
-      (item) => item.frontmatter.status === "proposed"
-    );
+    const proposals = state.snapshot.tickets.filter((item) => item.frontmatter.status === "proposed");
     const itemsHtml = proposals.length > 0 ? proposals.map((card) => {
       const fm = card.frontmatter;
       const excerpt = card.body.replace(/^#+\s*/gm, "").replace(/^\s*[-*]\s+\[[ xX]\]\s+/gm, "\u2022 ").replace(/\s+/g, " ").trim().slice(0, 180);
