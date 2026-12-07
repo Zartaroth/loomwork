@@ -128,13 +128,21 @@ function createMockOrcaWorker(repoDir: string, backlogPath = '') {
     },
     settings: {
       get: (async (key?: string) =>
-        key ? settingsMap.get(key) : Object.fromEntries(settingsMap.entries())) as OrcaWorkerApi['settings']['get'],
+        key
+          ? settingsMap.get(key)
+          : Object.fromEntries(settingsMap.entries())) as OrcaWorkerApi['settings']['get'],
       set: async (k, v) => {
         settingsMap.set(k, v);
       },
       onDidChange: () => ({ dispose: () => {} }),
     },
-    grantedCapabilities: ['workspace:read', 'workspace:write', 'agent:read', 'settings:own', 'storage:own'],
+    grantedCapabilities: [
+      'workspace:read',
+      'workspace:write',
+      'agent:read',
+      'settings:own',
+      'storage:own',
+    ],
     log: () => {},
   };
 
@@ -238,16 +246,16 @@ describe('worker activation and handlers', () => {
     const fiv1 = commented.snapshot?.tickets.find((t) => t.frontmatter.id === 'FIV-0001');
     expect(fiv1?.frontmatter.comments[0]?.by).toBe('titular');
 
-    // Abrir tablero en grande crea .backlog/tablero.fivoldboard (ignorado por git) y llama a editor.open
+    // Abrir tablero en grande crea .loomwork/tablero.fivoldboard (ignorado por git) y llama a editor.open
     const boardRes = await mock.request<{ ok: boolean; path?: string }>('backlog.openBoard');
     expect(boardRes.ok).toBe(true);
-    expect(existsSync(path.join(repoDir, '.backlog', 'tablero.fivoldboard'))).toBe(true);
+    expect(existsSync(path.join(repoDir, '.loomwork', 'tablero.fivoldboard'))).toBe(true);
     expect(mock.editorOpens).toEqual([
-      { workspaceId: 'ws_1', path: '.backlog/tablero.fivoldboard' },
+      { workspaceId: 'ws_1', path: '.loomwork/tablero.fivoldboard' },
     ]);
 
     const { stdout: backlogGitStatus } = await execFileAsync('git', ['status', '--short'], {
-      cwd: path.join(repoDir, '.backlog'),
+      cwd: path.join(repoDir, '.loomwork'),
     });
     expect(backlogGitStatus.trim()).toBe('');
 
@@ -273,24 +281,32 @@ describe('worker activation and handlers', () => {
     expect(savedUiState.selectedTicketId).toBeUndefined();
 
     // Selección desde editor sin panel visible -> panelVisible: false, efímera (no se persiste)
-    const noPanelRes = await mock.request<{ ok: boolean; selectedTicketId: string | null; panelVisible: boolean }>(
-      'backlog.selectTicket',
-      { ticketId: 'FIV-0001', fromSurface: 'editor' },
-    );
+    const noPanelRes = await mock.request<{
+      ok: boolean;
+      selectedTicketId: string | null;
+      panelVisible: boolean;
+    }>('backlog.selectTicket', { ticketId: 'FIV-0001', fromSurface: 'editor' });
     expect(noPanelRes).toEqual({ ok: true, selectedTicketId: 'FIV-0001', panelVisible: false });
     const afterSelectUiState = await mock.request<Record<string, unknown>>('backlog.getUiState');
     expect(afterSelectUiState.selectedTicketId).toBeUndefined();
 
     // Selección desde editor con panel visible respondiendo panelAck -> panelVisible: true
-    const ackPromise = mock.request<{ ok: boolean; selectedTicketId: string | null; panelVisible: boolean }>(
-      'backlog.selectTicket',
-      { ticketId: 'FIV-0002', fromSurface: 'editor' },
-    );
+    const ackPromise = mock.request<{
+      ok: boolean;
+      selectedTicketId: string | null;
+      panelVisible: boolean;
+    }>('backlog.selectTicket', { ticketId: 'FIV-0002', fromSurface: 'editor' });
     await new Promise((r) => setTimeout(r, 15));
-    const lastSelectPost = [...mock.posts].reverse().find((p) => p.event === 'backlog.ticketSelected');
+    const lastSelectPost = [...mock.posts]
+      .reverse()
+      .find((p) => p.event === 'backlog.ticketSelected');
     const probeId = (lastSelectPost?.payload as { probeId?: string } | undefined)?.probeId;
     expect(probeId).toBeTruthy();
     await mock.request('backlog.panelAck', { probeId, visible: true });
-    expect(await ackPromise).toEqual({ ok: true, selectedTicketId: 'FIV-0002', panelVisible: true });
+    expect(await ackPromise).toEqual({
+      ok: true,
+      selectedTicketId: 'FIV-0002',
+      panelVisible: true,
+    });
   });
 });

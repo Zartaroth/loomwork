@@ -1,6 +1,10 @@
 import { existsSync, watch, type FSWatcher } from 'node:fs';
 import path from 'node:path';
-import { resolveBacklogLocations } from '../../vendor/backlog-core.mjs';
+import {
+  LOOMWORK_CONFIG_FILE,
+  LOOMWORK_DIR,
+  resolveBacklogLocations,
+} from '../../vendor/backlog-core.mjs';
 import type { OrcaWorkerApi, WorkspaceContext, WorkspaceListItem } from '../types/orca-api.ts';
 
 export interface ResolvedBacklogLocation {
@@ -11,7 +15,7 @@ export interface ResolvedBacklogLocation {
 }
 
 function isInitializedBacklogDir(dirPath: string): boolean {
-  return existsSync(path.join(dirPath, 'backlog.yaml'));
+  return existsSync(path.join(dirPath, LOOMWORK_CONFIG_FILE));
 }
 
 async function resolveFromCandidatePath(candidatePath: string): Promise<{
@@ -25,7 +29,7 @@ async function resolveFromCandidatePath(candidatePath: string): Promise<{
       mainWorktreeDir: path.dirname(resolved),
     };
   }
-  const nested = path.join(resolved, '.backlog');
+  const nested = path.join(resolved, LOOMWORK_DIR);
   if (isInitializedBacklogDir(nested)) {
     return {
       backlogDir: nested,
@@ -47,7 +51,7 @@ async function resolveFromCandidatePath(candidatePath: string): Promise<{
 }
 
 /**
- * Localiza `.backlog/` desde el ajuste `backlogPath` o desde el workspace activo de Orca.
+ * Localiza `.loomwork/` desde el ajuste `backlogPath` o desde el workspace activo de Orca.
  */
 export async function locateBacklog(
   orca: OrcaWorkerApi,
@@ -77,7 +81,7 @@ export async function locateBacklog(
       backlogDir: null,
       mainWorktreeDir: null,
       source: 'setting',
-      errorMessage: `No se encontró un backlog inicializado (backlog.yaml) en la ruta configurada: "${settingPath}".`,
+      errorMessage: `No se encontró un backlog inicializado (${LOOMWORK_CONFIG_FILE}) en la ruta configurada: "${settingPath}".`,
     };
   }
 
@@ -122,7 +126,7 @@ export async function locateBacklog(
 }
 
 /**
- * Vigila `.backlog/` y `.backlog/tickets/` para redibujar cuando una CLI externa cambia algo.
+ * Vigila `.loomwork/` y `.loomwork/tickets/` para redibujar cuando una CLI externa cambia algo.
  */
 export class BacklogDirectoryWatcher {
   private watchedDir: string | null = null;
