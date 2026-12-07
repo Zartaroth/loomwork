@@ -106,7 +106,7 @@ export function evaluateWipForStart(
 
 export function formatWipViolation(violation: WipViolation): string {
   const who = violation.scope === 'total' ? 'the whole backlog' : violation.actorKey;
-  return `WIP limit ${violation.limit} reached for ${who}: active ${violation.active.join(', ')}.`;
+  return `WIP limit ${violation.limit} for ${who}: ${violation.active.length} active (${violation.active.join(', ')}).`;
 }
 
 export interface WipSummary {
