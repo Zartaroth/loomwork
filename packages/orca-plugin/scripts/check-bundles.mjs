@@ -27,9 +27,9 @@ try {
 
   if (staleFiles.length > 0) {
     console.error(
-      `Los artefactos empaquetados de @fivold/orca-backlog no coinciden con las fuentes:\n` +
+      `Los artefactos empaquetados de @loomwork/orca-plugin no coinciden con las fuentes:\n` +
         staleFiles.map((item) => `  - ${item}`).join('\n') +
-        `\nEjecuta: pnpm --filter @fivold/orca-backlog run build`,
+        `\nEjecuta: pnpm --filter @loomwork/orca-plugin run build`,
     );
     process.exitCode = 1;
   }

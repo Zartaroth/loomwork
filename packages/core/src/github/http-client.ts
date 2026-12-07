@@ -57,7 +57,6 @@ export class GitHubHttpClient {
 
   constructor(options: GitHubHttpClientOptions = {}) {
     this.tokenProvider = options.tokenProvider ?? resolveGhAuthToken;
-    // eslint-disable-next-line no-restricted-properties -- Adaptador HTTP de GitHub en Node (fuera de las SPA frontend)
     this.fetchImpl = options.fetchImpl ?? globalThis.fetch;
     this.restBaseUrl = options.restBaseUrl ?? DEFAULT_REST_BASE_URL;
     this.graphqlUrl = options.graphqlUrl ?? DEFAULT_GRAPHQL_URL;

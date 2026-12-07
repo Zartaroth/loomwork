@@ -1,0 +1,12 @@
+# Git flow (docs/decisions/0006-changesets-and-git-flow.md): main and develop only change via PR.
+# GitHub does not protect branches on a private repo without a Pro plan, so this guard blocks
+# direct pushes locally. Bypassing it (--no-verify) is a process error.
+while read -r _local_ref _local_sha remote_ref _remote_sha; do
+  case "$remote_ref" in
+    refs/heads/main | refs/heads/develop)
+      echo "✖ Direct push to ${remote_ref#refs/heads/} is blocked: open a PR from feature/*, release/* or hotfix/*." >&2
+      exit 1
+      ;;
+  esac
+done
+exit 0

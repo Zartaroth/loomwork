@@ -1,9 +1,7 @@
-import { defineConfig } from 'vitest/config';
+import { createVitestConfig } from '@loomwork/config/vitest';
 
-export default defineConfig({
+export default createVitestConfig({
   test: {
-    restoreMocks: true,
-    environment: 'node',
     include: ['src/**/*.test.ts'],
   },
 });

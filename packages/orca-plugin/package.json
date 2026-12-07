@@ -1,5 +1,5 @@
 {
-  "name": "@fivold/orca-backlog",
+  "name": "@loomwork/orca-plugin",
   "version": "0.1.0",
   "private": true,
   "description": "Plugin de Orca con tablero Kanban interactivo para el backlog de Fivold",
@@ -13,10 +13,10 @@
     "test:unit": "node scripts/check-bundles.mjs && vitest run",
     "test": "node scripts/check-bundles.mjs && vitest run"
   },
-  "prettier": "@fivold/config/prettier",
+  "prettier": "@loomwork/config/prettier",
   "devDependencies": {
-    "@fivold/backlog": "workspace:*",
-    "@fivold/config": "workspace:*",
+    "@loomwork/core": "workspace:*",
+    "@loomwork/config": "workspace:*",
     "@types/node": "^26.6.1",
     "esbuild": "^0.28.2",
     "eslint": "^10.16.0",

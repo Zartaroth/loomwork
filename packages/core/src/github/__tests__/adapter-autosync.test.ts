@@ -97,12 +97,12 @@ describe('FetchGitHubAdapter y auto-sync en segundo plano', () => {
         cwd: '/tmp/repo',
         env: {},
         spawnImpl,
-        entryPath: '/tmp/repo/tools/backlog/src/cli/main.ts',
+        entryPath: '/tmp/repo/packages/core/src/cli/main.ts',
       }),
     ).toBe(true);
     expect(spawnImpl).toHaveBeenCalledWith(
       process.execPath,
-      expect.arrayContaining(['/tmp/repo/tools/backlog/src/cli/main.ts', 'sync', '--quiet']),
+      expect.arrayContaining(['/tmp/repo/packages/core/src/cli/main.ts', 'sync', '--quiet']),
       expect.objectContaining({ cwd: '/tmp/repo', detached: true, stdio: 'ignore' }),
     );
     expect(unref).toHaveBeenCalledTimes(1);

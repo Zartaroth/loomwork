@@ -1,0 +1,9 @@
+pnpm-lock.yaml
+dist/
+coverage/
+.turbo/
+packages/orca-plugin/vendor/
+packages/orca-plugin/panel/app.js
+packages/orca-plugin/panel/styles.css
+packages/orca-plugin/editor/app.js
+packages/orca-plugin/editor/styles.css

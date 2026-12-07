@@ -3,7 +3,7 @@
   "id": "fivold-backlog",
   "name": "Fivold Backlog",
   "version": "0.1.0",
-  "description": "Tablero Kanban en la barra lateral de Orca para ver y gestionar el backlog de Fivold (@fivold/backlog).",
+  "description": "Tablero Kanban en la barra lateral de Orca para ver y gestionar el backlog de Fivold (@loomwork/core).",
   "author": {
     "name": "Fivold"
   },

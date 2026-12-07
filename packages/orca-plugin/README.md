@@ -1,7 +1,7 @@
-# `@fivold/orca-backlog` — Plugin de Orca (Panel + Vista grande)
+# `@loomwork/orca-plugin` — Plugin de Orca (Panel + Vista grande)
 
 Plugin para Orca que ofrece dos vistas sincronizadas del backlog de Fivold
-(`.backlog/`) sobre el núcleo único `@fivold/backlog`:
+(`.backlog/`) sobre el núcleo único `@loomwork/core`:
 
 1. **Panel lateral adaptable**:
    - Por debajo de **720 px**, muestra una **lista compacta agrupada por estado**
@@ -33,7 +33,7 @@ Plugin para Orca que ofrece dos vistas sincronizadas del backlog de Fivold
   punto de estado en vivo del agente asignado (`agent.status.changed`).
 - **Detalle lateral**: spec en Markdown con checklist «Hecho cuando» interactivo,
   cronología unificada de historial y comentarios, enlaces a PR, worktree y chat
-  del worker en Orca, y acciones permitidas calculadas por `@fivold/backlog`.
+  del worker en Orca, y acciones permitidas calculadas por `@loomwork/core`.
 - **Bandeja de propuestas**: contador en cabecera para aprobar, rechazar con
   motivo o convertir en subticket.
 - **Arrastrar y soltar** validado contra el núcleo (`getAllowedTransitions`):
@@ -53,12 +53,12 @@ simbólicos dentro del plugin, y pnpm enlaza el workspace con ellos, así que
 `vendor/` y no necesita `node_modules`.
 
 ```bash
-# Genera tools/orca-backlog/dist/fivold-backlog/ (sin node_modules, .orca, dist ni coverage)
-pnpm --filter @fivold/orca-backlog run package
+# Genera packages/orca-plugin/dist/fivold-backlog/ (sin node_modules, .orca, dist ni coverage)
+pnpm --filter @loomwork/orca-plugin run package
 
 # Instalar por primera vez (Orca imprime la huella que hay que aprobar)
-$ORCA_CLI_COMMAND plugin install ./tools/orca-backlog/dist/fivold-backlog
-$ORCA_CLI_COMMAND plugin install ./tools/orca-backlog/dist/fivold-backlog --approve <fingerprint>
+$ORCA_CLI_COMMAND plugin install ./packages/orca-plugin/dist/fivold-backlog
+$ORCA_CLI_COMMAND plugin install ./packages/orca-plugin/dist/fivold-backlog --approve <fingerprint>
 
 # Actualizar una instalación existente tras regenerar el paquete
 $ORCA_CLI_COMMAND plugin update
@@ -78,7 +78,7 @@ y las siguientes capacidades:
 ### Ajuste `backlogPath`
 
 Por defecto (`""`), el worker localiza `.backlog/` automáticamente a partir del
-workspace activo en Orca mediante `resolveBacklogLocations` de `@fivold/backlog`.
+workspace activo en Orca mediante `resolveBacklogLocations` de `@loomwork/core`.
 Si se configura `backlogPath` en **Ajustes → Fivold Backlog**, se usa esa ruta
 (útil para abrir un backlog alternativo o de demostración).
 
@@ -98,7 +98,7 @@ sesión de agente, `src/worker/identity.ts`:
 ## Desarrollo
 
 El worker importa el núcleo desde `vendor/backlog-core.mjs` (bundle ESM
-autocontenido generado con `esbuild` a partir de `@fivold/backlog`, para que el
+autocontenido generado con `esbuild` a partir de `@loomwork/core`, para que el
 plugin funcione al instalarse fuera del monorepo sin `node_modules/`). El panel
 se compila en `panel/app.js` (desde `src/panel/main.ts`) y `panel/styles.css`, y
 el editor personalizado comparte el mismo UI desde `src/editor/main.ts`
@@ -110,24 +110,24 @@ desactivar con `BACKLOG_DISABLE_SYNC=1`).
 El script `bundle:check` (incluido en `test:unit` / `pnpm test`) recompila los
 artefactos (`vendor/backlog-core.mjs`, `panel/app.js`, `panel/styles.css`,
 `editor/app.js` y `editor/styles.css`) en un directorio temporal y falla si alguno
-está desfasado respecto a `@fivold/backlog` o las fuentes compartidas.
+está desfasado respecto a `@loomwork/core` o las fuentes compartidas.
 
 ```bash
 # Regenerar vendor/backlog-core.mjs, panel/app.js y panel/styles.css
-pnpm --filter @fivold/orca-backlog run build
+pnpm --filter @loomwork/orca-plugin run build
 
 # Comprobar que los bundles versionados coinciden byte a byte con las fuentes
-pnpm --filter @fivold/orca-backlog run bundle:check
+pnpm --filter @loomwork/orca-plugin run bundle:check
 
 # Comprobaciones del paquete
-pnpm --filter @fivold/orca-backlog run lint
-pnpm --filter @fivold/orca-backlog run typecheck
-pnpm --filter @fivold/orca-backlog run test
+pnpm --filter @loomwork/orca-plugin run lint
+pnpm --filter @loomwork/orca-plugin run typecheck
+pnpm --filter @loomwork/orca-plugin run test
 
 # Validación y pruebas con Orca CLI
-$ORCA_CLI_COMMAND plugin validate tools/orca-backlog --json
-$ORCA_CLI_COMMAND plugin check tools/orca-backlog --json
-$ORCA_CLI_COMMAND plugin test tools/orca-backlog --json
+$ORCA_CLI_COMMAND plugin validate packages/orca-plugin --json
+$ORCA_CLI_COMMAND plugin check packages/orca-plugin --json
+$ORCA_CLI_COMMAND plugin test packages/orca-plugin --json
 ```
 
 ### Pruebas en desarrollo sin pisar el plugin instalado (`fivold-backlog-dev`)
@@ -136,8 +136,8 @@ $ORCA_CLI_COMMAND plugin test tools/orca-backlog --json
 `id` (`local.fivold-backlog`). Para probar cambios o tomar capturas con `dev load`
 sin dejar al titular sin su panel instalado:
 
-1. Empaqueta el plugin (`pnpm --filter @fivold/orca-backlog run package`) y copia
-   `tools/orca-backlog/dist/fivold-backlog/` a una carpeta temporal fuera del
+1. Empaqueta el plugin (`pnpm --filter @loomwork/orca-plugin run package`) y copia
+   `packages/orca-plugin/dist/fivold-backlog/` a una carpeta temporal fuera del
    repositorio (por ejemplo `/tmp/fivold-backlog-dev/`).
 2. En `/tmp/fivold-backlog-dev/orca-plugin.json`, cambia `"id"` a
    `"fivold-backlog-dev"` y `"name"` a `"Backlog (dev)"` (conservando las mismas
