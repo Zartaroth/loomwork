@@ -4,10 +4,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, describe, expect, it } from 'vitest';
-import { runCli } from '../../cli/main.ts';
 import {
   BacklogError,
   BacklogService,
+  evaluateTicketCriticality,
   parseTicket,
   readBacklogConfig,
   writeBacklogConfig,
@@ -105,39 +105,6 @@ async function commitFile(
   return git(repoDir, ['rev-parse', 'HEAD']);
 }
 
-async function captureCli(
-  argv: string[],
-  serviceFactory: () => BacklogService,
-): Promise<{ stdout: string; stderr: string; exitCode: number | undefined }> {
-  let stdout = '';
-  let stderr = '';
-  const origOut = process.stdout.write.bind(process.stdout);
-  const origErr = process.stderr.write.bind(process.stderr);
-  const prevExitCode = process.exitCode;
-  process.exitCode = undefined;
-  process.stdout.write = ((chunk: string | Uint8Array) => {
-    stdout += typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString('utf8');
-    return true;
-  }) as typeof process.stdout.write;
-  process.stderr.write = ((chunk: string | Uint8Array) => {
-    stderr += typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString('utf8');
-    return true;
-  }) as typeof process.stderr.write;
-
-  try {
-    await runCli(['node', 'lw', ...argv], { serviceFactory, onAfterWrite: () => {} });
-    return {
-      stdout,
-      stderr,
-      exitCode: typeof process.exitCode === 'number' ? process.exitCode : undefined,
-    };
-  } finally {
-    process.stdout.write = origOut;
-    process.stderr.write = origErr;
-    process.exitCode = prevExitCode;
-  }
-}
-
 async function moveTicketToInProgress(
   repoDir: string,
   orch: BacklogService,
@@ -182,8 +149,8 @@ async function moveTicketToInProgress(
 }
 
 describe('critical areas and separate-tester enforcement (AC1, AC2)', () => {
-  it('AC1: show and dor mark critical tickets from criticalAreas or critical override', async () => {
-    const { repoDir, orch } = await setupCriticalRepo();
+  it('AC1: evaluateTicketCriticality and dor mark critical tickets from criticalAreas or critical override', async () => {
+    const { orch } = await setupCriticalRepo();
 
     const byArea = (
       await orch.create({
@@ -212,28 +179,21 @@ describe('critical areas and separate-tester enforcement (AC1, AC2)', () => {
       })
     ).ticket.frontmatter.id;
 
-    const factory = () =>
-      new BacklogService({ cwd: repoDir, actorOverride: ORCH, disablePush: true });
+    const config = await orch.getConfig();
+    const [tArea, tFalse, tTrue] = await Promise.all([
+      orch.show(byArea),
+      orch.show(overriddenFalse),
+      orch.show(forcedTrue),
+    ]);
 
-    const showArea = await captureCli(['show', byArea], factory);
-    expect(showArea.stdout).toMatch(/cr[ií]tico/i);
-    const showAreaJson = await captureCli(['show', byArea, '--json'], factory);
-    expect(JSON.parse(showAreaJson.stdout).critical).toBe(true);
+    expect(evaluateTicketCriticality(tArea.frontmatter, config).critical).toBe(true);
+    expect((await orch.dor(byArea)).critical).toBe(true);
 
-    const dorArea = await captureCli(['dor', byArea], factory);
-    expect(dorArea.stdout).toMatch(/critical/i);
-    const dorAreaJson = await captureCli(['dor', byArea, '--json'], factory);
-    expect(JSON.parse(dorAreaJson.stdout).dor.critical).toBe(true);
+    expect(evaluateTicketCriticality(tFalse.frontmatter, config).critical).toBe(false);
+    expect((await orch.dor(overriddenFalse)).critical).toBe(false);
 
-    const showOverrideFalse = await captureCli(['show', overriddenFalse, '--json'], factory);
-    expect(JSON.parse(showOverrideFalse.stdout).critical).toBe(false);
-    const dorOverrideFalse = await captureCli(['dor', overriddenFalse, '--json'], factory);
-    expect(JSON.parse(dorOverrideFalse.stdout).dor.critical).toBe(false);
-
-    const showForcedTrue = await captureCli(['show', forcedTrue, '--json'], factory);
-    expect(JSON.parse(showForcedTrue.stdout).critical).toBe(true);
-    const dorForcedTrue = await captureCli(['dor', forcedTrue, '--json'], factory);
-    expect(JSON.parse(dorForcedTrue.stdout).dor.critical).toBe(true);
+    expect(evaluateTicketCriticality(tTrue.frontmatter, config).critical).toBe(true);
+    expect((await orch.dor(forcedTrue)).critical).toBe(true);
   });
 
   it('AC2: review refuses same dispatch or actor on critical required ticket and allows different tester', async () => {

@@ -4,9 +4,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, describe, expect, it } from 'vitest';
-import { runCli } from '../../cli/main.ts';
-import { BacklogService, type ActorContext } from '../../index.ts';
-import { READY_SPEC } from '../../test-support/ready-spec.ts';
+import { BacklogService, type ActorContext } from '@loomwork/core';
+import { READY_SPEC } from '../../../core/src/test-support/ready-spec.ts';
+import { runCli } from '../main.ts';
 
 const execFileAsync = promisify(execFile);
 const tempRoots: string[] = [];
