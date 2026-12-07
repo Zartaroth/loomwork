@@ -42,7 +42,7 @@ priority: high
 status: in-progress
 deps: [LW-0005]
 parent: null
-assignee: { dispatch, session } # Orca mode; { actor } in manual mode
+assignee: { dispatch, session, worktree } # Orca mode / --worktree; null when unassigned
 branch: feature/…
 pr: 44
 github: { issue, item }
@@ -100,6 +100,13 @@ As in Fivold, plus the new actions:
 | Back to `ready` (unassign); reopen a discarded ticket | ✓     | ✓                | —                                   |
 | `→ done`                                              | ✓     | auto (PR merged) | —                                   |
 | Discard                                               | ✓     | ✓                | —                                   |
+
+Permission depends strictly on the resolved role (`owner`, `orchestrator`,
+`worker`, `system`), never on tool or model names. A project may define custom
+worker tiers in `roster` (recorded in history/log as `worker:<tier>`) without
+code changes. A worker inside a linked worktree with no owned ticket
+(`ownedTicketId: null`) can only read (`show`, `list`, `board`, `whoami`,
+`check`).
 
 ## 4.5 Definition of Ready
 

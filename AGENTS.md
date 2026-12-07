@@ -45,12 +45,17 @@ mistakes not to repeat are in [docs/lessons.md](docs/lessons.md).
 ## Backlog
 
 Loomwork's own backlog lives on the `loomwork` orphan branch, checked out as
-`.loomwork/`, with its configuration in `.loomwork/loomwork.yaml`. Run the CLI
-from the repo root:
+`.loomwork/`, with its configuration in `.loomwork/loomwork.yaml`. Workers run
+`pnpm lw` **from their own worktree** (Owner and Orchestrator run from the main
+checkout; manual mode uses `LOOMWORK_ROLE` / `LOOMWORK_TIER`):
 
 ```bash
+pnpm lw whoami                         # resolved role, tier, owned ticket and rule
 pnpm lw board                          # columns
 pnpm lw show LW-0007                   # your ticket: its spec is your brief
+pnpm lw create --title "…" --type feature --role builder
+pnpm lw edit LW-0007 --role solver     # update ticket role (--spec-file, --epic…)
+pnpm lw assign LW-0007 --dispatch ctx_… [--worktree /path/to/wt]
 pnpm lw start LW-0007                  # when you begin (ready → planning)
 pnpm lw plan LW-0007 --file plan.md    # write Plan tasks (- [ ] T1 …)
 pnpm lw plan-submit LW-0007            # submit Plan (→ plan-review / in-progress)

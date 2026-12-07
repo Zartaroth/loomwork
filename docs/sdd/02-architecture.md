@@ -4,17 +4,17 @@
 
 A pnpm + Turborepo monorepo, written in TypeScript and published as one CLI.
 
-| Package | Path | Role |
-|---|---|---|
-| `@loomwork/core` | `packages/core` | The single writer: schema, state machine, roles, storage, git, Definition of Ready, WIP, lessons hooks. Public API used by every other package |
-| `@loomwork/github` | `packages/github` | GitHub Projects mirror (extracted from the core's `src/github`) |
-| `@loomwork/board-ui` | `packages/board-ui` | The Kanban UI, framework-free, shared by the Orca plugin and the web board |
-| `@loomwork/orca-plugin` | `packages/orca-plugin` | Orca panel and full-width editor, a host of `board-ui` |
-| `@loomwork/web` | `packages/web` | `loomwork board`: a localhost server hosting `board-ui` |
-| `@loomwork/agents` | `packages/agents` | Skill and instruction sources, plus the generator that writes them for each AI tool |
-| `@loomwork/templates` | `packages/templates` | Constitution, SDD, ADR, AGENTS.md and lessons templates, in several languages |
-| `loomwork` | `packages/cli` | The published binary: subcommands of every package and the `init` installer |
-| `@loomwork/config` | `packages/config` | Shared ESLint, TypeScript, Vitest and Prettier settings |
+| Package                 | Path                   | Role                                                                                                                                           |
+| ----------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@loomwork/core`        | `packages/core`        | The single writer: schema, state machine, roles, storage, git, Definition of Ready, WIP, lessons hooks. Public API used by every other package |
+| `@loomwork/github`      | `packages/github`      | GitHub Projects mirror (extracted from the core's `src/github`)                                                                                |
+| `@loomwork/board-ui`    | `packages/board-ui`    | The Kanban UI, framework-free, shared by the Orca plugin and the web board                                                                     |
+| `@loomwork/orca-plugin` | `packages/orca-plugin` | Orca panel and full-width editor, a host of `board-ui`                                                                                         |
+| `@loomwork/web`         | `packages/web`         | `loomwork board`: a localhost server hosting `board-ui`                                                                                        |
+| `@loomwork/agents`      | `packages/agents`      | Skill and instruction sources, plus the generator that writes them for each AI tool                                                            |
+| `@loomwork/templates`   | `packages/templates`   | Constitution, SDD, ADR, AGENTS.md and lessons templates, in several languages                                                                  |
+| `loomwork`              | `packages/cli`         | The published binary: subcommands of every package and the `init` installer                                                                    |
+| `@loomwork/config`      | `packages/config`      | Shared ESLint, TypeScript, Vitest and Prettier settings                                                                                        |
 
 Dependencies point inwards: everything depends on `core`; `core` depends on
 nothing of Loomwork. `board-ui` knows nothing about Orca or HTTP: each host
@@ -54,14 +54,22 @@ flowchart LR
 
 ## 2.3 Runtime modes
 
-| Mode | When | Identity of the caller | Dispatching workers |
-|---|---|---|---|
-| **Orca** | Orca detected | Deduced from Orca's environment, as in Fivold | `orca orchestration worker-start`, one worktree per ticket |
-| **Manual** | No Orca | `LOOMWORK_ROLE` and `LOOMWORK_ACTOR` env vars set by whoever launches the agent; `loomwork as <role>` helps | The Owner opens the agent and gives it `loomwork ticket brief <id>` |
+| Mode       | When          | Identity of the caller                                                                                                                             | Dispatching workers                                                 |
+| ---------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| **Orca**   | Orca detected | Deduced fail-closed via the 5-step order below                                                                                                     | `orca orchestration worker-start`, one worktree per ticket          |
+| **Manual** | No Orca       | `LOOMWORK_ROLE` (`owner` \| `orchestrator` \| `worker`) and `LOOMWORK_TIER` env vars set by whoever launches the agent; `loomwork as <role>` helps | The Owner opens the agent and gives it `loomwork ticket brief <id>` |
+
+Identity resolution runs in strict precedence order:
+
+1. **Caller's worktree (`worktree`).** If the caller's git top level (from `INIT_CWD`) is a linked worktree other than the main checkout, the caller is always a **worker** (fail closed). It owns the ticket whose `assignee.worktree` matches that path; inside an unassigned linked worktree it owns nothing and can only read.
+2. **Orca worker match (`orca-worker`).** `ORCA_TERMINAL_HANDLE` or `ORCA_AGENT_SESSION_ID` matching a live worker or an assigned ticket resolves to **worker**.
+3. **Explicit variables (`env`).** `LOOMWORK_ROLE` (and `LOOMWORK_TIER` for workers) for manual mode. They can never raise a caller already identified as a worker by rules 1–2.
+4. **Orca agent session (`orca-session`).** `ORCA_AGENT_SESSION_ID` matching no worker resolves to **orchestrator**.
+5. **Main checkout (`main-checkout`).** In the main checkout with no Orca or Loomwork variables, the caller resolves to **owner**.
 
 Both modes share the core, the rules and the skills. Only identity and
-dispatching differ. Without Orca, the Owner role is the default for a terminal
-without those variables, as in Fivold.
+dispatching differ. `whoami` prints the resolved role, tier, owned ticket and
+deciding rule.
 
 ## 2.4 Configuration
 
