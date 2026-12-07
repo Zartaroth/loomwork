@@ -25,6 +25,27 @@ export default defineConfig({
       },
       {
         test: {
+          name: 'cli:unit',
+          root: './packages/cli',
+          environment: 'node',
+          include: ['src/**/*.test.ts'],
+          exclude: ['src/**/*.integration.test.ts'],
+          restoreMocks: true,
+        },
+      },
+      {
+        test: {
+          name: 'cli:integration',
+          root: './packages/cli',
+          environment: 'node',
+          include: ['src/**/*.integration.test.ts'],
+          fileParallelism: false,
+          testTimeout: 30_000,
+          restoreMocks: true,
+        },
+      },
+      {
+        test: {
           name: 'core:unit',
           root: './packages/core',
           environment: 'node',
