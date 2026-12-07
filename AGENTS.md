@@ -49,11 +49,17 @@ Loomwork's own backlog lives on the `loomwork` orphan branch, checked out as
 from the repo root:
 
 ```bash
-pnpm lw board            # columns
-pnpm lw show LW-0007     # your ticket: its spec is your brief
-pnpm lw start LW-0007    # when you begin
-pnpm lw review LW-0007 --pr 12
-pnpm lw propose --parent LW-0007 --type bug --title "…" --body-file f.md
+pnpm lw board                          # columns
+pnpm lw show LW-0007                   # your ticket: its spec is your brief
+pnpm lw start LW-0007                  # when you begin (ready → planning)
+pnpm lw plan LW-0007 --file plan.md    # write Plan tasks (- [ ] T1 …)
+pnpm lw plan-submit LW-0007            # submit Plan (→ plan-review / in-progress)
+pnpm lw task LW-0007 T1 --done         # check off a Plan task (--undone to uncheck)
+pnpm lw log LW-0007 --text "…"         # append a timestamped Log entry
+pnpm lw report LW-0007 --file rep.md   # write Report before review
+pnpm lw review LW-0007 --pr 12         # move to in-review (requires non-empty Report)
+pnpm lw edit LW-0007 --spec-file s.md  # update Spec (owner/orchestrator)
+pnpm lw propose --parent LW-0007 --type bug --title "…" --spec-file f.md
 ```
 
 CLI messages are still in Spanish until LW-0009.
