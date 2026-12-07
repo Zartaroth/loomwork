@@ -27,12 +27,24 @@
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env", ".env.*"]
     },
+    "@loomwork/core#test:integration": {
+      "dependsOn": ["^build", "loomwork#build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env", ".env.*"]
+    },
+    "@loomwork/core#test": {
+      "dependsOn": ["^build", "loomwork#build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env", ".env.*"]
+    },
     "loomwork#test:unit": {
       "dependsOn": ["^build", "build"],
       "inputs": ["$TURBO_DEFAULT$", ".env", ".env.*"]
     },
     "loomwork#test:integration": {
-      "dependsOn": ["^build", "build"],
+      "dependsOn": ["^build", "build", "@loomwork/core#test:integration"],
+      "inputs": ["$TURBO_DEFAULT$", ".env", ".env.*"]
+    },
+    "loomwork#test": {
+      "dependsOn": ["^build", "build", "@loomwork/core#test"],
       "inputs": ["$TURBO_DEFAULT$", ".env", ".env.*"]
     },
     "test": {

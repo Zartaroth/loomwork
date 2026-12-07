@@ -35,17 +35,6 @@ export default defineConfig({
       },
       {
         test: {
-          name: 'cli:integration',
-          root: './packages/cli',
-          environment: 'node',
-          include: ['src/**/*.integration.test.ts'],
-          fileParallelism: false,
-          testTimeout: 30_000,
-          restoreMocks: true,
-        },
-      },
-      {
-        test: {
           name: 'core:unit',
           root: './packages/core',
           environment: 'node',
@@ -58,6 +47,17 @@ export default defineConfig({
         test: {
           name: 'core:integration',
           root: './packages/core',
+          environment: 'node',
+          include: ['src/**/*.integration.test.ts'],
+          fileParallelism: false,
+          testTimeout: 30_000,
+          restoreMocks: true,
+        },
+      },
+      {
+        test: {
+          name: 'cli:integration',
+          root: './packages/cli',
           environment: 'node',
           include: ['src/**/*.integration.test.ts'],
           fileParallelism: false,
