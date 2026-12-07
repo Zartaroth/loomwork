@@ -21,7 +21,7 @@ function sampleSnapshot(): BacklogSnapshot {
       type: 'feature',
       phase: 0,
       area: ['tools'],
-      agent: 'agy',
+      role: 'builder',
       size: 'L',
       priority: 'alta',
       status: 'in-progress',
@@ -31,14 +31,16 @@ function sampleSnapshot(): BacklogSnapshot {
       branch: 'feature/plugin-views',
       pr: 42,
       github: null,
-      created: { at: '2026-12-03T10:00:00.000Z', by: 'opus' },
-      history: [{ at: '2026-12-03T10:00:00.000Z', by: 'opus', action: 'create', to: 'backlog' }],
+      created: { at: '2026-12-03T10:00:00.000Z', by: 'orchestrator' },
+      history: [
+        { at: '2026-12-03T10:00:00.000Z', by: 'orchestrator', action: 'create', to: 'backlog' },
+      ],
     },
-    body: '## Spec\n\n## Objetivo\nVista adaptable.\n\n## Plan\n\n- [x] T1 One\n- [x] T2 Two\n- [x] T3 Three\n- [ ] T4 Four\n- [ ] T5 Five\n\n## Log\n\n- 2026-12-03T11:00:00.000Z · agy · Progress note\n\n## Report\n\nChecks green.\n',
+    body: '## Spec\n\n## Objetivo\nVista adaptable.\n\n## Plan\n\n- [x] T1 One\n- [x] T2 Two\n- [x] T3 Three\n- [ ] T4 Four\n- [ ] T5 Five\n\n## Log\n\n- 2026-12-03T11:00:00.000Z · worker:builder · Progress note\n\n## Report\n\nChecks green.\n',
     sections: {
       spec: '## Objetivo\nVista adaptable.\n- [ ] AC1',
       plan: '- [x] T1 One\n- [x] T2 Two\n- [x] T3 Three\n- [ ] T4 Four\n- [ ] T5 Five',
-      log: '- 2026-12-03T11:00:00.000Z · agy · Progress note',
+      log: '- 2026-12-03T11:00:00.000Z · worker:builder · Progress note',
       report: 'Checks green.',
     },
     allowedTransitions: [],
@@ -82,8 +84,12 @@ function sampleSnapshot(): BacklogSnapshot {
     mainWorktreeDir: '/tmp/repo',
     source: 'workspace',
     actor: {
-      role: 'titular',
-      actor: 'titular',
+      role: 'owner',
+      tier: null,
+      actor: 'owner',
+      ownedTicketId: null,
+      rule: 'override',
+      worktree: null,
       sessionId: null,
       dispatchId: null,
       terminalHandle: null,
@@ -197,7 +203,7 @@ describe('adaptive views rendering', () => {
       collapsedListGroups: { 'in-progress': true },
       filters: {
         phase: 0,
-        agent: 'agy',
+        role: 'builder',
         area: 'all',
         type: 'all',
         priority: 'alta',
@@ -210,7 +216,7 @@ describe('adaptive views rendering', () => {
     expect(state.selectedTicketId).toBeNull();
     expect(state.proposalsOpen).toBe(false);
     expect(state.collapsedListGroups).toEqual({ 'in-progress': true });
-    expect(state.filters.agent).toBe('agy');
+    expect(state.filters.role).toBe('builder');
     expect(state.filters.priority).toBe('alta');
     expect(renderDetailDrawerHtml(state)).toBe('');
 
@@ -267,5 +273,37 @@ describe('adaptive views rendering', () => {
     const drawerHtml = renderDetailDrawerHtml(state);
     expect(drawerHtml).toContain('EPIC-01');
     expect(drawerHtml).toContain('Core epics support');
+  });
+
+  it('muestra roles en tarjetas y detalle con tool/modelo del roster como tooltip', () => {
+    const state = createInitialPanelState({ surface: 'panel', viewportWidth: 1200 });
+    state.loading = false;
+    const snapshot = sampleSnapshot();
+    snapshot.config = buildBacklogConfig({
+      name: 'loomwork',
+      prefix: 'LW',
+      areas: ['tools'],
+      roster: {
+        orchestrator: { tool: 'claude', model: 'claude-opus-5-5' },
+        builder: { tool: 'antigravity', model: 'gemini-4-hydrogen-high' },
+        solver: { tool: 'claude', model: 'claude-sonnet-5-5' },
+        runner: { tool: 'claude', model: 'claude-haiku-5-5' },
+        reviewer: { tool: 'claude', model: 'claude-sonnet-5-5', effort: 'high' },
+      },
+    });
+    snapshot.tickets[0]!.frontmatter.role = 'reviewer';
+    state.snapshot = snapshot;
+
+    const boardHtml = renderBoardHtml(state);
+    expect(boardHtml).toContain('<option value="reviewer"');
+    expect(boardHtml).toContain('>Reviewer<');
+    expect(boardHtml).toContain(
+      'title="Rol: reviewer (claude · claude-sonnet-5-5 · effort: high)"',
+    );
+
+    state.selectedTicketId = 'FIV-0001';
+    const drawerHtml = renderDetailDrawerHtml(state);
+    expect(drawerHtml).toContain('Reviewer');
+    expect(drawerHtml).toContain('Rol: reviewer (claude · claude-sonnet-5-5 · effort: high)');
   });
 });

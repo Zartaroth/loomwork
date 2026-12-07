@@ -17,7 +17,7 @@ function makeTicket(overrides: Partial<TicketFrontmatter> = {}): TicketFrontmatt
     type: 'feature',
     phase: 0,
     area: ['tools'],
-    agent: 'agy',
+    role: 'builder',
     size: 'XL',
     priority: 'alta',
     status: 'in-progress',
@@ -27,7 +27,7 @@ function makeTicket(overrides: Partial<TicketFrontmatter> = {}): TicketFrontmatt
     branch: 'Zartaroth/backlog-orca-plugin',
     pr: 42,
     github: null,
-    created: { at: '2026-12-03T10:00:00.000Z', by: 'opus' },
+    created: { at: '2026-12-03T10:00:00.000Z', by: 'orchestrator' },
     history: [],
     ...overrides,
   };

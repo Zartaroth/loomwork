@@ -22,7 +22,7 @@ import type {
   WorkspaceContext,
   WorkspaceListItem,
 } from './types/orca-api.ts';
-import { createTitularBacklogService } from './worker/identity.ts';
+import { createOwnerBacklogService } from './worker/identity.ts';
 import { BacklogDirectoryWatcher, locateBacklog } from './worker/location.ts';
 import { BOARD_FILE_NAME, openBacklogBoardTab } from './worker/open-board.ts';
 import { PrStatusCache } from './worker/pr-cache.ts';
@@ -181,14 +181,14 @@ class BacklogWorkerController {
     this.orca.panels.post('backlog.updated', snapshot);
   }
 
-  private getTitularService() {
+  private getOwnerService() {
     if (!this.lastBacklogDir) {
       throw new BacklogError(
         'NOT_INITIALIZED',
         'No hay ningún directorio .backlog/ activo para ejecutar la operación.',
       );
     }
-    return createTitularBacklogService({
+    return createOwnerBacklogService({
       backlogDir: this.lastBacklogDir,
       mainWorktreeDir: this.lastMainWorktreeDir ?? undefined,
     });
@@ -223,7 +223,7 @@ class BacklogWorkerController {
         'backlog.create',
         async (input) =>
           this.runMutation(() =>
-            this.getTitularService()
+            this.getOwnerService()
               .create(input)
               .then(() => undefined),
           ),
@@ -234,7 +234,7 @@ class BacklogWorkerController {
         async (input) =>
           this.runMutation(async () => {
             const { id, ...patch } = input;
-            await this.getTitularService().edit(id, patch);
+            await this.getOwnerService().edit(id, patch);
           }),
       ),
 
@@ -242,7 +242,7 @@ class BacklogWorkerController {
         'backlog.move',
         async (input) =>
           this.runMutation(async () => {
-            await this.getTitularService().move(input.id, input.to, {
+            await this.getOwnerService().move(input.id, input.to, {
               reason: input.reason,
               pr: input.pr,
               branch: input.branch,
@@ -254,7 +254,7 @@ class BacklogWorkerController {
         'backlog.approve',
         async (input) =>
           this.runMutation(() =>
-            this.getTitularService()
+            this.getOwnerService()
               .approve(input.id)
               .then(() => undefined),
           ),
@@ -264,7 +264,7 @@ class BacklogWorkerController {
         'backlog.reject',
         async (input) =>
           this.runMutation(() =>
-            this.getTitularService()
+            this.getOwnerService()
               .reject(input.id, input.reason)
               .then(() => undefined),
           ),
@@ -274,13 +274,13 @@ class BacklogWorkerController {
         'backlog.convertProposal',
         async (input) =>
           this.runMutation(async () => {
-            const service = this.getTitularService();
+            const service = this.getOwnerService();
             await service.edit(input.id, {
               parent: input.parent,
               type: input.type,
               phase: input.phase,
               area: input.area,
-              agent: input.agent,
+              role: input.role,
               size: input.size,
               priority: input.priority,
             });
@@ -295,7 +295,7 @@ class BacklogWorkerController {
         'backlog.comment',
         async (input) =>
           this.runMutation(() =>
-            this.getTitularService()
+            this.getOwnerService()
               .log(input.id, input.text)
               .then(() => undefined),
           ),
@@ -426,7 +426,7 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   activeController?.dispose();
   activeController = new BacklogWorkerController(orca);
   await activeController.start();
-  orca.log('Plugin Fivold Backlog iniciado con actor explícito titular.');
+  orca.log('Plugin Loomwork Backlog iniciado con actor explícito owner.');
 }
 
 export function deactivate(): void {

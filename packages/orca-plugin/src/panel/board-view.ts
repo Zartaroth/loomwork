@@ -9,14 +9,14 @@ import {
   type BoardViewMode,
 } from '../domain/board-logic.ts';
 import {
-  PANEL_AGENT_NAMES,
+  getConfiguredPanelRoles,
   PANEL_TICKET_PRIORITIES,
   PANEL_TICKET_TYPES,
 } from '../domain/constants.ts';
 import { getColumnDropEvaluation, renderKanbanCard } from './card-view.ts';
 import {
-  AGENT_LABELS,
   escapeHtmlText,
+  formatRoleLabel,
   getColumnLabel,
   PRIORITY_LABELS,
   renderExpandIconSvg,
@@ -29,7 +29,7 @@ import { findTicketCard, type PanelAppState } from './state.ts';
 function hasAnyFilter(state: PanelAppState): boolean {
   const f = state.filters;
   return (
-    f.agent !== 'all' ||
+    f.role !== 'all' ||
     f.area !== 'all' ||
     f.type !== 'all' ||
     f.priority !== 'all' ||
@@ -39,9 +39,13 @@ function hasAnyFilter(state: PanelAppState): boolean {
 
 function renderFilterSelectsHtml(state: PanelAppState): string {
   const f = state.filters;
-  const agentOpts = PANEL_AGENT_NAMES.map(
-    (a) => `<option value="${a}"${f.agent === a ? ' selected' : ''}>${AGENT_LABELS[a]}</option>`,
-  ).join('');
+  const roles = getConfiguredPanelRoles(state.snapshot?.config);
+  const roleOpts = roles
+    .map(
+      (r) =>
+        `<option value="${escapeHtmlText(r)}"${f.role === r ? ' selected' : ''}>${escapeHtmlText(formatRoleLabel(r))}</option>`,
+    )
+    .join('');
   const areaOpts = (state.snapshot?.config?.fields.areas ?? [])
     .map((a) => `<option value="${a}"${f.area === a ? ' selected' : ''}>${a}</option>`)
     .join('');
@@ -54,9 +58,9 @@ function renderFilterSelectsHtml(state: PanelAppState): string {
   ).join('');
 
   return `
-    <select id="filter-agent" class="select" aria-label="Filtrar por agente">
-      <option value="all">Agente: Todos</option>
-      ${agentOpts}
+    <select id="filter-role" class="select" aria-label="Filtrar por rol">
+      <option value="all">Rol: Todos</option>
+      ${roleOpts}
     </select>
     <select id="filter-area" class="select" aria-label="Filtrar por área">
       <option value="all">Área: Todas</option>

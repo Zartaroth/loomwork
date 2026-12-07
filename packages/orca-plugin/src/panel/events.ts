@@ -1,8 +1,8 @@
 import type {
-  AgentName,
   TicketArea,
   TicketId,
   TicketPriority,
+  TicketRole,
   TicketStatus,
   TicketType,
 } from '../../vendor/backlog-core.d.mts';
@@ -296,8 +296,8 @@ export function bindPanelEvents(
       return;
     }
     if (target instanceof HTMLSelectElement) {
-      if (target.id === 'filter-agent') {
-        state.filters.agent = target.value as 'all' | AgentName;
+      if (target.id === 'filter-role') {
+        state.filters.role = target.value as 'all' | TicketRole;
       } else if (target.id === 'filter-area') {
         state.filters.area = target.value as 'all' | TicketArea;
       } else if (target.id === 'filter-type') {

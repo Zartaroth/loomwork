@@ -41,7 +41,7 @@ export function isListGroupCollapsed(
 
 export function countActiveDropdownFilters(filters: BoardFilters): number {
   let count = 0;
-  if (filters.agent !== 'all') count += 1;
+  if (filters.role !== 'all') count += 1;
   if (filters.area !== 'all') count += 1;
   if (filters.type !== 'all') count += 1;
   if (filters.priority !== 'all') count += 1;
@@ -63,7 +63,7 @@ export const KANBAN_STATUS_ORDER: readonly TicketStatus[] = [
 
 export const DEFAULT_FILTERS: BoardFilters = {
   phase: 'all',
-  agent: 'all',
+  role: 'all',
   area: 'all',
   type: 'all',
   priority: 'all',
@@ -107,7 +107,7 @@ export function filterTickets(
     if (includePhase && filters.phase !== 'all' && fm.phase !== filters.phase) {
       return false;
     }
-    if (filters.agent !== 'all' && fm.agent !== filters.agent) {
+    if (filters.role !== 'all' && fm.role !== filters.role) {
       return false;
     }
     if (filters.area !== 'all' && !fm.area.includes(filters.area)) {
@@ -120,7 +120,7 @@ export function filterTickets(
       return false;
     }
     if (query.length > 0) {
-      const haystack = [fm.id, fm.title, fm.agent, fm.type, fm.branch ?? '', ...fm.area, item.body]
+      const haystack = [fm.id, fm.title, fm.role, fm.type, fm.branch ?? '', ...fm.area, item.body]
         .join(' ')
         .toLowerCase();
       if (!haystack.includes(query)) {
@@ -327,7 +327,7 @@ export interface LogTimelineItem {
   text: string;
 }
 
-const LOG_TIMELINE_REGEX = /^- (\S+) · ([a-z]+) · (.+)$/;
+const LOG_TIMELINE_REGEX = /^- (\S+) · ([a-z0-9:-]+) · (.+)$/;
 
 /**
  * Extrae las entradas `- <ISO> · <actor> · <texto>` de la sección `## Log`.

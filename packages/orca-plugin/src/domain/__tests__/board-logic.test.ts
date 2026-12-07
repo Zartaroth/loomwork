@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  AGENT_NAMES,
   PROPOSE_TYPES,
   TICKET_PRIORITIES,
   TICKET_SIZES,
@@ -10,7 +9,7 @@ import {
   type TicketStatus,
 } from '../../../vendor/backlog-core.mjs';
 import {
-  PANEL_AGENT_NAMES,
+  DEFAULT_PANEL_ROLES,
   PANEL_PROPOSE_TYPES,
   PANEL_TICKET_PRIORITIES,
   PANEL_TICKET_SIZES,
@@ -39,7 +38,7 @@ function makeCard(overrides: Partial<TicketFrontmatter> = {}, body = ''): Ticket
     type: 'feature',
     phase: 0,
     area: ['tools'],
-    agent: 'agy',
+    role: 'builder',
     size: 'M',
     priority: 'media',
     status: 'backlog',
@@ -49,7 +48,7 @@ function makeCard(overrides: Partial<TicketFrontmatter> = {}, body = ''): Ticket
     branch: null,
     pr: null,
     github: null,
-    created: { at: '2026-12-03T10:00:00.000Z', by: 'opus' },
+    created: { at: '2026-12-03T10:00:00.000Z', by: 'orchestrator' },
     history: [],
     ...overrides,
   };
@@ -78,7 +77,7 @@ describe('filterTickets', () => {
       id: 'FIV-0001',
       title: 'API de clientes',
       phase: 1,
-      agent: 'agy',
+      role: 'builder',
       area: ['api'],
       type: 'feature',
       priority: 'alta',
@@ -88,7 +87,7 @@ describe('filterTickets', () => {
       id: 'FIV-0002',
       title: 'Fix estilos del panel',
       phase: 0,
-      agent: 'sonnet',
+      role: 'solver',
       area: ['panel', 'packages'],
       type: 'fix',
       priority: 'baja',
@@ -98,7 +97,7 @@ describe('filterTickets', () => {
         id: 'FIV-0003',
         title: 'Documentar flujo de backlog',
         phase: 0,
-        agent: 'haiku',
+        role: 'runner',
         area: ['docs'],
         type: 'docs',
         priority: 'media',
@@ -111,12 +110,12 @@ describe('filterTickets', () => {
     expect(filterTickets(tickets, DEFAULT_FILTERS)).toHaveLength(3);
   });
 
-  it('filtra por fase, agente, área, tipo y prioridad', () => {
+  it('filtra por fase, rol, área, tipo y prioridad', () => {
     expect(
       filterTickets(tickets, {
         ...DEFAULT_FILTERS,
         phase: 0,
-        agent: 'sonnet',
+        role: 'solver',
         area: 'packages',
         type: 'fix',
         priority: 'baja',
@@ -128,7 +127,7 @@ describe('filterTickets', () => {
     expect(
       filterTickets(
         tickets,
-        { ...DEFAULT_FILTERS, phase: 1, agent: 'sonnet' },
+        { ...DEFAULT_FILTERS, phase: 1, role: 'solver' },
         { includePhase: false },
       ).map((t) => t.frontmatter.id),
     ).toEqual(['FIV-0002']);
@@ -243,7 +242,7 @@ describe('computePendingDeps and checklist helpers', () => {
   });
 
   it('mantiene las constantes del panel sincronizadas con @loomwork/core', () => {
-    expect(PANEL_AGENT_NAMES).toEqual([...AGENT_NAMES]);
+    expect(DEFAULT_PANEL_ROLES).toEqual(['builder', 'solver', 'runner', 'orchestrator', 'owner']);
     expect(PANEL_PROPOSE_TYPES).toEqual([...PROPOSE_TYPES]);
     expect(PANEL_TICKET_PRIORITIES).toEqual([...TICKET_PRIORITIES]);
     expect(PANEL_TICKET_SIZES).toEqual([...TICKET_SIZES]);
@@ -275,7 +274,7 @@ describe('view mode and compact list helpers', () => {
         ...DEFAULT_FILTERS,
         search: 'texto',
         phase: 1,
-        agent: 'agy',
+        role: 'builder',
         priority: 'alta',
       }),
     ).toBe(2);

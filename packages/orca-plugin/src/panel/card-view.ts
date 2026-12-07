@@ -1,6 +1,12 @@
 import type { AllowedTransitionOption, TicketStatus } from '../../vendor/backlog-core.d.mts';
 import type { TicketCardDto } from '../protocol.ts';
-import { AGENT_LABELS, escapeHtmlText, PRIORITY_LABELS, renderAgentIconSvg } from './icons.ts';
+import {
+  escapeHtmlText,
+  formatRoleLabel,
+  formatRoleTooltip,
+  PRIORITY_LABELS,
+  renderRoleIconSvg,
+} from './icons.ts';
 import type { PanelAppState } from './state.ts';
 
 export function getColumnDropEvaluation(
@@ -44,7 +50,7 @@ function buildTicketBadges(
 } {
   const fm = card.frontmatter;
   const liveDot = card.liveAgent
-    ? `<span class="live-agent-pill tone-${card.liveAgent.tone}" title="${escapeHtmlText(`${card.liveAgent.title ?? AGENT_LABELS[fm.agent]}: ${card.liveAgent.label}`)}"><span class="live-dot ${card.liveAgent.pulse ? 'is-pulsing' : ''}"></span><span>${escapeHtmlText(card.liveAgent.label)}</span></span>`
+    ? `<span class="live-agent-pill tone-${card.liveAgent.tone}" title="${escapeHtmlText(`${card.liveAgent.title ?? formatRoleLabel(fm.role)}: ${card.liveAgent.label}`)}"><span class="live-dot ${card.liveAgent.pulse ? 'is-pulsing' : ''}"></span><span>${escapeHtmlText(card.liveAgent.label)}</span></span>`
     : '';
 
   const epicSummary = fm.epic ? state.snapshot?.epics?.find((e) => e.id === fm.epic) : undefined;
@@ -105,9 +111,9 @@ export function renderKanbanCard(card: TicketCardDto, state: PanelAppState): str
       </div>
       <h3 class="card-title">${escapeHtmlText(fm.title)}</h3>
       <div class="card-meta">
-        <span class="chip chip-agent" title="Agente asignado: ${AGENT_LABELS[fm.agent]}">
-          ${renderAgentIconSvg(fm.agent)}
-          <span>${AGENT_LABELS[fm.agent]}</span>
+        <span class="chip chip-agent" title="${escapeHtmlText(formatRoleTooltip(fm.role, state.snapshot?.config))}">
+          ${renderRoleIconSvg(fm.role)}
+          <span>${escapeHtmlText(formatRoleLabel(fm.role))}</span>
         </span>
         <span class="chip chip-size">${escapeHtmlText(fm.size)}</span>
         ${epicBadge}
@@ -149,9 +155,9 @@ export function renderCompactListRow(card: TicketCardDto, state: PanelAppState):
         ${liveDot}
       </div>
       <div class="list-row-line2">
-        <span class="chip chip-agent" title="Agente asignado: ${AGENT_LABELS[fm.agent]}">
-          ${renderAgentIconSvg(fm.agent)}
-          <span>${AGENT_LABELS[fm.agent]}</span>
+        <span class="chip chip-agent" title="${escapeHtmlText(formatRoleTooltip(fm.role, state.snapshot?.config))}">
+          ${renderRoleIconSvg(fm.role)}
+          <span>${escapeHtmlText(formatRoleLabel(fm.role))}</span>
         </span>
         <span class="chip chip-size">${escapeHtmlText(fm.size)}</span>
         ${epicBadge}

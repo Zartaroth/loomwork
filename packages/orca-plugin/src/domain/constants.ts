@@ -1,7 +1,8 @@
 import type {
-  AgentName,
+  BacklogConfig,
   ProposeType,
   TicketPriority,
+  TicketRole,
   TicketSize,
   TicketType,
 } from '../../vendor/backlog-core.d.mts';
@@ -23,13 +24,22 @@ export const PANEL_PROPOSE_TYPES: readonly ProposeType[] = [
   'docs',
 ];
 
-export const PANEL_AGENT_NAMES: readonly AgentName[] = [
-  'agy',
-  'sonnet',
-  'haiku',
-  'opus',
-  'titular',
+export const DEFAULT_PANEL_ROLES: readonly TicketRole[] = [
+  'builder',
+  'solver',
+  'runner',
+  'orchestrator',
+  'owner',
 ];
+
+export function getConfiguredPanelRoles(config: BacklogConfig | null | undefined): TicketRole[] {
+  if (!config?.roster) {
+    return [...DEFAULT_PANEL_ROLES];
+  }
+  const rosterKeys = Object.keys(config.roster).filter((key) => key !== 'orchestrator');
+  const ordered = [...rosterKeys, 'orchestrator', 'owner'];
+  return [...new Set(ordered)];
+}
 
 export const PANEL_TICKET_SIZES: readonly TicketSize[] = ['S', 'M', 'L', 'XL'];
 

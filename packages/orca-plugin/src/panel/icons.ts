@@ -1,9 +1,4 @@
-import type {
-  AgentName,
-  BacklogConfig,
-  TicketPriority,
-  TicketStatus,
-} from '../../vendor/backlog-core.d.mts';
+import type { BacklogConfig, TicketPriority, TicketStatus } from '../../vendor/backlog-core.d.mts';
 
 export const STATUS_META: Record<
   TicketStatus,
@@ -72,26 +67,42 @@ export const PRIORITY_LABELS: Record<TicketPriority, string> = {
   baja: 'Baja',
 };
 
-export const AGENT_LABELS: Record<AgentName, string> = {
-  agy: 'Agy',
-  sonnet: 'Sonnet',
-  haiku: 'Haiku',
-  opus: 'Opus',
-  titular: 'Titular',
-};
+export function formatRoleLabel(role: string): string {
+  if (!role) return 'Role';
+  return role
+    .split('-')
+    .map((part) => (part.length > 0 ? part[0]!.toUpperCase() + part.slice(1) : part))
+    .join(' ');
+}
 
-export function renderAgentIconSvg(agent: AgentName): string {
-  switch (agent) {
-    case 'agy':
+export function formatRoleTooltip(role: string, config: BacklogConfig | null | undefined): string {
+  if (role === 'owner') {
+    return 'Rol: owner (humano)';
+  }
+  const entry = config?.roster?.[role];
+  if (!entry) {
+    return `Rol: ${role}`;
+  }
+  const details = [entry.tool, entry.model, entry.effort ? `effort: ${entry.effort}` : null].filter(
+    Boolean,
+  );
+  return details.length > 0 ? `Rol: ${role} (${details.join(' · ')})` : `Rol: ${role}`;
+}
+
+export function renderRoleIconSvg(role: string): string {
+  switch (role) {
+    case 'builder':
       return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><path d="M8 1.5l1.8 4.7L14.5 8l-4.7 1.8L8 14.5l-1.8-4.7L1.5 8l4.7-1.8z" fill="currentColor"/></svg>';
-    case 'opus':
+    case 'orchestrator':
       return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg>';
-    case 'sonnet':
+    case 'solver':
       return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><path d="M3 4.5h10M3 8h7M3 11.5h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
-    case 'haiku':
+    case 'runner':
       return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><path d="M9.5 1.5L4 9h4l-1.5 5.5L12 7H8z" fill="currentColor"/></svg>';
-    case 'titular':
+    case 'owner':
       return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><circle cx="8" cy="5.2" r="2.7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 13.5c.8-2.4 2.7-3.5 5-3.5s4.2 1.1 5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+    default:
+      return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="1.8" fill="currentColor"/></svg>';
   }
 }
 

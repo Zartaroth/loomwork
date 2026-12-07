@@ -1,4 +1,10 @@
-import { AGENT_LABELS, escapeHtmlText, formatShortDate, PRIORITY_LABELS } from './icons.ts';
+import {
+  escapeHtmlText,
+  formatRoleLabel,
+  formatRoleTooltip,
+  formatShortDate,
+  PRIORITY_LABELS,
+} from './icons.ts';
 import type { PanelAppState } from './state.ts';
 
 export function renderProposalsTrayHtml(state: PanelAppState): string {
@@ -37,7 +43,7 @@ export function renderProposalsTrayHtml(state: PanelAppState): string {
               </div>
               <h3 class="proposal-title">${escapeHtmlText(fm.title)}</h3>
               <div class="proposal-meta">
-                <span>Agente sugerido: <strong>${AGENT_LABELS[fm.agent]}</strong></span>
+                <span title="${escapeHtmlText(formatRoleTooltip(fm.role, state.snapshot?.config))}">Rol sugerido: <strong>${escapeHtmlText(formatRoleLabel(fm.role))}</strong></span>
                 <span>Áreas: ${escapeHtmlText(fm.area.join(', '))}</span>
                 <span>Tamaño: ${escapeHtmlText(fm.size)}</span>
               </div>

@@ -7,12 +7,13 @@ import {
 import { renderMarkdownToHtml } from '../domain/markdown.ts';
 import type { TicketCardDto } from '../protocol.ts';
 import {
-  AGENT_LABELS,
   escapeHtmlText,
+  formatRoleLabel,
+  formatRoleTooltip,
   formatShortDate,
   getColumnLabel,
   PRIORITY_LABELS,
-  renderAgentIconSvg,
+  renderRoleIconSvg,
   STATUS_META,
   transitionButtonLabel,
 } from './icons.ts';
@@ -239,7 +240,7 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
         ${linksHtml}
 
         <div class="drawer-section">
-          <div class="section-label">Acciones permitidas (titular)</div>
+          <div class="section-label">Acciones permitidas (owner)</div>
           <div class="action-buttons">${allowedActionsHtml || '<span class="muted-text">Sin transiciones salientes disponibles</span>'}</div>
           ${
             blockedTransitionsHtml
@@ -258,7 +259,7 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
                 })()
               : '—'
           }</span></div>
-          <div><span class="meta-k">Agente</span><span class="meta-v inline-v">${renderAgentIconSvg(fm.agent)} ${AGENT_LABELS[fm.agent]}</span></div>
+          <div><span class="meta-k">Rol</span><span class="meta-v inline-v" title="${escapeHtmlText(formatRoleTooltip(fm.role, config))}">${renderRoleIconSvg(fm.role)} ${escapeHtmlText(formatRoleLabel(fm.role))}</span></div>
           <div><span class="meta-k">Tipo</span><span class="meta-v">${escapeHtmlText(fm.type)}</span></div>
           <div><span class="meta-k">Tamaño</span><span class="meta-v">${escapeHtmlText(fm.size)}</span></div>
           <div><span class="meta-k">Prioridad</span><span class="meta-v">${PRIORITY_LABELS[fm.priority]}</span></div>
@@ -318,7 +319,7 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
               id="comment-input"
               type="text"
               class="input"
-              placeholder="Añadir entrada al log como titular…"
+              placeholder="Añadir entrada al log como owner…"
               required
             />
             <button type="submit" class="btn btn-primary btn-sm">Registrar</button>

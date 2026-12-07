@@ -99,7 +99,9 @@ export function applyUiStatePatch(state: PanelAppState, patch: PanelUiState): vo
     state.collapsedListGroups = { ...patch.collapsedListGroups };
   }
   if (patch.filters !== undefined) {
-    state.filters = { ...DEFAULT_FILTERS, ...patch.filters };
+    const rawFilters = patch.filters as Partial<BoardFilters> & { agent?: string };
+    const { agent: _legacyAgent, ...restFilters } = rawFilters;
+    state.filters = { ...DEFAULT_FILTERS, ...restFilters };
   }
   if (patch.rejectedDragNotice !== undefined) {
     state.rejectedDrag = patch.rejectedDragNotice;

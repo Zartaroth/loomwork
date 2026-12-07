@@ -29,8 +29,12 @@ async function createTempBacklogRepo(): Promise<{ repoDir: string; backlogDir: s
     cwd: repoDir,
     disablePush: true,
     actorOverride: {
-      role: 'titular',
-      actor: 'titular',
+      role: 'owner',
+      tier: null,
+      actor: 'owner',
+      ownedTicketId: null,
+      rule: 'override',
+      worktree: null,
       sessionId: null,
       dispatchId: null,
       terminalHandle: null,
@@ -197,8 +201,8 @@ describe('worker activation and handlers', () => {
 
     const initial = await mock.request<BacklogSnapshot>('backlog.snapshot');
     expect(initial.status).toBe('ready');
-    expect(initial.actor.role).toBe('titular');
-    expect(initial.actor.actor).toBe('titular');
+    expect(initial.actor.role).toBe('owner');
+    expect(initial.actor.actor).toBe('owner');
     expect(initial.tickets).toHaveLength(0);
     expect(initial.epics).toEqual([]);
 
@@ -206,8 +210,12 @@ describe('worker activation and handlers', () => {
       cwd: repoDir,
       disablePush: true,
       actorOverride: {
-        role: 'opus',
-        actor: 'opus',
+        role: 'orchestrator',
+        tier: null,
+        actor: 'orchestrator',
+        ownedTicketId: null,
+        rule: 'override',
+        worktree: null,
         sessionId: null,
         dispatchId: null,
         terminalHandle: null,
@@ -224,7 +232,7 @@ describe('worker activation and handlers', () => {
       type: 'feature',
       phase: 0,
       area: ['api'],
-      agent: 'agy',
+      role: 'builder',
       size: 'M',
       priority: 'alta',
       deps: [],
@@ -239,7 +247,7 @@ describe('worker activation and handlers', () => {
       type: 'feature',
       phase: 0,
       area: ['panel'],
-      agent: 'sonnet',
+      role: 'solver',
       size: 'S',
       priority: 'media',
       deps: ['FIV-0001'],
@@ -262,7 +270,7 @@ describe('worker activation and handlers', () => {
     });
     expect(commented.ok).toBe(true);
     const fiv1 = commented.snapshot?.tickets.find((t) => t.frontmatter.id === 'FIV-0001');
-    expect(fiv1?.sections.log).toContain('titular · Comentario desde el panel del titular');
+    expect(fiv1?.sections.log).toContain('owner · Comentario desde el panel del titular');
 
     // Abrir tablero en grande crea .loomwork/tablero.fivoldboard (ignorado por git) y llama a editor.open
     const boardRes = await mock.request<{ ok: boolean; path?: string }>('backlog.openBoard');
@@ -284,18 +292,18 @@ describe('worker activation and handlers', () => {
     // Persistencia y fusión de collapsedListGroups y filters en storage (sin guardar selección)
     await mock.request('backlog.setUiState', {
       collapsedListGroups: { done: true },
-      filters: { phase: 0, agent: 'agy', area: 'all', type: 'all', priority: 'all', search: '' },
+      filters: { phase: 0, role: 'builder', area: 'all', type: 'all', priority: 'all', search: '' },
     });
     await mock.request('backlog.setUiState', { discardedExpanded: true });
     const savedUiState = await mock.request<{
       collapsedListGroups?: Record<string, boolean>;
       discardedExpanded?: boolean;
-      filters?: { agent?: string };
+      filters?: { role?: string };
       selectedTicketId?: unknown;
     }>('backlog.getUiState');
     expect(savedUiState.collapsedListGroups).toEqual({ done: true });
     expect(savedUiState.discardedExpanded).toBe(true);
-    expect(savedUiState.filters?.agent).toBe('agy');
+    expect(savedUiState.filters?.role).toBe('builder');
     expect(savedUiState.selectedTicketId).toBeUndefined();
 
     // Selección desde editor sin panel visible -> panelVisible: false, efímera (no se persiste)
