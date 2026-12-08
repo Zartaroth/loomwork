@@ -1,4 +1,4 @@
-import type { ActorName, TicketSize, TicketType } from './types.ts';
+import type { ActorName, TicketSize, TicketType } from '../shared/index.ts';
 
 /**
  * TDD policies allowed per ticket type and size (§9.3).

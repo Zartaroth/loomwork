@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import { parseBacklogConfig, serializeBacklogConfig } from '../codec.ts';
-import { BacklogError } from '../errors.ts';
-
-import { BacklogConfigV1Schema, BacklogConfigV2Schema, BacklogConfigV3Schema } from '../schema.ts';
+import { BacklogError } from '../../shared/index.ts';
+import {
+  BacklogConfigV1Schema,
+  BacklogConfigV2Schema,
+  BacklogConfigV3Schema,
+} from '../../legacy/index.ts';
 
 function validLoomworkV4Object(): Record<string, unknown> {
   return {

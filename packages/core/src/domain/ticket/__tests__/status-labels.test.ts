@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { buildBoardSummary } from '../../core/board.ts';
-import { buildBacklogConfig } from '../../core/init-config.ts';
-import { buildExpectedProjectFieldSpecs, formatStatusColumn } from '../../github/mapping.ts';
-import { buildDefaultStatuses, getStatusColumnLabel } from '../../index.ts';
+import { buildBoardSummary } from '../../../core/tickets/index.ts';
+import { buildBacklogConfig } from '../../../core/init/index.ts';
+import { buildExpectedProjectFieldSpecs, formatStatusColumn } from '../../../github/mapping.ts';
+import { buildDefaultStatuses, getStatusColumnLabel } from '../../../index.ts';
 
 describe('AC3: status column labels follow project language (en/es, fallback en)', () => {
   const expectedEs = [

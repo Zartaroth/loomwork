@@ -1,4 +1,4 @@
-import type { ActorRole, HistoryAction } from './types.ts';
+import type { ActorRole, HistoryAction } from '../shared/index.ts';
 
 /**
  * Actions of the declarative role matrix (§4.4).

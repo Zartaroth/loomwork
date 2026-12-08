@@ -1,4 +1,5 @@
-import { HISTORY_ACTIONS, type ActorName, type HistoryAction, type HistoryEntry } from './types.ts';
+import { HISTORY_ACTIONS, type ActorName, type HistoryAction } from '../shared/index.ts';
+import type { HistoryEntry } from './types.ts';
 
 /**
  * Forward compatibility of the history (LW-0030): actions that this

@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { buildBacklogConfig } from '../../core/init-config.ts';
+import { buildBacklogConfig } from '../../../core/init/index.ts';
+import { READY_SPEC } from '../../../test-support/ready-spec.ts';
 import {
   parseBacklogConfig,
   parseTicket,
   serializeBacklogConfig,
   serializeTicket,
-} from '../codec.ts';
-import { evaluateDefinitionOfReady } from '../readiness.ts';
+} from '../../index.ts';
+import { evaluateDefinitionOfReady } from '../../workflow/index.ts';
 import {
   DEFAULT_TDD_CONFIG,
   evaluateTicketCriticality,
@@ -15,8 +16,7 @@ import {
   resolveTddConfig,
   resolveTddRedAuthor,
 } from '../tdd.ts';
-import type { Ticket, TicketFrontmatter } from '../types.ts';
-import { READY_SPEC } from '../../test-support/ready-spec.ts';
+import type { Ticket, TicketFrontmatter } from '../../ticket/index.ts';
 
 function makeFrontmatter(overrides: Partial<TicketFrontmatter> = {}): TicketFrontmatter {
   return {

@@ -4,8 +4,8 @@ import {
   parseTicketSections,
   serializeTicket,
   serializeTicketSections,
-} from '../codec.ts';
-import { formatIssueBody } from '../../github/mapping.ts';
+} from '../../index.ts';
+import { formatIssueBody } from '../../../github/mapping.ts';
 
 function sampleFrontmatterYaml(extra = ''): string {
   return [

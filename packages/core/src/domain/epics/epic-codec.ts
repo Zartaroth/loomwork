@@ -1,19 +1,12 @@
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
-import { normalizeMarkdownBody } from './codec.ts';
-import { BacklogError } from './errors.ts';
+import {
+  BacklogError,
+  FRONTMATTER_REGEX,
+  formatZodIssues,
+  normalizeMarkdownBody,
+} from '../shared/index.ts';
 import { EpicFrontmatterSchema } from './schema.ts';
 import type { Epic, EpicFrontmatter, EpicHistoryEntry } from './types.ts';
-
-const FRONTMATTER_REGEX = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n([\s\S]*))?$/;
-
-function formatZodIssues(issues: ReadonlyArray<{ path: PropertyKey[]; message: string }>): string {
-  return issues
-    .map((issue) => {
-      const path = issue.path.length > 0 ? issue.path.map(String).join('.') : 'root';
-      return `${path}: ${issue.message}`;
-    })
-    .join('; ');
-}
 
 function normalizeEpicHistoryEntry(entry: EpicHistoryEntry): EpicHistoryEntry {
   const ordered: EpicHistoryEntry = {

@@ -1,4 +1,12 @@
 import path from 'node:path';
+import type {
+  ActorContext,
+  ActorName,
+  ActorRole,
+  TicketId,
+  TicketStatus,
+} from '../shared/index.ts';
+import type { TicketFrontmatter } from '../ticket/index.ts';
 import {
   ACTION_PERMISSIONS,
   type ActionPermissionSpec,
@@ -9,14 +17,6 @@ import {
   getOutgoingTransitions,
   type TransitionSpec,
 } from './state-machine.ts';
-import type {
-  ActorContext,
-  ActorName,
-  ActorRole,
-  TicketFrontmatter,
-  TicketId,
-  TicketStatus,
-} from './types.ts';
 
 export { ACTION_PERMISSIONS, type ActionPermissionSpec, type BacklogAction };
 

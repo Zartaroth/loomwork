@@ -3,7 +3,6 @@ import type {
   EpicStatus,
   HistoryAction,
   HistoryRuleVersion,
-  LegacyStatusConfig,
   PhaseConfig,
   RosterConfig,
   TicketArea,
@@ -15,7 +14,32 @@ import type {
   TicketSize,
   TicketStatus,
   TicketType,
-} from './types.ts';
+} from '../shared/index.ts';
+
+/**
+ * Legacy Spanish statuses (schema v1 and `.backlog/backlog.yaml`).
+ */
+// Spanish status keys as stored in v1 backlogs on disk. They must match that data, so they are not translated.
+export const LEGACY_SPANISH_STATUSES = [
+  'propuesta',
+  'backlog',
+  'listo',
+  'en-curso',
+  'bloqueado',
+  'en-revision',
+  'hecho',
+  'descartado',
+] as const;
+export type LegacySpanishStatus = (typeof LEGACY_SPANISH_STATUSES)[number];
+
+/**
+ * Status definition in `loomwork.yaml` v1 / `backlog.yaml`.
+ */
+export interface LegacyStatusConfig {
+  id: LegacySpanishStatus;
+  column: string;
+  description: string;
+}
 
 /**
  * Legacy assignable agents (schemas v1–v3, kept only for migrations).

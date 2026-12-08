@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  ConfigProjectSchema,
   EpicHistoryActionSchema,
   EpicIdSchema,
   EpicStatusSchema,
@@ -7,10 +8,8 @@ import {
   HistoryActionSchema,
   HistoryRuleVersionSchema,
   IsoTimestampSchema,
-  LegacyStatusesArraySchema,
   PhasesArraySchema,
   PlainObjectSchema,
-  ConfigProjectSchema,
   RosterEntrySchema,
   StatusesArraySchema,
   TicketAreaSchema,
@@ -18,13 +17,28 @@ import {
   TicketGithubRefSchema,
   TicketIdSchema,
   TicketPhaseSchema,
+  TicketPrefixSchema,
   TicketPrioritySchema,
   TicketSizeSchema,
   TicketStatusSchema,
   TicketTypeSchema,
-  TicketPrefixSchema,
-} from './schema-shared.ts';
-import { LEGACY_ACTOR_NAMES, LEGACY_ACTOR_ROLES, LEGACY_AGENT_NAMES } from './legacy-types.ts';
+} from '../shared/index.ts';
+import {
+  LEGACY_ACTOR_NAMES,
+  LEGACY_ACTOR_ROLES,
+  LEGACY_AGENT_NAMES,
+  LEGACY_SPANISH_STATUSES,
+} from './legacy-types.ts';
+
+export const LegacySpanishStatusSchema = z.enum(LEGACY_SPANISH_STATUSES);
+
+const LegacyStatusesArraySchema = z.array(
+  z.object({
+    id: LegacySpanishStatusSchema,
+    column: z.string().trim().min(1),
+    description: z.string().trim().min(1),
+  }),
+);
 
 export const LegacyAgentNameSchema = z.enum(LEGACY_AGENT_NAMES);
 export const LegacyActorNameSchema = z.enum(LEGACY_ACTOR_NAMES);

@@ -2,14 +2,25 @@ import {
   TICKET_SIZES,
   TICKET_TYPES,
   type ActorName,
-  type BacklogConfig,
-  type TddConfigInput,
-  type TddPolicyValue,
-  type TicketFrontmatter,
+  type TicketArea,
   type TicketSize,
-  type TicketTdd,
   type TicketType,
-} from './types.ts';
+} from '../shared/index.ts';
+import type { TddConfigInput, TddPolicyValue, TicketTdd } from './tdd-types.ts';
+
+interface TddConfigHolder {
+  tdd?: TddConfigInput;
+}
+
+interface TddTicketLike {
+  area: TicketArea[];
+  critical?: boolean;
+}
+
+interface TddRedHistoryHolder {
+  tdd?: TicketTdd;
+  history: ReadonlyArray<{ action: string; by?: ActorName }>;
+}
 
 export type ResolvedTddPolicy = Record<TicketType, Record<TicketSize, TddPolicyValue>>;
 
@@ -65,7 +76,7 @@ function cloneChecksMap(checks: Record<string, string[]> | undefined): Record<st
 /**
  * Resolves the `tdd` section of `loomwork.yaml` applying the defaults of §9.3 and §9.5.
  */
-export function resolveTddConfig(config: Pick<BacklogConfig, 'tdd'>): TddConfig {
+export function resolveTddConfig(config: TddConfigHolder): TddConfig {
   const input = config.tdd ?? {};
   const policy = {} as ResolvedTddPolicy;
   for (const type of TICKET_TYPES) {
@@ -94,7 +105,7 @@ export function resolveTddConfig(config: Pick<BacklogConfig, 'tdd'>): TddConfig 
 export function resolveTicketTddPolicy(
   type: TicketType,
   size: TicketSize,
-  config: Pick<BacklogConfig, 'tdd'>,
+  config: TddConfigHolder,
 ): TddPolicyValue {
   return resolveTddConfig(config).policy[type][size];
 }
@@ -233,8 +244,8 @@ export interface TicketCriticality {
  * Evaluates whether a ticket is critical according to `tdd.criticalAreas` and the `ticket.critical` override (§9.4).
  */
 export function evaluateTicketCriticality(
-  ticket: Pick<TicketFrontmatter, 'area' | 'critical'>,
-  config: Pick<BacklogConfig, 'tdd'>,
+  ticket: TddTicketLike,
+  config: TddConfigHolder,
 ): TicketCriticality {
   const criticalAreas = resolveTddConfig(config).criticalAreas;
   const matchedAreas = ticket.area.filter((area) => criticalAreas.includes(area));
@@ -250,10 +261,7 @@ export function evaluateTicketCriticality(
   return { critical: false, source: 'none', matchedAreas: [] };
 }
 
-export function isTicketCritical(
-  ticket: Pick<TicketFrontmatter, 'area' | 'critical'>,
-  config: Pick<BacklogConfig, 'tdd'>,
-): boolean {
+export function isTicketCritical(ticket: TddTicketLike, config: TddConfigHolder): boolean {
   return evaluateTicketCriticality(ticket, config).critical;
 }
 
@@ -271,9 +279,7 @@ export interface TddRedAuthor {
  * Extracts the author and dispatch of the red commit; for the legacy string format it looks at
  * the last `red` history entry (or returns an unknown author if it is missing).
  */
-export function resolveTddRedAuthor(
-  ticket: Pick<TicketFrontmatter, 'tdd' | 'history'>,
-): TddRedAuthor | null {
+export function resolveTddRedAuthor(ticket: TddRedHistoryHolder): TddRedAuthor | null {
   const red = ticket.tdd?.red;
   if (!red) {
     return null;

@@ -1,9 +1,9 @@
-import {
-  TICKET_STATUSES,
-  type BacklogConfig,
-  type StatusConfig,
-  type TicketStatus,
-} from './types.ts';
+import { TICKET_STATUSES, type StatusConfig, type TicketStatus } from '../shared/index.ts';
+
+interface StatusConfigHolder {
+  project: { language: string };
+  statuses: StatusConfig[];
+}
 
 export type SupportedStatusLanguage = 'en' | 'es';
 
@@ -135,7 +135,7 @@ export function buildDefaultStatuses(language?: string | null): StatusConfig[] {
  */
 export function getStatusColumnLabel(
   status: TicketStatus,
-  languageOrConfig?: string | Pick<BacklogConfig, 'project' | 'statuses'> | null,
+  languageOrConfig?: string | StatusConfigHolder | null,
 ): string {
   if (languageOrConfig && typeof languageOrConfig === 'object') {
     const configured = languageOrConfig.statuses.find((s) => s.id === status);

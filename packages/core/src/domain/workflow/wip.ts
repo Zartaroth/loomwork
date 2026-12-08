@@ -1,10 +1,6 @@
-import type {
-  ActorContext,
-  BacklogConfig,
-  TicketFrontmatter,
-  TicketId,
-  TicketStatus,
-} from './types.ts';
+import type { BacklogConfig } from '../config/index.ts';
+import type { ActorContext, TicketId, TicketStatus } from '../shared/index.ts';
+import type { TicketFrontmatter } from '../ticket/index.ts';
 
 /**
  * WIP limits (§4.6), configured in the `wip` section of `loomwork.yaml`. Pure functions:

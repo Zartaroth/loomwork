@@ -1,4 +1,4 @@
-import type { ActorRole, TicketSize, TicketStatus } from './types.ts';
+import type { ActorRole, TicketSize, TicketStatus } from '../shared/index.ts';
 
 /**
  * Declarative definition of a valid transition in the state machine (§4.3 and §4.4).

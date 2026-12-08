@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { buildBacklogConfig } from '../../core/init-config.ts';
-import { FIVOLD_INIT_OPTIONS } from '../../test-support/fivold.ts';
-
+import { buildBacklogConfig } from '../../../core/init/index.ts';
+import { FIVOLD_INIT_OPTIONS } from '../../../test-support/fivold.ts';
 import {
+  BacklogConfigSchema,
+  BacklogError,
+  TicketFrontmatterSchema,
   parseBacklogConfig,
   parseTicket,
   serializeBacklogConfig,
   serializeTicket,
   serializeTicketSections,
-} from '../codec.ts';
-import { BacklogError } from '../errors.ts';
-import { BacklogConfigSchema, TicketFrontmatterSchema } from '../schema.ts';
-import type { Ticket } from '../types.ts';
+  type Ticket,
+} from '../../index.ts';
 
 const DEFAULT_BACKLOG_CONFIG = buildBacklogConfig(FIVOLD_INIT_OPTIONS);
 

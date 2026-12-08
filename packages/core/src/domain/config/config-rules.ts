@@ -1,5 +1,20 @@
-import { BacklogError } from './errors.ts';
-import type { BacklogConfig, TicketFrontmatter } from './types.ts';
+import {
+  BacklogError,
+  type TicketArea,
+  type TicketId,
+  type TicketPhase,
+  type TicketRole,
+} from '../shared/index.ts';
+import type { BacklogConfig } from './types.ts';
+
+export interface TicketConfigValidationTarget {
+  id: TicketId;
+  area: TicketArea[];
+  phase: TicketPhase;
+  deps: TicketId[];
+  parent: TicketId | null;
+  role: TicketRole;
+}
 
 /**
  * Regular expression of the ticket ids of a given backlog (`<PREFIX>-NNNN`, ≥ 4 digits).
@@ -31,7 +46,7 @@ export function assertTicketIdMatchesPrefix(id: string, prefix: string): void {
  * Returns a list of problems, empty if the ticket is consistent.
  */
 export function validateTicketAgainstConfig(
-  fm: Pick<TicketFrontmatter, 'id' | 'area' | 'phase' | 'deps' | 'parent' | 'role'>,
+  fm: TicketConfigValidationTarget,
   config: BacklogConfig,
 ): string[] {
   const problems: string[] = [];

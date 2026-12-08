@@ -1,5 +1,5 @@
+import type { TicketStatus } from '../shared/index.ts';
 import type { TransitionSpec } from './state-machine.ts';
-import type { TicketStatus } from './types.ts';
 
 /**
  * Schema v1 transition table translated to the English identifiers.

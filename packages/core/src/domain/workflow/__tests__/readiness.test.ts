@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { buildBacklogConfig } from '../../../core/init/index.ts';
+import { BacklogConfigSchema, type TicketFrontmatter, type TicketId } from '../../index.ts';
 import {
   DEFAULT_DOR_CONFIG,
   evaluateDefinitionOfReady,
@@ -7,9 +9,6 @@ import {
   resolveDorConfig,
 } from '../readiness.ts';
 import { DEFAULT_WIP_CONFIG, resolveWipConfig } from '../wip.ts';
-import { BacklogConfigSchema } from '../schema.ts';
-import { buildBacklogConfig } from '../../core/init-config.ts';
-import type { TicketFrontmatter, TicketId } from '../types.ts';
 
 const READY_SPEC = [
   '### Objective',

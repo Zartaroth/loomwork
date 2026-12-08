@@ -1,4 +1,4 @@
-import type { TicketId } from './types.ts';
+import type { TicketId } from '../shared/index.ts';
 
 export const VERIFY_OWNED_REPORT_SUBSECTIONS = ['### Test contract', '### Evidence'] as const;
 

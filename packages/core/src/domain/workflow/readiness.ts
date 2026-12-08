@@ -1,5 +1,7 @@
-import { evaluateTicketCriticality } from './tdd.ts';
-import type { BacklogConfig, TicketFrontmatter, TicketId, TicketSize } from './types.ts';
+import type { BacklogConfig } from '../config/index.ts';
+import type { TicketId, TicketSize } from '../shared/index.ts';
+import { evaluateTicketCriticality } from '../tdd/index.ts';
+import type { TicketFrontmatter } from '../ticket/index.ts';
 
 /**
  * Definition of Ready (§4.5), configured in the `dor` section of `loomwork.yaml`. Pure

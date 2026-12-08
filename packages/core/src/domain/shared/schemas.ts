@@ -1,13 +1,14 @@
 import { z } from 'zod';
 import {
+  ACTOR_ROLES,
   EPIC_HISTORY_ACTIONS,
   EPIC_STATUSES,
   HISTORY_ACTIONS,
-  LEGACY_SPANISH_STATUSES,
   TICKET_PRIORITIES,
   TICKET_SIZES,
   TICKET_STATUSES,
   TICKET_TYPES,
+  type ActorName,
   type EpicId,
   type TicketId,
 } from './types.ts';
@@ -17,6 +18,24 @@ export const TICKET_ID_REGEX = /^[A-Z][A-Z0-9]{1,9}-\d{4,}$/;
 export const EPIC_ID_REGEX = /^EPIC-\d{2,}$/;
 export const TICKET_AREA_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const BCP47_LANGUAGE_REGEX = /^[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{1,8})*$/;
+export const ROSTER_KEY_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const ACTOR_NAME_REGEX = /^(?:owner|orchestrator|system|worker:[a-z0-9]+(?:-[a-z0-9]+)*)$/;
+export const GIT_SHA_REGEX = /^[0-9a-f]{7,64}$/i;
+
+export function isValidActorName(value: string): value is ActorName {
+  return ACTOR_NAME_REGEX.test(value);
+}
+
+export function isValidRepoRelativePath(value: string): boolean {
+  if (value.length === 0 || value.includes('\0') || value.includes('\\')) {
+    return false;
+  }
+  if (value.startsWith('/') || value.endsWith('/')) {
+    return false;
+  }
+  const segments = value.split('/');
+  return segments.every((seg) => seg.length > 0 && seg !== '.' && seg !== '..');
+}
 
 export const EpicIdSchema = z
   .string()
@@ -49,11 +68,30 @@ export const TicketAreaSchema = z
 export const TicketSizeSchema = z.enum(TICKET_SIZES);
 export const TicketPrioritySchema = z.enum(TICKET_PRIORITIES);
 export const TicketStatusSchema = z.enum(TICKET_STATUSES);
-export const LegacySpanishStatusSchema = z.enum(LEGACY_SPANISH_STATUSES);
 export const HistoryActionSchema = z.enum(HISTORY_ACTIONS);
 export const HistoryRuleVersionSchema = z.literal('v1');
 export const PhaseIdSchema = z.number().int().nonnegative();
 export const TicketPhaseSchema = PhaseIdSchema.nullable();
+
+export const TicketRoleSchema = z
+  .string()
+  .trim()
+  .regex(ROSTER_KEY_REGEX, 'The role must be lowercase kebab-case (e.g. builder).');
+
+export const ActorNameSchema = z
+  .string()
+  .regex(
+    ACTOR_NAME_REGEX,
+    'The actor must be owner, orchestrator, system or worker:<tier> (in kebab-case).',
+  )
+  .transform((value) => value as ActorName);
+
+export const ActorRoleSchema = z.enum(ACTOR_ROLES);
+
+export const TicketCreatedSchema = z.object({
+  at: IsoTimestampSchema,
+  by: ActorNameSchema,
+});
 
 export const TicketAssigneeSchema = z.object({
   dispatch: z.string().min(1).nullable(),
@@ -65,6 +103,14 @@ export const TicketGithubRefSchema = z.object({
   issue: z.number().int().positive(),
   item: z.string().min(1).nullable().default(null),
 });
+
+export const RepoRelativePathSchema = z.string().trim().refine(isValidRepoRelativePath, {
+  message: 'The path must be relative to the repository (no "/", "./" or "..").',
+});
+
+export const GitShaSchema = z
+  .string()
+  .regex(GIT_SHA_REGEX, 'The commit SHA must be hexadecimal (7-64 characters).');
 
 export const PhaseConfigSchema = z.object({
   id: PhaseIdSchema,
@@ -108,14 +154,6 @@ export const PhasesArraySchema = z
 export const StatusesArraySchema = z.array(
   z.object({
     id: TicketStatusSchema,
-    column: z.string().trim().min(1),
-    description: z.string().trim().min(1),
-  }),
-);
-
-export const LegacyStatusesArraySchema = z.array(
-  z.object({
-    id: LegacySpanishStatusSchema,
     column: z.string().trim().min(1),
     description: z.string().trim().min(1),
   }),

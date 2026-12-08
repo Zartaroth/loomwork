@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { BacklogError } from './errors.ts';
+import { BacklogError } from '../shared/index.ts';
 
 const StrykerLocationPointSchema = z.object({
   line: z.number().int().nonnegative(),

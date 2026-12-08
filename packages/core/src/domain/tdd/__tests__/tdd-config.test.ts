@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { buildBacklogConfig } from '../../core/init-config.ts';
+import { buildBacklogConfig } from '../../../core/init/index.ts';
 import {
   parseBacklogConfig,
   parseTicket,
   serializeBacklogConfig,
   serializeTicket,
   serializeTicketSections,
-} from '../codec.ts';
-import { upsertReportSubsection } from '../test-contract.ts';
+  type Ticket,
+} from '../../index.ts';
+import { upsertReportSubsection } from '../report-sections.ts';
 import {
   DEFAULT_TDD_CONFIG,
   matchesTestFilePatterns,
@@ -16,7 +17,6 @@ import {
   resolveTicketTddPolicy,
   substituteCommandPlaceholders,
 } from '../tdd.ts';
-import type { Ticket } from '../types.ts';
 
 describe('tdd config and helpers', () => {
   it('resolves SDD §9.3 defaults when tdd section is missing', () => {

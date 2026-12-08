@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extractReportSubsection, upsertReportSubsection } from '../test-contract.ts';
+import { extractReportSubsection, upsertReportSubsection } from '../report-sections.ts';
 import {
   buildCompactTestSummaryLine,
   extractTestFailures,
