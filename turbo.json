@@ -6,6 +6,7 @@
       "dependsOn": ["^build"],
       "outputs": [
         "dist/**",
+        "src/page/page-html.generated.ts",
         "vendor/backlog-core.mjs",
         "worker/worker.mjs",
         "panel/app.js",
@@ -49,6 +50,18 @@
     },
     "loomwork#test": {
       "dependsOn": ["^build", "build", "@loomwork/core#test"],
+      "inputs": ["$TURBO_DEFAULT$", ".env", ".env.*"]
+    },
+    "@loomwork/web#test:unit": {
+      "dependsOn": ["^build", "build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env", ".env.*"]
+    },
+    "@loomwork/web#test:integration": {
+      "dependsOn": ["^build", "build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env", ".env.*"]
+    },
+    "@loomwork/web#test": {
+      "dependsOn": ["^build", "build"],
       "inputs": ["$TURBO_DEFAULT$", ".env", ".env.*"]
     },
     "test": {
