@@ -1,9 +1,9 @@
-import { BacklogError } from '../domain/errors.ts';
-import type { BacklogConfig, TicketGithubRef, TicketId } from '../domain/types.ts';
-import { createSystemActorContext, type BacklogService } from '../core/service.ts';
-import type { TicketGithubRefUpdate } from '../core/service-types.ts';
-import { withSyncLockOrCoalesce } from '../infra/lock.ts';
-import { assertBacklogInitialized } from '../infra/worktree.ts';
+import { BacklogError } from '../domain/index.ts';
+import type { BacklogConfig, TicketGithubRef, TicketId } from '../domain/index.ts';
+import { createSystemActorContext, type BacklogService } from '../core/index.ts';
+import type { TicketGithubRefUpdate } from '../core/index.ts';
+import { withSyncLockOrCoalesce } from '../infra/index.ts';
+import { assertBacklogInitialized } from '../infra/index.ts';
 import {
   buildDesiredIssueSnapshot,
   computeIssueDiff,

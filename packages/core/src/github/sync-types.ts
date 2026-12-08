@@ -1,6 +1,6 @@
-import type { BacklogService } from '../core/service.ts';
-import type { BacklogConfig, TicketId } from '../domain/types.ts';
-import type { SyncLockOptions } from '../infra/lock.ts';
+import type { BacklogService } from '../core/index.ts';
+import type { BacklogConfig, TicketId } from '../domain/index.ts';
+import type { SyncLockOptions } from '../infra/index.ts';
 import { parseGitHubRemoteUrl } from './mapping.ts';
 
 export interface SyncOptions {

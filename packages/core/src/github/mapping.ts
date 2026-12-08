@@ -1,5 +1,5 @@
-import { parsePlanTasks } from '../domain/sections.ts';
-import { getStatusColumnLabel } from '../domain/status-labels.ts';
+import { parsePlanTasks } from '../domain/index.ts';
+import { getStatusColumnLabel } from '../domain/index.ts';
 import type {
   BacklogConfig,
   PhaseConfig,
@@ -9,7 +9,7 @@ import type {
   TicketSize,
   TicketStatus,
   TicketType,
-} from '../domain/types.ts';
+} from '../domain/index.ts';
 import type {
   GitHubIssue,
   GitHubIssueUpdateInput,
