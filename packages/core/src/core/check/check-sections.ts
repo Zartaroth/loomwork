@@ -3,8 +3,8 @@ import {
   inspectTicketSections,
   parseLogEntries,
   parsePlanTasks,
-} from '../domain/sections.ts';
-import type { Ticket } from '../domain/types.ts';
+  type Ticket,
+} from '../../domain/index.ts';
 import type { CheckIssue } from './check.ts';
 
 const FRONTMATTER_BODY_REGEX = /^---\r?\n[\s\S]*?\r?\n---(?:\r?\n([\s\S]*))?$/;

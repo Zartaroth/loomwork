@@ -4,11 +4,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, describe, expect, it } from 'vitest';
-import { runBacklogCheck } from '../check.ts';
-import { BacklogService } from '../service.ts';
-import { BacklogError } from '../../domain/errors.ts';
-import type { ActorContext } from '../../domain/types.ts';
-import { READY_SPEC } from '../../test-support/ready-spec.ts';
+import { BacklogError, type ActorContext } from '../../../domain/index.ts';
+import { READY_SPEC } from '../../../test-support/ready-spec.ts';
+import { runBacklogCheck } from '../../check/index.ts';
+import { BacklogService } from '../../service/index.ts';
 
 const execFileAsync = promisify(execFile);
 const tempDirs: string[] = [];

@@ -4,9 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, describe, expect, it } from 'vitest';
-import { BacklogError } from '../../domain/errors.ts';
-import type { ActorContext } from '../../domain/types.ts';
-import { BacklogService } from '../service.ts';
+import { BacklogError, type ActorContext } from '../../../domain/index.ts';
+import { BacklogService } from '../../service/index.ts';
 
 const execFileAsync = promisify(execFile);
 const tempDirs: string[] = [];

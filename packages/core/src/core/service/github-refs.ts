@@ -1,23 +1,18 @@
-import type { ActorContext, BacklogConfig, Ticket, TicketId } from '../domain/types.ts';
-import { LOOMWORK_CONFIG_FILE } from '../infra/storage-constants.ts';
+import type { ActorContext, BacklogConfig, Ticket, TicketId } from '../../domain/index.ts';
 import {
+  LOOMWORK_CONFIG_FILE,
   readBacklogConfig,
   readTicket,
   ticketRelativePath,
   writeBacklogConfig,
   writeTicket,
-} from '../infra/storage.ts';
+} from '../../infra/index.ts';
 import type {
+  CommitAndPushFn,
   SaveGithubConfigResult,
   SaveTicketGithubRefsResult,
   TicketGithubRefUpdate,
-} from './service-types.ts';
-
-export type CommitAndPushFn = (
-  backlogDir: string,
-  paths: readonly string[],
-  message: string,
-) => Promise<{ commitSha: string | null; pushStarted: boolean; retriedPendingPush: boolean }>;
+} from '../shared/index.ts';
 
 /**
  * Builds the `system` actor context for automatic transitions and sync commits.

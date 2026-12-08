@@ -1,9 +1,13 @@
-import { isNonTransitionHistoryAction } from '../domain/action-permissions.ts';
-import { isForeignHistoryEntry } from '../domain/history-entry.ts';
-import { ACTION_PERMISSIONS, actorNameToRole } from '../domain/permissions.ts';
-import { findTransitionSpec } from '../domain/state-machine.ts';
-import { isTicketStatus, type TicketFrontmatter } from '../domain/types.ts';
-import { findV1TransitionSpec } from '../domain/v1-state-machine.ts';
+import {
+  ACTION_PERMISSIONS,
+  actorNameToRole,
+  findTransitionSpec,
+  findV1TransitionSpec,
+  isForeignHistoryEntry,
+  isNonTransitionHistoryAction,
+  isTicketStatus,
+  type TicketFrontmatter,
+} from '../../domain/index.ts';
 import type { CheckIssue } from './check.ts';
 
 export interface HistoryValidation {

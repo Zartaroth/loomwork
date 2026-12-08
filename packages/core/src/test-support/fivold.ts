@@ -1,4 +1,4 @@
-import type { BacklogInitOptions } from '../core/init-config.ts';
+import type { BacklogInitOptions } from '../core/init/index.ts';
 
 /**
  * Fivold vocabulary (prefix, areas and phases) for the tests that exercise a backlog

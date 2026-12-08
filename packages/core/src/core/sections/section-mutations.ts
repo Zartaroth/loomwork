@@ -1,15 +1,41 @@
-import { BacklogError } from '../domain/errors.ts';
-import { canActorPerformAction } from '../domain/permissions.ts';
 import {
+  BacklogError,
+  VERIFY_OWNED_REPORT_SUBSECTIONS,
   appendLogEntry,
+  canActorPerformAction,
+  extractReportSubsection,
   parsePlanTasks,
   serializeTicketSections,
   setPlanTaskState,
   unwrapLeadingSectionHeading,
-} from '../domain/sections.ts';
-import { extractReportSubsection, upsertReportSubsection } from '../domain/test-contract.ts';
-import { VERIFY_OWNED_REPORT_SUBSECTIONS } from '../domain/test-runner.ts';
-import type { ActorContext, Ticket, TicketSections } from '../domain/types.ts';
+  upsertReportSubsection,
+  type ActorContext,
+  type Ticket,
+  type TicketId,
+  type TicketSections,
+} from '../../domain/index.ts';
+import {
+  saveAndCommitTicketOp,
+  type MutationResult,
+  type ServiceRuntime,
+} from '../shared/index.ts';
+
+export function executeSectionUpdate(
+  rt: ServiceRuntime,
+  owner: string,
+  id: TicketId,
+  mutate: (ticket: Ticket, actor: ActorContext, ts: string) => Ticket,
+  verb: string,
+): Promise<MutationResult> {
+  return rt.mutateTicket(owner, id, (ticket, { backlogDir, actor, timestamp }) =>
+    saveAndCommitTicketOp(
+      backlogDir,
+      mutate(ticket, actor, timestamp),
+      `${id} ${verb} [${actor.actor}]`,
+      rt.commitFn,
+    ),
+  );
+}
 
 export function applyPlanToTicket(
   ticket: Ticket,

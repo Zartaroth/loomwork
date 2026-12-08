@@ -2,12 +2,15 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { SerializableTicket } from '../../domain/codec.ts';
-import { serializeBacklogConfig, serializeTicket } from '../../domain/codec.ts';
-import type { TicketFrontmatter } from '../../domain/types.ts';
+import {
+  serializeBacklogConfig,
+  serializeTicket,
+  type SerializableTicket,
+  type TicketFrontmatter,
+} from '../../../domain/index.ts';
+import { FIVOLD_INIT_OPTIONS } from '../../../test-support/fivold.ts';
+import { buildBacklogConfig } from '../../init/index.ts';
 import { runBacklogCheck } from '../check.ts';
-import { buildBacklogConfig } from '../init-config.ts';
-import { FIVOLD_INIT_OPTIONS } from '../../test-support/fivold.ts';
 
 const DEFAULT_BACKLOG_CONFIG = buildBacklogConfig(FIVOLD_INIT_OPTIONS);
 

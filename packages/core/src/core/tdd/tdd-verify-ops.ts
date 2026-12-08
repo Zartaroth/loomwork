@@ -1,25 +1,34 @@
-import { BacklogError } from '../domain/errors.ts';
-import { canActorPerformAction } from '../domain/permissions.ts';
-import { serializeTicketSections } from '../domain/sections.ts';
-import { getTddRedSha, resolveTddConfig, type TddConfig } from '../domain/tdd.ts';
 import {
+  BacklogError,
+  canActorPerformAction,
   evaluateTestFileContract,
+  getTddRedSha,
+  renderEvidenceSection,
   renderTestContractSection,
+  resolveTddConfig,
+  serializeTicketSections,
   upsertReportSubsection,
   type ContractFileResult,
-} from '../domain/test-contract.ts';
-import { renderEvidenceSection, type VerifyEvidenceEntry } from '../domain/test-runner.ts';
-import type { Ticket, TicketId, TicketTdd, TicketTddUnlock } from '../domain/types.ts';
+  type TddConfig,
+  type Ticket,
+  type TicketId,
+  type TicketTdd,
+  type TicketTddUnlock,
+  type VerifyEvidenceEntry,
+} from '../../domain/index.ts';
 import {
   findRebasedCommitByPatchId,
   findRenamedContractTarget,
   getCodeHeadInfo,
   isCommitAncestor,
   readFileAtCodeCommit,
-} from '../infra/code-git.ts';
-import type { BacklogLocations } from '../infra/worktree.ts';
-import type { CommitAndPushFn } from './service-ops.ts';
-import type { LockedBacklogContext, VerifyContractResult } from './service-types.ts';
+  type BacklogLocations,
+} from '../../infra/index.ts';
+import type {
+  CommitAndPushFn,
+  LockedBacklogContext,
+  VerifyContractResult,
+} from '../shared/index.ts';
 import { ensureRunsGitignored, resolveCodeWorktreeDir, saveAndCommitTddTicket } from './tdd-ops.ts';
 import { executeVerifyEvidenceRuns, type TddWorkflowHost } from './test-runner-ops.ts';
 

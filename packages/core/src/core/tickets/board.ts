@@ -1,12 +1,13 @@
-import { summarizeWip, type WipSummary } from '../domain/wip.ts';
-import { getStatusColumnLabel } from '../domain/status-labels.ts';
 import {
   TICKET_STATUSES,
+  getStatusColumnLabel,
+  summarizeWip,
   type BacklogConfig,
   type TicketFrontmatter,
   type TicketPhase,
   type TicketStatus,
-} from '../domain/types.ts';
+  type WipSummary,
+} from '../../domain/index.ts';
 
 export interface BoardColumn {
   status: TicketStatus;

@@ -1,8 +1,7 @@
-import type { ContractFileResult } from '../domain/test-contract.ts';
-import type { VerifyEvidenceEntry } from '../domain/test-runner.ts';
 import type {
   ActorContext,
   BacklogConfig,
+  ContractFileResult,
   Epic,
   EpicFrontmatter,
   EpicId,
@@ -19,10 +18,9 @@ import type {
   TicketSize,
   TicketStatus,
   TicketType,
-} from '../domain/types.ts';
-import type { ActorResolutionPort, OrcaCliPort } from '../infra/actor.ts';
-import type { GitPort } from '../infra/git.ts';
-import type { LockOptions } from '../infra/lock.ts';
+  VerifyEvidenceEntry,
+} from '../../domain/index.ts';
+import type { ActorResolutionPort, GitPort, LockOptions, OrcaCliPort } from '../../infra/index.ts';
 
 export interface BacklogServiceOptions {
   cwd?: string;

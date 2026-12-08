@@ -1,34 +1,25 @@
-import { normalizeMarkdownBody } from '../domain/codec.ts';
-import { BacklogError } from '../domain/errors.ts';
-import { canActorPerformAction } from '../domain/permissions.ts';
-import { EPIC_ID_REGEX } from '../domain/schema.ts';
 import {
-  TICKET_STATUSES,
+  BacklogError,
+  EPIC_ID_REGEX,
+  canActorPerformAction,
+  normalizeMarkdownBody,
   type ActorContext,
   type BacklogConfig,
   type Epic,
   type EpicFrontmatter,
   type EpicId,
-  type TicketFrontmatter,
   type TicketPhase,
-  type TicketStatus,
-} from '../domain/types.ts';
-import { epicRelativePath, readAllEpics, readEpic, writeEpic } from '../infra/epic-storage.ts';
-import { allocateNextEpicId } from '../infra/id-allocator.ts';
-import { readAllTickets } from '../infra/storage.ts';
-import type { CommitAndPushFn } from './service-ops.ts';
+} from '../../domain/index.ts';
+import { allocateNextEpicId, epicRelativePath, writeEpic } from '../../infra/index.ts';
 import type {
+  CommitAndPushFn,
   CreateEpicInput,
   EditEpicInput,
-  EpicDetail,
-  EpicListEntry,
   EpicMutationResult,
-  EpicProgress,
-  ListEpicsFilter,
   LockedBacklogContext,
-} from './service-types.ts';
+} from '../shared/index.ts';
 
-function assertCanManageEpics(actor: ActorContext): void {
+export function assertCanManageEpics(actor: ActorContext): void {
   const perm = canActorPerformAction('epic', actor);
   if (!perm.allowed) {
     throw new BacklogError('PERMISSION_DENIED', perm.reason);
@@ -51,27 +42,6 @@ function assertValidEpicPhase(phase: TicketPhase | undefined, config: BacklogCon
       `Phase ${phase} does not exist in the configuration (phases: ${config.phases.map((p) => p.id).join(', ')}).`,
     );
   }
-}
-
-/**
- * Computes the progress of an epic: tickets in `done` over tickets not `discarded`.
- */
-export function computeEpicProgress(
-  epicId: EpicId,
-  tickets: readonly TicketFrontmatter[],
-): EpicProgress {
-  let done = 0;
-  let total = 0;
-  for (const ticket of tickets) {
-    if (ticket.epic !== epicId || ticket.status === 'discarded') {
-      continue;
-    }
-    total += 1;
-    if (ticket.status === 'done') {
-      done += 1;
-    }
-  }
-  return { done, total };
 }
 
 async function saveAndCommitEpicOp(
@@ -304,64 +274,4 @@ export async function executeReopenEpic(
     `${id} reopen epic [${ctx.actor.actor}]`,
     commitAndPush,
   );
-}
-
-export async function queryEpicsList(
-  backlogDir: string,
-  filter: ListEpicsFilter,
-  resolveActor: (tickets: readonly TicketFrontmatter[]) => Promise<ActorContext>,
-): Promise<EpicListEntry[]> {
-  const [epics, tickets] = await Promise.all([
-    readAllEpics(backlogDir),
-    readAllTickets(backlogDir),
-  ]);
-  const ticketFms = tickets.map((t) => t.frontmatter);
-  const actor = await resolveActor(ticketFms);
-  assertCanManageEpics(actor);
-
-  return epics
-    .filter((e) => (filter.status !== undefined ? e.frontmatter.status === filter.status : true))
-    .map((epic) => ({
-      epic,
-      progress: computeEpicProgress(epic.frontmatter.id, ticketFms),
-    }));
-}
-
-export async function queryEpicDetail(
-  backlogDir: string,
-  id: EpicId,
-  resolveActor: (tickets: readonly TicketFrontmatter[]) => Promise<ActorContext>,
-): Promise<EpicDetail> {
-  assertValidEpicId(id);
-  const [epic, tickets] = await Promise.all([readEpic(backlogDir, id), readAllTickets(backlogDir)]);
-  const ticketFms = tickets.map((t) => t.frontmatter);
-  const actor = await resolveActor(ticketFms);
-  assertCanManageEpics(actor);
-
-  const epicTickets = ticketFms.filter((t) => t.epic === id);
-  const ticketsByStatus = Object.fromEntries(
-    TICKET_STATUSES.map((status) => [status, [] as TicketFrontmatter[]]),
-  ) as Record<TicketStatus, TicketFrontmatter[]>;
-  for (const ticket of epicTickets) {
-    ticketsByStatus[ticket.status].push(ticket);
-  }
-
-  return {
-    epic,
-    progress: computeEpicProgress(id, ticketFms),
-    tickets: epicTickets,
-    ticketsByStatus,
-  };
-}
-
-export async function resolveEpicSummary(
-  backlogDir: string,
-  id: EpicId,
-): Promise<{ id: EpicId; title: string } | null> {
-  try {
-    const epic = await readEpic(backlogDir, id);
-    return { id: epic.frontmatter.id, title: epic.frontmatter.title };
-  } catch {
-    return null;
-  }
 }

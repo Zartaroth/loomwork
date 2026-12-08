@@ -5,11 +5,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { afterEach, describe, expect, it } from 'vitest';
-import { BacklogError, BacklogService, type ActorContext, type TicketId } from '../../index.ts';
-import { readBacklogConfig, writeBacklogConfig } from '../../infra/storage.ts';
+import { BacklogError, BacklogService, type ActorContext, type TicketId } from '../../../index.ts';
+import { readBacklogConfig, writeBacklogConfig } from '../../../infra/index.ts';
 
 const execFileAsync = promisify(execFile);
-const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../..');
+const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../../..');
 const LW_SCRIPT = path.join(ROOT_DIR, 'scripts/lw.mjs');
 const tempRoots: string[] = [];
 

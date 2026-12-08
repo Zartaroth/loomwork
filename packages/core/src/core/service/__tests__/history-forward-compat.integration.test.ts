@@ -10,8 +10,8 @@ import {
   serializeTicket,
   type ActorContext,
   type TicketId,
-} from '../../index.ts';
-import { READY_SPEC } from '../../test-support/ready-spec.ts';
+} from '../../../index.ts';
+import { READY_SPEC } from '../../../test-support/ready-spec.ts';
 
 const execFileAsync = promisify(execFile);
 const tempRoots: string[] = [];

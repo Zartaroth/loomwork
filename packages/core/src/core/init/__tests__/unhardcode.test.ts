@@ -9,23 +9,28 @@ import {
   serializeBacklogConfig,
   serializeTicket,
   type SerializableTicket,
-} from '../../domain/codec.ts';
-import type { TicketFrontmatter } from '../../domain/types.ts';
-import { allocateNextTicketId } from '../../infra/id-allocator.ts';
-import { LOOMWORK_CONFIG_FILE } from '../../infra/storage-constants.ts';
-import { convertLegacyConfigToLoomwork } from '../../migrations/0001-backlog-to-loomwork.ts';
+  type TicketFrontmatter,
+} from '../../../domain/index.ts';
+import { LOOMWORK_CONFIG_FILE, allocateNextTicketId } from '../../../infra/index.ts';
+import { convertLegacyConfigToLoomwork } from '../../../migrations/0001-backlog-to-loomwork.ts';
 import {
   migrateV1ConfigToV2,
   migrateV1TicketContent,
-} from '../../migrations/0002-english-states.ts';
-import { migrateV2ConfigToV3, migrateV2TicketToV3 } from '../../migrations/0003-ticket-sections.ts';
-import { migrateV3ConfigToV4, migrateV3TicketToV4 } from '../../migrations/0004-generic-roles.ts';
-import { runBacklogCheck } from '../check.ts';
+} from '../../../migrations/0002-english-states.ts';
+import {
+  migrateV2ConfigToV3,
+  migrateV2TicketToV3,
+} from '../../../migrations/0003-ticket-sections.ts';
+import {
+  migrateV3ConfigToV4,
+  migrateV3TicketToV4,
+} from '../../../migrations/0004-generic-roles.ts';
+import { runBacklogCheck } from '../../check/index.ts';
 import { buildBacklogConfig, deriveTicketPrefix } from '../init-config.ts';
 
 const FIXTURE_DIR = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
-  'fixtures/fivold-backlog',
+  '../../../test-support/fixtures/fivold-backlog',
 );
 const tempDirs: string[] = [];
 

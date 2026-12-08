@@ -5,13 +5,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { afterEach, describe, expect, it } from 'vitest';
-import { BacklogService, type ActorContext } from '../../index.ts';
-import { READY_SPEC } from '../../test-support/ready-spec.ts';
+import { BacklogService, type ActorContext } from '../../../index.ts';
+import { READY_SPEC } from '../../../test-support/ready-spec.ts';
 
 const execFileAsync = promisify(execFile);
 const tempRoots: string[] = [];
 
-const CORE_PKG_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+const CORE_PKG_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 
 afterEach(async () => {
   await Promise.all(tempRoots.splice(0).map((dir) => fs.rm(dir, { recursive: true, force: true })));

@@ -4,8 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, describe, expect, it } from 'vitest';
-import { BacklogService, type ActorContext } from '../../index.ts';
-import { FIVOLD_INIT_OPTIONS } from '../../test-support/fivold.ts';
+import { BacklogService, type ActorContext } from '../../../index.ts';
+import { FIVOLD_INIT_OPTIONS } from '../../../test-support/fivold.ts';
 
 const execFileAsync = promisify(execFile);
 const tempRoots: string[] = [];

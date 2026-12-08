@@ -1,18 +1,19 @@
-import { parseEpic } from '../domain/epic-codec.ts';
-import { BacklogError } from '../domain/errors.ts';
-import { ACTION_PERMISSIONS, actorNameToRole } from '../domain/permissions.ts';
-import type {
-  BacklogConfig,
-  Epic,
-  EpicFrontmatter,
-  EpicId,
-  EpicStatus,
-  Ticket,
-  TicketId,
-} from '../domain/types.ts';
-import { listEpicFiles } from '../infra/epic-storage.ts';
+import {
+  ACTION_PERMISSIONS,
+  BacklogError,
+  actorNameToRole,
+  parseEpic,
+  type BacklogConfig,
+  type Epic,
+  type EpicFrontmatter,
+  type EpicId,
+  type EpicStatus,
+  type Ticket,
+  type TicketId,
+} from '../../domain/index.ts';
+import { listEpicFiles } from '../../infra/index.ts';
+import { computeEpicProgress } from '../epics/index.ts';
 import type { CheckIssue } from './check.ts';
-import { computeEpicProgress } from './epic-ops.ts';
 
 function validateEpicHistory(fm: EpicFrontmatter): CheckIssue[] {
   const issues: CheckIssue[] = [];

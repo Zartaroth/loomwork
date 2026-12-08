@@ -1,6 +1,11 @@
-import { evaluateDefinitionOfReady } from '../domain/readiness.ts';
-import type { BacklogConfig, Ticket, TicketId } from '../domain/types.ts';
-import { formatWipViolation, summarizeWip } from '../domain/wip.ts';
+import {
+  evaluateDefinitionOfReady,
+  formatWipViolation,
+  summarizeWip,
+  type BacklogConfig,
+  type Ticket,
+  type TicketId,
+} from '../../domain/index.ts';
 import type { CheckIssue } from './check.ts';
 
 /**

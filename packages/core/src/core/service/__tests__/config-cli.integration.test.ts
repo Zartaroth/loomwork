@@ -4,9 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, describe, expect, it } from 'vitest';
-import { BacklogError } from '../../domain/errors.ts';
-import type { ActorContext } from '../../domain/types.ts';
-import { FIVOLD_INIT_OPTIONS } from '../../test-support/fivold.ts';
+import { BacklogError, type ActorContext } from '../../../domain/index.ts';
+import { FIVOLD_INIT_OPTIONS } from '../../../test-support/fivold.ts';
 import { BacklogService } from '../service.ts';
 
 const execFileAsync = promisify(execFile);

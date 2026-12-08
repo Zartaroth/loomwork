@@ -1,14 +1,17 @@
-import type { GitPort } from '../infra/git.ts';
-import { withBacklogLock, type LockOptions } from '../infra/lock.ts';
-import { ensureBaseFiles } from '../infra/storage.ts';
-import type { BacklogLocations } from '../infra/worktree.ts';
 import path from 'node:path';
+import {
+  ensureBaseFiles,
+  withBacklogLock,
+  type BacklogLocations,
+  type GitPort,
+  type LockOptions,
+} from '../../infra/index.ts';
+import type { InitBacklogResult } from '../shared/index.ts';
 import {
   buildBacklogConfig,
   DEFAULT_BACKLOG_README,
   type BacklogInitOptions,
 } from './init-config.ts';
-import type { InitBacklogResult } from './service-types.ts';
 
 export async function runInitBacklog(options: {
   locations: BacklogLocations;

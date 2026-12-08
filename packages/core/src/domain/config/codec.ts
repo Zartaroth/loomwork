@@ -2,11 +2,11 @@ import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import type { BacklogConfigV1, BacklogConfigV2, BacklogConfigV3 } from '../legacy/index.ts';
 import {
   BacklogError,
-  CURRENT_SCHEMA_VERSION,
   formatZodIssues,
   type RosterConfig,
   type RosterEntry,
 } from '../shared/index.ts';
+import { CURRENT_SCHEMA_VERSION } from '../shared/types.ts';
 import { cloneTddConfigInput } from '../tdd/index.ts';
 import { BacklogConfigSchema } from './schema.ts';
 import type { BacklogConfig } from './types.ts';

@@ -1,23 +1,24 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { BacklogError } from '../domain/errors.ts';
 import {
+  BacklogError,
   buildMutationProposalSpec,
   buildMutationProposalTitle,
+  canActorPerformAction,
   computeMutationReportHash,
   extractMutationTargetsFromSpec,
   parseStrykerReport,
   summarizeSurvivingMutants,
-} from '../domain/mutation-report.ts';
-import { canActorPerformAction } from '../domain/permissions.ts';
-import { readAllTickets } from '../infra/storage.ts';
-import { executeProposeTicket, type CommitAndPushFn } from './service-ops.ts';
+} from '../../domain/index.ts';
+import { readAllTickets } from '../../infra/index.ts';
 import type {
+  CommitAndPushFn,
   LockedBacklogContext,
   MutationImportInput,
   MutationImportResult,
   MutationResult,
-} from './service-types.ts';
+} from '../shared/index.ts';
+import { executeProposeTicket } from '../tickets/index.ts';
 
 export const DEFAULT_MUTATION_IMPORT_MAX = 10;
 export const DEFAULT_MUTATION_IMPORT_MIN_SURVIVORS = 3;

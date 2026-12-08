@@ -1,14 +1,17 @@
-import { parseTicket } from '../domain/codec.ts';
-import { BacklogError } from '../domain/errors.ts';
-import { validateTicketAgainstConfig } from '../domain/config-rules.ts';
-import { validateTicketTdd } from './check-tdd.ts';
-import { readinessWarnings } from './check-readiness.ts';
-import type { BacklogConfig, Ticket, TicketId } from '../domain/types.ts';
-import { validateHistory } from './check-history.ts';
-import { readNextIdNumber } from '../infra/id-allocator.ts';
-import { listTicketFiles, readBacklogConfig } from '../infra/storage.ts';
+import {
+  BacklogError,
+  parseTicket,
+  validateTicketAgainstConfig,
+  type BacklogConfig,
+  type Ticket,
+  type TicketId,
+} from '../../domain/index.ts';
+import { listTicketFiles, readBacklogConfig, readNextIdNumber } from '../../infra/index.ts';
 import { validateEpicsInCheck } from './check-epics.ts';
+import { validateHistory } from './check-history.ts';
+import { readinessWarnings } from './check-readiness.ts';
 import { validateTicketSectionsAndContent } from './check-sections.ts';
+import { validateTicketTdd } from './check-tdd.ts';
 
 export interface CheckIssue {
   ticketId: string | null;

@@ -1,24 +1,28 @@
 import { existsSync } from 'node:fs';
-import { assertTicketIdMatchesPrefix } from '../domain/config-rules.ts';
-import { getAllowedTransitions, type AllowedTransitionOption } from '../domain/permissions.ts';
-import { BacklogError } from '../domain/errors.ts';
-import { evaluateDefinitionOfReady, type DorReport } from '../domain/readiness.ts';
-import type {
-  ActorContext,
-  Ticket,
-  TicketFrontmatter,
-  TicketId,
-  TicketPhase,
-} from '../domain/types.ts';
-import type { ActorResolutionContext, ActorResolutionPort, OrcaCliPort } from '../infra/actor.ts';
-import { OrcaActorResolver } from '../infra/actor.ts';
-import type { GitPort } from '../infra/git.ts';
-import { readAllTickets, readBacklogConfig, readTicket } from '../infra/storage.ts';
-import * as worktree from '../infra/worktree.ts';
-import { buildBoardSummary, type BoardSummary } from './board.ts';
-import { filterTickets } from './list-filter.ts';
-import type { CommitAndPushFn } from './service-ops.ts';
-import type { ListTicketsFilter } from './service-types.ts';
+import {
+  BacklogError,
+  assertTicketIdMatchesPrefix,
+  evaluateDefinitionOfReady,
+  getAllowedTransitions,
+  type ActorContext,
+  type AllowedTransitionOption,
+  type DorReport,
+  type Ticket,
+  type TicketFrontmatter,
+  type TicketId,
+  type TicketPhase,
+} from '../../domain/index.ts';
+import {
+  readAllTickets,
+  readBacklogConfig,
+  readTicket,
+  resolveBacklogLocations,
+  type ActorResolutionContext,
+  type ActorResolutionPort,
+  type BacklogLocations,
+} from '../../infra/index.ts';
+import type { ListTicketsFilter } from '../shared/index.ts';
+import { buildBoardSummary, filterTickets, type BoardSummary } from '../tickets/index.ts';
 
 export async function resolveActorWithLocations(
   tickets: readonly TicketFrontmatter[],
@@ -125,37 +129,13 @@ export async function queryShowTicket(backlogDir: string, id: TicketId): Promise
   return readTicket(backlogDir, id);
 }
 
-export function createServiceActorResolver(
-  options: { actorResolver?: ActorResolutionPort; mainWorktreeDir?: string },
-  env: NodeJS.ProcessEnv,
-  cwd: string,
-  orca: OrcaCliPort,
-): ActorResolutionPort {
-  return (
-    options.actorResolver ??
-    new OrcaActorResolver({ env, orca, cwd, mainWorktreeDir: options.mainWorktreeDir })
-  );
-}
-
 export async function resolveServiceLocations(
   cwd: string,
   backlogDir?: string,
   mainWorktreeDir?: string,
-): Promise<worktree.BacklogLocations> {
+): Promise<BacklogLocations> {
   if (backlogDir) {
     return { mainWorktreeDir: mainWorktreeDir ?? cwd, backlogDir, currentWorktreeDir: cwd };
   }
-  return worktree.resolveBacklogLocations(cwd);
-}
-
-export function createCommitFn(git: GitPort, disablePush?: boolean): CommitAndPushFn {
-  return async (backlogDir, paths, message) => {
-    const commitResult = await git.commit({ backlogDir, paths, message });
-    const pushResult = await git.triggerPush({ backlogDir, disablePush });
-    return {
-      commitSha: commitResult.sha,
-      pushStarted: pushResult.started,
-      retriedPendingPush: pushResult.retriedPending,
-    };
-  };
+  return resolveBacklogLocations(cwd);
 }

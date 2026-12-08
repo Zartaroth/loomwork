@@ -1,5 +1,8 @@
-import { resolveTicketTddPolicy } from '../domain/tdd.ts';
-import type { BacklogConfig, TicketFrontmatter } from '../domain/types.ts';
+import {
+  resolveTicketTddPolicy,
+  type BacklogConfig,
+  type TicketFrontmatter,
+} from '../../domain/index.ts';
 import type { CheckIssue } from './check.ts';
 
 /**

@@ -1,6 +1,9 @@
-import { isTicketOwnedByActor } from '../domain/permissions.ts';
-import type { ActorContext, TicketFrontmatter } from '../domain/types.ts';
-import type { ListTicketsFilter } from './service-types.ts';
+import {
+  isTicketOwnedByActor,
+  type ActorContext,
+  type TicketFrontmatter,
+} from '../../domain/index.ts';
+import type { ListTicketsFilter } from '../shared/index.ts';
 
 /**
  * Applies the `list` filters. `actor` is only needed with `filter.mine`.

@@ -1,18 +1,23 @@
-import { resolveAreaChecks, substituteCommandPlaceholders, type TddConfig } from '../domain/tdd.ts';
 import {
   buildCompactTestSummaryLine,
   extractTestFailures,
+  resolveAreaChecks,
+  substituteCommandPlaceholders,
+  type TddConfig,
   type TestRunResult,
+  type Ticket,
+  type TicketId,
   type VerifyEvidenceEntry,
-} from '../domain/test-runner.ts';
-import type { LockedBacklogContext, TestTicketOptions } from './service-types.ts';
+} from '../../domain/index.ts';
+import {
+  listChangedFilesSinceBase,
+  resolveBaseAndMergeBase,
+  runShellCommand,
+  writeTicketRunLog,
+  type BacklogLocations,
+} from '../../infra/index.ts';
+import type { CommitAndPushFn, LockedBacklogContext, TestTicketOptions } from '../shared/index.ts';
 import { prepareTicketTestContext } from './tdd-ops.ts';
-import type { Ticket, TicketId } from '../domain/types.ts';
-import { listChangedFilesSinceBase, resolveBaseAndMergeBase } from '../infra/code-git.ts';
-import type { BacklogLocations } from '../infra/worktree.ts';
-import type { CommitAndPushFn } from './service-ops.ts';
-import { runShellCommand } from '../infra/command-runner.ts';
-import { writeTicketRunLog } from '../infra/run-logs.ts';
 
 export interface TddWorkflowHost {
   mutateTicket: <TResult>(

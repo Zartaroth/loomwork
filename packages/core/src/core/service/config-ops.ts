@@ -1,11 +1,16 @@
-import { BacklogError } from '../domain/errors.ts';
-import { canActorPerformAction } from '../domain/permissions.ts';
-import { BacklogConfigSchema } from '../domain/schema.ts';
-import type { BacklogConfig } from '../domain/types.ts';
-import { LOOMWORK_CONFIG_FILE } from '../infra/storage-constants.ts';
-import { writeBacklogConfig } from '../infra/storage.ts';
-import type { CommitAndPushFn } from './github-refs.ts';
-import type { ConfigGetResult, ConfigSetResult, LockedBacklogContext } from './service-types.ts';
+import {
+  BacklogConfigSchema,
+  BacklogError,
+  canActorPerformAction,
+  type BacklogConfig,
+} from '../../domain/index.ts';
+import { LOOMWORK_CONFIG_FILE, writeBacklogConfig } from '../../infra/index.ts';
+import type {
+  CommitAndPushFn,
+  ConfigGetResult,
+  ConfigSetResult,
+  LockedBacklogContext,
+} from '../shared/index.ts';
 
 const FORBIDDEN_PATH_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype']);
 

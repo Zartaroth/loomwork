@@ -1,19 +1,19 @@
-import { BacklogConfigSchema } from '../domain/schema.ts';
-import { BacklogError } from '../domain/errors.ts';
-import { buildDefaultStatuses } from '../domain/status-labels.ts';
 import {
+  BacklogConfigSchema,
+  BacklogError,
   TICKET_PRIORITIES,
   TICKET_SIZES,
   TICKET_TYPES,
+  buildDefaultStatuses,
   type BacklogConfig,
   type PhaseConfig,
   type RosterConfig,
-} from '../domain/types.ts';
+} from '../../domain/index.ts';
 import {
   CURRENT_SCHEMA_VERSION,
   LOOMWORK_BRANCH,
   LOOMWORK_CONFIG_FILE,
-} from '../infra/storage-constants.ts';
+} from '../../infra/index.ts';
 
 /**
  * Options for `init`. Anything missing is filled with neutral defaults.
