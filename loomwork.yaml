@@ -115,3 +115,5 @@ github:
     prioridad: PVTSSF_lAHOApFR_M4Bu4h9zhs659s
     areas: PVTF_lAHOApFR_M4Bu4h9zhs6590
 orca: {}
+tdd:
+  baseBranch: develop
