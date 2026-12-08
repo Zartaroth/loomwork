@@ -4,46 +4,16 @@ import {
   evaluateDefinitionOfReady,
   getAllowedTransitions,
   summarizeWip,
-  type ActorContext,
   type AllowedTransitionOption,
-  type DorReport,
   type TicketFrontmatter,
   type TicketId,
 } from '@loomwork/core';
 import type { BacklogSnapshot, TicketCardDto } from '../../protocol/index.ts';
-import { renderBoardHtml } from '../board-view.ts';
-import { renderDetailDrawerHtml } from '../detail-drawer.ts';
 import { createInitialPanelState } from '../../state/index.ts';
-
-const OWNER_ACTOR: ActorContext = {
-  role: 'owner',
-  tier: null,
-  actor: 'owner',
-  ownedTicketId: null,
-  rule: 'override',
-  worktree: null,
-  sessionId: null,
-  dispatchId: null,
-  terminalHandle: null,
-  orcaAgent: null,
-  reason: 'test',
-};
-
-function applyDorToTransitions(
-  transitions: readonly AllowedTransitionOption[],
-  dor: DorReport,
-): AllowedTransitionOption[] {
-  if (dor.ready) {
-    return [...transitions];
-  }
-  const reason = `Definition of Ready: ${dor.rules
-    .filter((r) => !r.ok)
-    .map((r) => r.message)
-    .join(' ')}`;
-  return transitions.map((t) =>
-    t.to === 'ready' && t.allowed ? { ...t, allowed: false, reason } : t,
-  );
-}
+import { OWNER_ACTOR } from '../../test-support/index.ts';
+import { renderBoardHtml } from '../board-view.ts';
+import { getColumnDropEvaluation } from '../card-view.ts';
+import { renderDetailDrawerHtml } from '../detail-drawer.ts';
 
 const CONFIG = buildBacklogConfig({ name: 'loomwork', prefix: 'LW', areas: ['core'] });
 
@@ -71,14 +41,18 @@ function frontmatter(id: string, status: TicketFrontmatter['status']): TicketFro
   };
 }
 
-function card(fm: TicketFrontmatter, spec: string): TicketCardDto {
+function card(
+  fm: TicketFrontmatter,
+  spec: string,
+  allowedTransitions?: readonly AllowedTransitionOption[],
+): TicketCardDto {
   const byId = new Map([[fm.id, fm]]);
   const dor = evaluateDefinitionOfReady(fm, spec, CONFIG, byId);
   return {
     frontmatter: fm,
     body: `## Spec\n\n${spec}\n`,
     sections: { spec, plan: '', log: '', report: '' },
-    allowedTransitions: applyDorToTransitions(getAllowedTransitions(fm, OWNER_ACTOR, byId), dor),
+    allowedTransitions: allowedTransitions ?? getAllowedTransitions(fm, OWNER_ACTOR, byId),
     depsInfo: [],
     pendingDepsCount: 0,
     liveAgent: null,
@@ -133,10 +107,25 @@ describe('LW-0007 Definition of Ready and WIP in the panel', () => {
     expect(drawer).toContain('done-when:');
   });
 
-  it('disables the move into ready with the DoR reason', () => {
-    const backlogCard = card(frontmatter('LW-0001', 'backlog'), '### Objective\nX');
-    const toReady = backlogCard.allowedTransitions.find((t) => t.to === 'ready');
-    expect(toReady?.allowed).toBe(false);
-    expect(toReady?.reason).toMatch(/Definition of Ready/);
+  it('renders a DoR-blocked move into ready as disabled in both drop evaluation and the detail drawer', () => {
+    const fm = frontmatter('LW-0001', 'backlog');
+    const dorReason = 'Definition of Ready: sections: missing Context; done-when: missing AC';
+    const baseTransitions = getAllowedTransitions(fm, OWNER_ACTOR, new Map([[fm.id, fm]]));
+    const fixtureTransitions = baseTransitions.map((t) =>
+      t.to === 'ready' ? { ...t, allowed: false, reason: dorReason } : t,
+    );
+    const backlogCard = card(fm, '### Objective\nX', fixtureTransitions);
+
+    const dropEval = getColumnDropEvaluation(backlogCard, 'ready');
+    expect(dropEval.allowed).toBe(false);
+    expect(dropEval.reason).toMatch(/Definition of Ready/);
+
+    const state = createInitialPanelState({ surface: 'panel', viewportWidth: 1200 });
+    state.loading = false;
+    state.snapshot = snapshot([backlogCard]);
+    state.selectedTicketId = 'LW-0001';
+    const drawer = renderDetailDrawerHtml(state);
+    expect(drawer).toContain('blocked-transition-row');
+    expect(drawer).toContain(dorReason);
   });
 });

@@ -3,27 +3,13 @@ import {
   buildBacklogConfig,
   getAllowedTransitions,
   summarizeWip,
-  type ActorContext,
   type TicketFrontmatter,
 } from '@loomwork/core';
 import type { BacklogSnapshot, TicketCardDto } from '../../protocol/index.ts';
+import { createInitialPanelState } from '../../state/index.ts';
+import { OWNER_ACTOR } from '../../test-support/index.ts';
 import { renderKanbanCard } from '../card-view.ts';
 import { renderDetailDrawerHtml } from '../detail-drawer.ts';
-import { createInitialPanelState } from '../../state/index.ts';
-
-const OWNER_ACTOR: ActorContext = {
-  role: 'owner',
-  tier: null,
-  actor: 'owner',
-  ownedTicketId: null,
-  rule: 'override',
-  worktree: null,
-  sessionId: null,
-  dispatchId: null,
-  terminalHandle: null,
-  orcaAgent: null,
-  reason: 'test',
-};
 
 const CONFIG = buildBacklogConfig({ name: 'loomwork', prefix: 'LW', areas: ['core'] });
 

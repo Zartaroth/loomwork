@@ -2,12 +2,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  buildBacklogConfig,
-  getAllowedTransitions,
-  type ActorContext,
-  type TicketFrontmatter,
-} from '@loomwork/core';
+import { buildBacklogConfig, getAllowedTransitions, type TicketFrontmatter } from '@loomwork/core';
 import {
   mountBoard,
   type BacklogSnapshot,
@@ -15,20 +10,7 @@ import {
   type BoardInstance,
   type TicketCardDto,
 } from '../../index.ts';
-
-const OWNER_ACTOR: ActorContext = {
-  role: 'owner',
-  tier: null,
-  actor: 'owner',
-  ownedTicketId: null,
-  rule: 'override',
-  worktree: null,
-  sessionId: null,
-  dispatchId: null,
-  terminalHandle: null,
-  orcaAgent: null,
-  reason: 'test',
-};
+import { OWNER_ACTOR } from '../../test-support/index.ts';
 
 const CONFIG = buildBacklogConfig({
   name: 'loomwork',
@@ -138,7 +120,11 @@ async function collectFiles(dir: string): Promise<string[]> {
   for (const entry of entries) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (entry.name === '__tests__' || entry.name === 'node_modules') {
+      if (
+        entry.name === '__tests__' ||
+        entry.name === 'test-support' ||
+        entry.name === 'node_modules'
+      ) {
         continue;
       }
       files.push(...(await collectFiles(full)));

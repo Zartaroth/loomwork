@@ -1,25 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { buildBacklogConfig, getAllowedTransitions, type ActorContext } from '@loomwork/core';
+import { buildBacklogConfig, getAllowedTransitions } from '@loomwork/core';
 import type { BacklogSnapshot, TicketCardDto } from '../../protocol/index.ts';
 import { createInitialPanelState } from '../../state/index.ts';
+import { OWNER_ACTOR } from '../../test-support/index.ts';
 import { renderBoardHtml } from '../board-view.ts';
 import { renderDetailDrawerHtml } from '../detail-drawer.ts';
 import { renderModalHtml } from '../modals.ts';
 import { renderProposalsTrayHtml } from '../proposals-tray.ts';
-
-const OWNER_ACTOR: ActorContext = {
-  role: 'owner',
-  tier: null,
-  actor: 'owner',
-  ownedTicketId: null,
-  rule: 'override',
-  worktree: null,
-  sessionId: null,
-  dispatchId: null,
-  terminalHandle: null,
-  orcaAgent: null,
-  reason: 'test',
-};
 
 function makeSnapshot(language: 'en' | 'es'): BacklogSnapshot {
   const config = buildBacklogConfig({
