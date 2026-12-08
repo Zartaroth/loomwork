@@ -260,728 +260,6 @@
   var PANEL_TICKET_SIZES = ["S", "M", "L", "XL"];
   var PANEL_TICKET_PRIORITIES = ["alta", "media", "baja"];
 
-  // src/panel/icons.ts
-  var STATUS_META = {
-    proposed: { label: "Proposals", shortLabel: "Prop.", tone: "violet" },
-    backlog: { label: "Backlog", shortLabel: "Backlog", tone: "neutral" },
-    ready: { label: "Ready", shortLabel: "Ready", tone: "blue" },
-    planning: { label: "Planning", shortLabel: "Plan.", tone: "blue" },
-    "plan-review": { label: "Plan review", shortLabel: "P.Rev.", tone: "amber" },
-    "in-progress": { label: "In progress", shortLabel: "Prog.", tone: "accent" },
-    blocked: { label: "Blocked", shortLabel: "Block.", tone: "danger" },
-    "in-review": { label: "In review", shortLabel: "Review", tone: "amber" },
-    done: { label: "Done", shortLabel: "Done", tone: "success" },
-    discarded: { label: "Discarded", shortLabel: "Disc.", tone: "muted" }
-  };
-  function getColumnLabel(status, config) {
-    const configured = config?.statuses?.find((item) => item.id === status)?.column?.trim();
-    if (configured) {
-      return configured;
-    }
-    return STATUS_META[status].label;
-  }
-  var TRANSITION_ACTION_LABELS = {
-    "proposed->backlog": "Aprobar",
-    "proposed->discarded": "Rechazar",
-    "backlog->ready": "Mark ready",
-    "ready->backlog": "Devolver a backlog",
-    "ready->planning": "Iniciar",
-    "planning->plan-review": "Send plan to review",
-    "planning->in-progress": "Start execution",
-    "plan-review->in-progress": "Aprobar plan",
-    "plan-review->planning": "Rechazar plan",
-    "planning->ready": "Desasignar",
-    "plan-review->ready": "Desasignar",
-    "in-progress->ready": "Desasignar",
-    "blocked->ready": "Desasignar",
-    "in-progress->blocked": "Bloquear",
-    "blocked->in-progress": "Reanudar",
-    "in-progress->in-review": "Send to review",
-    "in-review->in-progress": "Pedir cambios",
-    "in-review->done": "Mark done",
-    "in-progress->done": "Mark done",
-    "discarded->backlog": "Reabrir"
-  };
-  function transitionButtonLabel(from, to, config) {
-    if (to === "discarded" && from !== "proposed") {
-      return "Descartar";
-    }
-    return TRANSITION_ACTION_LABELS[`${from}->${to}`] ?? `Move to ${getColumnLabel(to, config)}`;
-  }
-  var PRIORITY_LABELS = {
-    alta: "Alta",
-    media: "Media",
-    baja: "Baja"
-  };
-  function formatRoleLabel(role) {
-    if (!role) return "Role";
-    return role.split("-").map((part) => part.length > 0 ? part[0].toUpperCase() + part.slice(1) : part).join(" ");
-  }
-  function formatRoleTooltip(role, config) {
-    if (role === "owner") {
-      return "Role: owner (human)";
-    }
-    const entry = config?.roster?.[role];
-    if (!entry) {
-      return `Role: ${role}`;
-    }
-    const details = [entry.tool, entry.model, entry.effort ? `effort: ${entry.effort}` : null].filter(
-      Boolean
-    );
-    return details.length > 0 ? `Role: ${role} (${details.join(" \xB7 ")})` : `Role: ${role}`;
-  }
-  function renderRoleIconSvg(role) {
-    switch (role) {
-      case "builder":
-        return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><path d="M8 1.5l1.8 4.7L14.5 8l-4.7 1.8L8 14.5l-1.8-4.7L1.5 8l4.7-1.8z" fill="currentColor"/></svg>';
-      case "orchestrator":
-        return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg>';
-      case "solver":
-        return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><path d="M3 4.5h10M3 8h7M3 11.5h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
-      case "runner":
-        return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><path d="M9.5 1.5L4 9h4l-1.5 5.5L12 7H8z" fill="currentColor"/></svg>';
-      case "owner":
-        return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><circle cx="8" cy="5.2" r="2.7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 13.5c.8-2.4 2.7-3.5 5-3.5s4.2 1.1 5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
-      default:
-        return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="1.8" fill="currentColor"/></svg>';
-    }
-  }
-  function renderExpandIconSvg() {
-    return '<svg viewBox="0 0 16 16" class="ui-svg" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5L9 7M6.5 13.5h-4v-4M2.5 13.5L7 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  }
-  function renderFilterIconSvg() {
-    return '<svg viewBox="0 0 16 16" class="ui-svg" aria-hidden="true"><path d="M2.5 3.5h11l-4.2 5v4l-2.6-1.3V8.5l-4.2-5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
-  }
-  function renderChevronIconSvg() {
-    return '<svg viewBox="0 0 16 16" class="chevron-svg" aria-hidden="true"><path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  }
-  function escapeHtmlText(value) {
-    return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
-  }
-  function formatShortDate(iso) {
-    const date = new Date(iso);
-    if (Number.isNaN(date.getTime())) {
-      return iso;
-    }
-    return new Intl.DateTimeFormat("es-ES", {
-      day: "2-digit",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit"
-    }).format(date);
-  }
-
-  // src/panel/card-view.ts
-  function getColumnDropEvaluation(draggedCard, targetStatus) {
-    const fromStatus = draggedCard.frontmatter.status;
-    if (fromStatus === targetStatus) {
-      return { allowed: false, reason: "The ticket is already in this column." };
-    }
-    const match = draggedCard.allowedTransitions.find((item) => item.to === targetStatus);
-    if (!match) {
-      return {
-        allowed: false,
-        reason: `Transition not allowed by the state machine: "${fromStatus}" \u2192 "${targetStatus}".`
-      };
-    }
-    if (!match.allowed) {
-      return {
-        allowed: false,
-        reason: match.reason ?? "Transition not allowed by the core.",
-        spec: match.spec
-      };
-    }
-    return {
-      allowed: true,
-      reason: match.spec.description,
-      spec: match.spec
-    };
-  }
-  function buildTicketBadges(card, state) {
-    const fm = card.frontmatter;
-    const liveDot = card.liveAgent ? `<span class="live-agent-pill tone-${card.liveAgent.tone}" title="${escapeHtmlText(`${card.liveAgent.title ?? formatRoleLabel(fm.role)}: ${card.liveAgent.label}`)}"><span class="live-dot ${card.liveAgent.pulse ? "is-pulsing" : ""}"></span><span>${escapeHtmlText(card.liveAgent.label)}</span></span>` : "";
-    const criticalBadge = isCardCritical(card, state.snapshot?.config) ? `<span class="chip chip-critical" title="Critical ticket: requires a separate tester (solver \u2192 red \u2192 builder)">Critical</span>` : "";
-    const epicSummary = fm.epic ? state.snapshot?.epics?.find((e) => e.id === fm.epic) : void 0;
-    const epicBadge = fm.epic ? `<span class="chip chip-epic" title="${escapeHtmlText(epicSummary ? `${fm.epic}: ${epicSummary.title}` : fm.epic)}">${escapeHtmlText(fm.epic)}</span>` : "";
-    const prBadge = fm.pr ? `<span class="chip chip-pr pr-${card.prStatus?.state ?? "open"}" title="PR #${fm.pr}${card.prStatus ? ` (${card.prStatus.label})` : ""}">#${fm.pr}${card.prStatus ? ` \xB7 ${escapeHtmlText(card.prStatus.label)}` : ""}</span>` : "";
-    const depsBadge = card.pendingDepsCount > 0 ? `<span class="chip chip-deps-pending" title="Dependencies not finished yet">${card.pendingDepsCount} dep.</span>` : fm.deps.length > 0 ? `<span class="chip chip-deps-ok" title="All dependencies are done">${fm.deps.length} dep. \u2713</span>` : "";
-    const areasHtml = fm.area.map((area) => `<span class="chip chip-area">${escapeHtmlText(area)}</span>`).join("");
-    return {
-      liveDot,
-      criticalBadge,
-      epicBadge,
-      prBadge,
-      depsBadge,
-      areasHtml,
-      dorBadge: renderDorBadge(card)
-    };
-  }
-  function isCardCritical(card, config) {
-    const fm = card.frontmatter;
-    if (fm.critical === true) {
-      return true;
-    }
-    if (fm.critical === false) {
-      return false;
-    }
-    if (card.dor && typeof card.dor.critical === "boolean") {
-      return card.dor.critical;
-    }
-    const criticalAreas = config?.tdd?.criticalAreas ?? [];
-    return fm.area.some((area) => criticalAreas.includes(area));
-  }
-  function failingDorRules(card) {
-    if (card.frontmatter.status !== "ready" || !card.dor || card.dor.ready) {
-      return [];
-    }
-    return card.dor.rules.filter((r) => !r.ok).map((r) => `${r.id}: ${r.message}`);
-  }
-  function renderDorBadge(card) {
-    const failing = failingDorRules(card);
-    if (failing.length === 0) {
-      return "";
-    }
-    return `<span class="chip chip-dor-warn" title="${escapeHtmlText(`Fails the Definition of Ready:
-${failing.join("\n")}`)}">\u26A0 DoR</span>`;
-  }
-  function renderWipBadge(wip) {
-    const over = wip.over.length > 0;
-    const title = over ? `WIP over the limit: ${wip.over.map((v) => `${v.actorKey ?? "total"} ${v.active.length}/${v.limit}`).join(", ")}` : `Active tickets (planning, plan-review, in-progress). Max ${wip.maxActivePerActor} per actor.`;
-    return `<span class="wip-badge${over ? " is-over" : ""}" title="${escapeHtmlText(title)}">WIP ${wip.active}/${wip.maxActive}</span>`;
-  }
-  function renderKanbanCard(card, state) {
-    const fm = card.frontmatter;
-    const isFocused = state.focusedTicketId === fm.id;
-    const isSelected = state.selectedTicketId === fm.id;
-    const isDragging = state.draggingTicketId === fm.id;
-    const classes = [
-      "kanban-card",
-      `prio-${fm.priority}`,
-      isFocused ? "is-focused" : "",
-      isSelected ? "is-selected" : "",
-      isDragging ? "is-dragging" : ""
-    ].filter(Boolean).join(" ");
-    const { liveDot, criticalBadge, epicBadge, prBadge, depsBadge, areasHtml, dorBadge } = buildTicketBadges(card, state);
-    return `
-    <article
-      class="${classes}"
-      draggable="true"
-      tabindex="0"
-      data-ticket-id="${escapeHtmlText(fm.id)}"
-      aria-label="${escapeHtmlText(`${fm.id} ${fm.title}`)}"
-    >
-      <div class="card-top">
-        <div class="card-id-group">
-          <span class="card-id">${escapeHtmlText(fm.id)}</span>
-          <span class="prio-dot prio-${fm.priority}" title="Prioridad ${PRIORITY_LABELS[fm.priority]}"></span>
-        </div>
-        ${liveDot}
-      </div>
-      <h3 class="card-title">${escapeHtmlText(fm.title)}</h3>
-      <div class="card-meta">
-        <span class="chip chip-agent" title="${escapeHtmlText(formatRoleTooltip(fm.role, state.snapshot?.config))}">
-          ${renderRoleIconSvg(fm.role)}
-          <span>${escapeHtmlText(formatRoleLabel(fm.role))}</span>
-        </span>
-        <span class="chip chip-size">${escapeHtmlText(fm.size)}</span>
-        ${criticalBadge}
-        ${epicBadge}
-        ${areasHtml}
-        ${prBadge}
-        ${depsBadge}
-        ${dorBadge}
-      </div>
-    </article>
-  `;
-  }
-  function renderCompactListRow(card, state) {
-    const fm = card.frontmatter;
-    const isFocused = state.focusedTicketId === fm.id;
-    const isSelected = state.selectedTicketId === fm.id;
-    const classes = [
-      "list-row",
-      `prio-${fm.priority}`,
-      isFocused ? "is-focused" : "",
-      isSelected ? "is-selected" : ""
-    ].filter(Boolean).join(" ");
-    const { liveDot, criticalBadge, epicBadge, prBadge, depsBadge, dorBadge } = buildTicketBadges(
-      card,
-      state
-    );
-    return `
-    <article
-      class="${classes}"
-      tabindex="0"
-      data-ticket-id="${escapeHtmlText(fm.id)}"
-      aria-label="${escapeHtmlText(`${fm.id} ${fm.title}`)}"
-    >
-      <div class="list-row-line1">
-        <span class="prio-dot prio-${fm.priority}" title="Prioridad ${PRIORITY_LABELS[fm.priority]}"></span>
-        <span class="card-id">${escapeHtmlText(fm.id)}</span>
-        <span class="list-row-title">${escapeHtmlText(fm.title)}</span>
-        ${liveDot}
-      </div>
-      <div class="list-row-line2">
-        <span class="chip chip-agent" title="${escapeHtmlText(formatRoleTooltip(fm.role, state.snapshot?.config))}">
-          ${renderRoleIconSvg(fm.role)}
-          <span>${escapeHtmlText(formatRoleLabel(fm.role))}</span>
-        </span>
-        <span class="chip chip-size">${escapeHtmlText(fm.size)}</span>
-        ${criticalBadge}
-        ${epicBadge}
-        ${prBadge}
-        ${depsBadge}
-        ${dorBadge}
-      </div>
-    </article>
-  `;
-  }
-
-  // src/panel/list-view.ts
-  function renderCompactListHtml(state, grouped) {
-    const groupsHtml = KANBAN_STATUS_ORDER.map((status) => {
-      const meta = STATUS_META[status];
-      const colLabel = getColumnLabel(status, state.snapshot?.config);
-      const items = grouped[status];
-      const isCollapsed = isListGroupCollapsed(status, state.collapsedListGroups);
-      const rowsHtml = !isCollapsed ? items.length > 0 ? `<div class="list-group-rows">${items.map((card) => renderCompactListRow(card, state)).join("")}</div>` : '<div class="list-group-empty">No tickets</div>' : "";
-      return `
-      <section
-        class="list-group${isCollapsed ? " is-collapsed" : ""}"
-        data-status-group="${status}"
-        aria-label="${escapeHtmlText(colLabel)}"
-      >
-        <button
-          type="button"
-          class="list-group-header"
-          data-toggle-list-group="${status}"
-          aria-expanded="${isCollapsed ? "false" : "true"}"
-        >
-          <span class="list-group-left">
-            ${renderChevronIconSvg()}
-            <span class="status-dot tone-${meta.tone}"></span>
-            <span class="list-group-title">${escapeHtmlText(colLabel)}</span>
-          </span>
-          <span class="col-count">${items.length}</span>
-        </button>
-        ${rowsHtml}
-      </section>
-    `;
-    }).join("");
-    return `<main class="compact-list">${groupsHtml}</main>`;
-  }
-
-  // src/panel/state.ts
-  function createInitialPanelState(options) {
-    return {
-      surface: options?.surface ?? "panel",
-      viewportWidth: options?.viewportWidth ?? 1024,
-      loading: true,
-      busy: false,
-      snapshot: null,
-      filters: { ...DEFAULT_FILTERS },
-      compactFiltersOpen: false,
-      discardedExpanded: false,
-      collapsedListGroups: {},
-      focusedTicketId: null,
-      selectedTicketId: null,
-      editorFallbackDrawerOpen: false,
-      proposalsOpen: false,
-      draggingTicketId: null,
-      dragOverColumn: null,
-      rejectedDrag: null,
-      errorBanner: null,
-      modal: { kind: "none" }
-    };
-  }
-  function findTicketCard(state, id) {
-    if (!id || !state.snapshot) {
-      return null;
-    }
-    return state.snapshot.tickets.find((item) => item.frontmatter.id === id) ?? null;
-  }
-  function applyUiStatePatch(state, patch) {
-    if (patch.discardedExpanded !== void 0) {
-      state.discardedExpanded = patch.discardedExpanded;
-    }
-    if (patch.collapsedListGroups !== void 0) {
-      state.collapsedListGroups = { ...patch.collapsedListGroups };
-    }
-    if (patch.filters !== void 0) {
-      const rawFilters = patch.filters;
-      const { agent: _legacyAgent, ...restFilters } = rawFilters;
-      state.filters = { ...DEFAULT_FILTERS, ...restFilters };
-    }
-    if (patch.rejectedDragNotice !== void 0) {
-      state.rejectedDrag = patch.rejectedDragNotice;
-    }
-  }
-  function applyPrUpdateToSnapshot(snapshot, event) {
-    if (!snapshot) {
-      return;
-    }
-    for (const ticket of snapshot.tickets) {
-      const pr = ticket.frontmatter.pr;
-      if (pr && event.prStates[pr]) {
-        const updatedPr = event.prStates[pr];
-        ticket.prStatus = updatedPr;
-        if (updatedPr.url) {
-          ticket.links = { ...ticket.links, prUrl: updatedPr.url };
-        }
-      }
-    }
-  }
-  function applyAgentUpdateToSnapshot(snapshot, event) {
-    if (!snapshot) {
-      return;
-    }
-    for (const ticket of snapshot.tickets) {
-      const id = ticket.frontmatter.id;
-      if (id in event.agentsByTicketId) {
-        ticket.liveAgent = event.agentsByTicketId[id] ?? null;
-      }
-      if (id in event.linksByTicketId) {
-        const nextLinks = event.linksByTicketId[id];
-        if (nextLinks) {
-          ticket.links = nextLinks;
-        }
-      }
-    }
-  }
-  function getVisibleTicketOrder(grouped, statuses, options) {
-    const ids = [];
-    for (const status of statuses) {
-      if (options.mode === "list") {
-        if (isListGroupCollapsed(status, options.collapsedListGroups)) {
-          continue;
-        }
-      } else if (status === "discarded" && !options.discardedExpanded) {
-        continue;
-      }
-      for (const card of grouped[status]) {
-        ids.push(card.frontmatter.id);
-      }
-    }
-    return ids;
-  }
-
-  // src/panel/board-view.ts
-  function hasAnyFilter(state) {
-    const f = state.filters;
-    return f.role !== "all" || f.area !== "all" || f.type !== "all" || f.priority !== "all" || f.search.trim().length > 0;
-  }
-  function renderFilterSelectsHtml(state) {
-    const f = state.filters;
-    const roles = getConfiguredPanelRoles(state.snapshot?.config);
-    const roleOpts = roles.map(
-      (r) => `<option value="${escapeHtmlText(r)}"${f.role === r ? " selected" : ""}>${escapeHtmlText(formatRoleLabel(r))}</option>`
-    ).join("");
-    const areaOpts = (state.snapshot?.config?.fields.areas ?? []).map((a) => `<option value="${a}"${f.area === a ? " selected" : ""}>${a}</option>`).join("");
-    const typeOpts = PANEL_TICKET_TYPES.map(
-      (t) => `<option value="${t}"${f.type === t ? " selected" : ""}>${t}</option>`
-    ).join("");
-    const prioOpts = PANEL_TICKET_PRIORITIES.map(
-      (p) => `<option value="${p}"${f.priority === p ? " selected" : ""}>${PRIORITY_LABELS[p]}</option>`
-    ).join("");
-    return `
-    <select id="filter-role" class="select" aria-label="Filter by role">
-      <option value="all">Rol: Todos</option>
-      ${roleOpts}
-    </select>
-    <select id="filter-area" class="select" aria-label="Filter by area">
-      <option value="all">Area: All</option>
-      ${areaOpts}
-    </select>
-    <select id="filter-type" class="select" aria-label="Filter by type">
-      <option value="all">Tipo: Todos</option>
-      ${typeOpts}
-    </select>
-    <select id="filter-priority" class="select" aria-label="Filter by priority">
-      <option value="all">Prioridad: Todas</option>
-      ${prioOpts}
-    </select>
-  `;
-  }
-  function renderSearchInputHtml(state, compact) {
-    return `
-    <div class="search-wrap">
-      <input
-        id="board-search"
-        type="search"
-        class="input search-input"
-        value="${escapeHtmlText(state.filters.search)}"
-        placeholder="${compact ? "Search tickets\u2026" : "Search by ID, title, branch or spec\u2026"}"
-        aria-label="Buscar tickets"
-      />
-      <kbd class="kbd-hint">/</kbd>
-    </div>
-  `;
-  }
-  function renderFiltersBar(state, viewMode) {
-    const activeAny = hasAnyFilter(state);
-    const selectsHtml = renderFilterSelectsHtml(state);
-    if (viewMode === "list") {
-      const activeDropdowns = countActiveDropdownFilters(state.filters);
-      return `
-      <div class="compact-filters-wrap">
-        <div class="compact-filters-row">
-          ${renderSearchInputHtml(state, true)}
-          <button
-            type="button"
-            id="btn-toggle-filters"
-            class="btn btn-secondary btn-sm btn-filters-toggle${state.compactFiltersOpen ? " is-active" : ""}"
-            aria-expanded="${state.compactFiltersOpen ? "true" : "false"}"
-            title="Mostrar u ocultar filtros"
-          >
-            ${renderFilterIconSvg()}
-            <span>Filtros</span>
-            ${activeDropdowns > 0 ? `<span class="count-pill is-accent">${activeDropdowns}</span>` : ""}
-          </button>
-          ${activeAny ? '<button type="button" id="btn-clear-filters" class="btn btn-ghost btn-sm" title="Limpiar filtros">Limpiar</button>' : ""}
-        </div>
-        ${state.compactFiltersOpen ? `<div class="compact-filters-drawer">${selectsHtml}</div>` : ""}
-      </div>
-    `;
-    }
-    return `
-    <div class="filters-bar">
-      ${renderSearchInputHtml(state, false)}
-      ${selectsHtml}
-      ${activeAny ? '<button type="button" id="btn-clear-filters" class="btn btn-ghost btn-sm">Limpiar</button>' : ""}
-      <div class="shortcuts-legend" title="Keyboard shortcuts">
-        <span><kbd>n</kbd> nuevo</span>
-        <span><kbd>j</kbd>/<kbd>k</kbd> navegar</span>
-        <span><kbd>\u21B5</kbd> abrir</span>
-      </div>
-    </div>
-  `;
-  }
-  function renderPhaseBar(state) {
-    const snapshot = state.snapshot;
-    if (!snapshot || !snapshot.config) {
-      return "";
-    }
-    const filteredWithoutPhase = filterTickets(snapshot.tickets, state.filters, {
-      includePhase: false
-    });
-    const summaries = computePhaseSummaries(filteredWithoutPhase, snapshot.config.phases);
-    const activeSummary = summaries.find((item) => item.phase === state.filters.phase) ?? summaries[0];
-    const tabsHtml = summaries.map((summary) => {
-      const isActive = summary.phase === state.filters.phase;
-      const phaseValue = summary.phase === "all" ? "all" : summary.phase === null ? "null" : String(summary.phase);
-      return `
-        <button
-          type="button"
-          class="phase-tab${isActive ? " is-active" : ""}"
-          data-phase-select="${phaseValue}"
-          title="${escapeHtmlText(summary.label)}"
-        >
-          <span>${escapeHtmlText(summary.shortLabel)}</span>
-          <span class="phase-count">${summary.doneCount}/${summary.total}</span>
-        </button>
-      `;
-    }).join("");
-    const activeCounts = activeSummary?.countsByStatus;
-    const breakdownHtml = activeCounts ? ["ready", "planning", "plan-review", "in-progress", "blocked", "in-review", "done"].filter((s) => activeCounts[s] > 0).map(
-      (s) => `<span class="status-pill tone-${STATUS_META[s].tone}">${escapeHtmlText(getColumnLabel(s, snapshot.config))}: ${activeCounts[s]}</span>`
-    ).join("") : "";
-    return `
-    <div class="phase-strip">
-      <div class="phase-tabs" role="tablist" aria-label="Project phases">
-        ${tabsHtml}
-      </div>
-      ${activeSummary ? `
-        <div class="phase-progress-wrap">
-          <div class="phase-progress-meta">
-            <span class="phase-progress-label">${escapeHtmlText(activeSummary.label)}</span>
-            <span class="phase-progress-pct">${activeSummary.percent}% completado</span>
-          </div>
-          <div class="progress-track" role="progressbar" aria-valuenow="${activeSummary.percent}" aria-valuemin="0" aria-valuemax="100">
-            <div class="progress-fill" style="width: ${activeSummary.percent}%"></div>
-          </div>
-          ${breakdownHtml ? `<div class="phase-breakdown">${breakdownHtml}</div>` : ""}
-        </div>` : ""}
-    </div>
-  `;
-  }
-  function renderBoardHtml(state) {
-    const viewMode = resolveViewMode(state.surface, state.viewportWidth);
-    const snapshot = state.snapshot;
-    const proposalsCount = snapshot?.tickets.filter((item) => item.frontmatter.status === "proposed").length ?? 0;
-    const openBoardBtn = state.surface === "panel" ? `<button
-          type="button"
-          id="btn-open-board"
-          class="btn btn-secondary btn-sm btn-open-board"
-          title="Open in a large view (tab)"
-          aria-label="Open in a large view"
-          ${snapshot?.status !== "ready" ? "disabled" : ""}
-        >
-          ${renderExpandIconSvg()}
-          <span class="btn-open-board-label">Abrir en grande</span>
-        </button>` : "";
-    const headerHtml = `
-    <header class="topbar">
-      <div class="topbar-left">
-        <div class="brand">
-          <span class="brand-title">Backlog</span>
-          ${snapshot?.status === "ready" ? `<span class="repo-badge" title="${escapeHtmlText(snapshot.backlogDir ?? "")}">${snapshot.source === "setting" ? "Ruta manual" : escapeHtmlText(snapshot.config?.project.name ?? "backlog")}</span>` : ""}
-          ${snapshot?.status === "ready" && snapshot.wip ? renderWipBadge(snapshot.wip) : ""}
-          ${snapshot && snapshot.checkIssuesCount > 0 ? `<span class="badge-warn" title="Problems detected by backlog check">${snapshot.checkIssuesCount} warnings</span>` : ""}
-        </div>
-      </div>
-      <div class="topbar-actions">
-        <button
-          type="button"
-          id="btn-proposals"
-          class="btn btn-secondary btn-sm${state.proposalsOpen ? " is-active" : ""}"
-        >
-          <span>Propuestas</span>
-          <span class="count-pill${proposalsCount > 0 ? " is-accent" : ""}">${proposalsCount}</span>
-        </button>
-        <button type="button" id="btn-new-ticket" class="btn btn-primary btn-sm" ${snapshot?.status !== "ready" ? "disabled" : ""}>
-          + Nuevo
-        </button>
-        ${openBoardBtn}
-        <button type="button" id="btn-refresh" class="btn btn-ghost btn-icon" title="Actualizar backlog" aria-label="Actualizar">
-          \u21BB
-        </button>
-      </div>
-    </header>
-  `;
-    if (state.loading && !snapshot) {
-      return `
-      ${headerHtml}
-      <div class="skeleton-board">
-        ${Array.from({ length: viewMode === "list" ? 2 : 4 }).map(
-        () => `
-          <div class="skeleton-col">
-            <div class="skeleton-line w-60"></div>
-            <div class="skeleton-card"></div>
-            <div class="skeleton-card"></div>
-          </div>`
-      ).join("")}
-      </div>
-    `;
-    }
-    if (!snapshot || snapshot.status !== "ready") {
-      const isError = snapshot?.status === "error";
-      return `
-      ${headerHtml}
-      <section class="empty-screen">
-        <div class="empty-card">
-          <h2>${isError ? "The backlog could not be loaded" : "Backlog not initialized"}</h2>
-          <p>${escapeHtmlText(snapshot?.errorMessage ?? "Open a workspace with an initialized .backlog/ (pnpm backlog init) or set a path in Settings \u2192 Fivold Backlog \u2192 backlogPath.")}</p>
-          <div class="empty-actions">
-            <button type="button" id="btn-retry-load" class="btn btn-primary btn-sm">Reintentar</button>
-          </div>
-        </div>
-      </section>
-    `;
-    }
-    const filtered = filterTickets(snapshot.tickets, state.filters);
-    const grouped = groupTicketsByStatus(filtered);
-    const draggedCard = findTicketCard(state, state.draggingTicketId);
-    const bannersHtml = [
-      state.rejectedDrag ? `<div class="banner banner-danger" role="alert">
-          <div class="banner-body">
-            <strong>Arrastre rechazado (${escapeHtmlText(state.rejectedDrag.ticketId)}: ${escapeHtmlText(getColumnLabel(state.rejectedDrag.from, snapshot.config))} \u2192 ${escapeHtmlText(getColumnLabel(state.rejectedDrag.to, snapshot.config))})</strong>
-            <span>${escapeHtmlText(state.rejectedDrag.reason)}</span>
-          </div>
-          <button type="button" class="btn-close-banner" data-dismiss-banner="drag" aria-label="Cerrar aviso">\xD7</button>
-        </div>` : "",
-      state.errorBanner ? `<div class="banner banner-danger" role="alert">
-          <div class="banner-body">
-            <strong>Operation rejected</strong>
-            <span>${escapeHtmlText(state.errorBanner)}</span>
-          </div>
-          <button type="button" class="btn-close-banner" data-dismiss-banner="error" aria-label="Cerrar aviso">\xD7</button>
-        </div>` : ""
-    ].join("");
-    const noMatches = snapshot.tickets.length > 0 && filtered.length === 0 ? `<div class="empty-filtered">
-          <p>No ticket matches the current filters.</p>
-          <button type="button" id="btn-reset-empty" class="btn btn-secondary btn-sm">Restablecer filtros</button>
-        </div>` : "";
-    if (viewMode === "list") {
-      return `
-      ${headerHtml}
-      ${renderPhaseBar(state)}
-      ${renderFiltersBar(state, viewMode)}
-      ${bannersHtml}
-      ${noMatches}
-      ${renderCompactListHtml(state, grouped)}
-    `;
-    }
-    const columnsHtml = KANBAN_STATUS_ORDER.map((status) => {
-      const meta = STATUS_META[status];
-      const colLabel = getColumnLabel(status, snapshot.config);
-      const items = grouped[status];
-      const isCollapsed = status === "discarded" && !state.discardedExpanded;
-      let dropClass = "";
-      let dropOverlay = "";
-      if (draggedCard) {
-        const evalRes = getColumnDropEvaluation(draggedCard, status);
-        if (draggedCard.frontmatter.status === status) {
-          dropClass = "drop-origin";
-        } else if (evalRes.allowed) {
-          dropClass = state.dragOverColumn === status ? "drop-allowed is-over" : "drop-allowed";
-          const hint = evalRes.spec?.requiresReason ? "Drop (will ask for a reason)" : evalRes.spec?.requiresPr ? "Drop (will ask for a PR)" : "Drop here";
-          dropOverlay = `<div class="drop-hint drop-hint-ok">${hint}</div>`;
-        } else {
-          dropClass = state.dragOverColumn === status ? "drop-disabled is-over" : "drop-disabled";
-          dropOverlay = `<div class="drop-hint drop-hint-no" title="${escapeHtmlText(evalRes.reason)}">${escapeHtmlText(evalRes.reason)}</div>`;
-        }
-      }
-      if (isCollapsed) {
-        return `
-        <section
-          class="kanban-col is-collapsed ${dropClass}"
-          data-status-col="${status}"
-          aria-label="Columna ${escapeHtmlText(colLabel)} (plegada)"
-        >
-          <button
-            type="button"
-            id="btn-toggle-discarded"
-            class="collapsed-rail"
-            title="Expandir columna ${escapeHtmlText(colLabel)} (${items.length})"
-          >
-            <span class="col-count">${items.length}</span>
-            <span class="collapsed-title">${escapeHtmlText(colLabel)}</span>
-          </button>
-        </section>
-      `;
-      }
-      const cardsHtml = items.length > 0 ? items.map((card) => renderKanbanCard(card, state)).join("") : '<div class="col-empty">No tickets</div>';
-      return `
-      <section class="kanban-col ${dropClass}" data-status-col="${status}" aria-label="${escapeHtmlText(colLabel)}">
-        <div class="col-header">
-          <div class="col-title-wrap">
-            <span class="status-dot tone-${meta.tone}"></span>
-            <h2 class="col-title">${escapeHtmlText(colLabel)}</h2>
-          </div>
-          <div class="col-header-right">
-            <span class="col-count">${items.length}</span>
-            ${status === "discarded" ? '<button type="button" id="btn-toggle-discarded" class="btn btn-ghost btn-xs" title="Plegar columna">Plegar</button>' : ""}
-          </div>
-        </div>
-        ${dropOverlay}
-        <div class="col-cards">
-          ${cardsHtml}
-        </div>
-      </section>
-    `;
-    }).join("");
-    return `
-    ${headerHtml}
-    ${renderPhaseBar(state)}
-    ${renderFiltersBar(state, viewMode)}
-    ${bannersHtml}
-    ${noMatches}
-    <main class="kanban-board">
-      ${columnsHtml}
-    </main>
-  `;
-  }
-
   // src/domain/markdown.ts
   function escapeHtml(text) {
     return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
@@ -1113,300 +391,98 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
     return out.join("\n");
   }
 
-  // src/panel/detail-drawer.ts
-  function renderDorWarning(card) {
-    const failing = failingDorRules(card);
-    if (failing.length === 0) {
-      return "";
-    }
-    return `
-    <div class="drawer-section dor-warning" role="status">
-      <div class="section-label"><span class="chip chip-dor-warn">\u26A0 DoR</span> Fails the Definition of Ready</div>
-      <ul class="dor-rules">${failing.map((rule) => `<li>${escapeHtmlText(rule)}</li>`).join("")}</ul>
-    </div>`;
+  // src/panel/state.ts
+  function createInitialPanelState(options) {
+    return {
+      surface: options?.surface ?? "panel",
+      viewportWidth: options?.viewportWidth ?? 1024,
+      loading: true,
+      busy: false,
+      snapshot: null,
+      filters: { ...DEFAULT_FILTERS },
+      compactFiltersOpen: false,
+      discardedExpanded: false,
+      collapsedListGroups: {},
+      focusedTicketId: null,
+      selectedTicketId: null,
+      editorFallbackDrawerOpen: false,
+      proposalsOpen: false,
+      draggingTicketId: null,
+      dragOverColumn: null,
+      rejectedDrag: null,
+      errorBanner: null,
+      modal: { kind: "none" }
+    };
   }
-  function renderTddSection(card) {
-    const tdd = card.frontmatter.tdd;
-    if (!tdd) {
-      return "";
+  function findTicketCard(state, id) {
+    if (!id || !state.snapshot) {
+      return null;
     }
-    const unlocksByFile = new Map((tdd.unlocks ?? []).map((u) => [u.file, u]));
-    const verifiedBadge = tdd.verified ? `<span class="tdd-badge tone-${tdd.verified.ok ? "success" : "danger"}">${tdd.verified.ok ? "\u2713 verify ok" : "\u2717 verify flagged"} \xB7 ${escapeHtmlText(formatShortDate(tdd.verified.at))}${tdd.verified.commit ? ` (${escapeHtmlText(tdd.verified.commit.slice(0, 7))})` : ""}</span>` : `<span class="tdd-badge tone-neutral">verify pending</span>`;
-    const testsHtml = tdd.tests.length > 0 ? `<ul class="tdd-tests-list">${tdd.tests.map((file) => {
-      const unlock = unlocksByFile.get(file);
-      return `<li><code class="mono">${escapeHtmlText(file)}</code>${unlock ? ` <span class="tdd-unlocked">unlocked (${escapeHtmlText(unlock.reason)})</span>` : ""}</li>`;
-    }).join("")}</ul>` : '<span class="muted-text">No test files recorded.</span>';
-    const redSha = typeof tdd.red === "string" ? tdd.red : tdd.red.sha;
-    const redAuthor = typeof tdd.red === "string" ? "" : ` \xB7 ${escapeHtmlText(tdd.red.by)}${tdd.red.dispatch ? ` (${escapeHtmlText(tdd.red.dispatch)})` : ""}`;
-    return `
-    <div class="drawer-section tdd-section" data-section="tdd">
-      <div class="section-label-row">
-        <span class="section-label">Contrato de tests (TDD)</span>
-        ${verifiedBadge}
-      </div>
-      <div class="tdd-card">
-        <div class="tdd-meta-row">
-          <span class="meta-k">Red commit</span>
-          <span><code class="mono" title="${escapeHtmlText(redSha)}">${escapeHtmlText(redSha.slice(0, 7))}</code>${redAuthor ? `<span class="muted-text">${redAuthor}</span>` : ""}</span>
-        </div>
-        <div class="tdd-tests-block">
-          <span class="meta-k">Contract tests (${tdd.tests.length})</span>
-          ${testsHtml}
-        </div>
-      </div>
-    </div>`;
+    return state.snapshot.tickets.find((item) => item.frontmatter.id === id) ?? null;
   }
-  function buildHistoryTimeline(card) {
-    const entries = [];
-    for (const h of card.frontmatter.history) {
-      let title = h.action;
-      if (h.action === "create") {
-        title = `created the ticket in ${h.to ?? "backlog"}`;
-      } else if (h.action === "propose") {
-        title = `proposed the ticket`;
-      } else if (h.action === "move") {
-        title = `moved ${h.from ?? "?"} \u2192 ${h.to ?? "?"}`;
-      } else if (h.action === "approve") {
-        title = `approved the proposal`;
-      } else if (h.action === "reject") {
-        title = `rejected the proposal`;
-      } else if (h.action === "assign") {
-        title = `assigned the worker`;
-      } else if (h.action === "edit") {
-        title = `edited the spec/ticket`;
-      } else if (h.action === "plan") {
-        title = `updated the plan`;
-      } else if (h.action === "task") {
-        title = `updated a plan task`;
-      } else if (h.action === "log") {
-        title = `added a log entry`;
-      } else if (h.action === "report") {
-        title = `updated the report`;
-      } else if (h.action === "red") {
-        title = `recorded the red commit`;
-      } else if (h.action === "verify") {
-        title = `verified the test contract`;
-      } else if (h.action === "unlock-test") {
-        title = `unlocked a contract test`;
+  function applyUiStatePatch(state, patch) {
+    if (patch.discardedExpanded !== void 0) {
+      state.discardedExpanded = patch.discardedExpanded;
+    }
+    if (patch.collapsedListGroups !== void 0) {
+      state.collapsedListGroups = { ...patch.collapsedListGroups };
+    }
+    if (patch.filters !== void 0) {
+      const rawFilters = patch.filters;
+      const { agent: _legacyAgent, ...restFilters } = rawFilters;
+      state.filters = { ...DEFAULT_FILTERS, ...restFilters };
+    }
+    if (patch.rejectedDragNotice !== void 0) {
+      state.rejectedDrag = patch.rejectedDragNotice;
+    }
+  }
+  function applyPrUpdateToSnapshot(snapshot, event) {
+    if (!snapshot) {
+      return;
+    }
+    for (const ticket of snapshot.tickets) {
+      const pr = ticket.frontmatter.pr;
+      if (pr && event.prStates[pr]) {
+        const updatedPr = event.prStates[pr];
+        ticket.prStatus = updatedPr;
+        if (updatedPr.url) {
+          ticket.links = { ...ticket.links, prUrl: updatedPr.url };
+        }
       }
-      if (h.pr) {
-        title += ` (PR #${h.pr})`;
-      }
-      entries.push({
-        at: h.at,
-        by: h.by,
-        kind: "history",
-        title,
-        detail: typeof h.reason === "string" ? h.reason : void 0
-      });
     }
-    entries.sort((a, b) => a.at.localeCompare(b.at));
-    return entries;
   }
-  function renderDetailDrawerHtml(state) {
-    if (state.surface === "editor" && !state.editorFallbackDrawerOpen) {
-      return "";
+  function applyAgentUpdateToSnapshot(snapshot, event) {
+    if (!snapshot) {
+      return;
     }
-    const card = findTicketCard(state, state.selectedTicketId);
-    if (!card) {
-      return "";
+    for (const ticket of snapshot.tickets) {
+      const id = ticket.frontmatter.id;
+      if (id in event.agentsByTicketId) {
+        ticket.liveAgent = event.agentsByTicketId[id] ?? null;
+      }
+      if (id in event.linksByTicketId) {
+        const nextLinks = event.linksByTicketId[id];
+        if (nextLinks) {
+          ticket.links = nextLinks;
+        }
+      }
     }
-    const viewMode = resolveViewMode(state.surface, state.viewportWidth);
-    const fm = card.frontmatter;
-    const config = state.snapshot?.config;
-    const statusMeta = STATUS_META[fm.status];
-    const statusLabel = getColumnLabel(fm.status, config);
-    const sections = resolveCardSections(card);
-    const specChecklist = extractChecklistStats(sections.spec);
-    const planStats = extractChecklistStats(sections.plan);
-    const logEntries = parseLogTimelineEntries(sections.log);
-    const historyTimeline = buildHistoryTimeline(card);
-    const byId = new Map(state.snapshot?.tickets.map((t) => [t.frontmatter.id, t]) ?? []);
-    const allowedActionsHtml = card.allowedTransitions.filter((tr) => tr.allowed).map((tr) => {
-      const toneClass = tr.to === "discarded" ? "btn-danger-outline" : tr.to === "done" || tr.to === "in-progress" || tr.to === "backlog" ? "btn-primary" : "btn-secondary";
-      return `<button
-        type="button"
-        class="btn ${toneClass} btn-sm"
-        data-transition-to="${tr.to}"
-        data-requires-reason="${tr.spec.requiresReason ? "1" : "0"}"
-        data-requires-pr="${tr.spec.requiresPr ? "1" : "0"}"
-        title="${escapeHtmlText(tr.spec.description)}"
-      >${escapeHtmlText(transitionButtonLabel(fm.status, tr.to, config))}</button>`;
-    }).join("");
-    const blockedTransitionsHtml = card.allowedTransitions.filter((tr) => !tr.allowed).map(
-      (tr) => `
-      <div class="blocked-transition-row" title="${escapeHtmlText(tr.reason ?? "")}">
-        <span class="blocked-target">\u2192 ${escapeHtmlText(getColumnLabel(tr.to, config))}</span>
-        <span class="blocked-reason">${escapeHtmlText(tr.reason ?? "Not allowed")}</span>
-      </div>`
-    ).join("");
-    const depsHtml = fm.deps.length > 0 ? fm.deps.map((depId) => {
-      const dep = byId.get(depId);
-      const done = dep?.frontmatter.status === "done";
-      const statusText = dep ? getColumnLabel(dep.frontmatter.status, config) : "Not found";
-      return `<button type="button" class="dep-chip${done ? " is-done" : " is-pending"}" data-open-ticket="${escapeHtmlText(depId)}">
-              <span>${done ? "\u2713" : "\u23F3"}</span>
-              <span>${escapeHtmlText(depId)}</span>
-              <span class="dep-status">${escapeHtmlText(statusText)}</span>
-            </button>`;
-    }).join("") : '<span class="muted-text">None</span>';
-    const linksHtml = `
-    <div class="drawer-links">
-      <button
-        type="button"
-        class="btn btn-secondary btn-xs"
-        data-open-pr="${escapeHtmlText(card.links.prUrl ?? "")}"
-        ${card.links.prUrl ? "" : 'disabled title="No linked PR"'}
-      >
-        ${fm.pr ? `Open PR #${fm.pr}` : "No PR"}
-      </button>
-      <button
-        type="button"
-        class="btn btn-secondary btn-xs"
-        data-open-worktree="${escapeHtmlText(card.links.worktreeWorkspaceId ?? "")}"
-        ${card.links.worktreeWorkspaceId ? "" : 'disabled title="No active Orca worktree for this branch"'}
-      >
-        Abrir worktree
-      </button>
-      <button
-        type="button"
-        class="btn btn-secondary btn-xs"
-        data-focus-chat="${escapeHtmlText(card.links.workerTerminalId ?? "")}"
-        ${card.links.workerTerminalId ? "" : 'disabled title="No active worker terminal in Orca"'}
-      >
-        Chat del worker
-      </button>
-    </div>
-  `;
-    const logTimelineHtml = logEntries.length > 0 ? logEntries.map(
-      (entry) => `
-          <div class="timeline-item kind-comment">
-            <div class="timeline-dot"></div>
-            <div class="timeline-content">
-              <div class="timeline-head">
-                <strong>${escapeHtmlText(entry.by)}</strong>
-                ${entry.at ? `<time>${escapeHtmlText(formatShortDate(entry.at))}</time>` : ""}
-              </div>
-              <p class="timeline-detail">${escapeHtmlText(entry.text)}</p>
-            </div>
-          </div>`
-    ).join("") : '<p class="muted-text">No log entries yet.</p>';
-    const historyHtml = historyTimeline.length > 0 ? historyTimeline.map(
-      (entry) => `
-          <div class="timeline-item kind-${entry.kind}">
-            <div class="timeline-dot"></div>
-            <div class="timeline-content">
-              <div class="timeline-head">
-                <strong>${escapeHtmlText(entry.by)}</strong>
-                <span>${escapeHtmlText(entry.title)}</span>
-                <time>${escapeHtmlText(formatShortDate(entry.at))}</time>
-              </div>
-              ${entry.detail ? `<p class="timeline-detail">${escapeHtmlText(entry.detail)}</p>` : ""}
-            </div>
-          </div>`
-    ).join("") : '<p class="muted-text">No entries recorded yet.</p>';
-    return `
-    <aside class="side-drawer" role="dialog" aria-label="Ticket detail ${escapeHtmlText(fm.id)}">
-      <div class="drawer-header">
-        <div class="drawer-header-top">
-          <div class="drawer-badges">
-            <span class="card-id">${escapeHtmlText(fm.id)}</span>
-            <span class="status-badge tone-${statusMeta.tone}">${escapeHtmlText(statusLabel)}</span>
-            ${isCardCritical(card, config) ? '<span class="chip chip-critical" title="Critical ticket: requires a separate tester (solver \u2192 red \u2192 builder)">Critical</span>' : ""}
-            ${card.liveAgent ? `<span class="live-agent-pill tone-${card.liveAgent.tone}"><span class="live-dot ${card.liveAgent.pulse ? "is-pulsing" : ""}"></span><span>${escapeHtmlText(card.liveAgent.label)}</span></span>` : ""}
-          </div>
-          <div class="drawer-header-actions">
-            ${state.surface === "panel" ? `<button type="button" id="btn-back-to-list" class="btn btn-secondary btn-xs">${viewMode === "list" ? "\u2190 Back to list" : "\u2190 Back"}</button>` : ""}
-            <button type="button" id="btn-edit-ticket" class="btn btn-ghost btn-xs">Editar</button>
-            <button type="button" id="btn-close-drawer" class="btn btn-ghost btn-icon" aria-label="Cerrar detalle">\xD7</button>
-          </div>
-        </div>
-        <h2 class="drawer-title">${escapeHtmlText(fm.title)}</h2>
-      </div>
-
-      <div class="drawer-body">
-        ${linksHtml}
-        ${renderDorWarning(card)}
-
-        <div class="drawer-section">
-          <div class="section-label">Acciones permitidas (owner)</div>
-          <div class="action-buttons">${allowedActionsHtml || '<span class="muted-text">No outgoing transitions available</span>'}</div>
-          ${blockedTransitionsHtml ? `<div class="blocked-transitions">${blockedTransitionsHtml}</div>` : ""}
-        </div>
-
-        <div class="meta-grid">
-          <div><span class="meta-k">Phase</span><span class="meta-v">${fm.phase === null ? "No phase" : `Phase ${fm.phase}`}</span></div>
-          <div><span class="meta-k">Epic</span><span class="meta-v">${fm.epic ? (() => {
-      const epicInfo = state.snapshot?.epics?.find((e) => e.id === fm.epic);
-      return `<span class="mono">${escapeHtmlText(fm.epic)}</span>${epicInfo ? ` \xB7 ${escapeHtmlText(epicInfo.title)}` : ""}`;
-    })() : "\u2014"}</span></div>
-          <div><span class="meta-k">Rol</span><span class="meta-v inline-v" title="${escapeHtmlText(formatRoleTooltip(fm.role, config))}">${renderRoleIconSvg(fm.role)} ${escapeHtmlText(formatRoleLabel(fm.role))}</span></div>
-          <div><span class="meta-k">Tipo</span><span class="meta-v">${escapeHtmlText(fm.type)}</span></div>
-          <div><span class="meta-k">Size</span><span class="meta-v">${escapeHtmlText(fm.size)}</span></div>
-          <div><span class="meta-k">Prioridad</span><span class="meta-v">${PRIORITY_LABELS[fm.priority]}</span></div>
-          <div><span class="meta-k">Rama</span><span class="meta-v mono">${escapeHtmlText(fm.branch ?? "\u2014")}</span></div>
-          <div><span class="meta-k">Areas</span><span class="meta-v">${escapeHtmlText(fm.area.join(", "))}</span></div>
-          <div><span class="meta-k">Parent</span><span class="meta-v">${fm.parent ? `<button type="button" class="link-inline" data-open-ticket="${escapeHtmlText(fm.parent)}">${escapeHtmlText(fm.parent)}</button>` : "\u2014"}</span></div>
-        </div>
-
-        <div class="drawer-section">
-          <div class="section-label">Dependencias</div>
-          <div class="deps-list">${depsHtml}</div>
-        </div>
-
-        ${renderTddSection(card)}
-
-        <div class="drawer-section" data-section="spec">
-          <div class="section-label-row">
-            <span class="section-label">Spec</span>
-            ${specChecklist.total > 0 ? `<span class="checklist-counter">Done when: ${specChecklist.done}/${specChecklist.total}</span>` : ""}
-          </div>
-          <div class="markdown-body" data-spec-markdown="1">
-            ${sections.spec.trim().length > 0 ? renderMarkdownToHtml(sections.spec, {
-      interactiveChecklist: card.permissions.edit
-    }) : '<p class="muted-text">This ticket has no spec yet.</p>'}
-          </div>
-        </div>
-
-        <div class="drawer-section" data-section="plan">
-          <div class="section-label-row">
-            <span class="section-label">Plan</span>
-            ${planStats.total > 0 ? `<span class="checklist-counter">${planStats.done}/${planStats.total}</span>` : ""}
-          </div>
-          <div class="markdown-body" data-plan-markdown="1">
-            ${sections.plan.trim().length > 0 ? renderMarkdownToHtml(sections.plan, { interactiveChecklist: false }) : '<p class="muted-text">No plan recorded yet.</p>'}
-          </div>
-        </div>
-
-        <div class="drawer-section" data-section="log">
-          <div class="section-label">Log (${logEntries.length})</div>
-          <div class="timeline">${logTimelineHtml}</div>
-          <form id="comment-form" class="comment-form">
-            <input
-              id="comment-input"
-              type="text"
-              class="input"
-              placeholder="Add a log entry as owner\u2026"
-              required
-            />
-            <button type="submit" class="btn btn-primary btn-sm">Registrar</button>
-          </form>
-        </div>
-
-        <div class="drawer-section" data-section="report">
-          <div class="section-label">Report</div>
-          <div class="markdown-body" data-report-markdown="1">
-            ${sections.report.trim().length > 0 ? renderMarkdownToHtml(sections.report, { interactiveChecklist: false }) : '<p class="muted-text">No report yet.</p>'}
-          </div>
-        </div>
-
-        <div class="drawer-section" data-section="history">
-          <div class="section-label">Historial (${historyTimeline.length})</div>
-          <div class="timeline">${historyHtml}</div>
-        </div>
-      </div>
-    </aside>
-  `;
+  }
+  function getVisibleTicketOrder(grouped, statuses, options) {
+    const ids = [];
+    for (const status of statuses) {
+      if (options.mode === "list") {
+        if (isListGroupCollapsed(status, options.collapsedListGroups)) {
+          continue;
+        }
+      } else if (status === "discarded" && !options.discardedExpanded) {
+        continue;
+      }
+      for (const card of grouped[status]) {
+        ids.push(card.frontmatter.id);
+      }
+    }
+    return ids;
   }
 
   // src/panel/actions.ts
@@ -1522,7 +598,85 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
     }
   }
 
-  // src/panel/input-events.ts
+  // src/panel/events/drawer-events.ts
+  function bindChangeAndSubmitEvents(root, state, deps) {
+    const { render, executeMutation, syncUiState } = deps;
+    root.addEventListener("change", (event) => {
+      const target = event.target;
+      if (!target) {
+        return;
+      }
+      if (target instanceof HTMLSelectElement) {
+        if (target.id === "filter-role") {
+          state.filters.role = target.value;
+        } else if (target.id === "filter-area") {
+          state.filters.area = target.value;
+        } else if (target.id === "filter-type") {
+          state.filters.type = target.value;
+        } else if (target.id === "filter-priority") {
+          state.filters.priority = target.value;
+        }
+        void syncUiState({ filters: state.filters });
+        render();
+        return;
+      }
+      if (target instanceof HTMLInputElement && target.type === "checkbox" && target.dataset.checklistIndex !== void 0 && target.closest("[data-spec-markdown]") && state.selectedTicketId) {
+        const card = findTicketCard(state, state.selectedTicketId);
+        const idx = Number(target.dataset.checklistIndex);
+        if (card && Number.isInteger(idx)) {
+          const currentSpec = card.sections?.spec ?? card.body;
+          const nextSpec = toggleMarkdownChecklistItem(currentSpec, idx);
+          void executeMutation("backlog.edit", { id: card.frontmatter.id, spec: nextSpec });
+        }
+      }
+    });
+    root.addEventListener("submit", (event) => {
+      const form = event.target;
+      if (!form) {
+        return;
+      }
+      event.preventDefault();
+      if (form.id === "comment-form" && state.selectedTicketId) {
+        const input = form.querySelector("#comment-input");
+        const text = input?.value.trim() ?? "";
+        if (text.length > 0) {
+          void executeMutation("backlog.comment", { id: state.selectedTicketId, text });
+        }
+        return;
+      }
+      if (form.id === "modal-transition-form" && state.modal.kind === "transition") {
+        const data = new FormData(form);
+        const reason = String(data.get("reason") ?? "").trim();
+        const prRaw = String(data.get("pr") ?? "").trim();
+        const branchRaw = String(data.get("branch") ?? "").trim();
+        const prNum = prRaw ? Number(prRaw) : void 0;
+        void executeMutation(
+          "backlog.move",
+          {
+            id: state.modal.ticketId,
+            to: state.modal.to,
+            reason: reason || void 0,
+            pr: prNum,
+            branch: branchRaw || void 0
+          },
+          { closeModal: true }
+        );
+        return;
+      }
+      if (form.id === "modal-ticket-form") {
+        const payload = parseTicketFormPayload(form, state.snapshot?.config ?? null);
+        const method = form.dataset.mode === "edit" ? "backlog.edit" : "backlog.create";
+        void executeMutation(method, payload, { closeModal: true });
+        return;
+      }
+      if (form.id === "modal-convert-form") {
+        const payload = parseConvertProposalPayload(form, state.snapshot?.config ?? null);
+        void executeMutation("backlog.convertProposal", payload, { closeModal: true });
+      }
+    });
+  }
+
+  // src/panel/events/input-events.ts
   function bindDragAndKeyboardEvents(root, state, handlers) {
     const { render, triggerTransition, selectTicket, syncUiState } = handlers;
     root.addEventListener("dragstart", (event) => {
@@ -1646,7 +800,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
     });
   }
 
-  // src/panel/events.ts
+  // src/panel/events/events.ts
   function bindPanelEvents(root, state, orcaApi, handlers) {
     const { render, refreshBacklog, executeMutation, triggerTransition, selectTicket, syncUiState } = handlers;
     let searchSyncTimer = null;
@@ -1868,78 +1022,10 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
         }
       }
     });
-    root.addEventListener("change", (event) => {
-      const target = event.target;
-      if (!target) {
-        return;
-      }
-      if (target instanceof HTMLSelectElement) {
-        if (target.id === "filter-role") {
-          state.filters.role = target.value;
-        } else if (target.id === "filter-area") {
-          state.filters.area = target.value;
-        } else if (target.id === "filter-type") {
-          state.filters.type = target.value;
-        } else if (target.id === "filter-priority") {
-          state.filters.priority = target.value;
-        }
-        void syncUiState({ filters: state.filters });
-        render();
-        return;
-      }
-      if (target instanceof HTMLInputElement && target.type === "checkbox" && target.dataset.checklistIndex !== void 0 && target.closest("[data-spec-markdown]") && state.selectedTicketId) {
-        const card = findTicketCard(state, state.selectedTicketId);
-        const idx = Number(target.dataset.checklistIndex);
-        if (card && Number.isInteger(idx)) {
-          const currentSpec = card.sections?.spec ?? card.body;
-          const nextSpec = toggleMarkdownChecklistItem(currentSpec, idx);
-          void executeMutation("backlog.edit", { id: card.frontmatter.id, spec: nextSpec });
-        }
-      }
-    });
-    root.addEventListener("submit", (event) => {
-      const form = event.target;
-      if (!form) {
-        return;
-      }
-      event.preventDefault();
-      if (form.id === "comment-form" && state.selectedTicketId) {
-        const input = form.querySelector("#comment-input");
-        const text = input?.value.trim() ?? "";
-        if (text.length > 0) {
-          void executeMutation("backlog.comment", { id: state.selectedTicketId, text });
-        }
-        return;
-      }
-      if (form.id === "modal-transition-form" && state.modal.kind === "transition") {
-        const data = new FormData(form);
-        const reason = String(data.get("reason") ?? "").trim();
-        const prRaw = String(data.get("pr") ?? "").trim();
-        const branchRaw = String(data.get("branch") ?? "").trim();
-        const prNum = prRaw ? Number(prRaw) : void 0;
-        void executeMutation(
-          "backlog.move",
-          {
-            id: state.modal.ticketId,
-            to: state.modal.to,
-            reason: reason || void 0,
-            pr: prNum,
-            branch: branchRaw || void 0
-          },
-          { closeModal: true }
-        );
-        return;
-      }
-      if (form.id === "modal-ticket-form") {
-        const payload = parseTicketFormPayload(form, state.snapshot?.config ?? null);
-        const method = form.dataset.mode === "edit" ? "backlog.edit" : "backlog.create";
-        void executeMutation(method, payload, { closeModal: true });
-        return;
-      }
-      if (form.id === "modal-convert-form") {
-        const payload = parseConvertProposalPayload(form, state.snapshot?.config ?? null);
-        void executeMutation("backlog.convertProposal", payload, { closeModal: true });
-      }
+    bindChangeAndSubmitEvents(root, state, {
+      render,
+      executeMutation,
+      syncUiState
     });
     bindDragAndKeyboardEvents(root, state, {
       render,
@@ -1949,7 +1035,935 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
     });
   }
 
-  // src/panel/modals.ts
+  // src/panel/icons.ts
+  var STATUS_META = {
+    proposed: { label: "Proposals", shortLabel: "Prop.", tone: "violet" },
+    backlog: { label: "Backlog", shortLabel: "Backlog", tone: "neutral" },
+    ready: { label: "Ready", shortLabel: "Ready", tone: "blue" },
+    planning: { label: "Planning", shortLabel: "Plan.", tone: "blue" },
+    "plan-review": { label: "Plan review", shortLabel: "P.Rev.", tone: "amber" },
+    "in-progress": { label: "In progress", shortLabel: "Prog.", tone: "accent" },
+    blocked: { label: "Blocked", shortLabel: "Block.", tone: "danger" },
+    "in-review": { label: "In review", shortLabel: "Review", tone: "amber" },
+    done: { label: "Done", shortLabel: "Done", tone: "success" },
+    discarded: { label: "Discarded", shortLabel: "Disc.", tone: "muted" }
+  };
+  function getColumnLabel(status, config) {
+    const configured = config?.statuses?.find((item) => item.id === status)?.column?.trim();
+    if (configured) {
+      return configured;
+    }
+    return STATUS_META[status].label;
+  }
+  var TRANSITION_ACTION_LABELS = {
+    "proposed->backlog": "Aprobar",
+    "proposed->discarded": "Rechazar",
+    "backlog->ready": "Mark ready",
+    "ready->backlog": "Devolver a backlog",
+    "ready->planning": "Iniciar",
+    "planning->plan-review": "Send plan to review",
+    "planning->in-progress": "Start execution",
+    "plan-review->in-progress": "Aprobar plan",
+    "plan-review->planning": "Rechazar plan",
+    "planning->ready": "Desasignar",
+    "plan-review->ready": "Desasignar",
+    "in-progress->ready": "Desasignar",
+    "blocked->ready": "Desasignar",
+    "in-progress->blocked": "Bloquear",
+    "blocked->in-progress": "Reanudar",
+    "in-progress->in-review": "Send to review",
+    "in-review->in-progress": "Pedir cambios",
+    "in-review->done": "Mark done",
+    "in-progress->done": "Mark done",
+    "discarded->backlog": "Reabrir"
+  };
+  function transitionButtonLabel(from, to, config) {
+    if (to === "discarded" && from !== "proposed") {
+      return "Descartar";
+    }
+    return TRANSITION_ACTION_LABELS[`${from}->${to}`] ?? `Move to ${getColumnLabel(to, config)}`;
+  }
+  var PRIORITY_LABELS = {
+    alta: "Alta",
+    media: "Media",
+    baja: "Baja"
+  };
+  function formatRoleLabel(role) {
+    if (!role) return "Role";
+    return role.split("-").map((part) => part.length > 0 ? part[0].toUpperCase() + part.slice(1) : part).join(" ");
+  }
+  function formatRoleTooltip(role, config) {
+    if (role === "owner") {
+      return "Role: owner (human)";
+    }
+    const entry = config?.roster?.[role];
+    if (!entry) {
+      return `Role: ${role}`;
+    }
+    const details = [entry.tool, entry.model, entry.effort ? `effort: ${entry.effort}` : null].filter(
+      Boolean
+    );
+    return details.length > 0 ? `Role: ${role} (${details.join(" \xB7 ")})` : `Role: ${role}`;
+  }
+  function renderRoleIconSvg(role) {
+    switch (role) {
+      case "builder":
+        return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><path d="M8 1.5l1.8 4.7L14.5 8l-4.7 1.8L8 14.5l-1.8-4.7L1.5 8l4.7-1.8z" fill="currentColor"/></svg>';
+      case "orchestrator":
+        return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg>';
+      case "solver":
+        return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><path d="M3 4.5h10M3 8h7M3 11.5h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+      case "runner":
+        return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><path d="M9.5 1.5L4 9h4l-1.5 5.5L12 7H8z" fill="currentColor"/></svg>';
+      case "owner":
+        return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><circle cx="8" cy="5.2" r="2.7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 13.5c.8-2.4 2.7-3.5 5-3.5s4.2 1.1 5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+      default:
+        return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="1.8" fill="currentColor"/></svg>';
+    }
+  }
+  function renderExpandIconSvg() {
+    return '<svg viewBox="0 0 16 16" class="ui-svg" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5L9 7M6.5 13.5h-4v-4M2.5 13.5L7 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+  function renderFilterIconSvg() {
+    return '<svg viewBox="0 0 16 16" class="ui-svg" aria-hidden="true"><path d="M2.5 3.5h11l-4.2 5v4l-2.6-1.3V8.5l-4.2-5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+  }
+  function renderChevronIconSvg() {
+    return '<svg viewBox="0 0 16 16" class="chevron-svg" aria-hidden="true"><path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+  function escapeHtmlText(value) {
+    return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+  }
+  function formatShortDate(iso) {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) {
+      return iso;
+    }
+    return new Intl.DateTimeFormat("es-ES", {
+      day: "2-digit",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit"
+    }).format(date);
+  }
+
+  // src/panel/views/board-toolbar.ts
+  function hasAnyFilter(state) {
+    const f = state.filters;
+    return f.role !== "all" || f.area !== "all" || f.type !== "all" || f.priority !== "all" || f.search.trim().length > 0;
+  }
+  function renderFilterSelectsHtml(state) {
+    const f = state.filters;
+    const roles = getConfiguredPanelRoles(state.snapshot?.config);
+    const roleOpts = roles.map(
+      (r) => `<option value="${escapeHtmlText(r)}"${f.role === r ? " selected" : ""}>${escapeHtmlText(formatRoleLabel(r))}</option>`
+    ).join("");
+    const areaOpts = (state.snapshot?.config?.fields.areas ?? []).map((a) => `<option value="${a}"${f.area === a ? " selected" : ""}>${a}</option>`).join("");
+    const typeOpts = PANEL_TICKET_TYPES.map(
+      (t) => `<option value="${t}"${f.type === t ? " selected" : ""}>${t}</option>`
+    ).join("");
+    const prioOpts = PANEL_TICKET_PRIORITIES.map(
+      (p) => `<option value="${p}"${f.priority === p ? " selected" : ""}>${PRIORITY_LABELS[p]}</option>`
+    ).join("");
+    return `
+    <select id="filter-role" class="select" aria-label="Filter by role">
+      <option value="all">Rol: Todos</option>
+      ${roleOpts}
+    </select>
+    <select id="filter-area" class="select" aria-label="Filter by area">
+      <option value="all">Area: All</option>
+      ${areaOpts}
+    </select>
+    <select id="filter-type" class="select" aria-label="Filter by type">
+      <option value="all">Tipo: Todos</option>
+      ${typeOpts}
+    </select>
+    <select id="filter-priority" class="select" aria-label="Filter by priority">
+      <option value="all">Prioridad: Todas</option>
+      ${prioOpts}
+    </select>
+  `;
+  }
+  function renderSearchInputHtml(state, compact) {
+    return `
+    <div class="search-wrap">
+      <input
+        id="board-search"
+        type="search"
+        class="input search-input"
+        value="${escapeHtmlText(state.filters.search)}"
+        placeholder="${compact ? "Search tickets\u2026" : "Search by ID, title, branch or spec\u2026"}"
+        aria-label="Buscar tickets"
+      />
+      <kbd class="kbd-hint">/</kbd>
+    </div>
+  `;
+  }
+  function renderFiltersBar(state, viewMode) {
+    const activeAny = hasAnyFilter(state);
+    const selectsHtml = renderFilterSelectsHtml(state);
+    if (viewMode === "list") {
+      const activeDropdowns = countActiveDropdownFilters(state.filters);
+      return `
+      <div class="compact-filters-wrap">
+        <div class="compact-filters-row">
+          ${renderSearchInputHtml(state, true)}
+          <button
+            type="button"
+            id="btn-toggle-filters"
+            class="btn btn-secondary btn-sm btn-filters-toggle${state.compactFiltersOpen ? " is-active" : ""}"
+            aria-expanded="${state.compactFiltersOpen ? "true" : "false"}"
+            title="Mostrar u ocultar filtros"
+          >
+            ${renderFilterIconSvg()}
+            <span>Filtros</span>
+            ${activeDropdowns > 0 ? `<span class="count-pill is-accent">${activeDropdowns}</span>` : ""}
+          </button>
+          ${activeAny ? '<button type="button" id="btn-clear-filters" class="btn btn-ghost btn-sm" title="Limpiar filtros">Limpiar</button>' : ""}
+        </div>
+        ${state.compactFiltersOpen ? `<div class="compact-filters-drawer">${selectsHtml}</div>` : ""}
+      </div>
+    `;
+    }
+    return `
+    <div class="filters-bar">
+      ${renderSearchInputHtml(state, false)}
+      ${selectsHtml}
+      ${activeAny ? '<button type="button" id="btn-clear-filters" class="btn btn-ghost btn-sm">Limpiar</button>' : ""}
+      <div class="shortcuts-legend" title="Keyboard shortcuts">
+        <span><kbd>n</kbd> nuevo</span>
+        <span><kbd>j</kbd>/<kbd>k</kbd> navegar</span>
+        <span><kbd>\u21B5</kbd> abrir</span>
+      </div>
+    </div>
+  `;
+  }
+  function renderPhaseBar(state) {
+    const snapshot = state.snapshot;
+    if (!snapshot || !snapshot.config) {
+      return "";
+    }
+    const filteredWithoutPhase = filterTickets(snapshot.tickets, state.filters, {
+      includePhase: false
+    });
+    const summaries = computePhaseSummaries(filteredWithoutPhase, snapshot.config.phases);
+    const activeSummary = summaries.find((item) => item.phase === state.filters.phase) ?? summaries[0];
+    const tabsHtml = summaries.map((summary) => {
+      const isActive = summary.phase === state.filters.phase;
+      const phaseValue = summary.phase === "all" ? "all" : summary.phase === null ? "null" : String(summary.phase);
+      return `
+        <button
+          type="button"
+          class="phase-tab${isActive ? " is-active" : ""}"
+          data-phase-select="${phaseValue}"
+          title="${escapeHtmlText(summary.label)}"
+        >
+          <span>${escapeHtmlText(summary.shortLabel)}</span>
+          <span class="phase-count">${summary.doneCount}/${summary.total}</span>
+        </button>
+      `;
+    }).join("");
+    const activeCounts = activeSummary?.countsByStatus;
+    const breakdownHtml = activeCounts ? ["ready", "planning", "plan-review", "in-progress", "blocked", "in-review", "done"].filter((s) => activeCounts[s] > 0).map(
+      (s) => `<span class="status-pill tone-${STATUS_META[s].tone}">${escapeHtmlText(getColumnLabel(s, snapshot.config))}: ${activeCounts[s]}</span>`
+    ).join("") : "";
+    return `
+    <div class="phase-strip">
+      <div class="phase-tabs" role="tablist" aria-label="Project phases">
+        ${tabsHtml}
+      </div>
+      ${activeSummary ? `
+        <div class="phase-progress-wrap">
+          <div class="phase-progress-meta">
+            <span class="phase-progress-label">${escapeHtmlText(activeSummary.label)}</span>
+            <span class="phase-progress-pct">${activeSummary.percent}% completado</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuenow="${activeSummary.percent}" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-fill" style="width: ${activeSummary.percent}%"></div>
+          </div>
+          ${breakdownHtml ? `<div class="phase-breakdown">${breakdownHtml}</div>` : ""}
+        </div>` : ""}
+    </div>
+  `;
+  }
+
+  // src/panel/views/card-view.ts
+  function getColumnDropEvaluation(draggedCard, targetStatus) {
+    const fromStatus = draggedCard.frontmatter.status;
+    if (fromStatus === targetStatus) {
+      return { allowed: false, reason: "The ticket is already in this column." };
+    }
+    const match = draggedCard.allowedTransitions.find((item) => item.to === targetStatus);
+    if (!match) {
+      return {
+        allowed: false,
+        reason: `Transition not allowed by the state machine: "${fromStatus}" \u2192 "${targetStatus}".`
+      };
+    }
+    if (!match.allowed) {
+      return {
+        allowed: false,
+        reason: match.reason ?? "Transition not allowed by the core.",
+        spec: match.spec
+      };
+    }
+    return {
+      allowed: true,
+      reason: match.spec.description,
+      spec: match.spec
+    };
+  }
+  function buildTicketBadges(card, state) {
+    const fm = card.frontmatter;
+    const liveDot = card.liveAgent ? `<span class="live-agent-pill tone-${card.liveAgent.tone}" title="${escapeHtmlText(`${card.liveAgent.title ?? formatRoleLabel(fm.role)}: ${card.liveAgent.label}`)}"><span class="live-dot ${card.liveAgent.pulse ? "is-pulsing" : ""}"></span><span>${escapeHtmlText(card.liveAgent.label)}</span></span>` : "";
+    const criticalBadge = isCardCritical(card, state.snapshot?.config) ? `<span class="chip chip-critical" title="Critical ticket: requires a separate tester (solver \u2192 red \u2192 builder)">Critical</span>` : "";
+    const epicSummary = fm.epic ? state.snapshot?.epics?.find((e) => e.id === fm.epic) : void 0;
+    const epicBadge = fm.epic ? `<span class="chip chip-epic" title="${escapeHtmlText(epicSummary ? `${fm.epic}: ${epicSummary.title}` : fm.epic)}">${escapeHtmlText(fm.epic)}</span>` : "";
+    const prBadge = fm.pr ? `<span class="chip chip-pr pr-${card.prStatus?.state ?? "open"}" title="PR #${fm.pr}${card.prStatus ? ` (${card.prStatus.label})` : ""}">#${fm.pr}${card.prStatus ? ` \xB7 ${escapeHtmlText(card.prStatus.label)}` : ""}</span>` : "";
+    const depsBadge = card.pendingDepsCount > 0 ? `<span class="chip chip-deps-pending" title="Dependencies not finished yet">${card.pendingDepsCount} dep.</span>` : fm.deps.length > 0 ? `<span class="chip chip-deps-ok" title="All dependencies are done">${fm.deps.length} dep. \u2713</span>` : "";
+    const areasHtml = fm.area.map((area) => `<span class="chip chip-area">${escapeHtmlText(area)}</span>`).join("");
+    return {
+      liveDot,
+      criticalBadge,
+      epicBadge,
+      prBadge,
+      depsBadge,
+      areasHtml,
+      dorBadge: renderDorBadge(card)
+    };
+  }
+  function isCardCritical(card, config) {
+    const fm = card.frontmatter;
+    if (fm.critical === true) {
+      return true;
+    }
+    if (fm.critical === false) {
+      return false;
+    }
+    if (card.dor && typeof card.dor.critical === "boolean") {
+      return card.dor.critical;
+    }
+    const criticalAreas = config?.tdd?.criticalAreas ?? [];
+    return fm.area.some((area) => criticalAreas.includes(area));
+  }
+  function failingDorRules(card) {
+    if (card.frontmatter.status !== "ready" || !card.dor || card.dor.ready) {
+      return [];
+    }
+    return card.dor.rules.filter((r) => !r.ok).map((r) => `${r.id}: ${r.message}`);
+  }
+  function renderDorBadge(card) {
+    const failing = failingDorRules(card);
+    if (failing.length === 0) {
+      return "";
+    }
+    return `<span class="chip chip-dor-warn" title="${escapeHtmlText(`Fails the Definition of Ready:
+${failing.join("\n")}`)}">\u26A0 DoR</span>`;
+  }
+  function renderWipBadge(wip) {
+    const over = wip.over.length > 0;
+    const title = over ? `WIP over the limit: ${wip.over.map((v) => `${v.actorKey ?? "total"} ${v.active.length}/${v.limit}`).join(", ")}` : `Active tickets (planning, plan-review, in-progress). Max ${wip.maxActivePerActor} per actor.`;
+    return `<span class="wip-badge${over ? " is-over" : ""}" title="${escapeHtmlText(title)}">WIP ${wip.active}/${wip.maxActive}</span>`;
+  }
+  function renderKanbanCard(card, state) {
+    const fm = card.frontmatter;
+    const isFocused = state.focusedTicketId === fm.id;
+    const isSelected = state.selectedTicketId === fm.id;
+    const isDragging = state.draggingTicketId === fm.id;
+    const classes = [
+      "kanban-card",
+      `prio-${fm.priority}`,
+      isFocused ? "is-focused" : "",
+      isSelected ? "is-selected" : "",
+      isDragging ? "is-dragging" : ""
+    ].filter(Boolean).join(" ");
+    const { liveDot, criticalBadge, epicBadge, prBadge, depsBadge, areasHtml, dorBadge } = buildTicketBadges(card, state);
+    return `
+    <article
+      class="${classes}"
+      draggable="true"
+      tabindex="0"
+      data-ticket-id="${escapeHtmlText(fm.id)}"
+      aria-label="${escapeHtmlText(`${fm.id} ${fm.title}`)}"
+    >
+      <div class="card-top">
+        <div class="card-id-group">
+          <span class="card-id">${escapeHtmlText(fm.id)}</span>
+          <span class="prio-dot prio-${fm.priority}" title="Prioridad ${PRIORITY_LABELS[fm.priority]}"></span>
+        </div>
+        ${liveDot}
+      </div>
+      <h3 class="card-title">${escapeHtmlText(fm.title)}</h3>
+      <div class="card-meta">
+        <span class="chip chip-agent" title="${escapeHtmlText(formatRoleTooltip(fm.role, state.snapshot?.config))}">
+          ${renderRoleIconSvg(fm.role)}
+          <span>${escapeHtmlText(formatRoleLabel(fm.role))}</span>
+        </span>
+        <span class="chip chip-size">${escapeHtmlText(fm.size)}</span>
+        ${criticalBadge}
+        ${epicBadge}
+        ${areasHtml}
+        ${prBadge}
+        ${depsBadge}
+        ${dorBadge}
+      </div>
+    </article>
+  `;
+  }
+  function renderCompactListRow(card, state) {
+    const fm = card.frontmatter;
+    const isFocused = state.focusedTicketId === fm.id;
+    const isSelected = state.selectedTicketId === fm.id;
+    const classes = [
+      "list-row",
+      `prio-${fm.priority}`,
+      isFocused ? "is-focused" : "",
+      isSelected ? "is-selected" : ""
+    ].filter(Boolean).join(" ");
+    const { liveDot, criticalBadge, epicBadge, prBadge, depsBadge, dorBadge } = buildTicketBadges(
+      card,
+      state
+    );
+    return `
+    <article
+      class="${classes}"
+      tabindex="0"
+      data-ticket-id="${escapeHtmlText(fm.id)}"
+      aria-label="${escapeHtmlText(`${fm.id} ${fm.title}`)}"
+    >
+      <div class="list-row-line1">
+        <span class="prio-dot prio-${fm.priority}" title="Prioridad ${PRIORITY_LABELS[fm.priority]}"></span>
+        <span class="card-id">${escapeHtmlText(fm.id)}</span>
+        <span class="list-row-title">${escapeHtmlText(fm.title)}</span>
+        ${liveDot}
+      </div>
+      <div class="list-row-line2">
+        <span class="chip chip-agent" title="${escapeHtmlText(formatRoleTooltip(fm.role, state.snapshot?.config))}">
+          ${renderRoleIconSvg(fm.role)}
+          <span>${escapeHtmlText(formatRoleLabel(fm.role))}</span>
+        </span>
+        <span class="chip chip-size">${escapeHtmlText(fm.size)}</span>
+        ${criticalBadge}
+        ${epicBadge}
+        ${prBadge}
+        ${depsBadge}
+        ${dorBadge}
+      </div>
+    </article>
+  `;
+  }
+
+  // src/panel/views/list-view.ts
+  function renderCompactListHtml(state, grouped) {
+    const groupsHtml = KANBAN_STATUS_ORDER.map((status) => {
+      const meta = STATUS_META[status];
+      const colLabel = getColumnLabel(status, state.snapshot?.config);
+      const items = grouped[status];
+      const isCollapsed = isListGroupCollapsed(status, state.collapsedListGroups);
+      const rowsHtml = !isCollapsed ? items.length > 0 ? `<div class="list-group-rows">${items.map((card) => renderCompactListRow(card, state)).join("")}</div>` : '<div class="list-group-empty">No tickets</div>' : "";
+      return `
+      <section
+        class="list-group${isCollapsed ? " is-collapsed" : ""}"
+        data-status-group="${status}"
+        aria-label="${escapeHtmlText(colLabel)}"
+      >
+        <button
+          type="button"
+          class="list-group-header"
+          data-toggle-list-group="${status}"
+          aria-expanded="${isCollapsed ? "false" : "true"}"
+        >
+          <span class="list-group-left">
+            ${renderChevronIconSvg()}
+            <span class="status-dot tone-${meta.tone}"></span>
+            <span class="list-group-title">${escapeHtmlText(colLabel)}</span>
+          </span>
+          <span class="col-count">${items.length}</span>
+        </button>
+        ${rowsHtml}
+      </section>
+    `;
+    }).join("");
+    return `<main class="compact-list">${groupsHtml}</main>`;
+  }
+
+  // src/panel/views/board-view.ts
+  function renderBoardHtml(state) {
+    const viewMode = resolveViewMode(state.surface, state.viewportWidth);
+    const snapshot = state.snapshot;
+    const proposalsCount = snapshot?.tickets.filter((item) => item.frontmatter.status === "proposed").length ?? 0;
+    const openBoardBtn = state.surface === "panel" ? `<button
+          type="button"
+          id="btn-open-board"
+          class="btn btn-secondary btn-sm btn-open-board"
+          title="Open in a large view (tab)"
+          aria-label="Open in a large view"
+          ${snapshot?.status !== "ready" ? "disabled" : ""}
+        >
+          ${renderExpandIconSvg()}
+          <span class="btn-open-board-label">Abrir en grande</span>
+        </button>` : "";
+    const headerHtml = `
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <span class="brand-title">Backlog</span>
+          ${snapshot?.status === "ready" ? `<span class="repo-badge" title="${escapeHtmlText(snapshot.backlogDir ?? "")}">${snapshot.source === "setting" ? "Ruta manual" : escapeHtmlText(snapshot.config?.project.name ?? "backlog")}</span>` : ""}
+          ${snapshot?.status === "ready" && snapshot.wip ? renderWipBadge(snapshot.wip) : ""}
+          ${snapshot && snapshot.checkIssuesCount > 0 ? `<span class="badge-warn" title="Problems detected by backlog check">${snapshot.checkIssuesCount} warnings</span>` : ""}
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button
+          type="button"
+          id="btn-proposals"
+          class="btn btn-secondary btn-sm${state.proposalsOpen ? " is-active" : ""}"
+        >
+          <span>Propuestas</span>
+          <span class="count-pill${proposalsCount > 0 ? " is-accent" : ""}">${proposalsCount}</span>
+        </button>
+        <button type="button" id="btn-new-ticket" class="btn btn-primary btn-sm" ${snapshot?.status !== "ready" ? "disabled" : ""}>
+          + Nuevo
+        </button>
+        ${openBoardBtn}
+        <button type="button" id="btn-refresh" class="btn btn-ghost btn-icon" title="Actualizar backlog" aria-label="Actualizar">
+          \u21BB
+        </button>
+      </div>
+    </header>
+  `;
+    if (state.loading && !snapshot) {
+      return `
+      ${headerHtml}
+      <div class="skeleton-board">
+        ${Array.from({ length: viewMode === "list" ? 2 : 4 }).map(
+        () => `
+          <div class="skeleton-col">
+            <div class="skeleton-line w-60"></div>
+            <div class="skeleton-card"></div>
+            <div class="skeleton-card"></div>
+          </div>`
+      ).join("")}
+      </div>
+    `;
+    }
+    if (!snapshot || snapshot.status !== "ready") {
+      const isError = snapshot?.status === "error";
+      return `
+      ${headerHtml}
+      <section class="empty-screen">
+        <div class="empty-card">
+          <h2>${isError ? "The backlog could not be loaded" : "Backlog not initialized"}</h2>
+          <p>${escapeHtmlText(snapshot?.errorMessage ?? "Open a workspace with an initialized .backlog/ (pnpm backlog init) or set a path in Settings \u2192 Fivold Backlog \u2192 backlogPath.")}</p>
+          <div class="empty-actions">
+            <button type="button" id="btn-retry-load" class="btn btn-primary btn-sm">Reintentar</button>
+          </div>
+        </div>
+      </section>
+    `;
+    }
+    const filtered = filterTickets(snapshot.tickets, state.filters);
+    const grouped = groupTicketsByStatus(filtered);
+    const draggedCard = findTicketCard(state, state.draggingTicketId);
+    const bannersHtml = [
+      state.rejectedDrag ? `<div class="banner banner-danger" role="alert">
+          <div class="banner-body">
+            <strong>Arrastre rechazado (${escapeHtmlText(state.rejectedDrag.ticketId)}: ${escapeHtmlText(getColumnLabel(state.rejectedDrag.from, snapshot.config))} \u2192 ${escapeHtmlText(getColumnLabel(state.rejectedDrag.to, snapshot.config))})</strong>
+            <span>${escapeHtmlText(state.rejectedDrag.reason)}</span>
+          </div>
+          <button type="button" class="btn-close-banner" data-dismiss-banner="drag" aria-label="Cerrar aviso">\xD7</button>
+        </div>` : "",
+      state.errorBanner ? `<div class="banner banner-danger" role="alert">
+          <div class="banner-body">
+            <strong>Operation rejected</strong>
+            <span>${escapeHtmlText(state.errorBanner)}</span>
+          </div>
+          <button type="button" class="btn-close-banner" data-dismiss-banner="error" aria-label="Cerrar aviso">\xD7</button>
+        </div>` : ""
+    ].join("");
+    const noMatches = snapshot.tickets.length > 0 && filtered.length === 0 ? `<div class="empty-filtered">
+          <p>No ticket matches the current filters.</p>
+          <button type="button" id="btn-reset-empty" class="btn btn-secondary btn-sm">Restablecer filtros</button>
+        </div>` : "";
+    if (viewMode === "list") {
+      return `
+      ${headerHtml}
+      ${renderPhaseBar(state)}
+      ${renderFiltersBar(state, viewMode)}
+      ${bannersHtml}
+      ${noMatches}
+      ${renderCompactListHtml(state, grouped)}
+    `;
+    }
+    const columnsHtml = KANBAN_STATUS_ORDER.map((status) => {
+      const meta = STATUS_META[status];
+      const colLabel = getColumnLabel(status, snapshot.config);
+      const items = grouped[status];
+      const isCollapsed = status === "discarded" && !state.discardedExpanded;
+      let dropClass = "";
+      let dropOverlay = "";
+      if (draggedCard) {
+        const evalRes = getColumnDropEvaluation(draggedCard, status);
+        if (draggedCard.frontmatter.status === status) {
+          dropClass = "drop-origin";
+        } else if (evalRes.allowed) {
+          dropClass = state.dragOverColumn === status ? "drop-allowed is-over" : "drop-allowed";
+          const hint = evalRes.spec?.requiresReason ? "Drop (will ask for a reason)" : evalRes.spec?.requiresPr ? "Drop (will ask for a PR)" : "Drop here";
+          dropOverlay = `<div class="drop-hint drop-hint-ok">${hint}</div>`;
+        } else {
+          dropClass = state.dragOverColumn === status ? "drop-disabled is-over" : "drop-disabled";
+          dropOverlay = `<div class="drop-hint drop-hint-no" title="${escapeHtmlText(evalRes.reason)}">${escapeHtmlText(evalRes.reason)}</div>`;
+        }
+      }
+      if (isCollapsed) {
+        return `
+        <section
+          class="kanban-col is-collapsed ${dropClass}"
+          data-status-col="${status}"
+          aria-label="Columna ${escapeHtmlText(colLabel)} (plegada)"
+        >
+          <button
+            type="button"
+            id="btn-toggle-discarded"
+            class="collapsed-rail"
+            title="Expandir columna ${escapeHtmlText(colLabel)} (${items.length})"
+          >
+            <span class="col-count">${items.length}</span>
+            <span class="collapsed-title">${escapeHtmlText(colLabel)}</span>
+          </button>
+        </section>
+      `;
+      }
+      const cardsHtml = items.length > 0 ? items.map((card) => renderKanbanCard(card, state)).join("") : '<div class="col-empty">No tickets</div>';
+      return `
+      <section class="kanban-col ${dropClass}" data-status-col="${status}" aria-label="${escapeHtmlText(colLabel)}">
+        <div class="col-header">
+          <div class="col-title-wrap">
+            <span class="status-dot tone-${meta.tone}"></span>
+            <h2 class="col-title">${escapeHtmlText(colLabel)}</h2>
+          </div>
+          <div class="col-header-right">
+            <span class="col-count">${items.length}</span>
+            ${status === "discarded" ? '<button type="button" id="btn-toggle-discarded" class="btn btn-ghost btn-xs" title="Plegar columna">Plegar</button>' : ""}
+          </div>
+        </div>
+        ${dropOverlay}
+        <div class="col-cards">
+          ${cardsHtml}
+        </div>
+      </section>
+    `;
+    }).join("");
+    return `
+    ${headerHtml}
+    ${renderPhaseBar(state)}
+    ${renderFiltersBar(state, viewMode)}
+    ${bannersHtml}
+    ${noMatches}
+    <main class="kanban-board">
+      ${columnsHtml}
+    </main>
+  `;
+  }
+
+  // src/panel/views/drawer-sections.ts
+  function renderDorWarning(card) {
+    const failing = failingDorRules(card);
+    if (failing.length === 0) {
+      return "";
+    }
+    return `
+    <div class="drawer-section dor-warning" role="status">
+      <div class="section-label"><span class="chip chip-dor-warn">\u26A0 DoR</span> Fails the Definition of Ready</div>
+      <ul class="dor-rules">${failing.map((rule) => `<li>${escapeHtmlText(rule)}</li>`).join("")}</ul>
+    </div>`;
+  }
+  function renderTddSection(card) {
+    const tdd = card.frontmatter.tdd;
+    if (!tdd) {
+      return "";
+    }
+    const unlocksByFile = new Map((tdd.unlocks ?? []).map((u) => [u.file, u]));
+    const verifiedBadge = tdd.verified ? `<span class="tdd-badge tone-${tdd.verified.ok ? "success" : "danger"}">${tdd.verified.ok ? "\u2713 verify ok" : "\u2717 verify flagged"} \xB7 ${escapeHtmlText(formatShortDate(tdd.verified.at))}${tdd.verified.commit ? ` (${escapeHtmlText(tdd.verified.commit.slice(0, 7))})` : ""}</span>` : `<span class="tdd-badge tone-neutral">verify pending</span>`;
+    const testsHtml = tdd.tests.length > 0 ? `<ul class="tdd-tests-list">${tdd.tests.map((file) => {
+      const unlock = unlocksByFile.get(file);
+      return `<li><code class="mono">${escapeHtmlText(file)}</code>${unlock ? ` <span class="tdd-unlocked">unlocked (${escapeHtmlText(unlock.reason)})</span>` : ""}</li>`;
+    }).join("")}</ul>` : '<span class="muted-text">No test files recorded.</span>';
+    const redSha = typeof tdd.red === "string" ? tdd.red : tdd.red.sha;
+    const redAuthor = typeof tdd.red === "string" ? "" : ` \xB7 ${escapeHtmlText(tdd.red.by)}${tdd.red.dispatch ? ` (${escapeHtmlText(tdd.red.dispatch)})` : ""}`;
+    return `
+    <div class="drawer-section tdd-section" data-section="tdd">
+      <div class="section-label-row">
+        <span class="section-label">Contrato de tests (TDD)</span>
+        ${verifiedBadge}
+      </div>
+      <div class="tdd-card">
+        <div class="tdd-meta-row">
+          <span class="meta-k">Red commit</span>
+          <span><code class="mono" title="${escapeHtmlText(redSha)}">${escapeHtmlText(redSha.slice(0, 7))}</code>${redAuthor ? `<span class="muted-text">${redAuthor}</span>` : ""}</span>
+        </div>
+        <div class="tdd-tests-block">
+          <span class="meta-k">Contract tests (${tdd.tests.length})</span>
+          ${testsHtml}
+        </div>
+      </div>
+    </div>`;
+  }
+  function buildHistoryTimeline(card) {
+    const entries = [];
+    for (const h of card.frontmatter.history) {
+      let title = h.action;
+      if (h.action === "create") {
+        title = `created the ticket in ${h.to ?? "backlog"}`;
+      } else if (h.action === "propose") {
+        title = `proposed the ticket`;
+      } else if (h.action === "move") {
+        title = `moved ${h.from ?? "?"} \u2192 ${h.to ?? "?"}`;
+      } else if (h.action === "approve") {
+        title = `approved the proposal`;
+      } else if (h.action === "reject") {
+        title = `rejected the proposal`;
+      } else if (h.action === "assign") {
+        title = `assigned the worker`;
+      } else if (h.action === "edit") {
+        title = `edited the spec/ticket`;
+      } else if (h.action === "plan") {
+        title = `updated the plan`;
+      } else if (h.action === "task") {
+        title = `updated a plan task`;
+      } else if (h.action === "log") {
+        title = `added a log entry`;
+      } else if (h.action === "report") {
+        title = `updated the report`;
+      } else if (h.action === "red") {
+        title = `recorded the red commit`;
+      } else if (h.action === "verify") {
+        title = `verified the test contract`;
+      } else if (h.action === "unlock-test") {
+        title = `unlocked a contract test`;
+      }
+      if (h.pr) {
+        title += ` (PR #${h.pr})`;
+      }
+      entries.push({
+        at: h.at,
+        by: h.by,
+        kind: "history",
+        title,
+        detail: typeof h.reason === "string" ? h.reason : void 0
+      });
+    }
+    entries.sort((a, b) => a.at.localeCompare(b.at));
+    return entries;
+  }
+
+  // src/panel/views/detail-drawer.ts
+  function renderDetailDrawerHtml(state) {
+    if (state.surface === "editor" && !state.editorFallbackDrawerOpen) {
+      return "";
+    }
+    const card = findTicketCard(state, state.selectedTicketId);
+    if (!card) {
+      return "";
+    }
+    const viewMode = resolveViewMode(state.surface, state.viewportWidth);
+    const fm = card.frontmatter;
+    const config = state.snapshot?.config;
+    const statusMeta = STATUS_META[fm.status];
+    const statusLabel = getColumnLabel(fm.status, config);
+    const sections = resolveCardSections(card);
+    const specChecklist = extractChecklistStats(sections.spec);
+    const planStats = extractChecklistStats(sections.plan);
+    const logEntries = parseLogTimelineEntries(sections.log);
+    const historyTimeline = buildHistoryTimeline(card);
+    const byId = new Map(state.snapshot?.tickets.map((t) => [t.frontmatter.id, t]) ?? []);
+    const allowedActionsHtml = card.allowedTransitions.filter((tr) => tr.allowed).map((tr) => {
+      const toneClass = tr.to === "discarded" ? "btn-danger-outline" : tr.to === "done" || tr.to === "in-progress" || tr.to === "backlog" ? "btn-primary" : "btn-secondary";
+      return `<button
+        type="button"
+        class="btn ${toneClass} btn-sm"
+        data-transition-to="${tr.to}"
+        data-requires-reason="${tr.spec.requiresReason ? "1" : "0"}"
+        data-requires-pr="${tr.spec.requiresPr ? "1" : "0"}"
+        title="${escapeHtmlText(tr.spec.description)}"
+      >${escapeHtmlText(transitionButtonLabel(fm.status, tr.to, config))}</button>`;
+    }).join("");
+    const blockedTransitionsHtml = card.allowedTransitions.filter((tr) => !tr.allowed).map(
+      (tr) => `
+      <div class="blocked-transition-row" title="${escapeHtmlText(tr.reason ?? "")}">
+        <span class="blocked-target">\u2192 ${escapeHtmlText(getColumnLabel(tr.to, config))}</span>
+        <span class="blocked-reason">${escapeHtmlText(tr.reason ?? "Not allowed")}</span>
+      </div>`
+    ).join("");
+    const depsHtml = fm.deps.length > 0 ? fm.deps.map((depId) => {
+      const dep = byId.get(depId);
+      const done = dep?.frontmatter.status === "done";
+      const statusText = dep ? getColumnLabel(dep.frontmatter.status, config) : "Not found";
+      return `<button type="button" class="dep-chip${done ? " is-done" : " is-pending"}" data-open-ticket="${escapeHtmlText(depId)}">
+              <span>${done ? "\u2713" : "\u23F3"}</span>
+              <span>${escapeHtmlText(depId)}</span>
+              <span class="dep-status">${escapeHtmlText(statusText)}</span>
+            </button>`;
+    }).join("") : '<span class="muted-text">None</span>';
+    const linksHtml = `
+    <div class="drawer-links">
+      <button
+        type="button"
+        class="btn btn-secondary btn-xs"
+        data-open-pr="${escapeHtmlText(card.links.prUrl ?? "")}"
+        ${card.links.prUrl ? "" : 'disabled title="No linked PR"'}
+      >
+        ${fm.pr ? `Open PR #${fm.pr}` : "No PR"}
+      </button>
+      <button
+        type="button"
+        class="btn btn-secondary btn-xs"
+        data-open-worktree="${escapeHtmlText(card.links.worktreeWorkspaceId ?? "")}"
+        ${card.links.worktreeWorkspaceId ? "" : 'disabled title="No active Orca worktree for this branch"'}
+      >
+        Abrir worktree
+      </button>
+      <button
+        type="button"
+        class="btn btn-secondary btn-xs"
+        data-focus-chat="${escapeHtmlText(card.links.workerTerminalId ?? "")}"
+        ${card.links.workerTerminalId ? "" : 'disabled title="No active worker terminal in Orca"'}
+      >
+        Chat del worker
+      </button>
+    </div>
+  `;
+    const logTimelineHtml = logEntries.length > 0 ? logEntries.map(
+      (entry) => `
+          <div class="timeline-item kind-comment">
+            <div class="timeline-dot"></div>
+            <div class="timeline-content">
+              <div class="timeline-head">
+                <strong>${escapeHtmlText(entry.by)}</strong>
+                ${entry.at ? `<time>${escapeHtmlText(formatShortDate(entry.at))}</time>` : ""}
+              </div>
+              <p class="timeline-detail">${escapeHtmlText(entry.text)}</p>
+            </div>
+          </div>`
+    ).join("") : '<p class="muted-text">No log entries yet.</p>';
+    const historyHtml = historyTimeline.length > 0 ? historyTimeline.map(
+      (entry) => `
+          <div class="timeline-item kind-${entry.kind}">
+            <div class="timeline-dot"></div>
+            <div class="timeline-content">
+              <div class="timeline-head">
+                <strong>${escapeHtmlText(entry.by)}</strong>
+                <span>${escapeHtmlText(entry.title)}</span>
+                <time>${escapeHtmlText(formatShortDate(entry.at))}</time>
+              </div>
+              ${entry.detail ? `<p class="timeline-detail">${escapeHtmlText(entry.detail)}</p>` : ""}
+            </div>
+          </div>`
+    ).join("") : '<p class="muted-text">No entries recorded yet.</p>';
+    return `
+    <aside class="side-drawer" role="dialog" aria-label="Ticket detail ${escapeHtmlText(fm.id)}">
+      <div class="drawer-header">
+        <div class="drawer-header-top">
+          <div class="drawer-badges">
+            <span class="card-id">${escapeHtmlText(fm.id)}</span>
+            <span class="status-badge tone-${statusMeta.tone}">${escapeHtmlText(statusLabel)}</span>
+            ${isCardCritical(card, config) ? '<span class="chip chip-critical" title="Critical ticket: requires a separate tester (solver \u2192 red \u2192 builder)">Critical</span>' : ""}
+            ${card.liveAgent ? `<span class="live-agent-pill tone-${card.liveAgent.tone}"><span class="live-dot ${card.liveAgent.pulse ? "is-pulsing" : ""}"></span><span>${escapeHtmlText(card.liveAgent.label)}</span></span>` : ""}
+          </div>
+          <div class="drawer-header-actions">
+            ${state.surface === "panel" ? `<button type="button" id="btn-back-to-list" class="btn btn-secondary btn-xs">${viewMode === "list" ? "\u2190 Back to list" : "\u2190 Back"}</button>` : ""}
+            <button type="button" id="btn-edit-ticket" class="btn btn-ghost btn-xs">Editar</button>
+            <button type="button" id="btn-close-drawer" class="btn btn-ghost btn-icon" aria-label="Cerrar detalle">\xD7</button>
+          </div>
+        </div>
+        <h2 class="drawer-title">${escapeHtmlText(fm.title)}</h2>
+      </div>
+
+      <div class="drawer-body">
+        ${linksHtml}
+        ${renderDorWarning(card)}
+
+        <div class="drawer-section">
+          <div class="section-label">Acciones permitidas (owner)</div>
+          <div class="action-buttons">${allowedActionsHtml || '<span class="muted-text">No outgoing transitions available</span>'}</div>
+          ${blockedTransitionsHtml ? `<div class="blocked-transitions">${blockedTransitionsHtml}</div>` : ""}
+        </div>
+
+        <div class="meta-grid">
+          <div><span class="meta-k">Phase</span><span class="meta-v">${fm.phase === null ? "No phase" : `Phase ${fm.phase}`}</span></div>
+          <div><span class="meta-k">Epic</span><span class="meta-v">${fm.epic ? (() => {
+      const epicInfo = state.snapshot?.epics?.find((e) => e.id === fm.epic);
+      return `<span class="mono">${escapeHtmlText(fm.epic)}</span>${epicInfo ? ` \xB7 ${escapeHtmlText(epicInfo.title)}` : ""}`;
+    })() : "\u2014"}</span></div>
+          <div><span class="meta-k">Rol</span><span class="meta-v inline-v" title="${escapeHtmlText(formatRoleTooltip(fm.role, config))}">${renderRoleIconSvg(fm.role)} ${escapeHtmlText(formatRoleLabel(fm.role))}</span></div>
+          <div><span class="meta-k">Tipo</span><span class="meta-v">${escapeHtmlText(fm.type)}</span></div>
+          <div><span class="meta-k">Size</span><span class="meta-v">${escapeHtmlText(fm.size)}</span></div>
+          <div><span class="meta-k">Prioridad</span><span class="meta-v">${PRIORITY_LABELS[fm.priority]}</span></div>
+          <div><span class="meta-k">Rama</span><span class="meta-v mono">${escapeHtmlText(fm.branch ?? "\u2014")}</span></div>
+          <div><span class="meta-k">Areas</span><span class="meta-v">${escapeHtmlText(fm.area.join(", "))}</span></div>
+          <div><span class="meta-k">Parent</span><span class="meta-v">${fm.parent ? `<button type="button" class="link-inline" data-open-ticket="${escapeHtmlText(fm.parent)}">${escapeHtmlText(fm.parent)}</button>` : "\u2014"}</span></div>
+        </div>
+
+        <div class="drawer-section">
+          <div class="section-label">Dependencias</div>
+          <div class="deps-list">${depsHtml}</div>
+        </div>
+
+        ${renderTddSection(card)}
+
+        <div class="drawer-section" data-section="spec">
+          <div class="section-label-row">
+            <span class="section-label">Spec</span>
+            ${specChecklist.total > 0 ? `<span class="checklist-counter">Done when: ${specChecklist.done}/${specChecklist.total}</span>` : ""}
+          </div>
+          <div class="markdown-body" data-spec-markdown="1">
+            ${sections.spec.trim().length > 0 ? renderMarkdownToHtml(sections.spec, {
+      interactiveChecklist: card.permissions.edit
+    }) : '<p class="muted-text">This ticket has no spec yet.</p>'}
+          </div>
+        </div>
+
+        <div class="drawer-section" data-section="plan">
+          <div class="section-label-row">
+            <span class="section-label">Plan</span>
+            ${planStats.total > 0 ? `<span class="checklist-counter">${planStats.done}/${planStats.total}</span>` : ""}
+          </div>
+          <div class="markdown-body" data-plan-markdown="1">
+            ${sections.plan.trim().length > 0 ? renderMarkdownToHtml(sections.plan, { interactiveChecklist: false }) : '<p class="muted-text">No plan recorded yet.</p>'}
+          </div>
+        </div>
+
+        <div class="drawer-section" data-section="log">
+          <div class="section-label">Log (${logEntries.length})</div>
+          <div class="timeline">${logTimelineHtml}</div>
+          <form id="comment-form" class="comment-form">
+            <input
+              id="comment-input"
+              type="text"
+              class="input"
+              placeholder="Add a log entry as owner\u2026"
+              required
+            />
+            <button type="submit" class="btn btn-primary btn-sm">Registrar</button>
+          </form>
+        </div>
+
+        <div class="drawer-section" data-section="report">
+          <div class="section-label">Report</div>
+          <div class="markdown-body" data-report-markdown="1">
+            ${sections.report.trim().length > 0 ? renderMarkdownToHtml(sections.report, { interactiveChecklist: false }) : '<p class="muted-text">No report yet.</p>'}
+          </div>
+        </div>
+
+        <div class="drawer-section" data-section="history">
+          <div class="section-label">Historial (${historyTimeline.length})</div>
+          <div class="timeline">${historyHtml}</div>
+        </div>
+      </div>
+    </aside>
+  `;
+  }
+
+  // src/panel/views/modals.ts
   var DEFAULT_SPEC_TEMPLATE = `## Objective
 Describe in 2-4 lines what must exist or work when finished.
 
@@ -2164,7 +2178,7 @@ Describe in 2-4 lines what must exist or work when finished.
     return "";
   }
 
-  // src/panel/proposals-tray.ts
+  // src/panel/views/proposals-tray.ts
   function renderProposalsTrayHtml(state) {
     if (!state.proposalsOpen || !state.snapshot) {
       return "";

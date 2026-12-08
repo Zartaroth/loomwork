@@ -1,0 +1,304 @@
+import {
+  extractChecklistStats,
+  parseLogTimelineEntries,
+  renderMarkdownToHtml,
+  resolveCardSections,
+  resolveViewMode,
+} from '../../domain/index.ts';
+import {
+  escapeHtmlText,
+  formatRoleLabel,
+  formatRoleTooltip,
+  formatShortDate,
+  getColumnLabel,
+  PRIORITY_LABELS,
+  renderRoleIconSvg,
+  STATUS_META,
+  transitionButtonLabel,
+} from '../icons.ts';
+import { isCardCritical } from './card-view.ts';
+import { buildHistoryTimeline, renderDorWarning, renderTddSection } from './drawer-sections.ts';
+import type { PanelAppState } from '../state.ts';
+import { findTicketCard } from '../state.ts';
+
+export function renderDetailDrawerHtml(state: PanelAppState): string {
+  if (state.surface === 'editor' && !state.editorFallbackDrawerOpen) {
+    return '';
+  }
+  const card = findTicketCard(state, state.selectedTicketId);
+  if (!card) {
+    return '';
+  }
+  const viewMode = resolveViewMode(state.surface, state.viewportWidth);
+
+  const fm = card.frontmatter;
+  const config = state.snapshot?.config;
+  const statusMeta = STATUS_META[fm.status];
+  const statusLabel = getColumnLabel(fm.status, config);
+  const sections = resolveCardSections(card);
+  const specChecklist = extractChecklistStats(sections.spec);
+  const planStats = extractChecklistStats(sections.plan);
+  const logEntries = parseLogTimelineEntries(sections.log);
+  const historyTimeline = buildHistoryTimeline(card);
+  const byId = new Map(state.snapshot?.tickets.map((t) => [t.frontmatter.id, t]) ?? []);
+
+  const allowedActionsHtml = card.allowedTransitions
+    .filter((tr) => tr.allowed)
+    .map((tr) => {
+      const toneClass =
+        tr.to === 'discarded'
+          ? 'btn-danger-outline'
+          : tr.to === 'done' || tr.to === 'in-progress' || tr.to === 'backlog'
+            ? 'btn-primary'
+            : 'btn-secondary';
+      return `<button
+        type="button"
+        class="btn ${toneClass} btn-sm"
+        data-transition-to="${tr.to}"
+        data-requires-reason="${tr.spec.requiresReason ? '1' : '0'}"
+        data-requires-pr="${tr.spec.requiresPr ? '1' : '0'}"
+        title="${escapeHtmlText(tr.spec.description)}"
+      >${escapeHtmlText(transitionButtonLabel(fm.status, tr.to, config))}</button>`;
+    })
+    .join('');
+
+  const blockedTransitionsHtml = card.allowedTransitions
+    .filter((tr) => !tr.allowed)
+    .map(
+      (tr) => `
+      <div class="blocked-transition-row" title="${escapeHtmlText(tr.reason ?? '')}">
+        <span class="blocked-target">→ ${escapeHtmlText(getColumnLabel(tr.to, config))}</span>
+        <span class="blocked-reason">${escapeHtmlText(tr.reason ?? 'Not allowed')}</span>
+      </div>`,
+    )
+    .join('');
+
+  const depsHtml =
+    fm.deps.length > 0
+      ? fm.deps
+          .map((depId) => {
+            const dep = byId.get(depId);
+            const done = dep?.frontmatter.status === 'done';
+            const statusText = dep ? getColumnLabel(dep.frontmatter.status, config) : 'Not found';
+            return `<button type="button" class="dep-chip${done ? ' is-done' : ' is-pending'}" data-open-ticket="${escapeHtmlText(depId)}">
+              <span>${done ? '✓' : '⏳'}</span>
+              <span>${escapeHtmlText(depId)}</span>
+              <span class="dep-status">${escapeHtmlText(statusText)}</span>
+            </button>`;
+          })
+          .join('')
+      : '<span class="muted-text">None</span>';
+
+  const linksHtml = `
+    <div class="drawer-links">
+      <button
+        type="button"
+        class="btn btn-secondary btn-xs"
+        data-open-pr="${escapeHtmlText(card.links.prUrl ?? '')}"
+        ${card.links.prUrl ? '' : 'disabled title="No linked PR"'}
+      >
+        ${fm.pr ? `Open PR #${fm.pr}` : 'No PR'}
+      </button>
+      <button
+        type="button"
+        class="btn btn-secondary btn-xs"
+        data-open-worktree="${escapeHtmlText(card.links.worktreeWorkspaceId ?? '')}"
+        ${card.links.worktreeWorkspaceId ? '' : 'disabled title="No active Orca worktree for this branch"'}
+      >
+        Abrir worktree
+      </button>
+      <button
+        type="button"
+        class="btn btn-secondary btn-xs"
+        data-focus-chat="${escapeHtmlText(card.links.workerTerminalId ?? '')}"
+        ${card.links.workerTerminalId ? '' : 'disabled title="No active worker terminal in Orca"'}
+      >
+        Chat del worker
+      </button>
+    </div>
+  `;
+
+  const logTimelineHtml =
+    logEntries.length > 0
+      ? logEntries
+          .map(
+            (entry) => `
+          <div class="timeline-item kind-comment">
+            <div class="timeline-dot"></div>
+            <div class="timeline-content">
+              <div class="timeline-head">
+                <strong>${escapeHtmlText(entry.by)}</strong>
+                ${entry.at ? `<time>${escapeHtmlText(formatShortDate(entry.at))}</time>` : ''}
+              </div>
+              <p class="timeline-detail">${escapeHtmlText(entry.text)}</p>
+            </div>
+          </div>`,
+          )
+          .join('')
+      : '<p class="muted-text">No log entries yet.</p>';
+
+  const historyHtml =
+    historyTimeline.length > 0
+      ? historyTimeline
+          .map(
+            (entry) => `
+          <div class="timeline-item kind-${entry.kind}">
+            <div class="timeline-dot"></div>
+            <div class="timeline-content">
+              <div class="timeline-head">
+                <strong>${escapeHtmlText(entry.by)}</strong>
+                <span>${escapeHtmlText(entry.title)}</span>
+                <time>${escapeHtmlText(formatShortDate(entry.at))}</time>
+              </div>
+              ${
+                entry.detail ? `<p class="timeline-detail">${escapeHtmlText(entry.detail)}</p>` : ''
+              }
+            </div>
+          </div>`,
+          )
+          .join('')
+      : '<p class="muted-text">No entries recorded yet.</p>';
+
+  return `
+    <aside class="side-drawer" role="dialog" aria-label="Ticket detail ${escapeHtmlText(fm.id)}">
+      <div class="drawer-header">
+        <div class="drawer-header-top">
+          <div class="drawer-badges">
+            <span class="card-id">${escapeHtmlText(fm.id)}</span>
+            <span class="status-badge tone-${statusMeta.tone}">${escapeHtmlText(statusLabel)}</span>
+            ${
+              isCardCritical(card, config)
+                ? '<span class="chip chip-critical" title="Critical ticket: requires a separate tester (solver → red → builder)">Critical</span>'
+                : ''
+            }
+            ${
+              card.liveAgent
+                ? `<span class="live-agent-pill tone-${card.liveAgent.tone}"><span class="live-dot ${card.liveAgent.pulse ? 'is-pulsing' : ''}"></span><span>${escapeHtmlText(card.liveAgent.label)}</span></span>`
+                : ''
+            }
+          </div>
+          <div class="drawer-header-actions">
+            ${
+              state.surface === 'panel'
+                ? `<button type="button" id="btn-back-to-list" class="btn btn-secondary btn-xs">${viewMode === 'list' ? '← Back to list' : '← Back'}</button>`
+                : ''
+            }
+            <button type="button" id="btn-edit-ticket" class="btn btn-ghost btn-xs">Editar</button>
+            <button type="button" id="btn-close-drawer" class="btn btn-ghost btn-icon" aria-label="Cerrar detalle">×</button>
+          </div>
+        </div>
+        <h2 class="drawer-title">${escapeHtmlText(fm.title)}</h2>
+      </div>
+
+      <div class="drawer-body">
+        ${linksHtml}
+        ${renderDorWarning(card)}
+
+        <div class="drawer-section">
+          <div class="section-label">Acciones permitidas (owner)</div>
+          <div class="action-buttons">${allowedActionsHtml || '<span class="muted-text">No outgoing transitions available</span>'}</div>
+          ${
+            blockedTransitionsHtml
+              ? `<div class="blocked-transitions">${blockedTransitionsHtml}</div>`
+              : ''
+          }
+        </div>
+
+        <div class="meta-grid">
+          <div><span class="meta-k">Phase</span><span class="meta-v">${fm.phase === null ? 'No phase' : `Phase ${fm.phase}`}</span></div>
+          <div><span class="meta-k">Epic</span><span class="meta-v">${
+            fm.epic
+              ? (() => {
+                  const epicInfo = state.snapshot?.epics?.find((e) => e.id === fm.epic);
+                  return `<span class="mono">${escapeHtmlText(fm.epic)}</span>${epicInfo ? ` · ${escapeHtmlText(epicInfo.title)}` : ''}`;
+                })()
+              : '—'
+          }</span></div>
+          <div><span class="meta-k">Rol</span><span class="meta-v inline-v" title="${escapeHtmlText(formatRoleTooltip(fm.role, config))}">${renderRoleIconSvg(fm.role)} ${escapeHtmlText(formatRoleLabel(fm.role))}</span></div>
+          <div><span class="meta-k">Tipo</span><span class="meta-v">${escapeHtmlText(fm.type)}</span></div>
+          <div><span class="meta-k">Size</span><span class="meta-v">${escapeHtmlText(fm.size)}</span></div>
+          <div><span class="meta-k">Prioridad</span><span class="meta-v">${PRIORITY_LABELS[fm.priority]}</span></div>
+          <div><span class="meta-k">Rama</span><span class="meta-v mono">${escapeHtmlText(fm.branch ?? '—')}</span></div>
+          <div><span class="meta-k">Areas</span><span class="meta-v">${escapeHtmlText(fm.area.join(', '))}</span></div>
+          <div><span class="meta-k">Parent</span><span class="meta-v">${fm.parent ? `<button type="button" class="link-inline" data-open-ticket="${escapeHtmlText(fm.parent)}">${escapeHtmlText(fm.parent)}</button>` : '—'}</span></div>
+        </div>
+
+        <div class="drawer-section">
+          <div class="section-label">Dependencias</div>
+          <div class="deps-list">${depsHtml}</div>
+        </div>
+
+        ${renderTddSection(card)}
+
+        <div class="drawer-section" data-section="spec">
+          <div class="section-label-row">
+            <span class="section-label">Spec</span>
+            ${
+              specChecklist.total > 0
+                ? `<span class="checklist-counter">Done when: ${specChecklist.done}/${specChecklist.total}</span>`
+                : ''
+            }
+          </div>
+          <div class="markdown-body" data-spec-markdown="1">
+            ${
+              sections.spec.trim().length > 0
+                ? renderMarkdownToHtml(sections.spec, {
+                    interactiveChecklist: card.permissions.edit,
+                  })
+                : '<p class="muted-text">This ticket has no spec yet.</p>'
+            }
+          </div>
+        </div>
+
+        <div class="drawer-section" data-section="plan">
+          <div class="section-label-row">
+            <span class="section-label">Plan</span>
+            ${
+              planStats.total > 0
+                ? `<span class="checklist-counter">${planStats.done}/${planStats.total}</span>`
+                : ''
+            }
+          </div>
+          <div class="markdown-body" data-plan-markdown="1">
+            ${
+              sections.plan.trim().length > 0
+                ? renderMarkdownToHtml(sections.plan, { interactiveChecklist: false })
+                : '<p class="muted-text">No plan recorded yet.</p>'
+            }
+          </div>
+        </div>
+
+        <div class="drawer-section" data-section="log">
+          <div class="section-label">Log (${logEntries.length})</div>
+          <div class="timeline">${logTimelineHtml}</div>
+          <form id="comment-form" class="comment-form">
+            <input
+              id="comment-input"
+              type="text"
+              class="input"
+              placeholder="Add a log entry as owner…"
+              required
+            />
+            <button type="submit" class="btn btn-primary btn-sm">Registrar</button>
+          </form>
+        </div>
+
+        <div class="drawer-section" data-section="report">
+          <div class="section-label">Report</div>
+          <div class="markdown-body" data-report-markdown="1">
+            ${
+              sections.report.trim().length > 0
+                ? renderMarkdownToHtml(sections.report, { interactiveChecklist: false })
+                : '<p class="muted-text">No report yet.</p>'
+            }
+          </div>
+        </div>
+
+        <div class="drawer-section" data-section="history">
+          <div class="section-label">Historial (${historyTimeline.length})</div>
+          <div class="timeline">${historyHtml}</div>
+        </div>
+      </div>
+    </aside>
+  `;
+}

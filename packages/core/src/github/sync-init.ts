@@ -1,5 +1,5 @@
-import { createSystemActorContext, type BacklogService } from '../core/service.ts';
-import type { BacklogConfig } from '../domain/types.ts';
+import { createSystemActorContext, type BacklogService } from '../core/index.ts';
+import type { BacklogConfig } from '../domain/index.ts';
 import {
   buildExpectedProjectFieldSpecs,
   buildExpectedRepoLabels,

@@ -1,4 +1,4 @@
-import { BacklogError } from '../domain/errors.ts';
+import { BacklogError } from '../domain/index.ts';
 import {
   addIssueToProjectGql,
   createProjectFieldGql,

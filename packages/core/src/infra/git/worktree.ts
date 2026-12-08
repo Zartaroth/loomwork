@@ -1,0 +1,158 @@
+import { execFile } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { promisify } from 'node:util';
+import { BacklogError } from '../../domain/index.ts';
+import {
+  LEGACY_BACKLOG_DIR,
+  LEGACY_CONFIG_FILE,
+  LOOMWORK_BRANCH,
+  LOOMWORK_CONFIG_FILE,
+  LOOMWORK_DIR,
+} from '../storage/index.ts';
+
+const execFileAsync = promisify(execFile);
+
+export interface WorktreeEntry {
+  path: string;
+  head?: string;
+  branch?: string;
+  bare?: boolean;
+}
+
+export interface BacklogLocations {
+  /** Root of the main checkout of the repository (the first one from `git worktree list`). */
+  mainWorktreeDir: string;
+  /** Absolute path of the `.backlog/` directory in the main checkout. */
+  backlogDir: string;
+  /** Absolute path of the root of the current worktree, where it was invoked from. */
+  currentWorktreeDir: string;
+}
+
+/**
+ * Parses the output of `git worktree list --porcelain`.
+ */
+export function parseWorktreeListPorcelain(output: string): WorktreeEntry[] {
+  const entries: WorktreeEntry[] = [];
+  let current: WorktreeEntry | null = null;
+
+  for (const rawLine of output.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (line.length === 0) {
+      if (current) {
+        entries.push(current);
+        current = null;
+      }
+      continue;
+    }
+    if (line.startsWith('worktree ')) {
+      if (current) {
+        entries.push(current);
+      }
+      current = { path: line.slice('worktree '.length) };
+    } else if (current) {
+      if (line.startsWith('HEAD ')) {
+        current.head = line.slice('HEAD '.length);
+      } else if (line.startsWith('branch ')) {
+        current.branch = line.slice('branch '.length);
+      } else if (line === 'bare') {
+        current.bare = true;
+      }
+    }
+  }
+  if (current) {
+    entries.push(current);
+  }
+
+  return entries;
+}
+
+/**
+ * Lists the git worktrees starting from `cwd`.
+ */
+export async function listGitWorktrees(cwd: string): Promise<WorktreeEntry[]> {
+  try {
+    const { stdout } = await execFileAsync('git', ['worktree', 'list', '--porcelain'], {
+      cwd,
+      encoding: 'utf8',
+    });
+    return parseWorktreeListPorcelain(stdout);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new BacklogError(
+      'WORKTREE_NOT_FOUND',
+      `Could not find the git repository from "${cwd}": ${detail}`,
+    );
+  }
+}
+
+/**
+ * Locates the main worktree and the `.backlog/` directory from any worktree or subfolder.
+ */
+export async function resolveBacklogLocations(cwd: string): Promise<BacklogLocations> {
+  const resolvedCwd = path.resolve(cwd);
+  let currentTopLevel: string;
+  try {
+    const { stdout } = await execFileAsync('git', ['rev-parse', '--show-toplevel'], {
+      cwd: resolvedCwd,
+      encoding: 'utf8',
+    });
+    currentTopLevel = path.resolve(stdout.trim());
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new BacklogError(
+      'WORKTREE_NOT_FOUND',
+      `The path "${resolvedCwd}" does not belong to a git repository: ${detail}`,
+    );
+  }
+
+  const worktrees = await listGitWorktrees(currentTopLevel);
+  const main = worktrees.find((entry) => !entry.bare) ?? worktrees[0];
+  if (!main) {
+    throw new BacklogError(
+      'WORKTREE_NOT_FOUND',
+      'git worktree list --porcelain did not return a main worktree.',
+    );
+  }
+
+  const mainWorktreeDir = path.resolve(main.path);
+  const loomworkWorktree = worktrees.find(
+    (entry) => entry.branch === `refs/heads/${LOOMWORK_BRANCH}`,
+  );
+  const backlogDir = loomworkWorktree
+    ? path.resolve(loomworkWorktree.path)
+    : path.join(mainWorktreeDir, LOOMWORK_DIR);
+
+  return {
+    mainWorktreeDir,
+    backlogDir,
+    currentWorktreeDir: currentTopLevel,
+  };
+}
+
+/**
+ * Checks that `.loomwork/` exists and is initialized.
+ * If it detects an old `.backlog/backlog.yaml` storage, it says to run `migrate`.
+ */
+export function assertBacklogInitialized(backlogDir: string, mainWorktreeDir?: string): void {
+  const configPath = path.join(backlogDir, LOOMWORK_CONFIG_FILE);
+  if (existsSync(backlogDir) && existsSync(configPath)) {
+    return;
+  }
+
+  const legacyInDir = path.join(backlogDir, LEGACY_CONFIG_FILE);
+  const baseMainDir = mainWorktreeDir ?? path.dirname(backlogDir);
+  const legacyInMain = path.join(baseMainDir, LEGACY_BACKLOG_DIR, LEGACY_CONFIG_FILE);
+
+  if (existsSync(legacyInDir) || existsSync(legacyInMain)) {
+    throw new BacklogError(
+      'MIGRATION_REQUIRED',
+      `Found an old backlog at "${LEGACY_BACKLOG_DIR}/${LEGACY_CONFIG_FILE}". Run "pnpm lw migrate" to migrate it to "${LOOMWORK_DIR}/${LOOMWORK_CONFIG_FILE}".`,
+    );
+  }
+
+  throw new BacklogError(
+    'NOT_INITIALIZED',
+    `The backlog is not initialized in "${backlogDir}". Run "pnpm lw init" first.`,
+  );
+}

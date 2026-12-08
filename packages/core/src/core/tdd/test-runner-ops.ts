@@ -1,0 +1,213 @@
+import {
+  buildCompactTestSummaryLine,
+  extractTestFailures,
+  resolveAreaChecks,
+  substituteCommandPlaceholders,
+  type TddConfig,
+  type TestRunResult,
+  type Ticket,
+  type TicketId,
+  type VerifyEvidenceEntry,
+} from '../../domain/index.ts';
+import {
+  listChangedFilesSinceBase,
+  resolveBaseAndMergeBase,
+  runShellCommand,
+  writeTicketRunLog,
+  type BacklogLocations,
+} from '../../infra/index.ts';
+import type { CommitAndPushFn, LockedBacklogContext, TestTicketOptions } from '../shared/index.ts';
+import { prepareTicketTestContext } from './tdd-ops.ts';
+
+export interface TddWorkflowHost {
+  mutateTicket: <TResult>(
+    lockOwner: string,
+    id: TicketId,
+    fn: (ticket: Ticket, ctx: LockedBacklogContext) => Promise<TResult> | TResult,
+  ) => Promise<TResult>;
+  resolveLocations: () => Promise<BacklogLocations>;
+  commitFn: CommitAndPushFn;
+  env: NodeJS.ProcessEnv;
+}
+
+export async function runTestWorkflow(
+  host: TddWorkflowHost,
+  id: TicketId,
+  options: TestTicketOptions = {},
+): Promise<TestRunResult> {
+  const locations = await host.resolveLocations();
+  const prepared = await host.mutateTicket('test', id, (ticket, ctx) =>
+    prepareTicketTestContext(ticket, ctx, locations, host.commitFn),
+  );
+  return executeTicketTestsRun({
+    ...prepared,
+    all: options.all === true,
+    env: host.env,
+  });
+}
+
+export interface RunTicketTestsInput {
+  ticketId: TicketId;
+  backlogDir: string;
+  codeWorktreeDir: string;
+  tddConfig: TddConfig;
+  all: boolean;
+  env?: NodeJS.ProcessEnv;
+}
+
+/**
+ * Runs `test <id> [--all]` outside the backlog lock: resolves `{base}` and the
+ * changed files, skips if there are no changes (unless `--all`), stores the full log in
+ * `.loomwork/runs/<ticket>/<n>.log` and returns the compact result.
+ */
+export async function executeTicketTestsRun(input: RunTicketTestsInput): Promise<TestRunResult> {
+  const { baseRef, mergeBaseSha } = await resolveBaseAndMergeBase(
+    input.codeWorktreeDir,
+    input.tddConfig.baseBranch,
+  );
+  const changedFiles = await listChangedFilesSinceBase(input.codeWorktreeDir, mergeBaseSha);
+
+  if (!input.all && changedFiles.length === 0) {
+    return {
+      ticketId: input.ticketId,
+      ok: true,
+      skipped: true,
+      all: false,
+      baseRef,
+      baseCommit: mergeBaseSha,
+      changedFiles: [],
+      command: null,
+      exitCode: 0,
+      durationMs: 0,
+      logPath: null,
+      output: '',
+      summary: buildCompactTestSummaryLine({
+        ticketId: input.ticketId,
+        ok: true,
+        skipped: true,
+        all: false,
+        baseRef,
+        baseCommit: mergeBaseSha,
+        exitCode: 0,
+        durationMs: 0,
+        logPath: null,
+        rawOutput: '',
+      }),
+      failures: [],
+    };
+  }
+
+  const template = input.all ? input.tddConfig.testCommand : input.tddConfig.relatedCommand;
+  const command = substituteCommandPlaceholders(template, {
+    base: mergeBaseSha,
+    files: changedFiles,
+  });
+
+  const run = await runShellCommand(input.codeWorktreeDir, command, input.env);
+  const logBody = `$ ${command}\n\n${run.output}`;
+  const { relativeLogPath } = await writeTicketRunLog(input.backlogDir, input.ticketId, logBody);
+
+  const failures = run.ok ? [] : extractTestFailures(run.output);
+  const summary = buildCompactTestSummaryLine({
+    ticketId: input.ticketId,
+    ok: run.ok,
+    skipped: false,
+    all: input.all,
+    baseRef,
+    baseCommit: mergeBaseSha,
+    exitCode: run.exitCode,
+    durationMs: run.durationMs,
+    logPath: relativeLogPath,
+    rawOutput: run.output,
+  });
+
+  return {
+    ticketId: input.ticketId,
+    ok: run.ok,
+    skipped: false,
+    all: input.all,
+    baseRef,
+    baseCommit: mergeBaseSha,
+    changedFiles,
+    command,
+    exitCode: run.exitCode,
+    durationMs: run.durationMs,
+    logPath: relativeLogPath,
+    output: run.output,
+    summary,
+    failures,
+  };
+}
+
+export interface RunVerifyEvidenceInput {
+  ticketId: TicketId;
+  backlogDir: string;
+  codeWorktreeDir: string;
+  tddConfig: TddConfig;
+  contractTests: readonly string[];
+  areas: readonly string[];
+  env?: NodeJS.ProcessEnv;
+}
+
+/**
+ * Runs each `verify` command once, in order (§9.5):
+ * 1) contract tests (`relatedCommand` with `tdd.tests`),
+ * 2) tests afectados (`testCommand`),
+ * 3) checks declared for the areas of the ticket.
+ */
+export async function executeVerifyEvidenceRuns(
+  input: RunVerifyEvidenceInput,
+): Promise<VerifyEvidenceEntry[]> {
+  const { mergeBaseSha } = await resolveBaseAndMergeBase(
+    input.codeWorktreeDir,
+    input.tddConfig.baseBranch,
+  );
+  const changedFiles = await listChangedFilesSinceBase(input.codeWorktreeDir, mergeBaseSha);
+
+  const scheduled: Array<{ kind: VerifyEvidenceEntry['kind']; command: string }> = [];
+
+  if (input.contractTests.length > 0) {
+    scheduled.push({
+      kind: 'contract-tests',
+      command: substituteCommandPlaceholders(input.tddConfig.relatedCommand, {
+        base: mergeBaseSha,
+        files: input.contractTests,
+      }),
+    });
+  }
+
+  scheduled.push({
+    kind: 'test',
+    command: substituteCommandPlaceholders(input.tddConfig.testCommand, {
+      base: mergeBaseSha,
+      files: changedFiles,
+    }),
+  });
+
+  for (const checkTemplate of resolveAreaChecks(input.areas, input.tddConfig.checks)) {
+    scheduled.push({
+      kind: 'check',
+      command: substituteCommandPlaceholders(checkTemplate, {
+        base: mergeBaseSha,
+        files: changedFiles,
+      }),
+    });
+  }
+
+  const evidence: VerifyEvidenceEntry[] = [];
+  for (const step of scheduled) {
+    const run = await runShellCommand(input.codeWorktreeDir, step.command, input.env);
+    const logBody = `$ ${step.command}\n\n${run.output}`;
+    const { relativeLogPath } = await writeTicketRunLog(input.backlogDir, input.ticketId, logBody);
+    evidence.push({
+      kind: step.kind,
+      command: step.command,
+      ok: run.ok,
+      exitCode: run.exitCode,
+      durationMs: run.durationMs,
+      logPath: relativeLogPath,
+    });
+  }
+
+  return evidence;
+}

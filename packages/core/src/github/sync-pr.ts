@@ -1,5 +1,5 @@
-import { createSystemActorContext, type BacklogService } from '../core/service.ts';
-import type { BacklogConfig, Ticket, TicketId } from '../domain/types.ts';
+import { createSystemActorContext, type BacklogService } from '../core/index.ts';
+import type { BacklogConfig, Ticket, TicketId } from '../domain/index.ts';
 import { formatPhaseName } from './mapping.ts';
 import type { GitHubIssue, GitHubMilestone, GitHubPort } from './port.ts';
 import type { SyncTicketAction } from './sync-types.ts';

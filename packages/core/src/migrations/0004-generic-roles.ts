@@ -3,42 +3,39 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import {
+  BacklogConfigSchema,
+  BacklogConfigV3Schema,
+  BacklogError,
+  EpicFrontmatterV3Schema,
+  TicketFrontmatterV3Schema,
   canonicalizeEpicFrontmatter,
   canonicalizeFrontmatter,
+  inspectTicketSections,
   serializeBacklogConfig,
   serializeEpic,
   serializeTicket,
-} from '../domain/codec.ts';
-import { BacklogError } from '../domain/errors.ts';
-import {
-  BacklogConfigSchema,
-  BacklogConfigV3Schema,
-  EpicFrontmatterV3Schema,
-  TicketFrontmatterV3Schema,
-} from '../domain/schema.ts';
-import { inspectTicketSections, serializeTicketSections } from '../domain/sections.ts';
-import type {
-  ActorName,
-  BacklogConfig,
-  BacklogConfigV3,
-  Epic,
-  LegacyActorName,
-  LegacyAgentName,
-  Ticket,
-  TicketRole,
-  TicketSections,
-} from '../domain/types.ts';
-import { listEpicFiles } from '../infra/epic-storage.ts';
-import { formatBacklogCommitMessage } from '../infra/git.ts';
-import { withBacklogLock } from '../infra/lock.ts';
-import { listTicketFiles } from '../infra/storage.ts';
+  serializeTicketSections,
+  type ActorName,
+  type BacklogConfig,
+  type BacklogConfigV3,
+  type Epic,
+  type LegacyActorName,
+  type LegacyAgentName,
+  type Ticket,
+  type TicketRole,
+  type TicketSections,
+} from '../domain/index.ts';
 import {
   CURRENT_SCHEMA_VERSION,
   LOOMWORK_BRANCH,
   LOOMWORK_CONFIG_FILE,
   LOOMWORK_DIR,
-} from '../infra/storage-constants.ts';
-import { listGitWorktrees } from '../infra/worktree.ts';
+  formatBacklogCommitMessage,
+  listEpicFiles,
+  listGitWorktrees,
+  listTicketFiles,
+  withBacklogLock,
+} from '../infra/index.ts';
 import {
   buildConfigDiff,
   emptyMigrationResult,

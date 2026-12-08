@@ -13,7 +13,7 @@ const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../
 const LW_SCRIPT = path.join(ROOT_DIR, 'scripts/lw.mjs');
 const LOOMWORK_V2_FIXTURE_DIR = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  '../../core/__tests__/fixtures/loomwork-v2-backlog',
+  '../../test-support/fixtures/loomwork-v2-backlog',
 );
 
 const tempRoots: string[] = [];

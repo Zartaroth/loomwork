@@ -85,3 +85,31 @@ deciding rule.
 
 A schema version and explicit migrations protect existing backlogs
 (constitution X).
+
+## 2.5 Source layout
+
+Each package organizes its `src/` tree by **feature folder** rather than flat
+lists of files. Folders stay small (at most 12 source files outside `__tests__/`)
+and every source or test file stays well under ESLint's 450-line cap (target
+<= 400 lines, split by responsibility rather than compressed).
+
+Each feature folder exposes its API through an `index.ts` barrel; cross-feature
+imports go through the sibling feature's `index.ts` rather than deep internal
+files (avoiding cycles between domain folders).
+
+- **`packages/core/src/`**:
+  - `domain/`: `shared/`, `ticket/`, `epics/`, `config/`, `workflow/`, `tdd/`,
+    `legacy/`
+  - `infra/`: `actor/`, `git/`, `storage/`, `exec/`
+  - `core/`: `shared/`, `service/`, `tickets/`, `sections/`, `epics/`, `tdd/`,
+    `check/`, `init/`, `mutation/`
+  - `migrations/` and `github/` (deferred; untouched except barrel imports)
+  - `test-support/` for shared test helpers and fixtures
+- **`packages/cli/src/`**: thin entrypoint (`main.ts`, `help.ts`) plus `lib/`,
+  `format/`, and `commands/` (barrel `index.ts` + `register.ts` + feature command modules)
+- **`packages/orca-plugin/src/`**: `domain/`, `types/`, `worker/`, `editor/`, and
+  `panel/` (`views/`, `events/`)
+
+Moved unit and integration tests live alongside their feature in
+`<feature>/__tests__/`, keeping `packages/core/src/__tests__/public-api.test.ts`
+as the public export contract guard for `@loomwork/core`.

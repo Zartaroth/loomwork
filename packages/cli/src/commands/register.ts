@@ -1,0 +1,46 @@
+import type { Command } from 'commander';
+import type { BacklogService, GitHubPort } from '@loomwork/core';
+import { triggerBackgroundSync } from '../lib/index.ts';
+import { registerAsCommand, type RunAsInnerFn } from './as-command.ts';
+import { registerBriefCommand } from './brief-command.ts';
+import { registerConfigCommands } from './config-commands.ts';
+import { registerEpicCommands } from './epic-commands.ts';
+import { registerMutationImportCommand } from './mutation-import-command.ts';
+import { registerPlaceholderCommands } from './placeholder-commands.ts';
+import { registerQueryCommands } from './query-commands.ts';
+import { registerTddCommands } from './tdd-commands.ts';
+import { registerTicketMutationCommands } from './ticket-mutation-commands.ts';
+import { registerTicketWorkflowCommands } from './ticket-workflow-commands.ts';
+
+export { addJsonOption, isJsonMode } from '../lib/index.ts';
+
+export interface RegisterCommandsOptions {
+  githubFactory?: () => GitHubPort;
+  onAfterWrite?: () => void;
+  env?: NodeJS.ProcessEnv;
+  runAsInner?: RunAsInnerFn;
+}
+
+export function registerCommands(
+  program: Command,
+  getService: () => BacklogService,
+  callerCwd: string,
+  getGitHub: () => GitHubPort,
+  options: RegisterCommandsOptions = {},
+): void {
+  const env = options.env ?? process.env;
+  const onAfterWrite =
+    options.onAfterWrite ?? (() => triggerBackgroundSync({ cwd: callerCwd, env }));
+  registerQueryCommands(program, getService, getGitHub, callerCwd);
+  registerBriefCommand(program, getService);
+  registerConfigCommands(program, getService, onAfterWrite);
+  registerTicketMutationCommands(program, getService, callerCwd, onAfterWrite);
+  registerTicketWorkflowCommands(program, getService, callerCwd, onAfterWrite);
+  registerTddCommands(program, getService, onAfterWrite);
+  registerMutationImportCommand(program, getService, onAfterWrite);
+  registerEpicCommands(program, getService, callerCwd, onAfterWrite);
+  registerPlaceholderCommands(program);
+  if (options.runAsInner) {
+    registerAsCommand(program, env, options.runAsInner);
+  }
+}
