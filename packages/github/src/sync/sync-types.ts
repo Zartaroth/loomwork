@@ -1,7 +1,4 @@
-import type { BacklogService } from '../core/index.ts';
-import type { BacklogConfig, TicketId } from '../domain/index.ts';
-import type { SyncLockOptions } from '../infra/index.ts';
-import { parseGitHubRemoteUrl } from './mapping.ts';
+import type { BacklogConfig, SyncLockOptions, TicketId } from '@loomwork/core';
 
 export interface SyncOptions {
   owner?: string;
@@ -69,31 +66,6 @@ export interface SyncResult {
   warnings: string[];
   unchangedCount: number;
   commitSha: string | null;
-}
-
-export async function resolveGitHubTarget(
-  service: BacklogService,
-  config: BacklogConfig,
-  explicitOwner?: string,
-  explicitRepo?: string,
-): Promise<{ owner: string; repo: string }> {
-  let owner: string | null | undefined = explicitOwner ?? config.github.owner;
-  let repo: string | null | undefined = explicitRepo ?? config.github.repo;
-
-  if (!owner || !repo) {
-    const originUrl = await service.getOriginUrl();
-    const parsed = originUrl ? parseGitHubRemoteUrl(originUrl) : null;
-    owner = owner ?? parsed?.owner;
-    repo = repo ?? parsed?.repo;
-  }
-
-  if (!owner || !repo) {
-    throw new Error(
-      'Could not determine the GitHub owner/repo: configure the origin remote or pass --owner and --repo.',
-    );
-  }
-
-  return { owner, repo };
 }
 
 export function createCoalescedSyncResult(

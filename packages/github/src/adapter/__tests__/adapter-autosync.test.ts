@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FetchGitHubAdapter } from '../github-adapter.ts';
+import { FetchGitHubAdapter } from '../index.ts';
 
 describe('FetchGitHubAdapter', () => {
   it('sends Bearer headers without exposing the token in errors and filters PRs in listIssues', async () => {

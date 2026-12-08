@@ -6,9 +6,9 @@ import type {
   CheckResult,
   MigrateSummary,
   MutationResult,
-  SyncResult,
   TicketFrontmatter,
 } from '@loomwork/core';
+import type { SyncResult } from '@loomwork/github';
 import {
   formatCheck,
   formatMigrateSummary,

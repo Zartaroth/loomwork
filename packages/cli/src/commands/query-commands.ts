@@ -1,12 +1,7 @@
 import type { Command } from 'commander';
-import type { BacklogService, GitHubPort } from '@loomwork/core';
-import {
-  TicketRoleSchema,
-  TicketStatusSchema,
-  evaluateTicketCriticality,
-  runGithubSync,
-  runGithubSyncInit,
-} from '@loomwork/core';
+import type { BacklogService } from '@loomwork/core';
+import { TicketRoleSchema, TicketStatusSchema, evaluateTicketCriticality } from '@loomwork/core';
+import { runGithubSync, runGithubSyncInit, type GitHubPort } from '@loomwork/github';
 import {
   formatBoard,
   formatCheck,

@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { BacklogError } from '../domain/index.ts';
+import { BacklogError } from '@loomwork/core';
 
 const execFileAsync = promisify(execFile);
 

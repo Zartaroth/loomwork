@@ -1,13 +1,17 @@
-import { createSystemActorContext, type BacklogService } from '../core/index.ts';
-import type { BacklogConfig } from '../domain/index.ts';
+import { createSystemActorContext, type BacklogConfig, type BacklogService } from '@loomwork/core';
 import {
   buildExpectedProjectFieldSpecs,
   buildExpectedRepoLabels,
   formatPhaseName,
+  resolveGitHubTarget,
   resolveGithubProjectTitle,
-} from './mapping.ts';
-import type { GitHubPort, GitHubProjectField, GitHubSingleSelectOptionInput } from './port.ts';
-import { resolveGitHubTarget, type SyncInitResult, type SyncOptions } from './sync-types.ts';
+} from '../mapping/index.ts';
+import type {
+  GitHubPort,
+  GitHubProjectField,
+  GitHubSingleSelectOptionInput,
+} from '../port/index.ts';
+import type { SyncInitResult, SyncOptions } from '../sync/index.ts';
 
 async function ensureRepoLabels(
   github: GitHubPort,

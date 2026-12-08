@@ -1,0 +1,17 @@
+export type {
+  GitHubIssue,
+  GitHubIssueCreateInput,
+  GitHubIssueUpdateInput,
+  GitHubLabel,
+  GitHubMilestone,
+  GitHubPort,
+  GitHubProjectDetails,
+  GitHubProjectField,
+  GitHubProjectItem,
+  GitHubProjectItemFieldValue,
+  GitHubProjectSummary,
+  GitHubPullRequest,
+  GitHubSingleSelectOption,
+  GitHubSingleSelectOptionInput,
+  ProjectOptionColor,
+} from './port.ts';

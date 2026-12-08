@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { buildBoardSummary } from '../../../core/tickets/index.ts';
-import { buildBacklogConfig } from '../../../core/init/index.ts';
-import { buildExpectedProjectFieldSpecs, formatStatusColumn } from '../../../github/mapping.ts';
-import { buildDefaultStatuses, getStatusColumnLabel } from '../../../index.ts';
+import {
+  buildBacklogConfig,
+  buildBoardSummary,
+  buildDefaultStatuses,
+  getStatusColumnLabel,
+} from '@loomwork/core';
+import { buildExpectedProjectFieldSpecs, formatStatusColumn } from '../index.ts';
 
 describe('AC3: status column labels follow project language (en/es, fallback en)', () => {
   const expectedEs = [

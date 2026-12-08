@@ -1,8 +1,13 @@
-import { createSystemActorContext, type BacklogService } from '../core/index.ts';
-import type { BacklogConfig, Ticket, TicketId } from '../domain/index.ts';
-import { formatPhaseName } from './mapping.ts';
-import type { GitHubIssue, GitHubMilestone, GitHubPort } from './port.ts';
-import type { SyncTicketAction } from './sync-types.ts';
+import {
+  createSystemActorContext,
+  type BacklogConfig,
+  type BacklogService,
+  type Ticket,
+  type TicketId,
+} from '@loomwork/core';
+import { formatPhaseName } from '../mapping/index.ts';
+import type { GitHubIssue, GitHubMilestone, GitHubPort } from '../port/index.ts';
+import type { SyncTicketAction } from '../sync/index.ts';
 
 export function indexMilestonesByPhase(
   config: BacklogConfig,

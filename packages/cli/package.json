@@ -24,6 +24,7 @@
   "devDependencies": {
     "@loomwork/config": "workspace:*",
     "@loomwork/core": "workspace:*",
+    "@loomwork/github": "workspace:*",
     "@types/node": "^26.6.1",
     "commander": "^13.1.0",
     "esbuild": "^0.28.2",

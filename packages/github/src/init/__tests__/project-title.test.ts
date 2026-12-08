@@ -4,11 +4,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, describe, expect, it } from 'vitest';
-import { BacklogService } from '../../core/index.ts';
-import type { ActorContext } from '../../domain/index.ts';
-import { FIVOLD_INIT_OPTIONS } from '../../test-support/fivold.ts';
-import { runGithubSyncInit } from '../sync.ts';
-import { FakeGitHubPort } from './fake-github-port.ts';
+import { BacklogService, type ActorContext } from '@loomwork/core';
+import { FIVOLD_INIT_OPTIONS } from '../../../../core/src/test-support/fivold.ts';
+import { FakeGitHubPort } from '../../test-support/fake-github-port.ts';
+import { runGithubSyncInit } from '../index.ts';
 
 const execFileAsync = promisify(execFile);
 const tempDirs: string[] = [];

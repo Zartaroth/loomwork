@@ -1,4 +1,4 @@
-import { BacklogError } from '../domain/index.ts';
+import { BacklogError } from '@loomwork/core';
 import {
   addIssueToProjectGql,
   createProjectFieldGql,
@@ -27,7 +27,7 @@ import type {
   GitHubProjectSummary,
   GitHubPullRequest,
   GitHubSingleSelectOptionInput,
-} from './port.ts';
+} from '../port/index.ts';
 
 export { resolveGhAuthToken };
 export type FetchGitHubAdapterOptions = GitHubHttpClientOptions;

@@ -1,4 +1,4 @@
-import { BacklogError } from '../domain/index.ts';
+import { BacklogError } from '@loomwork/core';
 import type { GitHubHttpClient } from './http-client.ts';
 import type {
   GitHubProjectDetails,
@@ -7,7 +7,7 @@ import type {
   GitHubProjectItemFieldValue,
   GitHubSingleSelectOption,
   ProjectOptionColor,
-} from './port.ts';
+} from '../port/index.ts';
 
 export interface RawGraphQlFieldNode {
   id?: string;

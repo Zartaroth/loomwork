@@ -1,31 +1,41 @@
-import { BacklogError } from '../domain/index.ts';
-import type { BacklogConfig, TicketGithubRef, TicketId } from '../domain/index.ts';
-import { createSystemActorContext, type BacklogService } from '../core/index.ts';
-import type { TicketGithubRefUpdate } from '../core/index.ts';
-import { withSyncLockOrCoalesce } from '../infra/index.ts';
-import { assertBacklogInitialized } from '../infra/index.ts';
+import {
+  BacklogError,
+  assertBacklogInitialized,
+  createSystemActorContext,
+  withSyncLockOrCoalesce,
+  type BacklogConfig,
+  type BacklogService,
+  type TicketGithubRef,
+  type TicketGithubRefUpdate,
+  type TicketId,
+} from '@loomwork/core';
 import {
   buildDesiredIssueSnapshot,
   computeIssueDiff,
   computeProjectItemFieldUpdates,
+  resolveGitHubTarget,
   resolveGithubProjectTitle,
-} from './mapping.ts';
-import type { GitHubIssue, GitHubPort, GitHubProjectDetails, GitHubProjectItem } from './port.ts';
+} from '../mapping/index.ts';
+import type {
+  GitHubIssue,
+  GitHubPort,
+  GitHubProjectDetails,
+  GitHubProjectItem,
+} from '../port/index.ts';
 import {
   indexIssuesByTicketId,
   indexMilestonesByPhase,
   syncPullRequestsToBacklog,
-} from './sync-pr.ts';
+} from '../pr/index.ts';
 import {
   createCoalescedSyncResult,
   mergeSyncPassResults,
-  resolveGitHubTarget,
   type SyncOptions,
   type SyncResult,
   type SyncTicketAction,
 } from './sync-types.ts';
 
-export { runGithubSyncInit } from './sync-init.ts';
+export { runGithubSyncInit } from '../init/index.ts';
 export type {
   SyncActionKind,
   SyncInitResult,

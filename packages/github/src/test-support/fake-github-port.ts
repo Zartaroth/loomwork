@@ -11,7 +11,7 @@ import type {
   GitHubProjectSummary,
   GitHubPullRequest,
   GitHubSingleSelectOptionInput,
-} from '../port.ts';
+} from '../port/index.ts';
 
 interface StoredProject {
   id: string;

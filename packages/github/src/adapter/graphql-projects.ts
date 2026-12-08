@@ -1,4 +1,4 @@
-import { BacklogError } from '../domain/index.ts';
+import { BacklogError } from '@loomwork/core';
 import {
   getProjectDetailsGql,
   mapGraphQlField,
@@ -9,7 +9,7 @@ import type {
   GitHubProjectField,
   GitHubProjectSummary,
   GitHubSingleSelectOptionInput,
-} from './port.ts';
+} from '../port/index.ts';
 
 export { getProjectDetailsGql };
 

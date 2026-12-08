@@ -4,8 +4,8 @@ import {
   parseTicketSections,
   serializeTicket,
   serializeTicketSections,
-} from '../../index.ts';
-import { formatIssueBody } from '../../../github/mapping.ts';
+} from '@loomwork/core';
+import { formatIssueBody } from '../index.ts';
 
 function sampleFrontmatterYaml(extra = ''): string {
   return [
