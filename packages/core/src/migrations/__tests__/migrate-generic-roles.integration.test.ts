@@ -267,11 +267,11 @@ describe('AC4: migration 0004-generic-roles on Loomwork v3 fixture', () => {
     expect(dryRes.stdout).toContain('0004-generic-roles');
     expect(await git(loomworkDir, ['rev-parse', 'HEAD'])).toBe(headBeforeDry);
 
-    // Real migration runs in one commit.
+    // Real migration runs (0004 + 0005 on Spanish fieldIds).
     const commitsBefore = (await git(loomworkDir, ['log', '--format=%H'])).split('\n');
     await runLw(['migrate'], repoDir);
     const commitsAfter = (await git(loomworkDir, ['log', '--format=%H'])).split('\n');
-    expect(commitsAfter.length).toBe(commitsBefore.length + 1);
+    expect(commitsAfter.length).toBe(commitsBefore.length + 2);
 
     // Config migrated to schemaVersion 4 without fields.agents and with generic role keys.
     const migratedConfig = parseYaml(

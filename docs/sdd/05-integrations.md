@@ -4,15 +4,23 @@
 
 The read-only mirror proven in Fivold, generalised:
 
-- owner and repository come from the `origin` remote, and the project name
-  from `loomwork.yaml`;
-- epics become parent issues, with their tickets as sub-issues;
-- fields: State, Phase, Role, Size, Priority, Areas, Epic;
-- labels `type:*`, `area:*` and `role:*`, and one milestone per phase;
+- owner and repository come from the `origin` remote (or `loomwork.yaml`), and
+  the project name from `github.projectTitle` or `<project.name> · Backlog`;
+- epics become parent issues (`[<EPIC-ID>] <title>`, label `type:epic`, issue
+  number stored in epic frontmatter `github.issue`), with their tickets linked
+  as sub-issues (moved when a ticket changes epic, detached when cleared);
+- Project v2 fields: State, Phase, Role, Size, Priority, Areas, Epic (named
+  according to `project.language`: `en` or `es`, and renamed in place via
+  `updateProjectV2Field` when `github.fieldIds` already records an id; `Epic`
+  lists `"No epic"` / `"Sin épica"` plus open epics as `<EPIC-ID> · <title>`);
+- labels `type:*` (including `type:epic`, renaming legacy `tipo:*` in place),
+  `area:*` and `role:*`, and one milestone per phase (`Phase N · <name>` /
+  `Fase N · <name>`, renamed in place by milestone number);
 - the only inbound data is merged PRs (`in-review → done` as `system`);
 - concurrency is safe through the sync lock, coalescing and adoption of
-  existing `[ID]` issues;
-- **no GitHub Actions**: it uses the token of `gh` and works on free plans.
+  existing `[<PREFIX>-NNNN]` and `[<EPIC-ID>]` issues;
+- **no GitHub Actions**: it uses the token of `gh` via `fetch` and works on
+  free plans.
 
 Automatic sync: after each write (background) and on a schedule. With Orca, the
 installer creates an Orca automation whose **precheck** runs the sync and only

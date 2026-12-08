@@ -5,11 +5,10 @@ import {
   type CheckResult,
   type InitBacklogResult,
   type MigrateSummary,
-  type SyncInitResult,
-  type SyncResult,
   type TestRunResult,
   type VerifyContractResult,
 } from '@loomwork/core';
+import type { SyncInitResult, SyncResult } from '@loomwork/github';
 
 export function formatCheck(result: CheckResult): string {
   const warningLines =

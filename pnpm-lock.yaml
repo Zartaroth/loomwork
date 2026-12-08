@@ -251,6 +251,9 @@ importers:
       '@loomwork/core':
         specifier: workspace:*
         version: link:../core
+      '@loomwork/github':
+        specifier: workspace:*
+        version: link:../github
       '@types/node':
         specifier: ^26.6.1
         version: 26.6.11
@@ -327,6 +330,31 @@ importers:
       '@stryker-mutator/vitest-runner':
         specifier: ^10.1.1
         version: 10.1.1(@stryker-mutator/core@10.1.1(@types/node@26.6.11))(vitest@5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))
+      '@types/node':
+        specifier: ^26.6.1
+        version: 26.6.11
+      eslint:
+        specifier: ^10.16.0
+        version: 10.16.0(jiti@2.7.0)
+      prettier:
+        specifier: ^3.9.7
+        version: 3.10.2
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.0.1
+        version: 5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/github:
+    dependencies:
+      '@loomwork/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@loomwork/config':
+        specifier: workspace:*
+        version: link:../config
       '@types/node':
         specifier: ^26.6.1
         version: 26.6.11

@@ -1,0 +1,180 @@
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { BacklogError } from '@loomwork/core';
+
+const execFileAsync = promisify(execFile);
+
+const DEFAULT_REST_BASE_URL = 'https://api.github.com';
+const DEFAULT_GRAPHQL_URL = 'https://api.github.com/graphql';
+const API_VERSION = '2022-11-28';
+
+export type FetchLike = typeof globalThis.fetch;
+
+export interface GitHubHttpClientOptions {
+  tokenProvider?: () => Promise<string>;
+  fetchImpl?: FetchLike;
+  restBaseUrl?: string;
+  graphqlUrl?: string;
+}
+
+/**
+ * Gets the GitHub token through `gh auth token` without persisting or exposing it.
+ */
+export async function resolveGhAuthToken(): Promise<string> {
+  try {
+    const { stdout } = await execFileAsync('gh', ['auth', 'token'], {
+      encoding: 'utf8',
+    });
+    const token = stdout.trim();
+    if (token.length === 0) {
+      throw new Error('empty token');
+    }
+    return token;
+  } catch {
+    throw new BacklogError(
+      'GITHUB_ERROR',
+      'Could not get a GitHub token with "gh auth token". Log in with "gh auth login" and make sure you have the "project" scope (gh auth refresh -s project).',
+    );
+  }
+}
+
+function formatScopeHint(message: string): string {
+  if (/scope|permission|insufficient|forbidden|resource not accessible/i.test(message)) {
+    return `${message} (if the Projects permission is missing, run: gh auth refresh -s project)`;
+  }
+  return message;
+}
+
+/**
+ * Lightweight HTTP client over `fetch` for the GitHub REST and GraphQL API.
+ */
+export class GitHubHttpClient {
+  private readonly tokenProvider: () => Promise<string>;
+  private readonly fetchImpl: FetchLike;
+  private readonly restBaseUrl: string;
+  private readonly graphqlUrl: string;
+  private cachedToken: string | null = null;
+
+  constructor(options: GitHubHttpClientOptions = {}) {
+    this.tokenProvider = options.tokenProvider ?? resolveGhAuthToken;
+    this.fetchImpl = options.fetchImpl ?? globalThis.fetch;
+    this.restBaseUrl = options.restBaseUrl ?? DEFAULT_REST_BASE_URL;
+    this.graphqlUrl = options.graphqlUrl ?? DEFAULT_GRAPHQL_URL;
+  }
+
+  private async getToken(): Promise<string> {
+    if (this.cachedToken === null) {
+      this.cachedToken = await this.tokenProvider();
+    }
+    return this.cachedToken;
+  }
+
+  async requestRest<T>(
+    method: 'GET' | 'POST' | 'PATCH',
+    pathname: string,
+    body?: unknown,
+    allow404 = false,
+  ): Promise<T | null> {
+    const token = await this.getToken();
+    const response = await this.fetchImpl(`${this.restBaseUrl}${pathname}`, {
+      method,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': API_VERSION,
+        'User-Agent': 'loomwork-github',
+        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+
+    if (allow404 && response.status === 404) {
+      return null;
+    }
+
+    const text = await response.text();
+    let parsed: unknown = null;
+    if (text.length > 0) {
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        parsed = null;
+      }
+    }
+
+    if (!response.ok) {
+      const apiMessage =
+        parsed && typeof parsed === 'object' && 'message' in parsed
+          ? String((parsed as { message: unknown }).message)
+          : `HTTP ${response.status}`;
+      throw new BacklogError(
+        'GITHUB_ERROR',
+        `GitHub REST error (${method} ${pathname}): ${formatScopeHint(apiMessage)}`,
+      );
+    }
+
+    return parsed as T;
+  }
+
+  async paginateRest<T>(pathname: string, extraQuery = ''): Promise<T[]> {
+    const results: T[] = [];
+    const separator = extraQuery.length > 0 ? `${extraQuery}&` : '';
+    for (let page = 1; ; page += 1) {
+      const batch = await this.requestRest<T[]>(
+        'GET',
+        `${pathname}?${separator}per_page=100&page=${page}`,
+      );
+      if (!batch || batch.length === 0) {
+        break;
+      }
+      results.push(...batch);
+      if (batch.length < 100) {
+        break;
+      }
+    }
+    return results;
+  }
+
+  async requestGraphql<T>(query: string, variables: Record<string, unknown>): Promise<T> {
+    const token = await this.getToken();
+    const response = await this.fetchImpl(this.graphqlUrl, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github+json',
+        'Content-Type': 'application/json',
+        'User-Agent': 'loomwork-github',
+      },
+      body: JSON.stringify({ query, variables }),
+    });
+
+    const text = await response.text();
+    let parsed: { data?: T; errors?: Array<{ message?: string; type?: string }> } | null = null;
+    if (text.length > 0) {
+      try {
+        parsed = JSON.parse(text) as {
+          data?: T;
+          errors?: Array<{ message?: string; type?: string }>;
+        };
+      } catch {
+        parsed = null;
+      }
+    }
+
+    if (!response.ok) {
+      const detail = parsed?.errors?.[0]?.message ?? `HTTP ${response.status}`;
+      throw new BacklogError('GITHUB_ERROR', `GitHub GraphQL error: ${formatScopeHint(detail)}`);
+    }
+
+    if (parsed?.errors && parsed.errors.length > 0) {
+      const messages = parsed.errors.map((e) => e.message ?? e.type ?? 'Error GraphQL').join('; ');
+      throw new BacklogError('GITHUB_ERROR', `GitHub GraphQL error: ${formatScopeHint(messages)}`);
+    }
+
+    if (!parsed?.data) {
+      throw new BacklogError('GITHUB_ERROR', 'Empty response from GitHub GraphQL.');
+    }
+
+    return parsed.data;
+  }
+}

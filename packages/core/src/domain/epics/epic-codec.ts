@@ -36,6 +36,7 @@ export function canonicalizeEpicFrontmatter(fm: EpicFrontmatter): EpicFrontmatte
     ...(fm.phase !== undefined ? { phase: fm.phase } : {}),
     ...(fm.sdd !== undefined ? { sdd: fm.sdd } : {}),
     status: fm.status,
+    ...(fm.github ? { github: { issue: fm.github.issue } } : {}),
     created: { at: fm.created.at, by: fm.created.by },
     history: fm.history.map(normalizeEpicHistoryEntry),
   };

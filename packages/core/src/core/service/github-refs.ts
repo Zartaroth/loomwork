@@ -1,10 +1,21 @@
-import type { ActorContext, BacklogConfig, Ticket, TicketId } from '../../domain/index.ts';
+import type {
+  ActorContext,
+  BacklogConfig,
+  Epic,
+  EpicGithubRef,
+  EpicId,
+  Ticket,
+  TicketId,
+} from '../../domain/index.ts';
 import {
   LOOMWORK_CONFIG_FILE,
+  epicRelativePath,
   readBacklogConfig,
+  readEpic,
   readTicket,
   ticketRelativePath,
   writeBacklogConfig,
+  writeEpic,
   writeTicket,
 } from '../../infra/index.ts';
 import type {
@@ -117,6 +128,50 @@ export async function persistTicketGithubRefs(
     updatedIds.length === 1 && firstUpdate
       ? `${updatedIds[0]} enlazar GitHub #${firstUpdate.github.issue} [${actor.actor}]`
       : `link ${updatedIds.length} tickets to GitHub [${actor.actor}]`;
+  const gitRes = await commitAndPush(backlogDir, paths, message);
+  return { updatedIds, ...gitRes };
+}
+
+export async function persistEpicGithubRefs(
+  backlogDir: string,
+  updates: readonly { id: EpicId; github: EpicGithubRef }[],
+  actor: ActorContext,
+  commitAndPush: CommitAndPushFn,
+): Promise<{
+  updatedIds: EpicId[];
+  commitSha: string | null;
+  pushStarted: boolean;
+  retriedPendingPush: boolean;
+}> {
+  const updatedIds: EpicId[] = [];
+  const paths: string[] = [];
+
+  for (const update of updates) {
+    const epic = await readEpic(backlogDir, update.id);
+    if (epic.frontmatter.github?.issue === update.github.issue) {
+      continue;
+    }
+    const updatedEpic: Epic = {
+      frontmatter: {
+        ...epic.frontmatter,
+        github: { issue: update.github.issue },
+      },
+      body: epic.body,
+    };
+    await writeEpic(backlogDir, updatedEpic);
+    updatedIds.push(update.id);
+    paths.push(epicRelativePath(update.id));
+  }
+
+  if (updatedIds.length === 0) {
+    return { updatedIds: [], commitSha: null, pushStarted: false, retriedPendingPush: false };
+  }
+
+  const firstUpdate = updates.find((u) => u.id === updatedIds[0]);
+  const message =
+    updatedIds.length === 1 && firstUpdate
+      ? `${updatedIds[0]} link GitHub #${firstUpdate.github.issue} [${actor.actor}]`
+      : `link ${updatedIds.length} epics to GitHub [${actor.actor}]`;
   const gitRes = await commitAndPush(backlogDir, paths, message);
   return { updatedIds, ...gitRes };
 }

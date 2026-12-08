@@ -1,5 +1,6 @@
 import type { Command } from 'commander';
-import type { BacklogService, GitHubPort } from '@loomwork/core';
+import type { BacklogService } from '@loomwork/core';
+import type { GitHubPort } from '@loomwork/github';
 import { triggerBackgroundSync } from '../lib/index.ts';
 import { registerAsCommand, type RunAsInnerFn } from './as-command.ts';
 import { registerBriefCommand } from './brief-command.ts';

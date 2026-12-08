@@ -1,0 +1,374 @@
+import { execFile } from 'node:child_process';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { promisify } from 'node:util';
+import { afterEach, describe, expect, it } from 'vitest';
+import { BacklogService, type ActorContext } from '@loomwork/core';
+import { FIVOLD_INIT_OPTIONS } from '../../../../core/src/test-support/fivold.ts';
+import { READY_SPEC } from '../../../../core/src/test-support/ready-spec.ts';
+import { PROJECT_FIELD_NAMES } from '../../mapping/index.ts';
+import { FakeGitHubPort } from '../../test-support/fake-github-port.ts';
+import { runGithubSync, runGithubSyncInit } from '../index.ts';
+
+const execFileAsync = promisify(execFile);
+const tempDirs: string[] = [];
+
+async function git(cwd: string, args: string[]): Promise<string> {
+  const { stdout } = await execFileAsync('git', args, { cwd, encoding: 'utf8' });
+  return stdout.trim();
+}
+
+async function createInitializedRepo(): Promise<{ mainDir: string; service: BacklogService }> {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'backlog-gh-sync-'));
+  tempDirs.push(root);
+
+  const mainDir = path.join(root, 'repo');
+  await fs.mkdir(mainDir, { recursive: true });
+  await git(mainDir, ['init', '-b', 'develop']);
+  await git(mainDir, ['config', 'user.name', 'Test User']);
+  await git(mainDir, ['config', 'user.email', 'test@fivold.local']);
+  await fs.writeFile(path.join(mainDir, 'README.md'), '# Repo\n', 'utf8');
+  await git(mainDir, ['add', 'README.md']);
+  await git(mainDir, ['commit', '-m', 'chore: init']);
+  await git(mainDir, [
+    'remote',
+    'add',
+    'origin',
+    'https://github.com/Zartaroth/fivold-platform.git',
+  ]);
+
+  const service = new BacklogService({
+    cwd: mainDir,
+    actorOverride: OPUS_ACTOR,
+    disablePush: true,
+  });
+  await service.init(FIVOLD_INIT_OPTIONS);
+  return { mainDir, service };
+}
+
+afterEach(async () => {
+  await Promise.all(tempDirs.splice(0).map((dir) => fs.rm(dir, { recursive: true, force: true })));
+});
+
+const OPUS_ACTOR: ActorContext = {
+  role: 'orchestrator',
+  tier: null,
+  actor: 'orchestrator',
+  ownedTicketId: null,
+  rule: 'override',
+  worktree: null,
+  sessionId: 'sess-opus',
+  dispatchId: null,
+  terminalHandle: null,
+  orcaAgent: 'claude/claude-opus-5-5',
+  reason: 'test',
+};
+
+const AGY_ACTOR: ActorContext = {
+  role: 'worker',
+  tier: 'builder',
+  actor: 'worker:builder',
+  ownedTicketId: null,
+  rule: 'override',
+  worktree: null,
+  sessionId: 'sess-agy',
+  dispatchId: 'ctx_agy',
+  terminalHandle: 'structworker_agy',
+  orcaAgent: 'antigravity/gemini-4-hydrogen',
+  reason: 'test',
+};
+
+describe('GitHub Projects sync with a GitHubPort double', () => {
+  it('sync --init is idempotent and creates the Project v2, fields, labels and milestones, storing ids in backlog.yaml', async () => {
+    const { service } = await createInitializedRepo();
+    const fakeGh = new FakeGitHubPort();
+
+    const first = await runGithubSyncInit(service, fakeGh);
+    expect(first.owner).toBe('Zartaroth');
+    expect(first.repo).toBe('fivold-platform');
+    expect(first.projectTitle).toBe('fivold-platform · Backlog');
+    expect(first.createdProject).toBe(true);
+    expect(first.createdFields).toEqual([
+      PROJECT_FIELD_NAMES.state,
+      PROJECT_FIELD_NAMES.phase,
+      PROJECT_FIELD_NAMES.role,
+      PROJECT_FIELD_NAMES.size,
+      PROJECT_FIELD_NAMES.priority,
+      PROJECT_FIELD_NAMES.areas,
+      PROJECT_FIELD_NAMES.epic,
+    ]);
+    expect(first.createdLabels).toContain('type:feature');
+    expect(first.createdLabels).toContain('type:epic');
+    expect(first.createdLabels).toContain('area:api');
+    expect(first.createdLabels).toContain('role:builder');
+    expect(first.createdMilestones).toContain('Phase 0 · Base');
+    expect(first.createdMilestones).toContain('Phase 1 · Comercial');
+    expect(first.configUpdated).toBe(true);
+    expect(first.commitSha).toBeTruthy();
+
+    const cfg = await service.getConfig();
+    expect(cfg.github.owner).toBe('Zartaroth');
+    expect(cfg.github.repo).toBe('fivold-platform');
+    expect(cfg.github.projectId).toBe(first.projectId);
+    expect(cfg.github.projectNumber).toBe(1);
+    expect(Object.keys(cfg.github.fieldIds)).toEqual([
+      'state',
+      'phase',
+      'role',
+      'size',
+      'priority',
+      'areas',
+      'epic',
+    ]);
+
+    // Segunda pasada: completamente idempotente
+    fakeGh.resetWriteCount();
+    const second = await runGithubSyncInit(service, fakeGh);
+    expect(second.createdProject).toBe(false);
+    expect(second.linkedRepository).toBe(false);
+    expect(second.createdFields).toEqual([]);
+    expect(second.updatedFields).toEqual([]);
+    expect(second.createdLabels).toEqual([]);
+    expect(second.updatedLabels).toEqual([]);
+    expect(second.createdMilestones).toEqual([]);
+    expect(second.updatedMilestones).toEqual([]);
+    expect(second.configUpdated).toBe(false);
+    expect(second.commitSha).toBeNull();
+    expect(fakeGh.writeCallCount).toBe(0);
+  });
+
+  it('maps ticket → issue, labels, milestone and fields, skips proposals and is idempotent', async () => {
+    const { service } = await createInitializedRepo();
+    const fakeGh = new FakeGitHubPort();
+    await runGithubSyncInit(service, fakeGh);
+
+    await service.create({
+      title: 'API de clientes',
+      type: 'feature',
+      phase: 1,
+      area: ['api', 'e2e'],
+      role: 'builder',
+      size: 'L',
+      priority: 'alta',
+      body: `${READY_SPEC}\n\nImplementar endpoints de clientes.\n`,
+    });
+    await service.move('FIV-0001', 'ready');
+    await service.assign('FIV-0001', 'ctx_agy', 'sess-agy');
+
+    // Propuesta que NO debe sincronizarse
+    await service.asActor(AGY_ACTOR).propose({
+      parent: 'FIV-0001',
+      type: 'bug',
+      title: 'Propuesta pendiente',
+    });
+
+    // Ticket sin fase (phase: null)
+    await service.create({
+      spec: READY_SPEC,
+      title: 'DPoP navegador',
+      type: 'chore',
+      phase: null,
+      area: ['packages'],
+      role: 'solver',
+      size: 'S',
+      priority: 'baja',
+    });
+
+    const firstSync = await runGithubSync(service, fakeGh);
+    expect(firstSync.skippedProposals).toEqual(['FIV-0002']);
+    expect(firstSync.createdIssues).toEqual(['FIV-0001', 'FIV-0003']);
+    expect(firstSync.addedProjectItems).toEqual(['FIV-0001', 'FIV-0003']);
+    expect(firstSync.savedTicketRefs).toEqual(['FIV-0001', 'FIV-0003']);
+    expect(firstSync.commitSha).toBeTruthy();
+
+    // Verificar issue y campos del ticket FIV-0001
+    const issue1 = [...fakeGh.issues.values()].find(
+      (i) => i.title === '[FIV-0001] API de clientes',
+    );
+    expect(issue1).toBeDefined();
+    expect(issue1?.labels).toEqual(['area:api', 'area:e2e', 'role:builder', 'type:feature']);
+    expect(issue1?.milestoneNumber).toBe(2); // Phase 1 · Comercial
+    expect(issue1?.body).toContain('blob/backlog/tickets/FIV-0001.md');
+    expect(issue1?.body).toContain('Implementar endpoints de clientes.');
+    expect(issue1?.state).toBe('open');
+
+    // Verify issue without phase (milestone null, Phase = No phase)
+    const issue3 = [...fakeGh.issues.values()].find((i) => i.title === '[FIV-0003] DPoP navegador');
+    expect(issue3?.milestoneNumber).toBeNull();
+
+    const project = [...fakeGh.projects.values()][0];
+    const item1 = project?.items.find((i) => i.issueNumber === issue1?.number);
+    const values1 = new Map(
+      (item1?.fieldValues ?? []).map((fv) => [
+        fv.fieldName,
+        fv.kind === 'single_select' ? fv.name : fv.text,
+      ]),
+    );
+    expect(values1.get('State')).toBe('Ready');
+    expect(values1.get('Phase')).toBe('Phase 1 · Comercial');
+    expect(values1.get('Role')).toBe('builder');
+    expect(values1.get('Size')).toBe('L');
+    expect(values1.get('Priority')).toBe('alta');
+    expect(values1.get('Areas')).toBe('api, e2e');
+    expect(values1.get('Epic')).toBe('No epic');
+
+    const item3 = project?.items.find((i) => i.issueNumber === issue3?.number);
+    const values3 = new Map(
+      (item3?.fieldValues ?? []).map((fv) => [
+        fv.fieldName,
+        fv.kind === 'single_select' ? fv.name : fv.text,
+      ]),
+    );
+    expect(values3.get('Phase')).toBe('No phase');
+
+    const savedT1 = await service.show('FIV-0001');
+    expect(savedT1.frontmatter.github).toEqual({ issue: issue1?.number, item: item1?.id });
+    const savedT2 = await service.show('FIV-0002');
+    expect(savedT2.frontmatter.github).toBeNull();
+
+    // Segunda pasada: 0 escrituras en GitHub, 0 commits
+    fakeGh.resetWriteCount();
+    const secondSync = await runGithubSync(service, fakeGh);
+    expect(secondSync.createdIssues).toEqual([]);
+    expect(secondSync.updatedIssues).toEqual([]);
+    expect(secondSync.closedIssues).toEqual([]);
+    expect(secondSync.reopenedIssues).toEqual([]);
+    expect(secondSync.addedProjectItems).toEqual([]);
+    expect(secondSync.updatedProjectItems).toEqual([]);
+    expect(secondSync.savedTicketRefs).toEqual([]);
+    expect(secondSync.unchangedCount).toBe(2);
+    expect(secondSync.commitSha).toBeNull();
+    expect(fakeGh.writeCallCount).toBe(0);
+
+    // Check del backlog sigue en verde
+    expect((await service.check()).ok).toBe(true);
+  });
+
+  it('closes issues in discarded/done (not_planned/completed) and reopens them if they go back', async () => {
+    const { service } = await createInitializedRepo();
+    const fakeGh = new FakeGitHubPort();
+    await runGithubSyncInit(service, fakeGh);
+
+    await service.create({
+      spec: READY_SPEC,
+      title: 'Ticket reabrible',
+      type: 'fix',
+      phase: 0,
+      area: ['tools'],
+    });
+    await runGithubSync(service, fakeGh);
+
+    // Descartar -> closed (not_planned)
+    await service.discard('FIV-0001', 'Ya no hace falta');
+    const closedSync = await runGithubSync(service, fakeGh);
+    expect(closedSync.closedIssues).toEqual(['FIV-0001']);
+    const issueClosed = fakeGh.issues.get(1);
+    expect(issueClosed?.state).toBe('closed');
+    expect(issueClosed?.stateReason).toBe('not_planned');
+
+    // Reopen (discarded -> backlog) -> open (reopened)
+    await service.move('FIV-0001', 'backlog', { reason: 'Vuelve a ser necesario' });
+    const reopenedSync = await runGithubSync(service, fakeGh);
+    expect(reopenedSync.reopenedIssues).toEqual(['FIV-0001']);
+    const issueReopened = fakeGh.issues.get(1);
+    expect(issueReopened?.state).toBe('open');
+    expect(issueReopened?.stateReason).toBe('reopened');
+  });
+
+  it('--dry-run plans all actions without writing to GitHub or the repository', async () => {
+    const { mainDir, service } = await createInitializedRepo();
+    const fakeGh = new FakeGitHubPort();
+
+    await service.create({
+      spec: READY_SPEC,
+      title: 'Ticket en revisión',
+      type: 'feature',
+      size: 'S',
+      phase: 0,
+      area: ['tools'],
+    });
+    await service.move('FIV-0001', 'ready');
+    await service.move('FIV-0001', 'planning');
+    await service.plan('FIV-0001', '- [ ] T1 Preparar revisión');
+    await service.move('FIV-0001', 'in-progress');
+    await service.report('FIV-0001', 'Evidencia PR #99');
+    await service.review('FIV-0001', 99);
+    fakeGh.pullRequests.set(99, {
+      number: 99,
+      state: 'closed',
+      merged: true,
+      mergedAt: '2026-12-03T18:00:00Z',
+      url: 'https://github.com/Zartaroth/fivold-platform/pull/99',
+    });
+
+    const headBefore = await git(path.join(mainDir, '.loomwork'), ['rev-parse', 'HEAD']);
+
+    // Dry-run incluso antes de sync --init
+    const dryBeforeInit = await runGithubSync(service, fakeGh, { dryRun: true });
+    expect(dryBeforeInit.dryRun).toBe(true);
+    expect(dryBeforeInit.projectInitialized).toBe(false);
+    expect(dryBeforeInit.transitionedToDone).toEqual(['FIV-0001']);
+    expect(dryBeforeInit.createdIssues).toEqual(['FIV-0001']);
+    expect(dryBeforeInit.closedIssues).toEqual(['FIV-0001']);
+    expect(dryBeforeInit.commitSha).toBeNull();
+    expect(fakeGh.writeCallCount).toBe(0);
+    expect(await git(path.join(mainDir, '.loomwork'), ['rev-parse', 'HEAD'])).toBe(headBefore);
+    expect((await service.show('FIV-0001')).frontmatter.status).toBe('in-review');
+
+    // Init + dry-run
+    await runGithubSyncInit(service, fakeGh);
+    fakeGh.resetWriteCount();
+    const headAfterInit = await git(path.join(mainDir, '.loomwork'), ['rev-parse', 'HEAD']);
+
+    const dryAfterInit = await runGithubSync(service, fakeGh, { dryRun: true });
+    expect(dryAfterInit.projectInitialized).toBe(true);
+    expect(dryAfterInit.createdIssues).toEqual(['FIV-0001']);
+    expect(dryAfterInit.addedProjectItems).toEqual(['FIV-0001']);
+    expect(dryAfterInit.savedTicketRefs).toEqual(['FIV-0001']);
+    expect(fakeGh.writeCallCount).toBe(0);
+    expect(await git(path.join(mainDir, '.loomwork'), ['rev-parse', 'HEAD'])).toBe(headAfterInit);
+  });
+
+  it('sync --init adds options for new roles and sync removes obsolete agente:* labels', async () => {
+    const { mainDir, service } = await createInitializedRepo();
+    const fakeGh = new FakeGitHubPort();
+    await runGithubSyncInit(service, fakeGh);
+
+    // Add a custom `reviewer` role to the loomwork.yaml roster and run sync --init
+    const cfgPath = path.join(mainDir, '.loomwork', 'loomwork.yaml');
+    const cfgRaw = await fs.readFile(cfgPath, 'utf8');
+    await fs.writeFile(
+      cfgPath,
+      cfgRaw.replace(
+        '  runner:\n    tool: manual\n',
+        '  runner:\n    tool: manual\n  reviewer:\n    tool: claude\n    model: claude-sonnet-5-5\n',
+      ),
+      'utf8',
+    );
+    const reinit = await runGithubSyncInit(service, fakeGh);
+    expect(reinit.updatedFields).toContain(PROJECT_FIELD_NAMES.role);
+    expect(reinit.createdLabels).toContain('role:reviewer');
+
+    // Create a reviewer-role ticket and simulate an existing issue with the inherited agente:agy label
+    await service.create({
+      spec: READY_SPEC,
+      title: 'Revisión de seguridad',
+      type: 'chore',
+      phase: 0,
+      area: ['api'],
+      role: 'reviewer',
+    });
+    const createdIssue = await fakeGh.createIssue('Zartaroth', 'fivold-platform', {
+      title: '[FIV-0001] Revisión de seguridad',
+      body: 'Viejo',
+      labels: ['agente:agy', 'area:api', 'tipo:chore'],
+      milestoneNumber: 1,
+    });
+
+    await runGithubSync(service, fakeGh);
+    const syncedIssue = fakeGh.issues.get(createdIssue.number);
+    expect(syncedIssue?.labels).toEqual(['area:api', 'role:reviewer', 'type:chore']);
+    expect(syncedIssue?.labels).not.toContain('agente:agy');
+  });
+});

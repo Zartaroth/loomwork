@@ -156,8 +156,8 @@ describe('AC2 & AC3: migrate from legacy .backlog/ storage to .loomwork/', () =>
     expect(await git(repoDir, ['branch', '--list', 'loomwork'])).toContain('loomwork');
 
     const afterCommits = (await git(loomworkDir, ['log', '--format=%H:%s'])).split('\n');
-    expect(afterCommits.length).toBe(beforeCommits.length + 4);
-    expect(afterCommits.slice(4)).toEqual(beforeCommits);
+    expect(afterCommits.length).toBe(beforeCommits.length + 5);
+    expect(afterCommits.slice(5)).toEqual(beforeCommits);
 
     if (bareDir) {
       expect(await git(bareDir, ['branch', '--list', 'loomwork'])).toContain('loomwork');

@@ -21,6 +21,11 @@ export {
   migrateV3TicketToV4,
   migration0004GenericRoles,
 } from './0004-generic-roles.ts';
+export {
+  LEGACY_GITHUB_FIELD_KEYS,
+  migrateGithubFieldIds,
+  migration0005EnglishGithubFields,
+} from './0005-english-github-fields.ts';
 export { REGISTERED_MIGRATIONS, runMigrations } from './runner.ts';
 export type {
   BacklogMigration,

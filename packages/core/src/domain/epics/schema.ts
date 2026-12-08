@@ -18,12 +18,17 @@ export const EpicHistoryEntrySchema = z.object({
   reason: z.string().min(1).optional(),
 });
 
+export const EpicGithubRefSchema = z.object({
+  issue: z.number().int().positive(),
+});
+
 export const EpicFrontmatterSchema = z.object({
   id: EpicIdSchema,
   title: z.string().trim().min(1, 'The epic title cannot be empty.'),
   phase: TicketPhaseSchema.optional(),
   sdd: z.string().trim().min(1).nullable().optional(),
   status: EpicStatusSchema,
+  github: EpicGithubRefSchema.nullable().optional(),
   created: TicketCreatedSchema,
   history: z
     .array(EpicHistoryEntrySchema)
