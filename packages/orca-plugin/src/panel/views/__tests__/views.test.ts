@@ -56,7 +56,7 @@ function sampleSnapshot(): BacklogSnapshot {
       title: 'Agy',
       updatedAt: 1000,
     },
-    prStatus: { pr: 42, state: 'open', label: 'Abierto', url: null, checkedAt: 1000 },
+    prStatus: { pr: 42, state: 'open', label: 'Open', url: null, checkedAt: 1000 },
     links: { prUrl: null, worktreeWorkspaceId: null, workerTerminalId: 'term_1' },
     permissions: { edit: true, comment: true, approve: true, reject: true },
   };
@@ -131,7 +131,7 @@ describe('adaptive views rendering', () => {
     expect(html).toContain('class="list-row prio-alta"');
     expect(html).toContain('FIV-0001');
     expect(html).toContain('Working');
-    expect(html).toContain('#42 · Abierto');
+    expect(html).toContain('#42 · Open');
     expect(html).toContain('1 dep.');
     // Discarded is collapsed by default, so FIV-0002 is not rendered until expanded
     expect(html).not.toContain('Ticket descartado de ejemplo');

@@ -32,7 +32,7 @@ function formatErrorMessage(error: unknown): { code: string; message: string } {
   }
   if (error instanceof ZodError) {
     const detail = error.issues
-      .map((issue) => `${issue.path.join('.') || 'valor'}: ${issue.message}`)
+      .map((issue) => `${issue.path.join('.') || 'value'}: ${issue.message}`)
       .join('; ');
     return { code: 'VALIDATION_ERROR', message: `Invalid value: ${detail}` };
   }

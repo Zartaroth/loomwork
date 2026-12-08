@@ -136,7 +136,7 @@ export async function readPhasesFile(
   const result = z.array(PhaseConfigSchema).min(1).safeParse(list);
   if (!result.success) {
     const detail = result.error.issues
-      .map((issue) => `${issue.path.join('.') || 'valor'}: ${issue.message}`)
+      .map((issue) => `${issue.path.join('.') || 'value'}: ${issue.message}`)
       .join('; ');
     throw new BacklogError(
       'VALIDATION_ERROR',
@@ -180,7 +180,7 @@ export async function readRosterFile(filePath: string, callerCwd: string): Promi
   const result = RosterSchema.safeParse(candidate);
   if (!result.success) {
     const detail = result.error.issues
-      .map((issue) => `${issue.path.join('.') || 'valor'}: ${issue.message}`)
+      .map((issue) => `${issue.path.join('.') || 'value'}: ${issue.message}`)
       .join('; ');
     throw new BacklogError('VALIDATION_ERROR', `Invalid roster in "${resolved}": ${detail}`);
   }

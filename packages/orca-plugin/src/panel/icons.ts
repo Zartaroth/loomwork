@@ -1,92 +1,104 @@
-import type { BacklogConfig, TicketPriority, TicketStatus } from '../../vendor/backlog-core.d.mts';
-
-export const STATUS_META: Record<
+import type {
+  BacklogConfig,
+  SupportedStatusLanguage,
   TicketStatus,
-  { label: string; shortLabel: string; tone: string }
-> = {
-  proposed: { label: 'Proposals', shortLabel: 'Prop.', tone: 'violet' },
-  backlog: { label: 'Backlog', shortLabel: 'Backlog', tone: 'neutral' },
-  ready: { label: 'Ready', shortLabel: 'Ready', tone: 'blue' },
-  planning: { label: 'Planning', shortLabel: 'Plan.', tone: 'blue' },
-  'plan-review': { label: 'Plan review', shortLabel: 'P.Rev.', tone: 'amber' },
-  'in-progress': { label: 'In progress', shortLabel: 'Prog.', tone: 'accent' },
-  blocked: { label: 'Blocked', shortLabel: 'Block.', tone: 'danger' },
-  'in-review': { label: 'In review', shortLabel: 'Review', tone: 'amber' },
-  done: { label: 'Done', shortLabel: 'Done', tone: 'success' },
-  discarded: { label: 'Discarded', shortLabel: 'Disc.', tone: 'muted' },
+} from '../../vendor/backlog-core.d.mts';
+import { getPanelStrings, type PanelStrings } from './i18n/index.ts';
+
+export const STATUS_META: Record<TicketStatus, { tone: string }> = {
+  proposed: { tone: 'violet' },
+  backlog: { tone: 'neutral' },
+  ready: { tone: 'blue' },
+  planning: { tone: 'blue' },
+  'plan-review': { tone: 'amber' },
+  'in-progress': { tone: 'accent' },
+  blocked: { tone: 'danger' },
+  'in-review': { tone: 'amber' },
+  done: { tone: 'success' },
+  discarded: { tone: 'muted' },
 };
 
 export function getColumnLabel(
   status: TicketStatus,
   config: BacklogConfig | null | undefined,
+  language?: SupportedStatusLanguage | null,
 ): string {
   const configured = config?.statuses?.find((item) => item.id === status)?.column?.trim();
   if (configured) {
     return configured;
   }
-  return STATUS_META[status].label;
+  return getPanelStrings(language).statuses[status];
 }
 
-export const TRANSITION_ACTION_LABELS: Record<string, string> = {
-  'proposed->backlog': 'Aprobar',
-  'proposed->discarded': 'Rechazar',
-  'backlog->ready': 'Mark ready',
-  'ready->backlog': 'Devolver a backlog',
-  'ready->planning': 'Iniciar',
-  'planning->plan-review': 'Send plan to review',
-  'planning->in-progress': 'Start execution',
-  'plan-review->in-progress': 'Aprobar plan',
-  'plan-review->planning': 'Rechazar plan',
-  'planning->ready': 'Desasignar',
-  'plan-review->ready': 'Desasignar',
-  'in-progress->ready': 'Desasignar',
-  'blocked->ready': 'Desasignar',
-  'in-progress->blocked': 'Bloquear',
-  'blocked->in-progress': 'Reanudar',
-  'in-progress->in-review': 'Send to review',
-  'in-review->in-progress': 'Pedir cambios',
-  'in-review->done': 'Mark done',
-  'in-progress->done': 'Mark done',
-  'discarded->backlog': 'Reabrir',
+const TRANSITION_KEY_BY_EDGE: Record<string, keyof PanelStrings['transitions']> = {
+  'proposed->backlog': 'proposedToBacklog',
+  'proposed->discarded': 'proposedToDiscarded',
+  'backlog->ready': 'backlogToReady',
+  'ready->backlog': 'readyToBacklog',
+  'ready->planning': 'readyToPlanning',
+  'planning->plan-review': 'planningToPlanReview',
+  'planning->in-progress': 'planningToInProgress',
+  'plan-review->in-progress': 'planReviewToInProgress',
+  'plan-review->planning': 'planReviewToPlanning',
+  'planning->ready': 'unassign',
+  'plan-review->ready': 'unassign',
+  'in-progress->ready': 'unassign',
+  'blocked->ready': 'unassign',
+  'in-progress->blocked': 'inProgressToBlocked',
+  'blocked->in-progress': 'blockedToInProgress',
+  'in-progress->in-review': 'inProgressToInReview',
+  'in-review->in-progress': 'inReviewToInProgress',
+  'in-review->done': 'markDone',
+  'in-progress->done': 'markDone',
+  'discarded->backlog': 'discardedToBacklog',
 };
 
 export function transitionButtonLabel(
   from: TicketStatus,
   to: TicketStatus,
   config?: BacklogConfig | null,
+  language?: SupportedStatusLanguage | null,
 ): string {
+  const t = getPanelStrings(language);
   if (to === 'discarded' && from !== 'proposed') {
-    return 'Descartar';
+    return t.transitions.discard;
   }
-  return TRANSITION_ACTION_LABELS[`${from}->${to}`] ?? `Move to ${getColumnLabel(to, config)}`;
+  const key = TRANSITION_KEY_BY_EDGE[`${from}->${to}`];
+  if (key) {
+    return t.transitions[key];
+  }
+  return `${t.common.moveToPrefix} ${getColumnLabel(to, config, language)}`;
 }
 
-export const PRIORITY_LABELS: Record<TicketPriority, string> = {
-  alta: 'Alta',
-  media: 'Media',
-  baja: 'Baja',
-};
-
-export function formatRoleLabel(role: string): string {
-  if (!role) return 'Role';
+export function formatRoleLabel(role: string, language?: SupportedStatusLanguage | null): string {
+  if (!role) return getPanelStrings(language).common.role;
   return role
     .split('-')
     .map((part) => (part.length > 0 ? part[0]!.toUpperCase() + part.slice(1) : part))
     .join(' ');
 }
 
-export function formatRoleTooltip(role: string, config: BacklogConfig | null | undefined): string {
+export function formatRoleTooltip(
+  role: string,
+  config: BacklogConfig | null | undefined,
+  language?: SupportedStatusLanguage | null,
+): string {
+  const t = getPanelStrings(language);
   if (role === 'owner') {
-    return 'Role: owner (human)';
+    return `${t.common.rolePrefix} ${t.common.ownerHuman}`;
   }
   const entry = config?.roster?.[role];
   if (!entry) {
-    return `Role: ${role}`;
+    return `${t.common.rolePrefix} ${role}`;
   }
-  const details = [entry.tool, entry.model, entry.effort ? `effort: ${entry.effort}` : null].filter(
-    Boolean,
-  );
-  return details.length > 0 ? `Role: ${role} (${details.join(' · ')})` : `Role: ${role}`;
+  const details = [
+    entry.tool,
+    entry.model,
+    entry.effort ? `${t.common.effort}: ${entry.effort}` : null,
+  ].filter(Boolean);
+  return details.length > 0
+    ? `${t.common.rolePrefix} ${role} (${details.join(' · ')})`
+    : `${t.common.rolePrefix} ${role}`;
 }
 
 export function renderRoleIconSvg(role: string): string {
@@ -127,12 +139,12 @@ export function escapeHtmlText(value: string): string {
     .replaceAll("'", '&#39;');
 }
 
-export function formatShortDate(iso: string): string {
+export function formatShortDate(iso: string, language?: SupportedStatusLanguage | null): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) {
     return iso;
   }
-  return new Intl.DateTimeFormat('es-ES', {
+  return new Intl.DateTimeFormat(language === 'es' ? 'es-ES' : 'en-US', {
     day: '2-digit',
     month: 'short',
     hour: '2-digit',

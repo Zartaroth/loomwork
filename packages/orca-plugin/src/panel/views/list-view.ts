@@ -6,22 +6,25 @@ import {
 } from '../../domain/index.ts';
 import { renderCompactListRow } from './card-view.ts';
 import { escapeHtmlText, getColumnLabel, renderChevronIconSvg, STATUS_META } from '../icons.ts';
+import { getPanelStrings } from '../i18n/index.ts';
 import type { PanelAppState } from '../state.ts';
 
 export function renderCompactListHtml(
   state: PanelAppState,
   grouped: Record<TicketStatus, ReturnType<typeof filterTickets>>,
 ): string {
+  const language = state.snapshot?.language;
+  const t = getPanelStrings(language);
   const groupsHtml = KANBAN_STATUS_ORDER.map((status: TicketStatus) => {
     const meta = STATUS_META[status];
-    const colLabel = getColumnLabel(status, state.snapshot?.config);
+    const colLabel = getColumnLabel(status, state.snapshot?.config, language);
     const items = grouped[status];
     const isCollapsed = isListGroupCollapsed(status, state.collapsedListGroups);
 
     const rowsHtml = !isCollapsed
       ? items.length > 0
         ? `<div class="list-group-rows">${items.map((card) => renderCompactListRow(card, state)).join('')}</div>`
-        : '<div class="list-group-empty">No tickets</div>'
+        : `<div class="list-group-empty">${escapeHtmlText(t.common.noTickets)}</div>`
       : '';
 
     return `

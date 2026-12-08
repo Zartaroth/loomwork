@@ -8,12 +8,15 @@ import {
 import { renderFiltersBar, renderPhaseBar } from './board-toolbar.ts';
 import { getColumnDropEvaluation, renderKanbanCard, renderWipBadge } from './card-view.ts';
 import { escapeHtmlText, getColumnLabel, renderExpandIconSvg, STATUS_META } from '../icons.ts';
+import { getPanelStrings } from '../i18n/index.ts';
 import { renderCompactListHtml } from './list-view.ts';
 import { findTicketCard, type PanelAppState } from '../state.ts';
 
 export function renderBoardHtml(state: PanelAppState): string {
   const viewMode = resolveViewMode(state.surface, state.viewportWidth);
   const snapshot = state.snapshot;
+  const language = snapshot?.language;
+  const t = getPanelStrings(language);
   const proposalsCount =
     snapshot?.tickets.filter((item) => item.frontmatter.status === 'proposed').length ?? 0;
 
@@ -23,12 +26,12 @@ export function renderBoardHtml(state: PanelAppState): string {
           type="button"
           id="btn-open-board"
           class="btn btn-secondary btn-sm btn-open-board"
-          title="Open in a large view (tab)"
-          aria-label="Open in a large view"
+          title="${escapeHtmlText(t.board.openBoardTitle)}"
+          aria-label="${escapeHtmlText(t.board.openBoardAria)}"
           ${snapshot?.status !== 'ready' ? 'disabled' : ''}
         >
           ${renderExpandIconSvg()}
-          <span class="btn-open-board-label">Abrir en grande</span>
+          <span class="btn-open-board-label">${escapeHtmlText(t.board.openBoardLabel)}</span>
         </button>`
       : '';
 
@@ -36,16 +39,16 @@ export function renderBoardHtml(state: PanelAppState): string {
     <header class="topbar">
       <div class="topbar-left">
         <div class="brand">
-          <span class="brand-title">Backlog</span>
+          <span class="brand-title">${escapeHtmlText(t.board.brandTitle)}</span>
           ${
             snapshot?.status === 'ready'
-              ? `<span class="repo-badge" title="${escapeHtmlText(snapshot.backlogDir ?? '')}">${snapshot.source === 'setting' ? 'Ruta manual' : escapeHtmlText(snapshot.config?.project.name ?? 'backlog')}</span>`
+              ? `<span class="repo-badge" title="${escapeHtmlText(snapshot.backlogDir ?? '')}">${snapshot.source === 'setting' ? escapeHtmlText(t.board.manualPath) : escapeHtmlText(snapshot.config?.project.name ?? 'backlog')}</span>`
               : ''
           }
-          ${snapshot?.status === 'ready' && snapshot.wip ? renderWipBadge(snapshot.wip) : ''}
+          ${snapshot?.status === 'ready' && snapshot.wip ? renderWipBadge(snapshot.wip, language) : ''}
           ${
             snapshot && snapshot.checkIssuesCount > 0
-              ? `<span class="badge-warn" title="Problems detected by backlog check">${snapshot.checkIssuesCount} warnings</span>`
+              ? `<span class="badge-warn" title="${escapeHtmlText(t.board.warningsTitle)}">${snapshot.checkIssuesCount} ${escapeHtmlText(t.board.warningsSuffix)}</span>`
               : ''
           }
         </div>
@@ -56,14 +59,14 @@ export function renderBoardHtml(state: PanelAppState): string {
           id="btn-proposals"
           class="btn btn-secondary btn-sm${state.proposalsOpen ? ' is-active' : ''}"
         >
-          <span>Propuestas</span>
+          <span>${escapeHtmlText(t.board.proposals)}</span>
           <span class="count-pill${proposalsCount > 0 ? ' is-accent' : ''}">${proposalsCount}</span>
         </button>
         <button type="button" id="btn-new-ticket" class="btn btn-primary btn-sm" ${snapshot?.status !== 'ready' ? 'disabled' : ''}>
-          + Nuevo
+          ${escapeHtmlText(t.board.newTicket)}
         </button>
         ${openBoardBtn}
-        <button type="button" id="btn-refresh" class="btn btn-ghost btn-icon" title="Actualizar backlog" aria-label="Actualizar">
+        <button type="button" id="btn-refresh" class="btn btn-ghost btn-icon" title="${escapeHtmlText(t.board.refreshTitle)}" aria-label="${escapeHtmlText(t.board.refreshAria)}">
           ↻
         </button>
       </div>
@@ -94,10 +97,10 @@ export function renderBoardHtml(state: PanelAppState): string {
       ${headerHtml}
       <section class="empty-screen">
         <div class="empty-card">
-          <h2>${isError ? 'The backlog could not be loaded' : 'Backlog not initialized'}</h2>
-          <p>${escapeHtmlText(snapshot?.errorMessage ?? 'Open a workspace with an initialized .backlog/ (pnpm backlog init) or set a path in Settings → Fivold Backlog → backlogPath.')}</p>
+          <h2>${escapeHtmlText(isError ? t.board.loadErrorHeading : t.board.notInitializedHeading)}</h2>
+          <p>${escapeHtmlText(snapshot?.errorMessage ?? t.board.notInitializedBody)}</p>
           <div class="empty-actions">
-            <button type="button" id="btn-retry-load" class="btn btn-primary btn-sm">Reintentar</button>
+            <button type="button" id="btn-retry-load" class="btn btn-primary btn-sm">${escapeHtmlText(t.board.retry)}</button>
           </div>
         </div>
       </section>
@@ -112,19 +115,19 @@ export function renderBoardHtml(state: PanelAppState): string {
     state.rejectedDrag
       ? `<div class="banner banner-danger" role="alert">
           <div class="banner-body">
-            <strong>Arrastre rechazado (${escapeHtmlText(state.rejectedDrag.ticketId)}: ${escapeHtmlText(getColumnLabel(state.rejectedDrag.from, snapshot.config))} → ${escapeHtmlText(getColumnLabel(state.rejectedDrag.to, snapshot.config))})</strong>
+            <strong>${escapeHtmlText(t.board.dragRejected)} (${escapeHtmlText(state.rejectedDrag.ticketId)}: ${escapeHtmlText(getColumnLabel(state.rejectedDrag.from, snapshot.config, language))} → ${escapeHtmlText(getColumnLabel(state.rejectedDrag.to, snapshot.config, language))})</strong>
             <span>${escapeHtmlText(state.rejectedDrag.reason)}</span>
           </div>
-          <button type="button" class="btn-close-banner" data-dismiss-banner="drag" aria-label="Cerrar aviso">×</button>
+          <button type="button" class="btn-close-banner" data-dismiss-banner="drag" aria-label="${escapeHtmlText(t.board.dismissBannerAria)}">×</button>
         </div>`
       : '',
     state.errorBanner
       ? `<div class="banner banner-danger" role="alert">
           <div class="banner-body">
-            <strong>Operation rejected</strong>
+            <strong>${escapeHtmlText(t.board.operationRejected)}</strong>
             <span>${escapeHtmlText(state.errorBanner)}</span>
           </div>
-          <button type="button" class="btn-close-banner" data-dismiss-banner="error" aria-label="Cerrar aviso">×</button>
+          <button type="button" class="btn-close-banner" data-dismiss-banner="error" aria-label="${escapeHtmlText(t.board.dismissBannerAria)}">×</button>
         </div>`
       : '',
   ].join('');
@@ -132,8 +135,8 @@ export function renderBoardHtml(state: PanelAppState): string {
   const noMatches =
     snapshot.tickets.length > 0 && filtered.length === 0
       ? `<div class="empty-filtered">
-          <p>No ticket matches the current filters.</p>
-          <button type="button" id="btn-reset-empty" class="btn btn-secondary btn-sm">Restablecer filtros</button>
+          <p>${escapeHtmlText(t.board.noFilterMatches)}</p>
+          <button type="button" id="btn-reset-empty" class="btn btn-secondary btn-sm">${escapeHtmlText(t.board.resetFilters)}</button>
         </div>`
       : '';
 
@@ -150,24 +153,24 @@ export function renderBoardHtml(state: PanelAppState): string {
 
   const columnsHtml = KANBAN_STATUS_ORDER.map((status: TicketStatus) => {
     const meta = STATUS_META[status];
-    const colLabel = getColumnLabel(status, snapshot.config);
+    const colLabel = getColumnLabel(status, snapshot.config, language);
     const items = grouped[status];
     const isCollapsed = status === 'discarded' && !state.discardedExpanded;
 
     let dropClass = '';
     let dropOverlay = '';
     if (draggedCard) {
-      const evalRes = getColumnDropEvaluation(draggedCard, status);
+      const evalRes = getColumnDropEvaluation(draggedCard, status, language);
       if (draggedCard.frontmatter.status === status) {
         dropClass = 'drop-origin';
       } else if (evalRes.allowed) {
         dropClass = state.dragOverColumn === status ? 'drop-allowed is-over' : 'drop-allowed';
         const hint = evalRes.spec?.requiresReason
-          ? 'Drop (will ask for a reason)'
+          ? t.drag.dropAskReason
           : evalRes.spec?.requiresPr
-            ? 'Drop (will ask for a PR)'
-            : 'Drop here';
-        dropOverlay = `<div class="drop-hint drop-hint-ok">${hint}</div>`;
+            ? t.drag.dropAskPr
+            : t.drag.dropHere;
+        dropOverlay = `<div class="drop-hint drop-hint-ok">${escapeHtmlText(hint)}</div>`;
       } else {
         dropClass = state.dragOverColumn === status ? 'drop-disabled is-over' : 'drop-disabled';
         dropOverlay = `<div class="drop-hint drop-hint-no" title="${escapeHtmlText(evalRes.reason)}">${escapeHtmlText(evalRes.reason)}</div>`;
@@ -179,13 +182,13 @@ export function renderBoardHtml(state: PanelAppState): string {
         <section
           class="kanban-col is-collapsed ${dropClass}"
           data-status-col="${status}"
-          aria-label="Columna ${escapeHtmlText(colLabel)} (plegada)"
+          aria-label="${escapeHtmlText(`${t.board.collapsedColAriaPrefix} ${colLabel} ${t.board.collapsedColAriaSuffix}`)}"
         >
           <button
             type="button"
             id="btn-toggle-discarded"
             class="collapsed-rail"
-            title="Expandir columna ${escapeHtmlText(colLabel)} (${items.length})"
+            title="${escapeHtmlText(`${t.board.expandColTitlePrefix} ${colLabel} (${items.length})`)}"
           >
             <span class="col-count">${items.length}</span>
             <span class="collapsed-title">${escapeHtmlText(colLabel)}</span>
@@ -197,7 +200,7 @@ export function renderBoardHtml(state: PanelAppState): string {
     const cardsHtml =
       items.length > 0
         ? items.map((card) => renderKanbanCard(card, state)).join('')
-        : '<div class="col-empty">No tickets</div>';
+        : `<div class="col-empty">${escapeHtmlText(t.common.noTickets)}</div>`;
 
     return `
       <section class="kanban-col ${dropClass}" data-status-col="${status}" aria-label="${escapeHtmlText(colLabel)}">
@@ -210,7 +213,7 @@ export function renderBoardHtml(state: PanelAppState): string {
             <span class="col-count">${items.length}</span>
             ${
               status === 'discarded'
-                ? '<button type="button" id="btn-toggle-discarded" class="btn btn-ghost btn-xs" title="Plegar columna">Plegar</button>'
+                ? `<button type="button" id="btn-toggle-discarded" class="btn btn-ghost btn-xs" title="${escapeHtmlText(t.board.collapseColTitle)}">${escapeHtmlText(t.board.collapseCol)}</button>`
                 : ''
             }
           </div>

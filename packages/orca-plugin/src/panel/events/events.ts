@@ -3,6 +3,7 @@ import { DEFAULT_FILTERS, isListGroupCollapsed } from '../../domain/index.ts';
 import type { OpenBoardResponse, PanelUiState } from '../../protocol.ts';
 import type { OrcaFrameApi } from '../../types/index.ts';
 import { parsePhaseInput } from '../actions.ts';
+import { getPanelStrings } from '../i18n/index.ts';
 import { type PanelAppState } from '../state.ts';
 import { bindChangeAndSubmitEvents } from './drawer-events.ts';
 import { bindDragAndKeyboardEvents } from './input-events.ts';
@@ -56,7 +57,8 @@ export function bindPanelEvents(
         .request<OpenBoardResponse>('backlog.openBoard')
         .then((res) => {
           if (!res.ok) {
-            state.errorBanner = res.error ?? 'Could not open the board in a tab.';
+            state.errorBanner =
+              res.error ?? getPanelStrings(state.snapshot?.language).errors.openBoardFailed;
             render();
           }
         })

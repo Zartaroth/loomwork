@@ -1,29 +1,39 @@
+import type { SupportedStatusLanguage } from '../../../vendor/backlog-core.d.mts';
 import type { TicketCardDto } from '../../protocol.ts';
 import { escapeHtmlText, formatShortDate } from '../icons.ts';
+import { getPanelStrings } from '../i18n/index.ts';
 import { failingDorRules } from './card-view.ts';
 
-export function renderDorWarning(card: TicketCardDto): string {
+export function renderDorWarning(
+  card: TicketCardDto,
+  language?: SupportedStatusLanguage | null,
+): string {
   const failing = failingDorRules(card);
   if (failing.length === 0) {
     return '';
   }
+  const t = getPanelStrings(language);
   return `
     <div class="drawer-section dor-warning" role="status">
-      <div class="section-label"><span class="chip chip-dor-warn">⚠ DoR</span> Fails the Definition of Ready</div>
+      <div class="section-label"><span class="chip chip-dor-warn">⚠ DoR</span> ${escapeHtmlText(t.drawer.dorFails)}</div>
       <ul class="dor-rules">${failing.map((rule) => `<li>${escapeHtmlText(rule)}</li>`).join('')}</ul>
     </div>`;
 }
 
-export function renderTddSection(card: TicketCardDto): string {
+export function renderTddSection(
+  card: TicketCardDto,
+  language?: SupportedStatusLanguage | null,
+): string {
   const tdd = card.frontmatter.tdd;
   if (!tdd) {
     return '';
   }
+  const t = getPanelStrings(language);
 
   const unlocksByFile = new Map((tdd.unlocks ?? []).map((u) => [u.file, u]));
   const verifiedBadge = tdd.verified
-    ? `<span class="tdd-badge tone-${tdd.verified.ok ? 'success' : 'danger'}">${tdd.verified.ok ? '✓ verify ok' : '✗ verify flagged'} · ${escapeHtmlText(formatShortDate(tdd.verified.at))}${tdd.verified.commit ? ` (${escapeHtmlText(tdd.verified.commit.slice(0, 7))})` : ''}</span>`
-    : `<span class="tdd-badge tone-neutral">verify pending</span>`;
+    ? `<span class="tdd-badge tone-${tdd.verified.ok ? 'success' : 'danger'}">${escapeHtmlText(tdd.verified.ok ? t.drawer.tddVerifyOk : t.drawer.tddVerifyFlagged)} · ${escapeHtmlText(formatShortDate(tdd.verified.at, language))}${tdd.verified.commit ? ` (${escapeHtmlText(tdd.verified.commit.slice(0, 7))})` : ''}</span>`
+    : `<span class="tdd-badge tone-neutral">${escapeHtmlText(t.drawer.tddVerifyPending)}</span>`;
 
   const testsHtml =
     tdd.tests.length > 0
@@ -32,12 +42,12 @@ export function renderTddSection(card: TicketCardDto): string {
             const unlock = unlocksByFile.get(file);
             return `<li><code class="mono">${escapeHtmlText(file)}</code>${
               unlock
-                ? ` <span class="tdd-unlocked">unlocked (${escapeHtmlText(unlock.reason)})</span>`
+                ? ` <span class="tdd-unlocked">${escapeHtmlText(t.drawer.tddUnlocked)} (${escapeHtmlText(unlock.reason)})</span>`
                 : ''
             }</li>`;
           })
           .join('')}</ul>`
-      : '<span class="muted-text">No test files recorded.</span>';
+      : `<span class="muted-text">${escapeHtmlText(t.drawer.tddNoTests)}</span>`;
 
   const redSha = typeof tdd.red === 'string' ? tdd.red : tdd.red.sha;
   const redAuthor =
@@ -48,16 +58,16 @@ export function renderTddSection(card: TicketCardDto): string {
   return `
     <div class="drawer-section tdd-section" data-section="tdd">
       <div class="section-label-row">
-        <span class="section-label">Contrato de tests (TDD)</span>
+        <span class="section-label">${escapeHtmlText(t.drawer.tddTitle)}</span>
         ${verifiedBadge}
       </div>
       <div class="tdd-card">
         <div class="tdd-meta-row">
-          <span class="meta-k">Red commit</span>
+          <span class="meta-k">${escapeHtmlText(t.drawer.tddRedCommit)}</span>
           <span><code class="mono" title="${escapeHtmlText(redSha)}">${escapeHtmlText(redSha.slice(0, 7))}</code>${redAuthor ? `<span class="muted-text">${redAuthor}</span>` : ''}</span>
         </div>
         <div class="tdd-tests-block">
-          <span class="meta-k">Contract tests (${tdd.tests.length})</span>
+          <span class="meta-k">${escapeHtmlText(t.drawer.tddContractTests)} (${tdd.tests.length})</span>
           ${testsHtml}
         </div>
       </div>
@@ -72,38 +82,43 @@ export interface TimelineEntry {
   detail?: string;
 }
 
-export function buildHistoryTimeline(card: TicketCardDto): TimelineEntry[] {
+export function buildHistoryTimeline(
+  card: TicketCardDto,
+  language?: SupportedStatusLanguage | null,
+): TimelineEntry[] {
+  const t = getPanelStrings(language);
+  const ha = t.historyActions;
   const entries: TimelineEntry[] = [];
   for (const h of card.frontmatter.history) {
     let title: string = h.action;
     if (h.action === 'create') {
-      title = `created the ticket in ${h.to ?? 'backlog'}`;
+      title = `${ha.createPrefix} ${h.to ?? 'backlog'}`;
     } else if (h.action === 'propose') {
-      title = `proposed the ticket`;
+      title = ha.propose;
     } else if (h.action === 'move') {
-      title = `moved ${h.from ?? '?'} → ${h.to ?? '?'}`;
+      title = `${ha.movePrefix} ${h.from ?? '?'} → ${h.to ?? '?'}`;
     } else if (h.action === 'approve') {
-      title = `approved the proposal`;
+      title = ha.approve;
     } else if (h.action === 'reject') {
-      title = `rejected the proposal`;
+      title = ha.reject;
     } else if (h.action === 'assign') {
-      title = `assigned the worker`;
+      title = ha.assign;
     } else if (h.action === 'edit') {
-      title = `edited the spec/ticket`;
+      title = ha.edit;
     } else if (h.action === 'plan') {
-      title = `updated the plan`;
+      title = ha.plan;
     } else if (h.action === 'task') {
-      title = `updated a plan task`;
+      title = ha.task;
     } else if (h.action === 'log') {
-      title = `added a log entry`;
+      title = ha.log;
     } else if (h.action === 'report') {
-      title = `updated the report`;
+      title = ha.report;
     } else if (h.action === 'red') {
-      title = `recorded the red commit`;
+      title = ha.red;
     } else if (h.action === 'verify') {
-      title = `verified the test contract`;
+      title = ha.verify;
     } else if (h.action === 'unlock-test') {
-      title = `unlocked a contract test`;
+      title = ha.unlockTest;
     }
     if (h.pr) {
       title += ` (PR #${h.pr})`;

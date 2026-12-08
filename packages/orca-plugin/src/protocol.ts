@@ -6,6 +6,7 @@ import type {
   EpicId,
   EpicStatus,
   ProposeType,
+  SupportedStatusLanguage,
   TicketArea,
   TicketFrontmatter,
   TicketId,
@@ -92,6 +93,7 @@ export interface BacklogSnapshot {
   backlogDir: string | null;
   mainWorktreeDir: string | null;
   source: 'setting' | 'workspace' | 'none';
+  language?: SupportedStatusLanguage;
   errorMessage?: string;
   actor: ActorContext;
   config: BacklogConfig | null;

@@ -19,25 +19,25 @@ interface GhPrViewResponse {
 function mapGhToBadge(raw: GhPrViewResponse): { state: PrBadgeState; label: string } {
   const upper = raw.state?.toUpperCase() ?? 'OPEN';
   if (upper === 'MERGED') {
-    return { state: 'merged', label: 'Fusionado' };
+    return { state: 'merged', label: 'Merged' };
   }
   if (upper === 'CLOSED') {
-    return { state: 'closed', label: 'Cerrado' };
+    return { state: 'closed', label: 'Closed' };
   }
   if (raw.isDraft) {
-    return { state: 'draft', label: 'Borrador' };
+    return { state: 'draft', label: 'Draft' };
   }
   const review = raw.reviewDecision?.toUpperCase() ?? '';
   if (review === 'CHANGES_REQUESTED') {
-    return { state: 'changes_requested', label: 'Cambios' };
+    return { state: 'changes_requested', label: 'Changes' };
   }
   if (review === 'APPROVED') {
-    return { state: 'approved', label: 'Aprobado' };
+    return { state: 'approved', label: 'Approved' };
   }
   if (review === 'REVIEW_REQUIRED') {
     return { state: 'review', label: 'In review' };
   }
-  return { state: 'open', label: 'Abierto' };
+  return { state: 'open', label: 'Open' };
 }
 
 /**

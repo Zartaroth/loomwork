@@ -12,6 +12,7 @@ import type {
 import type { OrcaFrameApi } from '../types/index.ts';
 import type { WorkerMutationResponse } from '../worker.ts';
 import { bindPanelEvents } from './events/index.ts';
+import { getPanelStrings } from './i18n/index.ts';
 import {
   getColumnDropEvaluation,
   renderBoardHtml,
@@ -168,7 +169,8 @@ export function mountBacklogUi(options: { surface: PluginSurface; orca: OrcaFram
     try {
       const res = await orca.plugin.request<WorkerMutationResponse>(method, payload);
       if (!res.ok) {
-        state.errorBanner = res.errorMessage ?? 'The operation could not be completed.';
+        state.errorBanner =
+          res.errorMessage ?? getPanelStrings(state.snapshot?.language).errors.operationFailed;
         render();
         return false;
       }
@@ -195,7 +197,7 @@ export function mountBacklogUi(options: { surface: PluginSurface; orca: OrcaFram
     if (!card) {
       return;
     }
-    const evalRes = getColumnDropEvaluation(card, to);
+    const evalRes = getColumnDropEvaluation(card, to, state.snapshot?.language);
     if (!evalRes.allowed) {
       state.rejectedDrag = {
         ticketId,

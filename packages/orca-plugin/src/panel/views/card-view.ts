@@ -1,37 +1,35 @@
 import type {
   AllowedTransitionOption,
   BacklogConfig,
+  SupportedStatusLanguage,
   TicketStatus,
 } from '../../../vendor/backlog-core.d.mts';
 import type { TicketCardDto } from '../../protocol.ts';
-import {
-  escapeHtmlText,
-  formatRoleLabel,
-  formatRoleTooltip,
-  PRIORITY_LABELS,
-  renderRoleIconSvg,
-} from '../icons.ts';
+import { escapeHtmlText, formatRoleLabel, formatRoleTooltip, renderRoleIconSvg } from '../icons.ts';
+import { getPanelStrings } from '../i18n/index.ts';
 import type { PanelAppState } from '../state.ts';
 
 export function getColumnDropEvaluation(
   draggedCard: TicketCardDto,
   targetStatus: TicketStatus,
+  language?: SupportedStatusLanguage | null,
 ): { allowed: boolean; reason: string; spec?: AllowedTransitionOption['spec'] } {
+  const t = getPanelStrings(language);
   const fromStatus = draggedCard.frontmatter.status;
   if (fromStatus === targetStatus) {
-    return { allowed: false, reason: 'The ticket is already in this column.' };
+    return { allowed: false, reason: t.drag.alreadyInColumn };
   }
   const match = draggedCard.allowedTransitions.find((item) => item.to === targetStatus);
   if (!match) {
     return {
       allowed: false,
-      reason: `Transition not allowed by the state machine: "${fromStatus}" → "${targetStatus}".`,
+      reason: `${t.drag.transitionNotAllowedPrefix} "${fromStatus}" → "${targetStatus}".`,
     };
   }
   if (!match.allowed) {
     return {
       allowed: false,
-      reason: match.reason ?? 'Transition not allowed by the core.',
+      reason: match.reason ?? t.drag.transitionNotAllowedCore,
       spec: match.spec,
     };
   }
@@ -54,13 +52,18 @@ function buildTicketBadges(
   areasHtml: string;
   dorBadge: string;
 } {
+  const language = state.snapshot?.language;
+  const t = getPanelStrings(language);
   const fm = card.frontmatter;
+  const agentLabel = card.liveAgent
+    ? (t.agentStates[card.liveAgent.state] ?? card.liveAgent.label)
+    : '';
   const liveDot = card.liveAgent
-    ? `<span class="live-agent-pill tone-${card.liveAgent.tone}" title="${escapeHtmlText(`${card.liveAgent.title ?? formatRoleLabel(fm.role)}: ${card.liveAgent.label}`)}"><span class="live-dot ${card.liveAgent.pulse ? 'is-pulsing' : ''}"></span><span>${escapeHtmlText(card.liveAgent.label)}</span></span>`
+    ? `<span class="live-agent-pill tone-${card.liveAgent.tone}" title="${escapeHtmlText(`${card.liveAgent.title ?? formatRoleLabel(fm.role, language)}: ${agentLabel}`)}"><span class="live-dot ${card.liveAgent.pulse ? 'is-pulsing' : ''}"></span><span>${escapeHtmlText(agentLabel)}</span></span>`
     : '';
 
   const criticalBadge = isCardCritical(card, state.snapshot?.config)
-    ? `<span class="chip chip-critical" title="Critical ticket: requires a separate tester (solver → red → builder)">Critical</span>`
+    ? `<span class="chip chip-critical" title="${escapeHtmlText(t.common.criticalTooltip)}">${escapeHtmlText(t.common.critical)}</span>`
     : '';
 
   const epicSummary = fm.epic ? state.snapshot?.epics?.find((e) => e.id === fm.epic) : undefined;
@@ -68,15 +71,16 @@ function buildTicketBadges(
     ? `<span class="chip chip-epic" title="${escapeHtmlText(epicSummary ? `${fm.epic}: ${epicSummary.title}` : fm.epic)}">${escapeHtmlText(fm.epic)}</span>`
     : '';
 
+  const prLabel = card.prStatus ? (t.prStates[card.prStatus.state] ?? card.prStatus.label) : '';
   const prBadge = fm.pr
-    ? `<span class="chip chip-pr pr-${card.prStatus?.state ?? 'open'}" title="PR #${fm.pr}${card.prStatus ? ` (${card.prStatus.label})` : ''}">#${fm.pr}${card.prStatus ? ` · ${escapeHtmlText(card.prStatus.label)}` : ''}</span>`
+    ? `<span class="chip chip-pr pr-${card.prStatus?.state ?? 'open'}" title="PR #${fm.pr}${card.prStatus ? ` (${escapeHtmlText(prLabel)})` : ''}">#${fm.pr}${card.prStatus ? ` · ${escapeHtmlText(prLabel)}` : ''}</span>`
     : '';
 
   const depsBadge =
     card.pendingDepsCount > 0
-      ? `<span class="chip chip-deps-pending" title="Dependencies not finished yet">${card.pendingDepsCount} dep.</span>`
+      ? `<span class="chip chip-deps-pending" title="${escapeHtmlText(t.common.depsPendingTitle)}">${card.pendingDepsCount} ${escapeHtmlText(t.common.depShort)}</span>`
       : fm.deps.length > 0
-        ? `<span class="chip chip-deps-ok" title="All dependencies are done">${fm.deps.length} dep. ✓</span>`
+        ? `<span class="chip chip-deps-ok" title="${escapeHtmlText(t.common.depsDoneTitle)}">${fm.deps.length} ${escapeHtmlText(t.common.depShort)} ✓</span>`
         : '';
 
   const areasHtml = fm.area
@@ -90,7 +94,7 @@ function buildTicketBadges(
     prBadge,
     depsBadge,
     areasHtml,
-    dorBadge: renderDorBadge(card),
+    dorBadge: renderDorBadge(card, language),
   };
 }
 
@@ -118,25 +122,30 @@ export function failingDorRules(card: TicketCardDto): string[] {
   return card.dor.rules.filter((r) => !r.ok).map((r) => `${r.id}: ${r.message}`);
 }
 
-function renderDorBadge(card: TicketCardDto): string {
+function renderDorBadge(card: TicketCardDto, language?: SupportedStatusLanguage | null): string {
   const failing = failingDorRules(card);
   if (failing.length === 0) {
     return '';
   }
-  return `<span class="chip chip-dor-warn" title="${escapeHtmlText(`Fails the Definition of Ready:\n${failing.join('\n')}`)}">⚠ DoR</span>`;
+  const t = getPanelStrings(language);
+  return `<span class="chip chip-dor-warn" title="${escapeHtmlText(`${t.card.dorWarnTitle}\n${failing.join('\n')}`)}">⚠ DoR</span>`;
 }
 
 export function renderWipBadge(
   wip: NonNullable<NonNullable<PanelAppState['snapshot']>['wip']>,
+  language?: SupportedStatusLanguage | null,
 ): string {
+  const t = getPanelStrings(language);
   const over = wip.over.length > 0;
   const title = over
-    ? `WIP over the limit: ${wip.over.map((v) => `${v.actorKey ?? 'total'} ${v.active.length}/${v.limit}`).join(', ')}`
-    : `Active tickets (planning, plan-review, in-progress). Max ${wip.maxActivePerActor} per actor.`;
+    ? `${t.card.wipOverPrefix} ${wip.over.map((v) => `${v.actorKey ?? 'total'} ${v.active.length}/${v.limit}`).join(', ')}`
+    : `${t.card.wipActiveHintPrefix} ${wip.maxActivePerActor} ${t.card.wipActiveHintSuffix}`;
   return `<span class="wip-badge${over ? ' is-over' : ''}" title="${escapeHtmlText(title)}">WIP ${wip.active}/${wip.maxActive}</span>`;
 }
 
 export function renderKanbanCard(card: TicketCardDto, state: PanelAppState): string {
+  const language = state.snapshot?.language;
+  const t = getPanelStrings(language);
   const fm = card.frontmatter;
   const isFocused = state.focusedTicketId === fm.id;
   const isSelected = state.selectedTicketId === fm.id;
@@ -166,15 +175,15 @@ export function renderKanbanCard(card: TicketCardDto, state: PanelAppState): str
       <div class="card-top">
         <div class="card-id-group">
           <span class="card-id">${escapeHtmlText(fm.id)}</span>
-          <span class="prio-dot prio-${fm.priority}" title="Prioridad ${PRIORITY_LABELS[fm.priority]}"></span>
+          <span class="prio-dot prio-${fm.priority}" title="${escapeHtmlText(`${t.card.priorityTitlePrefix} ${t.priorities[fm.priority]}`)}"></span>
         </div>
         ${liveDot}
       </div>
       <h3 class="card-title">${escapeHtmlText(fm.title)}</h3>
       <div class="card-meta">
-        <span class="chip chip-agent" title="${escapeHtmlText(formatRoleTooltip(fm.role, state.snapshot?.config))}">
+        <span class="chip chip-agent" title="${escapeHtmlText(formatRoleTooltip(fm.role, state.snapshot?.config, language))}">
           ${renderRoleIconSvg(fm.role)}
-          <span>${escapeHtmlText(formatRoleLabel(fm.role))}</span>
+          <span>${escapeHtmlText(formatRoleLabel(fm.role, language))}</span>
         </span>
         <span class="chip chip-size">${escapeHtmlText(fm.size)}</span>
         ${criticalBadge}
@@ -189,6 +198,8 @@ export function renderKanbanCard(card: TicketCardDto, state: PanelAppState): str
 }
 
 export function renderCompactListRow(card: TicketCardDto, state: PanelAppState): string {
+  const language = state.snapshot?.language;
+  const t = getPanelStrings(language);
   const fm = card.frontmatter;
   const isFocused = state.focusedTicketId === fm.id;
   const isSelected = state.selectedTicketId === fm.id;
@@ -215,15 +226,15 @@ export function renderCompactListRow(card: TicketCardDto, state: PanelAppState):
       aria-label="${escapeHtmlText(`${fm.id} ${fm.title}`)}"
     >
       <div class="list-row-line1">
-        <span class="prio-dot prio-${fm.priority}" title="Prioridad ${PRIORITY_LABELS[fm.priority]}"></span>
+        <span class="prio-dot prio-${fm.priority}" title="${escapeHtmlText(`${t.card.priorityTitlePrefix} ${t.priorities[fm.priority]}`)}"></span>
         <span class="card-id">${escapeHtmlText(fm.id)}</span>
         <span class="list-row-title">${escapeHtmlText(fm.title)}</span>
         ${liveDot}
       </div>
       <div class="list-row-line2">
-        <span class="chip chip-agent" title="${escapeHtmlText(formatRoleTooltip(fm.role, state.snapshot?.config))}">
+        <span class="chip chip-agent" title="${escapeHtmlText(formatRoleTooltip(fm.role, state.snapshot?.config, language))}">
           ${renderRoleIconSvg(fm.role)}
-          <span>${escapeHtmlText(formatRoleLabel(fm.role))}</span>
+          <span>${escapeHtmlText(formatRoleLabel(fm.role, language))}</span>
         </span>
         <span class="chip chip-size">${escapeHtmlText(fm.size)}</span>
         ${criticalBadge}

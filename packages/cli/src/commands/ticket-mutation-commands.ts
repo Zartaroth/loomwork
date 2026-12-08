@@ -76,14 +76,14 @@ export function registerTicketMutationCommands(
       .command('create')
       .description('Create a new ticket in status backlog')
       .requiredOption('--title <title>', 'Ticket title')
-      .requiredOption('--type <type>', 'Tipo: feature|bug|fix|chore|docs|spike')
+      .requiredOption('--type <type>', 'Type: feature|bug|fix|chore|docs|spike')
       .option('--epic <epic>', 'Associated epic (EPIC-<nn>)')
       .option('--phase <N>', 'Phase id (integer declared in backlog.yaml) or null')
       .option('--area <areas>', 'Areas separated by commas')
       .option('--critical <bool>', 'Explicit criticality (true|false)')
       .option('--role <role>', 'Assigned role (roster key or owner)')
       .option('--size <size>', 'Size (S|M|L|XL)')
-      .option('--priority <priority>', 'Prioridad (alta|media|baja)')
+      .option('--priority <priority>', 'Priority (alta|media|baja)')
       .option('--deps <ids>', 'Dependencies separated by commas')
       .option('--parent <id>', 'Ticket parent')
       .option('--branch <branch>', 'Associated branch')
@@ -114,7 +114,7 @@ export function registerTicketMutationCommands(
       .command('propose')
       .description('Propose a new ticket from an existing ticket')
       .requiredOption('--parent <id>', 'Parent ticket the proposal comes from')
-      .requiredOption('--type <type>', 'Tipo: feature|bug|fix|chore|docs')
+      .requiredOption('--type <type>', 'Type: feature|bug|fix|chore|docs')
       .requiredOption('--title <title>', 'Proposal title')
       .option('--epic <epic>', 'Associated epic (owner/orchestrator only)')
       .option('--phase <N>', 'Phase id (integer declared in backlog.yaml) or null')
@@ -122,7 +122,7 @@ export function registerTicketMutationCommands(
       .option('--critical <bool>', 'Explicit criticality (true|false)')
       .option('--role <role>', 'Suggested role (roster key or owner)')
       .option('--size <size>', 'Size (S|M|L|XL)')
-      .option('--priority <priority>', 'Prioridad (alta|media|baja)')
+      .option('--priority <priority>', 'Priority (alta|media|baja)')
       .option('--spec-file <file>', 'Markdown file with the spec')
       .option('--body-file <file>', 'Alias of --spec-file'),
   ).action(async (opts: Record<string, string | undefined>, cmd: Command) => {
@@ -215,7 +215,7 @@ export function registerTicketMutationCommands(
           : undefined,
       spec,
     });
-    emitMutation(result, 'ticket actualizado', cmd, onAfterWrite);
+    emitMutation(result, 'ticket updated', cmd, onAfterWrite);
   });
 
   addJsonOption(
