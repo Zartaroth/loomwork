@@ -338,7 +338,7 @@ describe('AC4: migration 0004-generic-roles on Loomwork v3 fixture', () => {
 
     // Second run is idempotent and creates no commit.
     const secondRes = await runLw(['migrate'], repoDir);
-    expect(secondRes.stdout).toMatch(/Sin cambios|actualizado/i);
+    expect(secondRes.stdout).toMatch(/No changes|up to date/i);
     const commitsAfterSecond = (await git(loomworkDir, ['log', '--format=%H'])).split('\n');
     expect(commitsAfterSecond.length).toBe(commitsAfter.length);
   });
