@@ -18,12 +18,32 @@ import {
   resolveTicketLiveAgent,
   type TrackedAgentRecord,
 } from '../domain/agent-status.ts';
-import { computePendingDeps } from '../domain/board-logic.ts';
-import type { BacklogSnapshot, TicketCardDto } from '../protocol.ts';
+import type { BacklogSnapshot, PendingDepInfo, TicketCardDto } from '@loomwork/board-ui';
 import type { OrcaWorkerApi, WorkspaceListItem } from '../types/orca-api.ts';
 import { OWNER_ACTOR } from './identity.ts';
 import type { ResolvedBacklogLocation } from './location.ts';
 import { resolveGithubRepoUrl, type PrStatusCache } from './pr-cache.ts';
+
+// Local helper so the worker has no runtime import outside vendor/ (bundled in LW-0012).
+function computePendingDeps(
+  ticket: TicketFrontmatter,
+  ticketsById: ReadonlyMap<TicketId, TicketFrontmatter>,
+): { depsInfo: PendingDepInfo[]; pendingCount: number } {
+  const depsInfo: PendingDepInfo[] = ticket.deps.map((depId) => {
+    const dep = ticketsById.get(depId);
+    if (!dep) {
+      return { id: depId, status: 'missing', done: false };
+    }
+    return {
+      id: depId,
+      status: dep.status,
+      done: dep.status === 'done',
+    };
+  });
+
+  const pendingCount = depsInfo.filter((dep) => !dep.done).length;
+  return { depsInfo, pendingCount };
+}
 
 /**
  * The core rejects with `DOR_FAILED` every entry to `ready` that does not meet the Definition of

@@ -1,6 +1,6 @@
 import { BacklogError } from '../../vendor/backlog-core.mjs';
 import type { TrackedAgentRecord } from '../domain/index.ts';
-import type { BacklogSnapshot, OpenBoardResponse } from '../protocol.ts';
+import type { BacklogSnapshot, OpenBoardResponse } from '@loomwork/board-ui';
 import type {
   Disposable,
   OrcaWorkerApi,

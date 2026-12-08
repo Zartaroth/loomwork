@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { OpenBoardResponse } from '../protocol.ts';
+import type { OpenBoardResponse } from '@loomwork/board-ui';
 import type { OrcaWorkerApi, WorkspaceContext, WorkspaceListItem } from '../types/orca-api.ts';
 import type { ResolvedBacklogLocation } from './location.ts';
 

@@ -1,0 +1,31 @@
+{
+  "name": "@loomwork/board-ui",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Framework-free Kanban and backlog board UI shared across Loomwork hosts",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles.css": "./src/styles/index.css",
+    "./themes/light.css": "./src/styles/themes/light.css",
+    "./themes/dark.css": "./src/styles/themes/dark.css"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json",
+    "test:unit": "vitest run",
+    "test": "vitest run"
+  },
+  "prettier": "@loomwork/config/prettier",
+  "devDependencies": {
+    "@loomwork/config": "workspace:*",
+    "@loomwork/core": "workspace:*",
+    "@types/jsdom": "^30.0.0",
+    "@types/node": "^26.6.1",
+    "eslint": "^10.16.0",
+    "jsdom": "^31.0.1",
+    "prettier": "^3.9.7",
+    "typescript": "^6.0.3",
+    "vitest": "^5.0.1"
+  }
+}

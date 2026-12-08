@@ -6,7 +6,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, describe, expect, it } from 'vitest';
 import { BacklogService } from '../../../vendor/backlog-core.mjs';
-import type { BacklogSnapshot } from '../../protocol.ts';
+import type { BacklogSnapshot } from '@loomwork/board-ui';
 import type { JsonValue, OrcaWorkerApi } from '../../types/orca-api.ts';
 import activate, { deactivate, type WorkerMutationResponse } from '../../worker.ts';
 

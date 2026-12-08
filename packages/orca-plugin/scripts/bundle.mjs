@@ -59,7 +59,7 @@ export async function buildAllBundles(outRoot = PLUGIN_ROOT) {
   });
 
   await esbuild.build({
-    entryPoints: [path.join(PLUGIN_ROOT, 'src/panel/styles/index.css')],
+    entryPoints: [path.join(PLUGIN_ROOT, 'src/host/theme.css')],
     outfile: path.join(outRoot, 'panel/styles.css'),
     absWorkingDir: PLUGIN_ROOT,
     bundle: true,
@@ -68,7 +68,7 @@ export async function buildAllBundles(outRoot = PLUGIN_ROOT) {
   });
 
   await esbuild.build({
-    entryPoints: [path.join(PLUGIN_ROOT, 'src/panel/styles/index.css')],
+    entryPoints: [path.join(PLUGIN_ROOT, 'src/host/theme.css')],
     outfile: path.join(outRoot, 'editor/styles.css'),
     absWorkingDir: PLUGIN_ROOT,
     bundle: true,

@@ -15,6 +15,7 @@
   },
   "prettier": "@loomwork/config/prettier",
   "devDependencies": {
+    "@loomwork/board-ui": "workspace:*",
     "@loomwork/core": "workspace:*",
     "@loomwork/config": "workspace:*",
     "@types/node": "^26.6.1",

@@ -1,4 +1,4 @@
-import type { PanelUiState, SelectTicketPayload, SelectTicketResponse } from '../protocol.ts';
+import type { PanelUiState, SelectTicketPayload, SelectTicketResponse } from '@loomwork/board-ui';
 import type { JsonValue, OrcaWorkerApi } from '../types/orca-api.ts';
 
 const UI_STATE_STORAGE_KEY = 'panel-ui-state-v1';
@@ -12,13 +12,20 @@ function sanitizePersistedUiState(raw: unknown): PanelUiState {
   if (typeof obj.discardedExpanded === 'boolean') {
     cleaned.discardedExpanded = obj.discardedExpanded;
   }
-  if (obj.collapsedListGroups && typeof obj.collapsedListGroups === 'object' && !Array.isArray(obj.collapsedListGroups)) {
+  if (
+    obj.collapsedListGroups &&
+    typeof obj.collapsedListGroups === 'object' &&
+    !Array.isArray(obj.collapsedListGroups)
+  ) {
     cleaned.collapsedListGroups = obj.collapsedListGroups as PanelUiState['collapsedListGroups'];
   }
   if (obj.filters && typeof obj.filters === 'object' && !Array.isArray(obj.filters)) {
     cleaned.filters = obj.filters as PanelUiState['filters'];
   }
-  if (obj.rejectedDragNotice === null || (obj.rejectedDragNotice && typeof obj.rejectedDragNotice === 'object')) {
+  if (
+    obj.rejectedDragNotice === null ||
+    (obj.rejectedDragNotice && typeof obj.rejectedDragNotice === 'object')
+  ) {
     cleaned.rejectedDragNotice = obj.rejectedDragNotice as PanelUiState['rejectedDragNotice'];
   }
   return cleaned;
