@@ -119,7 +119,7 @@ export function findMatchingWorkspace(
 }
 
 /**
- * Empareja un ticket con su agente en vivo en Orca (por sesión, workspace de su rama o título de tarea).
+ * Matches a ticket with its live agent in Orca (by session, the workspace of its branch or the task title).
  */
 export function resolveTicketLiveAgent(
   ticket: TicketFrontmatter,

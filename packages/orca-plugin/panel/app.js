@@ -147,9 +147,7 @@
         countsByStatus
       };
     };
-    const summaries = [
-      buildSummary("all", "all", "All phases", "All", tickets)
-    ];
+    const summaries = [buildSummary("all", "all", "All phases", "All", tickets)];
     for (const phase of phases) {
       const subset = tickets.filter((item) => item.frontmatter.phase === phase.id);
       summaries.push(
