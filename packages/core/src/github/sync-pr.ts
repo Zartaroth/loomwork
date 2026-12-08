@@ -92,7 +92,7 @@ export async function syncPullRequestsToBacklog(
     actions.push({
       ticketId: fm.id,
       kind: 'transition-done',
-      summary: `PR #${pr.number} fusionado → done (actor sistema)`,
+      summary: `PR #${pr.number} merged → done (system actor)`,
     });
 
     if (dryRun) {
