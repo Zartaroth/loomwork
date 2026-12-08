@@ -106,7 +106,7 @@ export function registerMutationCommands(
       branch: opts.branch ?? null,
       spec,
     });
-    emitMutation(result, 'ticket creado', cmd, onAfterWrite);
+    emitMutation(result, 'ticket created', cmd, onAfterWrite);
   });
 
   addJsonOption(
@@ -262,7 +262,7 @@ export function registerMutationCommands(
         branch: opts.branch,
         force: opts.force === true ? true : undefined,
       });
-      emitMutation(result, `movido a ${toStatus}`, cmd, onAfterWrite);
+      emitMutation(result, `moved to ${toStatus}`, cmd, onAfterWrite);
     },
   );
 
@@ -378,7 +378,7 @@ export function registerMutationCommands(
   addJsonOption(
     program
       .command('task <id> <tn>')
-      .description('Marca o desmarca una tarea del Plan (T1, T2, ...)')
+      .description('Check or uncheck a task of the Plan (T1, T2, ...)')
       .option('--done', 'Mark task as done')
       .option('--undone', 'Mark task as pending'),
   ).action(
