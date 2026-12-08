@@ -114,6 +114,7 @@ github:
     size: PVTSSF_lAHOApFR_M4Bu4h9zhs659o
     priority: PVTSSF_lAHOApFR_M4Bu4h9zhs659s
     areas: PVTF_lAHOApFR_M4Bu4h9zhs6590
+    epic: PVTSSF_lAHOApFR_M4Bu4h9zhtDZOE
 orca: {}
 tdd:
   baseBranch: develop
