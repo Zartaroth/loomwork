@@ -51,7 +51,7 @@ async function resolveFromCandidatePath(candidatePath: string): Promise<{
 }
 
 /**
- * Locates `.loomwork/` from the `backlogPath` setting or from the active Orca workspace.
+ * Locates `.loomwork/` from the `loomworkPath` setting or from the active Orca workspace.
  */
 export async function locateBacklog(
   orca: OrcaWorkerApi,
@@ -60,7 +60,7 @@ export async function locateBacklog(
 ): Promise<ResolvedBacklogLocation> {
   let settingPath = '';
   try {
-    const raw = await orca.settings.get('backlogPath');
+    const raw = await orca.settings.get('loomworkPath');
     if (typeof raw === 'string') {
       settingPath = raw.trim();
     }
@@ -156,7 +156,7 @@ export class BacklogDirectoryWatcher {
           name === '.push-pending' ||
           name === '.sync.lock' ||
           name === '.sync-requested' ||
-          name === 'tablero.fivoldboard' ||
+          name === 'board.loomwork' ||
           name.startsWith('.git'))
       ) {
         return;

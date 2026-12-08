@@ -112,7 +112,7 @@ export const en: PanelStrings = {
     loadErrorHeading: 'The backlog could not be loaded',
     notInitializedHeading: 'Backlog not initialized',
     notInitializedBody:
-      'Open a workspace with an initialized .backlog/ (pnpm backlog init) or set a path in Settings → Fivold Backlog → backlogPath.',
+      'Open a workspace with an initialized .loomwork/ (loomwork init) or set a path in Settings → Loomwork → loomworkPath.',
     retry: 'Retry',
     dragRejected: 'Drag rejected',
     operationRejected: 'Operation rejected',

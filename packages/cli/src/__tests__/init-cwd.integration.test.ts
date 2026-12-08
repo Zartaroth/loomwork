@@ -44,7 +44,7 @@ describe('`pnpm lw` acts on the repository it is called from', () => {
     const repo = await makeRepo();
     const elsewhere = await fs.mkdtemp(path.join(os.tmpdir(), 'lw-elsewhere-'));
     tempDirs.push(elsewhere);
-    const env = { INIT_CWD: repo, BACKLOG_DISABLE_SYNC: '1', BACKLOG_DISABLE_PUSH: '1' };
+    const env = { INIT_CWD: repo, LOOMWORK_DISABLE_SYNC: '1', BACKLOG_DISABLE_PUSH: '1' };
 
     await lw(['init', '--prefix', 'LW', '--areas', 'core,github'], env, elsewhere);
     expect(existsSync(path.join(repo, '.loomwork', 'loomwork.yaml'))).toBe(true);
@@ -61,7 +61,7 @@ describe('`pnpm lw` acts on the repository it is called from', () => {
 
   it('without INIT_CWD uses process.cwd()', async () => {
     const repo = await makeRepo();
-    const env = { INIT_CWD: undefined, BACKLOG_DISABLE_SYNC: '1', BACKLOG_DISABLE_PUSH: '1' };
+    const env = { INIT_CWD: undefined, LOOMWORK_DISABLE_SYNC: '1', BACKLOG_DISABLE_PUSH: '1' };
     const clean = { ...process.env, ...env } as NodeJS.ProcessEnv;
     delete clean.INIT_CWD;
     for (const key of ['ORCA_AGENT_SESSION_ID', 'ORCA_TERMINAL_HANDLE', 'VITEST'])

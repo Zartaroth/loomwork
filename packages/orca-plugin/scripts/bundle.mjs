@@ -8,6 +8,7 @@ export const MONOREPO_ROOT = path.resolve(PLUGIN_ROOT, '../..');
 
 export const BUNDLE_OUTPUTS = [
   'vendor/backlog-core.mjs',
+  'worker/worker.mjs',
   'panel/app.js',
   'panel/styles.css',
   'editor/app.js',
@@ -16,6 +17,7 @@ export const BUNDLE_OUTPUTS = [
 
 export async function buildAllBundles(outRoot = PLUGIN_ROOT) {
   mkdirSync(path.join(outRoot, 'vendor'), { recursive: true });
+  mkdirSync(path.join(outRoot, 'worker'), { recursive: true });
   mkdirSync(path.join(outRoot, 'panel'), { recursive: true });
   mkdirSync(path.join(outRoot, 'editor'), { recursive: true });
 
@@ -31,6 +33,31 @@ export async function buildAllBundles(outRoot = PLUGIN_ROOT) {
     target: 'node22',
     banner: {
       js: "// Bundle generated from @loomwork/core for isolated execution in Orca without node_modules.\nimport { createRequire as __backlogCreateRequire } from 'node:module';\nconst require = __backlogCreateRequire(import.meta.url);",
+    },
+  });
+
+  await esbuild.build({
+    entryPoints: [path.join(PLUGIN_ROOT, 'src/worker.ts')],
+    outfile: path.join(outRoot, 'worker/worker.mjs'),
+    absWorkingDir: MONOREPO_ROOT,
+    bundle: true,
+    minify: true,
+    sourcemap: false,
+    platform: 'node',
+    format: 'esm',
+    target: 'node22',
+    plugins: [
+      {
+        name: 'resolve-vendor-core',
+        setup(build) {
+          build.onResolve({ filter: /vendor\/backlog-core\.mjs$/ }, () => ({
+            path: path.join(MONOREPO_ROOT, 'packages/core/src/index.ts'),
+          }));
+        },
+      },
+    ],
+    banner: {
+      js: "// Bundled worker for isolated execution in Orca without node_modules.\nimport { createRequire as __loomworkCreateRequire } from 'node:module';\nconst require = __loomworkCreateRequire(import.meta.url);",
     },
   });
 

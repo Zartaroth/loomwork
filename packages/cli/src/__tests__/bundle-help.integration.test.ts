@@ -47,15 +47,15 @@ describe('AC1: loomwork binary bundle, version, grouped help, bundle:check, plac
     expect(bundleCheckRes.stderr.trim()).toBe('$ node scripts/check-bundle.mjs');
   });
 
-  it('AC1b: placeholder commands agents and orca print not available yet', async () => {
+  it('AC1b: placeholder command agents prints not available yet and orca exposes package', async () => {
     const agentsRes = await execFileAsync(process.execPath, [BIN_PATH, 'agents'], {
       encoding: 'utf8',
     });
     expect(agentsRes.stdout).toContain('not available yet (LW-0016)');
 
-    const orcaRes = await execFileAsync(process.execPath, [BIN_PATH, 'orca'], {
+    const orcaRes = await execFileAsync(process.execPath, [BIN_PATH, 'orca', '--help'], {
       encoding: 'utf8',
     });
-    expect(orcaRes.stdout).toContain('not available yet (LW-0012)');
+    expect(orcaRes.stdout).toContain('package');
   });
 });

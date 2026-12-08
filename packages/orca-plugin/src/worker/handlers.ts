@@ -173,9 +173,9 @@ export function registerWorkerPanelHandlers(host: WorkerHandlerHost): Disposable
     ),
 
     orca.panels.handle<{ path: string }, BacklogSnapshot>(
-      'backlog.setBacklogPath',
+      'backlog.setLoomworkPath',
       async (input) => {
-        await orca.settings.set('backlogPath', input.path);
+        await orca.settings.set('loomworkPath', input.path);
         return host.buildSnapshot(true);
       },
     ),
@@ -205,7 +205,7 @@ export function registerWorkerCommandsAndEvents(host: WorkerHandlerHost): Dispos
     }),
 
     orca.settings.onDidChange((change) => {
-      if (change.key === 'backlogPath') {
+      if (change.key === 'loomworkPath') {
         void host.buildSnapshot(true).then((snapshot) => {
           orca.panels.post('backlog.updated', snapshot);
         });

@@ -9,7 +9,7 @@ export type SpawnDetachedFn = (
 ) => { unref(): void };
 
 export function isBackgroundSyncDisabled(env: NodeJS.ProcessEnv = process.env): boolean {
-  if (env.BACKLOG_DISABLE_SYNC === '1' || env.BACKLOG_DISABLE_SYNC?.toLowerCase() === 'true') {
+  if (env.LOOMWORK_DISABLE_SYNC === '1' || env.LOOMWORK_DISABLE_SYNC?.toLowerCase() === 'true') {
     return true;
   }
   if (env.VITEST === 'true' && env.BACKLOG_FORCE_SYNC !== '1') {

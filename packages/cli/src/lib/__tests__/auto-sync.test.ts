@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { isBackgroundSyncDisabled, triggerBackgroundSync } from '../auto-sync.ts';
 
 describe('auto-sync en segundo plano', () => {
-  it('auto-sync honors BACKLOG_DISABLE_SYNC and starts sync --quiet detached when enabled', () => {
-    expect(isBackgroundSyncDisabled({ BACKLOG_DISABLE_SYNC: '1' })).toBe(true);
-    expect(isBackgroundSyncDisabled({ BACKLOG_DISABLE_SYNC: 'true' })).toBe(true);
+  it('auto-sync honors LOOMWORK_DISABLE_SYNC and starts sync --quiet detached when enabled', () => {
+    expect(isBackgroundSyncDisabled({ LOOMWORK_DISABLE_SYNC: '1' })).toBe(true);
+    expect(isBackgroundSyncDisabled({ LOOMWORK_DISABLE_SYNC: 'true' })).toBe(true);
     expect(isBackgroundSyncDisabled({ VITEST: 'true' })).toBe(true);
     expect(isBackgroundSyncDisabled({})).toBe(false);
 
@@ -14,7 +14,7 @@ describe('auto-sync en segundo plano', () => {
     expect(
       triggerBackgroundSync({
         cwd: '/tmp/repo',
-        env: { BACKLOG_DISABLE_SYNC: '1' },
+        env: { LOOMWORK_DISABLE_SYNC: '1' },
         spawnImpl,
       }),
     ).toBe(false);

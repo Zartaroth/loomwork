@@ -7,6 +7,7 @@ import { registerBriefCommand } from './brief-command.ts';
 import { registerConfigCommands } from './config-commands.ts';
 import { registerEpicCommands } from './epic-commands.ts';
 import { registerMutationImportCommand } from './mutation-import-command.ts';
+import { registerOrcaCommands } from './orca/index.ts';
 import { registerPlaceholderCommands } from './placeholder-commands.ts';
 import { registerQueryCommands } from './query-commands.ts';
 import { registerTddCommands } from './tdd-commands.ts';
@@ -40,6 +41,7 @@ export function registerCommands(
   registerTddCommands(program, getService, onAfterWrite);
   registerMutationImportCommand(program, getService, onAfterWrite);
   registerEpicCommands(program, getService, callerCwd, onAfterWrite);
+  registerOrcaCommands(program, callerCwd);
   registerPlaceholderCommands(program);
   if (options.runAsInner) {
     registerAsCommand(program, env, options.runAsInner);

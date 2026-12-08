@@ -9,6 +9,7 @@
   },
   "files": [
     "dist/loomwork.mjs",
+    "dist/orca-plugin",
     "README.md"
   ],
   "scripts": {

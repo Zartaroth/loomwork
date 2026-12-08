@@ -1,11 +1,11 @@
 {
   "manifestVersion": 2,
-  "id": "fivold-backlog",
-  "name": "Fivold Backlog",
+  "id": "loomwork",
+  "name": "Loomwork",
   "version": "0.1.0",
-  "description": "Tablero Kanban en la barra lateral de Orca para ver y gestionar el backlog de Fivold (@loomwork/core).",
+  "description": "Kanban board in Orca's sidebar to view and manage Loomwork backlogs (@loomwork/core).",
   "author": {
-    "name": "Fivold"
+    "name": "Loomwork"
   },
   "license": "UNLICENSED",
   "engines": {
@@ -13,12 +13,12 @@
   },
   "execution": "trusted-worker",
   "pluginApi": 1,
-  "main": "src/worker.ts",
+  "main": "worker/worker.mjs",
   "contributes": {
     "panels": [
       {
         "id": "kanban",
-        "title": "Backlog",
+        "title": "Loomwork",
         "icon": "layers",
         "entry": "panel/index.html",
         "ui": "html"
@@ -27,9 +27,9 @@
     "customEditors": [
       {
         "id": "board",
-        "title": "Tablero Backlog",
-        "extensions": [".fivoldboard"],
-        "filenames": ["tablero.fivoldboard"],
+        "title": "Loomwork Board",
+        "extensions": [".loomwork"],
+        "filenames": ["board.loomwork"],
         "entry": "editor/index.html",
         "priority": "default",
         "contentKind": "text"
@@ -38,7 +38,7 @@
     "commands": [
       {
         "id": "openBoard",
-        "title": "Backlog: abrir tablero",
+        "title": "Loomwork: open board",
         "when": "global"
       }
     ],
@@ -48,12 +48,12 @@
     ],
     "settings": [
       {
-        "key": "backlogPath",
-        "title": "Ruta manual de .backlog/",
-        "description": "Ruta absoluta opcional a una carpeta .backlog/ o repositorio Git para usarla en lugar de la detección automática desde el workspace activo de Orca.",
+        "key": "loomworkPath",
+        "title": "Loomwork directory path",
+        "description": "Optional path to a .loomwork/ folder or Git repository",
         "type": "string",
         "default": "",
-        "placeholder": "/ruta/al/repo/.backlog"
+        "placeholder": "/path/to/repo/.loomwork"
       }
     ]
   },

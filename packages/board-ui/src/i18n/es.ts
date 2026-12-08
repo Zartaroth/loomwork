@@ -112,7 +112,7 @@ export const es: PanelStrings = {
     loadErrorHeading: 'No se pudo cargar el backlog',
     notInitializedHeading: 'Backlog sin inicializar',
     notInitializedBody:
-      'Abre un workspace con .backlog/ inicializado (pnpm backlog init) o configura una ruta en Settings → Fivold Backlog → backlogPath.',
+      'Abre un workspace con .loomwork/ inicializado (loomwork init) o configura una ruta en Settings → Loomwork → loomworkPath.',
     retry: 'Reintentar',
     dragRejected: 'Arrastre denegado',
     operationRejected: 'Operación denegada',
@@ -249,6 +249,6 @@ export const es: PanelStrings = {
   },
   errors: {
     operationFailed: 'No se pudo completar la operación.',
-    openBoardFailed: 'No se pudo abrir el tablero en una pestaña.',
+    openBoardFailed: 'No se pudo abrir la vista grande en una pestaña.',
   },
 };
