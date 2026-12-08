@@ -1,6 +1,5 @@
 import type { Command } from 'commander';
-import type { BacklogService } from '../core/service.ts';
-import type { MutationImportResult } from '../core/service-types.ts';
+import type { BacklogService, MutationImportResult } from '@loomwork/core';
 import { addJsonOption, isJsonMode, parsePositiveInt, parseTicketId } from './cli-parsers.ts';
 import { printJson, writeStdout } from './formatters.ts';
 

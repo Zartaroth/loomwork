@@ -2,13 +2,10 @@
   "name": "@loomwork/core",
   "version": "0.1.0",
   "private": true,
-  "description": "Núcleo, validador y CLI del backlog de tickets en la rama backlog (.backlog/)",
+  "description": "Núcleo, validador y servicios del backlog de tickets en la rama loomwork (.loomwork/)",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
-  },
-  "bin": {
-    "backlog": "./src/cli/main.ts"
   },
   "scripts": {
     "lint": "eslint .",
@@ -20,8 +17,6 @@
   },
   "prettier": "@loomwork/config/prettier",
   "dependencies": {
-    "commander": "^13.1.0",
-    "tsx": "^4.23.13",
     "yaml": "^2.9.1",
     "zod": "^4.4.3"
   },

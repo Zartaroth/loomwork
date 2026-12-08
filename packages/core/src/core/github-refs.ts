@@ -77,6 +77,10 @@ export async function persistGithubConfig(
   return { config: next, ...gitRes };
 }
 
+export function emptySaveTicketGithubRefsResult(): SaveTicketGithubRefsResult {
+  return { updatedIds: [], commitSha: null, pushStarted: false, retriedPendingPush: false };
+}
+
 export async function persistTicketGithubRefs(
   backlogDir: string,
   updates: readonly TicketGithubRefUpdate[],

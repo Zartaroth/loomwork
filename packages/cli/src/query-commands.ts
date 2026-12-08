@@ -1,9 +1,12 @@
 import type { Command } from 'commander';
-import type { BacklogService } from '../core/service.ts';
-import { TicketRoleSchema, TicketStatusSchema } from '../domain/schema.ts';
-import { evaluateTicketCriticality } from '../domain/tdd.ts';
-import type { GitHubPort } from '../github/port.ts';
-import { runGithubSync, runGithubSyncInit } from '../github/sync.ts';
+import type { BacklogService, GitHubPort } from '@loomwork/core';
+import {
+  TicketRoleSchema,
+  TicketStatusSchema,
+  evaluateTicketCriticality,
+  runGithubSync,
+  runGithubSyncInit,
+} from '@loomwork/core';
 import {
   addJsonOption,
   isJsonMode,

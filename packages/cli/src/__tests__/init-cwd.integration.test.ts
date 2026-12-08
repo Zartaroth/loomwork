@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 const execFileAsync = promisify(execFile);
 const LW_SCRIPT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  '../../../../../scripts/lw.mjs',
+  '../../../../scripts/lw.mjs',
 );
 const tempDirs: string[] = [];
 

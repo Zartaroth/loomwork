@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { formatBoard } from '../../cli/formatters.ts';
 import { buildBoardSummary } from '../../core/board.ts';
 import { buildBacklogConfig } from '../../core/init-config.ts';
 import { buildExpectedProjectFieldSpecs, formatStatusColumn } from '../../github/mapping.ts';
@@ -45,10 +44,6 @@ describe('AC3: status column labels follow project language (en/es, fallback en)
 
     const board = buildBoardSummary([], undefined, config);
     expect(board.columns.map((c) => c.label)).toEqual(expectedEs);
-    const renderedBoard = formatBoard(board);
-    for (const label of expectedEs) {
-      expect(renderedBoard).toContain(label);
-    }
 
     const stateSpec = buildExpectedProjectFieldSpecs(config).find((f) => f.key === 'estado');
     expect(stateSpec?.options?.map((o) => o.name)).toEqual(expectedEs);
@@ -68,10 +63,6 @@ describe('AC3: status column labels follow project language (en/es, fallback en)
 
       const board = buildBoardSummary([], undefined, config);
       expect(board.columns.map((c) => c.label)).toEqual(expectedEn);
-      const renderedBoard = formatBoard(board);
-      for (const label of expectedEn) {
-        expect(renderedBoard).toContain(label);
-      }
 
       const stateSpec = buildExpectedProjectFieldSpecs(config).find((f) => f.key === 'estado');
       expect(stateSpec?.options?.map((o) => o.name)).toEqual(expectedEn);

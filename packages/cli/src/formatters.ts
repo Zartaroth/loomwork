@@ -1,30 +1,30 @@
-import type { BoardSummary } from '../core/board.ts';
-import type { CheckResult } from '../core/check.ts';
-import type { DorReport } from '../domain/readiness.ts';
-import { getTddRedSha, type TicketCriticality } from '../domain/tdd.ts';
 import type {
+  ActorContext,
+  BoardSummary,
+  CheckResult,
+  DorReport,
   EpicDetail,
+  EpicId,
   EpicListEntry,
   EpicMutationResult,
   InitBacklogResult,
+  MigrateSummary,
   MutationResult,
+  SyncInitResult,
+  SyncResult,
+  TestRunResult,
+  Ticket,
+  TicketCriticality,
+  TicketFrontmatter,
   VerifyContractResult,
-} from '../core/service-types.ts';
-import {
-  formatRunDuration,
-  formatTestRunResult as formatDomainTestRunResult,
-  type TestRunResult,
-} from '../domain/test-runner.ts';
-import { parsePlanTasks } from '../domain/sections.ts';
+} from '@loomwork/core';
 import {
   TICKET_STATUSES,
-  type ActorContext,
-  type EpicId,
-  type Ticket,
-  type TicketFrontmatter,
-} from '../domain/types.ts';
-import type { SyncInitResult, SyncResult } from '../github/sync.ts';
-import type { MigrateSummary } from '../migrations/types.ts';
+  formatRunDuration,
+  formatTestRunResult as formatDomainTestRunResult,
+  getTddRedSha,
+  parsePlanTasks,
+} from '@loomwork/core';
 
 export function writeStdout(text: string): void {
   process.stdout.write(text.endsWith('\n') ? text : `${text}\n`);

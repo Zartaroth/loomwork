@@ -1,12 +1,26 @@
-#!/usr/bin/env tsx
+import { readFileSync, realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { Command } from 'commander';
 import { ZodError } from 'zod';
-import { BacklogService } from '../core/service.ts';
-import { BacklogError } from '../domain/errors.ts';
-import { FetchGitHubAdapter } from '../github/github-adapter.ts';
-import type { GitHubPort } from '../github/port.ts';
+import { BacklogError, BacklogService, FetchGitHubAdapter, type GitHubPort } from '@loomwork/core';
 import { addJsonOption, registerCommands } from './commands.ts';
 import { printJson, writeStderr } from './formatters.ts';
+import { configureGroupedHelp } from './help.ts';
+
+declare const __LOOMWORK_VERSION__: string | undefined;
+
+function resolvePackageVersion(): string {
+  if (typeof __LOOMWORK_VERSION__ === 'string' && __LOOMWORK_VERSION__.length > 0) {
+    return __LOOMWORK_VERSION__;
+  }
+  try {
+    const pkgUrl = new URL('../package.json', import.meta.url);
+    const pkg = JSON.parse(readFileSync(pkgUrl, 'utf8')) as { version?: string };
+    return pkg.version ?? '0.0.0';
+  } catch {
+    return '0.0.0';
+  }
+}
 
 function wantsJsonFromArgv(argv: readonly string[]): boolean {
   return argv.includes('--json');
@@ -32,32 +46,38 @@ export interface RunCliOptions {
   serviceFactory?: () => BacklogService;
   githubFactory?: () => GitHubPort;
   onAfterWrite?: () => void;
+  env?: NodeJS.ProcessEnv;
 }
 
 export async function runCli(
   argv: string[] = process.argv,
   serviceFactoryOrOptions?: (() => BacklogService) | RunCliOptions,
 ): Promise<void> {
-  const callerCwd = process.env.INIT_CWD ?? process.cwd();
   const options: RunCliOptions =
     typeof serviceFactoryOrOptions === 'function'
       ? { serviceFactory: serviceFactoryOrOptions }
       : (serviceFactoryOrOptions ?? {});
+  const env = options.env ?? process.env;
+  const callerCwd = env.INIT_CWD ?? process.cwd();
   const program = new Command();
 
   program
-    .name('backlog')
-    .description('CLI y único escritor del backlog de tickets')
-    .showHelpAfterError('(usa --help para ver las opciones disponibles)');
+    .name('loomwork')
+    .version(resolvePackageVersion())
+    .description('Loomwork CLI and single writer for project backlogs')
+    .enablePositionalOptions()
+    .showHelpAfterError('(use --help to see available options)');
 
+  configureGroupedHelp(program);
   addJsonOption(program);
 
-  const getService =
-    options.serviceFactory ?? (() => new BacklogService({ cwd: callerCwd, env: process.env }));
+  const getService = options.serviceFactory ?? (() => new BacklogService({ cwd: callerCwd, env }));
   const getGitHub = options.githubFactory ?? (() => new FetchGitHubAdapter());
 
   registerCommands(program, getService, callerCwd, getGitHub, {
     onAfterWrite: options.onAfterWrite,
+    env,
+    runAsInner: (innerArgv, innerEnv) => runCli(innerArgv, { ...options, env: innerEnv }),
   });
 
   try {
@@ -73,10 +93,18 @@ export async function runCli(
   }
 }
 
-const isDirectExecution =
-  process.argv[1] !== undefined &&
-  (process.argv[1].endsWith('main.ts') || process.argv[1].endsWith('main.js'));
+function isDirectCliRun(): boolean {
+  const entry = process.argv[1];
+  if (!entry) {
+    return false;
+  }
+  try {
+    return realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
 
-if (isDirectExecution) {
+if (isDirectCliRun()) {
   await runCli();
 }

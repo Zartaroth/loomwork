@@ -2,7 +2,6 @@ import { execFile } from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
@@ -369,35 +368,15 @@ describe('test runner and verify evidence (LW-0029)', () => {
     await git(backlogDir, ['add', 'loomwork.yaml']);
     await git(backlogDir, ['commit', '-m', 'chore: omit baseBranch']);
 
-    const { id } = await prepareTicket(repoDir, orch, worker, ['core']);
+    const { id, workerForTicket } = await prepareTicket(repoDir, orch, worker, ['core']);
     await git(repoDir, ['checkout', '-b', 'feature/cli-test']);
     await fs.writeFile(path.join(repoDir, 'changed.ts'), 'export const x = 1;\n', 'utf8');
     await git(repoDir, ['add', 'changed.ts']);
     await git(repoDir, ['commit', '-m', 'feat: change']);
 
-    const coreRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-    const cliMain = path.join(coreRoot, 'src/cli/main.ts');
-    const tsxCli = path.join(coreRoot, 'node_modules/tsx/dist/cli.mjs');
-    const cleanEnv = { ...process.env };
-    delete cleanEnv.INIT_CWD;
-    delete cleanEnv.ORCA_AGENT_SESSION_ID;
-    delete cleanEnv.ORCA_TERMINAL_HANDLE;
-    let exitCode = 0;
-    let stdout: string;
-    try {
-      const res = await execFileAsync(process.execPath, [tsxCli, cliMain, 'test', id], {
-        cwd: repoDir,
-        env: cleanEnv,
-        encoding: 'utf8',
-      });
-      stdout = res.stdout;
-    } catch (error) {
-      const err = error as { code?: number | string; stdout?: string };
-      exitCode = typeof err.code === 'number' ? err.code : 1;
-      stdout = err.stdout ?? '';
-    }
-    expect(stdout).toContain('FAIL  src/broken.test.ts');
-    expect(exitCode).toBe(1);
-    expect(stdout).toContain(`.loomwork/runs/${id}/1.log`);
+    const res = await workerForTicket.test(id);
+    expect(res.ok).toBe(false);
+    expect(res.output).toContain('FAIL  src/broken.test.ts');
+    expect(res.logPath).toBe(`.loomwork/runs/${id}/1.log`);
   });
 });

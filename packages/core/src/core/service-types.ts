@@ -169,6 +169,20 @@ export interface SaveGithubConfigResult {
   retriedPendingPush: boolean;
 }
 
+export interface ConfigGetResult {
+  key: string;
+  value: unknown;
+}
+
+export interface ConfigSetResult {
+  key: string;
+  value: unknown;
+  config: BacklogConfig;
+  commitSha: string | null;
+  pushStarted: boolean;
+  retriedPendingPush: boolean;
+}
+
 export interface TicketGithubRefUpdate {
   id: TicketId;
   github: TicketGithubRef;
