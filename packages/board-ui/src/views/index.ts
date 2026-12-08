@@ -14,6 +14,7 @@ export {
   renderTddSection,
   type TimelineEntry,
 } from './drawer-sections.ts';
+export * from './icons.ts';
 export { renderCompactListHtml } from './list-view.ts';
 export { renderModalHtml } from './modals.ts';
 export { renderProposalsTrayHtml } from './proposals-tray.ts';

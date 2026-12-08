@@ -1,10 +1,8 @@
-import type { TicketId, TicketStatus } from '../../../vendor/backlog-core.d.mts';
-import { DEFAULT_FILTERS, isListGroupCollapsed } from '../../domain/index.ts';
-import type { OpenBoardResponse, PanelUiState } from '../../protocol.ts';
-import type { OrcaFrameApi } from '../../types/index.ts';
-import { parsePhaseInput } from '../actions.ts';
+import type { TicketId, TicketStatus } from '@loomwork/core';
+import { DEFAULT_FILTERS, isListGroupCollapsed } from '../domain/index.ts';
+import type { BoardHostActions, PanelUiState } from '../protocol/index.ts';
 import { getPanelStrings } from '../i18n/index.ts';
-import { type PanelAppState } from '../state.ts';
+import { parsePhaseInput, type PanelAppState } from '../state/index.ts';
 import { bindChangeAndSubmitEvents } from './drawer-events.ts';
 import { bindDragAndKeyboardEvents } from './input-events.ts';
 
@@ -24,14 +22,14 @@ export interface PanelEventHandlers {
 export function bindPanelEvents(
   root: HTMLElement,
   state: PanelAppState,
-  orcaApi: OrcaFrameApi,
+  actions: BoardHostActions,
   handlers: PanelEventHandlers,
-): void {
+): () => void {
   const { render, refreshBacklog, executeMutation, triggerTransition, selectTicket, syncUiState } =
     handlers;
   let searchSyncTimer: ReturnType<typeof setTimeout> | null = null;
 
-  root.addEventListener('click', (event) => {
+  const onClick = (event: MouseEvent) => {
     const target = event.target as HTMLElement | null;
     if (!target) {
       return;
@@ -41,8 +39,8 @@ export function bindPanelEvents(
     if (externalLink) {
       event.preventDefault();
       const href = externalLink.dataset.externalHref;
-      if (href && orcaApi.shell) {
-        void orcaApi.shell.openExternal(href);
+      if (href) {
+        void actions.openExternal(href);
       }
       return;
     }
@@ -52,11 +50,10 @@ export function bindPanelEvents(
       return;
     }
 
-    if (target.closest('#btn-open-board')) {
-      void orcaApi.plugin
-        .request<OpenBoardResponse>('backlog.openBoard')
+    if (target.closest('#btn-open-board') && actions.openBoard) {
+      void Promise.resolve(actions.openBoard())
         .then((res) => {
-          if (!res.ok) {
+          if (res && typeof res === 'object' && 'ok' in res && !res.ok) {
             state.errorBanner =
               res.error ?? getPanelStrings(state.snapshot?.language).errors.openBoardFailed;
             render();
@@ -178,26 +175,26 @@ export function bindPanelEvents(
     const openPrBtn = target.closest<HTMLElement>('[data-open-pr]');
     if (openPrBtn) {
       const url = openPrBtn.dataset.openPr;
-      if (url && orcaApi.shell) {
-        void orcaApi.shell.openExternal(url);
+      if (url) {
+        void actions.openExternal(url);
       }
       return;
     }
 
     const openWtBtn = target.closest<HTMLElement>('[data-open-worktree]');
-    if (openWtBtn) {
+    if (openWtBtn && actions.openWorktree) {
       const wsId = openWtBtn.dataset.openWorktree;
       if (wsId) {
-        void orcaApi.plugin.request('backlog.openWorktree', { workspaceId: wsId });
+        void actions.openWorktree(wsId);
       }
       return;
     }
 
     const focusChatBtn = target.closest<HTMLElement>('[data-focus-chat]');
-    if (focusChatBtn) {
+    if (focusChatBtn && actions.focusWorkerChat) {
       const termId = focusChatBtn.dataset.focusChat;
       if (termId) {
-        void orcaApi.plugin.request('backlog.focusWorkerChat', { terminalId: termId });
+        void actions.focusWorkerChat(termId);
       }
       return;
     }
@@ -259,9 +256,9 @@ export function bindPanelEvents(
         selectTicket(id);
       }
     }
-  });
+  };
 
-  root.addEventListener('input', (event) => {
+  const onInput = (event: Event) => {
     const target = event.target as HTMLInputElement | null;
     if (target?.id === 'board-search') {
       state.filters.search = target.value;
@@ -280,18 +277,32 @@ export function bindPanelEvents(
         restored.setSelectionRange(cursorPos, cursorPos);
       }
     }
-  });
+  };
 
-  bindChangeAndSubmitEvents(root, state, {
+  root.addEventListener('click', onClick);
+  root.addEventListener('input', onInput);
+
+  const cleanupDrawer = bindChangeAndSubmitEvents(root, state, {
     render,
     executeMutation,
     syncUiState,
   });
 
-  bindDragAndKeyboardEvents(root, state, {
+  const cleanupDragAndKeys = bindDragAndKeyboardEvents(root, state, {
     render,
     triggerTransition,
     selectTicket,
     syncUiState,
   });
+
+  return () => {
+    if (searchSyncTimer) {
+      clearTimeout(searchSyncTimer);
+      searchSyncTimer = null;
+    }
+    root.removeEventListener('click', onClick);
+    root.removeEventListener('input', onInput);
+    cleanupDrawer();
+    cleanupDragAndKeys();
+  };
 }

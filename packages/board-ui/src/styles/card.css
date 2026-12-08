@@ -8,7 +8,7 @@
   background: var(--surface-card);
   border: 1px solid var(--border-subtle);
   border-left: 3px solid var(--tone-neutral);
-  border-radius: var(--orca-radius, 6px);
+  border-radius: var(--lw-radius, 6px);
   box-shadow: var(--shadow-sm);
   cursor: pointer;
   transition: border-color 120ms ease, transform 120ms ease, box-shadow 120ms ease;
@@ -19,12 +19,12 @@
 .kanban-card.prio-baja { border-left-color: var(--tone-neutral); }
 
 .kanban-card:hover {
-  border-color: color-mix(in srgb, var(--orca-foreground) 25%, var(--border-subtle));
+  border-color: color-mix(in srgb, var(--lw-foreground) 25%, var(--border-subtle));
 }
 
 .kanban-card.is-focused,
 .kanban-card:focus-visible {
-  outline: 2px solid var(--orca-ring, var(--tone-accent));
+  outline: 2px solid var(--lw-ring, var(--tone-accent));
   outline-offset: 1px;
 }
 
@@ -53,10 +53,10 @@
 }
 
 .card-id {
-  font-family: var(--orca-font-mono, monospace);
+  font-family: var(--lw-font-mono, monospace);
   font-size: 11px;
   font-weight: 600;
-  color: var(--orca-muted-foreground);
+  color: var(--lw-muted-foreground);
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -98,12 +98,12 @@
   border-radius: 4px;
   font-size: 10.5px;
   font-weight: 500;
-  background: var(--orca-muted);
-  color: var(--orca-muted-foreground);
+  background: var(--lw-muted);
+  color: var(--lw-muted-foreground);
 }
 
 .chip-agent {
-  color: var(--orca-foreground);
+  color: var(--lw-foreground);
 }
 
 .agent-svg {
@@ -113,17 +113,17 @@
 }
 
 .chip-size {
-  font-family: var(--orca-font-mono, monospace);
+  font-family: var(--lw-font-mono, monospace);
 }
 
 .chip-epic {
-  font-family: var(--orca-font-mono, monospace);
+  font-family: var(--lw-font-mono, monospace);
   color: var(--tone-violet);
   background: color-mix(in srgb, var(--tone-violet) 12%, transparent);
 }
 
 .chip-pr {
-  font-family: var(--orca-font-mono, monospace);
+  font-family: var(--lw-font-mono, monospace);
 }
 
 .chip-pr.pr-open,

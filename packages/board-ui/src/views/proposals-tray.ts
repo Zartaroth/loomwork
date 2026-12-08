@@ -1,6 +1,6 @@
-import { escapeHtmlText, formatRoleLabel, formatRoleTooltip, formatShortDate } from '../icons.ts';
+import { escapeHtmlText, formatRoleLabel, formatRoleTooltip, formatShortDate } from './icons.ts';
 import { getPanelStrings } from '../i18n/index.ts';
-import type { PanelAppState } from '../state.ts';
+import type { PanelAppState } from '../state/index.ts';
 
 export function renderProposalsTrayHtml(state: PanelAppState): string {
   if (!state.proposalsOpen || !state.snapshot) {

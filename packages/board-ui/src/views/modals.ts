@@ -1,18 +1,14 @@
-import type {
-  PhaseConfig,
-  SupportedStatusLanguage,
-  TicketPhase,
-} from '../../../vendor/backlog-core.d.mts';
+import type { PhaseConfig, SupportedStatusLanguage, TicketPhase } from '@loomwork/core';
 import {
   getConfiguredPanelRoles,
   PANEL_PROPOSE_TYPES,
   PANEL_TICKET_PRIORITIES,
   PANEL_TICKET_SIZES,
   PANEL_TICKET_TYPES,
-} from '../../domain/index.ts';
-import { escapeHtmlText, formatRoleLabel, formatRoleTooltip, getColumnLabel } from '../icons.ts';
+} from '../domain/index.ts';
+import { escapeHtmlText, formatRoleLabel, formatRoleTooltip, getColumnLabel } from './icons.ts';
 import { getPanelStrings } from '../i18n/index.ts';
-import { findTicketCard, type PanelAppState } from '../state.ts';
+import { findTicketCard, type PanelAppState } from '../state/index.ts';
 
 function renderPhaseOptions(
   selected: TicketPhase,

@@ -1,40 +1,33 @@
-import type { TicketId, TicketStatus } from '../../vendor/backlog-core.d.mts';
+import type { TicketId, TicketStatus } from '@loomwork/core';
 import { resolveViewMode } from '../domain/index.ts';
 import type {
   AgentUpdatedEvent,
   BacklogSnapshot,
+  BoardHost,
+  BoardInstance,
+  BoardMutationResponse,
   PanelUiState,
   PluginSurface,
   PrUpdatedEvent,
   SelectTicketResponse,
   TicketSelectedEvent,
-} from '../protocol.ts';
-import type { OrcaFrameApi } from '../types/index.ts';
-import type { WorkerMutationResponse } from '../worker.ts';
-import { bindPanelEvents } from './events/index.ts';
-import { getPanelStrings } from './i18n/index.ts';
+} from '../protocol/index.ts';
+import { bindPanelEvents } from '../events/index.ts';
+import { getPanelStrings } from '../i18n/index.ts';
 import {
   getColumnDropEvaluation,
   renderBoardHtml,
   renderDetailDrawerHtml,
   renderModalHtml,
   renderProposalsTrayHtml,
-} from './views/index.ts';
+} from '../views/index.ts';
 import {
   applyAgentUpdateToSnapshot,
   applyPrUpdateToSnapshot,
   applyUiStatePatch,
   createInitialPanelState,
   findTicketCard,
-} from './state.ts';
-
-function getRoot(): HTMLElement {
-  const el = document.getElementById('app');
-  if (!el) {
-    throw new Error('The #app container of the panel is missing.');
-  }
-  return el;
-}
+} from '../state/index.ts';
 
 function measureWidth(root: HTMLElement): number {
   const rectWidth = root.getBoundingClientRect().width;
@@ -47,23 +40,34 @@ function measureWidth(root: HTMLElement): number {
   return 1024;
 }
 
-export function mountBacklogUi(options: { surface: PluginSurface; orca: OrcaFrameApi }): void {
-  const { surface, orca } = options;
-  const root = getRoot();
+export function mountBoard(root: HTMLElement, host: BoardHost): BoardInstance {
+  const { mode, transport, actions } = host;
+  const protocolSurface: PluginSurface = mode === 'editor' ? 'editor' : 'panel';
+  let disposed = false;
+  let readyNotified = false;
+
   const state = createInitialPanelState({
-    surface,
+    mode,
+    capabilities: {
+      openWorktree: Boolean(actions.openWorktree),
+      focusWorkerChat: Boolean(actions.focusWorkerChat),
+      openBoard: mode === 'sidebar' && Boolean(actions.openBoard),
+    },
     viewportWidth: measureWidth(root),
   });
 
   function applySurfaceClasses(): void {
     const viewMode = resolveViewMode(state.surface, state.viewportWidth);
     root.classList.toggle('surface-editor', state.surface === 'editor');
-    root.classList.toggle('surface-panel', state.surface === 'panel');
+    root.classList.toggle('surface-panel', state.surface !== 'editor');
     root.classList.toggle('view-kanban', viewMode === 'kanban');
     root.classList.toggle('view-list', viewMode === 'list');
   }
 
   function render(): void {
+    if (disposed) {
+      return;
+    }
     applySurfaceClasses();
 
     const scrollPositions = new Map<string, number>();
@@ -110,21 +114,18 @@ export function mountBacklogUi(options: { surface: PluginSurface; orca: OrcaFram
         rejectedDragNotice: state.rejectedDrag,
         ...patch,
       };
-      await orca.plugin.request('backlog.setUiState', payload);
+      await transport.request('backlog.setUiState', payload);
     } catch {
       // Do not block the UI if secondary persistence fails
     }
   }
 
-  let documentInitialized = false;
-  function ensureEditorDocumentSubscribed(): void {
-    if (documentInitialized || surface !== 'editor' || !orca.document) {
+  function notifyHostReady(): void {
+    if (readyNotified) {
       return;
     }
-    documentInitialized = true;
-    // Tell Orca that the custom editor is ready after loading the first snapshot
-    void orca.document.get().catch(() => undefined);
-    orca.document.onDidChange(() => {});
+    readyNotified = true;
+    host.onReady?.();
   }
 
   async function loadInitial(): Promise<void> {
@@ -132,24 +133,31 @@ export function mountBacklogUi(options: { surface: PluginSurface; orca: OrcaFram
     render();
     try {
       const [snapshot, uiState] = await Promise.all([
-        orca.plugin.request<BacklogSnapshot>('backlog.snapshot'),
-        orca.plugin.request<PanelUiState>('backlog.getUiState').catch(() => ({})),
+        transport.request<BacklogSnapshot>('backlog.snapshot'),
+        transport.request<PanelUiState>('backlog.getUiState').catch(() => ({})),
       ]);
+      if (disposed) {
+        return;
+      }
       state.snapshot = snapshot;
       applyUiStatePatch(state, uiState);
     } catch (error) {
-      state.errorBanner = error instanceof Error ? error.message : String(error);
+      if (!disposed) {
+        state.errorBanner = error instanceof Error ? error.message : String(error);
+      }
     } finally {
-      state.loading = false;
-      render();
-      ensureEditorDocumentSubscribed();
+      if (!disposed) {
+        state.loading = false;
+        render();
+        notifyHostReady();
+      }
     }
   }
 
   async function refreshBacklog(): Promise<void> {
     state.busy = true;
     try {
-      state.snapshot = await orca.plugin.request<BacklogSnapshot>('backlog.refresh');
+      state.snapshot = await transport.request<BacklogSnapshot>('backlog.refresh');
       state.errorBanner = null;
     } catch (error) {
       state.errorBanner = error instanceof Error ? error.message : String(error);
@@ -167,7 +175,7 @@ export function mountBacklogUi(options: { surface: PluginSurface; orca: OrcaFram
     state.busy = true;
     state.errorBanner = null;
     try {
-      const res = await orca.plugin.request<WorkerMutationResponse>(method, payload);
+      const res = await transport.request<BoardMutationResponse>(method, payload);
       if (!res.ok) {
         state.errorBanner =
           res.errorMessage ?? getPanelStrings(state.snapshot?.language).errors.operationFailed;
@@ -232,17 +240,17 @@ export function mountBacklogUi(options: { surface: PluginSurface; orca: OrcaFram
     if (ticketId) {
       state.focusedTicketId = ticketId;
       state.proposalsOpen = false;
-    } else if (surface === 'editor') {
+    } else if (mode === 'editor') {
       state.editorFallbackDrawerOpen = false;
     }
     render();
-    void orca.plugin
+    void transport
       .request<SelectTicketResponse>('backlog.selectTicket', {
         ticketId,
-        fromSurface: surface,
+        fromSurface: protocolSurface,
       })
       .then((res) => {
-        if (surface === 'editor' && ticketId !== null && state.selectedTicketId === ticketId) {
+        if (mode === 'editor' && ticketId !== null && state.selectedTicketId === ticketId) {
           const shouldShowFallback = !res.panelVisible;
           if (state.editorFallbackDrawerOpen !== shouldShowFallback) {
             state.editorFallbackDrawerOpen = shouldShowFallback;
@@ -251,76 +259,84 @@ export function mountBacklogUi(options: { surface: PluginSurface; orca: OrcaFram
         }
       })
       .catch(() => {
-        if (surface === 'editor' && ticketId !== null && state.selectedTicketId === ticketId) {
+        if (mode === 'editor' && ticketId !== null && state.selectedTicketId === ticketId) {
           state.editorFallbackDrawerOpen = true;
           render();
         }
       });
   }
 
-  function subscribeWorkerPosts(): void {
-    orca.plugin.on<BacklogSnapshot>('backlog.updated', (snapshot) => {
-      state.snapshot = snapshot;
-      state.loading = false;
-      render();
-    });
+  function subscribeTransportEvents(): () => void {
+    const unsubs = [
+      transport.subscribe<BacklogSnapshot>('backlog.updated', (snapshot) => {
+        state.snapshot = snapshot;
+        state.loading = false;
+        render();
+      }),
 
-    orca.plugin.on<PrUpdatedEvent>('backlog.prUpdated', (event) => {
-      applyPrUpdateToSnapshot(state.snapshot, event);
-      render();
-    });
+      transport.subscribe<PrUpdatedEvent>('backlog.prUpdated', (event) => {
+        applyPrUpdateToSnapshot(state.snapshot, event);
+        render();
+      }),
 
-    orca.plugin.on<AgentUpdatedEvent>('backlog.agentUpdated', (event) => {
-      applyAgentUpdateToSnapshot(state.snapshot, event);
-      render();
-    });
+      transport.subscribe<AgentUpdatedEvent>('backlog.agentUpdated', (event) => {
+        applyAgentUpdateToSnapshot(state.snapshot, event);
+        render();
+      }),
 
-    orca.plugin.on<PanelUiState>('backlog.uiState', (uiState) => {
-      applyUiStatePatch(state, uiState);
-      render();
-    });
+      transport.subscribe<PanelUiState>('backlog.uiState', (uiState) => {
+        applyUiStatePatch(state, uiState);
+        render();
+      }),
 
-    orca.plugin.on<TicketSelectedEvent>('backlog.ticketSelected', (event) => {
-      if (surface === 'panel' && event.probeId) {
-        const isVisible =
-          typeof document !== 'undefined' &&
-          document.visibilityState === 'visible' &&
-          root.getBoundingClientRect().width > 0;
-        if (isVisible) {
-          void orca.plugin
-            .request('backlog.panelAck', { probeId: event.probeId, visible: true })
-            .catch(() => undefined);
+      transport.subscribe<TicketSelectedEvent>('backlog.ticketSelected', (event) => {
+        if (mode === 'sidebar' && event.probeId) {
+          const isVisible =
+            typeof document !== 'undefined' &&
+            document.visibilityState === 'visible' &&
+            root.getBoundingClientRect().width > 0;
+          if (isVisible) {
+            void transport
+              .request('backlog.panelAck', { probeId: event.probeId, visible: true })
+              .catch(() => undefined);
+          }
         }
-      }
-      if (
-        state.selectedTicketId === event.ticketId &&
-        !(surface === 'editor' && event.ticketId === null && state.editorFallbackDrawerOpen)
-      ) {
-        return;
-      }
-      state.selectedTicketId = event.ticketId;
-      if (event.ticketId) {
-        state.focusedTicketId = event.ticketId;
-        state.proposalsOpen = false;
-      } else if (surface === 'editor') {
-        state.editorFallbackDrawerOpen = false;
-      }
-      render();
-      if (surface === 'editor' && event.ticketId) {
-        root
-          .querySelector<HTMLElement>(`[data-ticket-id="${event.ticketId}"]`)
-          ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-      }
-    });
+        if (
+          state.selectedTicketId === event.ticketId &&
+          !(mode === 'editor' && event.ticketId === null && state.editorFallbackDrawerOpen)
+        ) {
+          return;
+        }
+        state.selectedTicketId = event.ticketId;
+        if (event.ticketId) {
+          state.focusedTicketId = event.ticketId;
+          state.proposalsOpen = false;
+        } else if (mode === 'editor') {
+          state.editorFallbackDrawerOpen = false;
+        }
+        render();
+        if (mode === 'editor' && event.ticketId) {
+          root
+            .querySelector<HTMLElement>(`[data-ticket-id="${event.ticketId}"]`)
+            ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
+      }),
 
-    orca.on('theme', () => {
-      render();
-    });
+      transport.subscribe('theme', () => {
+        render();
+      }),
+    ];
+
+    return () => {
+      for (const unsub of unsubs) {
+        unsub();
+      }
+    };
   }
 
-  function observeViewportWidth(): void {
-    if (surface === 'editor') {
-      return;
+  function observeViewportWidth(): () => void {
+    if (mode === 'editor') {
+      return () => {};
     }
     const handleResize = () => {
       const nextWidth = measureWidth(root);
@@ -332,16 +348,22 @@ export function mountBacklogUi(options: { surface: PluginSurface; orca: OrcaFram
       }
     };
 
-    if (typeof ResizeObserver !== 'undefined') {
-      const observer = new ResizeObserver(handleResize);
-      observer.observe(root);
-    }
+    const observer =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(handleResize) : null;
+    observer?.observe(root);
     if (typeof window !== 'undefined') {
       window.addEventListener('resize', handleResize);
     }
+
+    return () => {
+      observer?.disconnect();
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('resize', handleResize);
+      }
+    };
   }
 
-  bindPanelEvents(root, state, orca, {
+  const cleanupEvents = bindPanelEvents(root, state, actions, {
     render,
     refreshBacklog,
     executeMutation,
@@ -349,7 +371,16 @@ export function mountBacklogUi(options: { surface: PluginSurface; orca: OrcaFram
     selectTicket,
     syncUiState,
   });
-  subscribeWorkerPosts();
-  observeViewportWidth();
+  const cleanupTransport = subscribeTransportEvents();
+  const cleanupViewport = observeViewportWidth();
   void loadInitial();
+
+  return {
+    unmount: () => {
+      disposed = true;
+      cleanupEvents();
+      cleanupTransport();
+      cleanupViewport();
+    },
+  };
 }

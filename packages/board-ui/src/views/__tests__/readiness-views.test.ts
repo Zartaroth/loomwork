@@ -4,14 +4,46 @@ import {
   evaluateDefinitionOfReady,
   getAllowedTransitions,
   summarizeWip,
+  type ActorContext,
+  type AllowedTransitionOption,
+  type DorReport,
   type TicketFrontmatter,
   type TicketId,
-} from '../../../../vendor/backlog-core.mjs';
-import type { BacklogSnapshot, TicketCardDto } from '../../../protocol.ts';
-import { applyDorToTransitions, OWNER_ACTOR } from '../../../worker/index.ts';
+} from '@loomwork/core';
+import type { BacklogSnapshot, TicketCardDto } from '../../protocol/index.ts';
 import { renderBoardHtml } from '../board-view.ts';
 import { renderDetailDrawerHtml } from '../detail-drawer.ts';
-import { createInitialPanelState } from '../../state.ts';
+import { createInitialPanelState } from '../../state/index.ts';
+
+const OWNER_ACTOR: ActorContext = {
+  role: 'owner',
+  tier: null,
+  actor: 'owner',
+  ownedTicketId: null,
+  rule: 'override',
+  worktree: null,
+  sessionId: null,
+  dispatchId: null,
+  terminalHandle: null,
+  orcaAgent: null,
+  reason: 'test',
+};
+
+function applyDorToTransitions(
+  transitions: readonly AllowedTransitionOption[],
+  dor: DorReport,
+): AllowedTransitionOption[] {
+  if (dor.ready) {
+    return [...transitions];
+  }
+  const reason = `Definition of Ready: ${dor.rules
+    .filter((r) => !r.ok)
+    .map((r) => r.message)
+    .join(' ')}`;
+  return transitions.map((t) =>
+    t.to === 'ready' && t.allowed ? { ...t, allowed: false, reason } : t,
+  );
+}
 
 const CONFIG = buildBacklogConfig({ name: 'loomwork', prefix: 'LW', areas: ['core'] });
 

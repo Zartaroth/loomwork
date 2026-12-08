@@ -1,4 +1,4 @@
-import type { SupportedStatusLanguage } from '../../../vendor/backlog-core.d.mts';
+import type { SupportedStatusLanguage } from '@loomwork/core';
 import { en } from './en.ts';
 import { es } from './es.ts';
 import type { PanelStrings } from './types.ts';

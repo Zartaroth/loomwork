@@ -1,5 +1,5 @@
-import type { TicketPriority, TicketStatus } from '../../../vendor/backlog-core.d.mts';
-import type { LiveAgentState, PrBadgeState } from '../../protocol.ts';
+import type { TicketPriority, TicketStatus } from '@loomwork/core';
+import type { LiveAgentState, PrBadgeState } from '../protocol/index.ts';
 
 export interface PanelStrings {
   common: {

@@ -1,9 +1,5 @@
-import type {
-  BacklogConfig,
-  SupportedStatusLanguage,
-  TicketStatus,
-} from '../../vendor/backlog-core.d.mts';
-import { getPanelStrings, type PanelStrings } from './i18n/index.ts';
+import type { BacklogConfig, SupportedStatusLanguage, TicketStatus } from '@loomwork/core';
+import { getPanelStrings, type PanelStrings } from '../i18n/index.ts';
 
 export const STATUS_META: Record<TicketStatus, { tone: string }> = {
   proposed: { tone: 'violet' },

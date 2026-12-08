@@ -1,13 +1,9 @@
-import type { TicketStatus } from '../../../vendor/backlog-core.d.mts';
-import {
-  isListGroupCollapsed,
-  KANBAN_STATUS_ORDER,
-  type filterTickets,
-} from '../../domain/index.ts';
+import type { TicketStatus } from '@loomwork/core';
+import { isListGroupCollapsed, KANBAN_STATUS_ORDER, type filterTickets } from '../domain/index.ts';
 import { renderCompactListRow } from './card-view.ts';
-import { escapeHtmlText, getColumnLabel, renderChevronIconSvg, STATUS_META } from '../icons.ts';
+import { escapeHtmlText, getColumnLabel, renderChevronIconSvg, STATUS_META } from './icons.ts';
 import { getPanelStrings } from '../i18n/index.ts';
-import type { PanelAppState } from '../state.ts';
+import type { PanelAppState } from '../state/index.ts';
 
 export function renderCompactListHtml(
   state: PanelAppState,

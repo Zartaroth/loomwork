@@ -1,0 +1,22 @@
+:where(:root, html.dark, [data-theme='dark']) {
+  --lw-background: #0f172a;
+  --lw-foreground: #f8fafc;
+  --lw-muted: #1e293b;
+  --lw-muted-foreground: #94a3b8;
+  --lw-card: #111827;
+  --lw-popover: #1e293b;
+  --lw-popover-foreground: #f8fafc;
+  --lw-border: #334155;
+  --lw-input: #475569;
+  --lw-primary: #3b82f6;
+  --lw-primary-foreground: #ffffff;
+  --lw-secondary: #1e293b;
+  --lw-secondary-foreground: #f8fafc;
+  --lw-accent: #334155;
+  --lw-accent-foreground: #f8fafc;
+  --lw-destructive: #ef4444;
+  --lw-ring: #3b82f6;
+  --lw-radius: 6px;
+  --lw-font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --lw-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}

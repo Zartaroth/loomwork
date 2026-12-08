@@ -1,13 +1,12 @@
-import type {
-  TicketArea,
-  TicketPriority,
-  TicketRole,
-  TicketType,
-} from '../../../vendor/backlog-core.d.mts';
-import { toggleMarkdownChecklistItem } from '../../domain/index.ts';
-import type { PanelUiState } from '../../protocol.ts';
-import { parseConvertProposalPayload, parseTicketFormPayload } from '../actions.ts';
-import { findTicketCard, type PanelAppState } from '../state.ts';
+import type { TicketArea, TicketPriority, TicketRole, TicketType } from '@loomwork/core';
+import { toggleMarkdownChecklistItem } from '../domain/index.ts';
+import type { PanelUiState } from '../protocol/index.ts';
+import {
+  findTicketCard,
+  parseConvertProposalPayload,
+  parseTicketFormPayload,
+  type PanelAppState,
+} from '../state/index.ts';
 
 export interface DrawerEventDeps {
   render: () => void;
@@ -23,10 +22,10 @@ export function bindChangeAndSubmitEvents(
   root: HTMLElement,
   state: PanelAppState,
   deps: DrawerEventDeps,
-): void {
+): () => void {
   const { render, executeMutation, syncUiState } = deps;
 
-  root.addEventListener('change', (event) => {
+  const onChange = (event: Event) => {
     const target = event.target as HTMLElement | null;
     if (!target) {
       return;
@@ -61,9 +60,9 @@ export function bindChangeAndSubmitEvents(
         void executeMutation('backlog.edit', { id: card.frontmatter.id, spec: nextSpec });
       }
     }
-  });
+  };
 
-  root.addEventListener('submit', (event) => {
+  const onSubmit = (event: Event) => {
     const form = event.target as HTMLFormElement | null;
     if (!form) {
       return;
@@ -110,5 +109,13 @@ export function bindChangeAndSubmitEvents(
       const payload = parseConvertProposalPayload(form, state.snapshot?.config ?? null);
       void executeMutation('backlog.convertProposal', payload, { closeModal: true });
     }
-  });
+  };
+
+  root.addEventListener('change', onChange);
+  root.addEventListener('submit', onSubmit);
+
+  return () => {
+    root.removeEventListener('change', onChange);
+    root.removeEventListener('submit', onSubmit);
+  };
 }

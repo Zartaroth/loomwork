@@ -1,16 +1,16 @@
-import type { TicketStatus } from '../../../vendor/backlog-core.d.mts';
+import type { TicketStatus } from '@loomwork/core';
 import {
   filterTickets,
   groupTicketsByStatus,
   KANBAN_STATUS_ORDER,
   resolveViewMode,
-} from '../../domain/index.ts';
+} from '../domain/index.ts';
 import { renderFiltersBar, renderPhaseBar } from './board-toolbar.ts';
 import { getColumnDropEvaluation, renderKanbanCard, renderWipBadge } from './card-view.ts';
-import { escapeHtmlText, getColumnLabel, renderExpandIconSvg, STATUS_META } from '../icons.ts';
+import { escapeHtmlText, getColumnLabel, renderExpandIconSvg, STATUS_META } from './icons.ts';
 import { getPanelStrings } from '../i18n/index.ts';
 import { renderCompactListHtml } from './list-view.ts';
-import { findTicketCard, type PanelAppState } from '../state.ts';
+import { findTicketCard, type PanelAppState } from '../state/index.ts';
 
 export function renderBoardHtml(state: PanelAppState): string {
   const viewMode = resolveViewMode(state.surface, state.viewportWidth);
@@ -21,7 +21,7 @@ export function renderBoardHtml(state: PanelAppState): string {
     snapshot?.tickets.filter((item) => item.frontmatter.status === 'proposed').length ?? 0;
 
   const openBoardBtn =
-    state.surface === 'panel'
+    state.surface !== 'editor' && state.capabilities.openBoard
       ? `<button
           type="button"
           id="btn-open-board"

@@ -5,7 +5,7 @@ import type {
   TicketRole,
   TicketSize,
   TicketType,
-} from '../../vendor/backlog-core.d.mts';
+} from '@loomwork/core';
 
 export const PANEL_TICKET_TYPES: readonly TicketType[] = [
   'feature',

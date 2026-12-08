@@ -6,16 +6,16 @@ import {
   PANEL_TICKET_PRIORITIES,
   PANEL_TICKET_TYPES,
   type BoardViewMode,
-} from '../../domain/index.ts';
+} from '../domain/index.ts';
 import {
   escapeHtmlText,
   formatRoleLabel,
   getColumnLabel,
   renderFilterIconSvg,
   STATUS_META,
-} from '../icons.ts';
+} from './icons.ts';
 import { getPanelStrings } from '../i18n/index.ts';
-import type { PanelAppState } from '../state.ts';
+import type { PanelAppState } from '../state/index.ts';
 
 function hasAnyFilter(state: PanelAppState): boolean {
   const f = state.filters;

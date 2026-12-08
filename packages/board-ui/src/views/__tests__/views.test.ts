@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { buildBacklogConfig } from '../../../../vendor/backlog-core.mjs';
-import { groupTicketsByStatus, KANBAN_STATUS_ORDER } from '../../../domain/index.ts';
-import type { BacklogSnapshot, PanelUiState, TicketCardDto } from '../../../protocol.ts';
+import { buildBacklogConfig } from '@loomwork/core';
+import { groupTicketsByStatus, KANBAN_STATUS_ORDER } from '../../domain/index.ts';
+import type { BacklogSnapshot, PanelUiState, TicketCardDto } from '../../protocol/index.ts';
 import { renderBoardHtml } from '../board-view.ts';
 import { renderDetailDrawerHtml } from '../detail-drawer.ts';
-import { applyUiStatePatch, createInitialPanelState, getVisibleTicketOrder } from '../../state.ts';
+import {
+  applyUiStatePatch,
+  createInitialPanelState,
+  getVisibleTicketOrder,
+} from '../../state/index.ts';
 
 const DEFAULT_BACKLOG_CONFIG = buildBacklogConfig({
   name: 'fivold-platform',

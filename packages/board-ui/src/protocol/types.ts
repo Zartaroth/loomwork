@@ -18,7 +18,7 @@ import type {
   TicketStatus,
   TicketType,
   WipSummary,
-} from '../vendor/backlog-core.d.mts';
+} from '@loomwork/core';
 
 export type LiveAgentTone = 'accent' | 'warning' | 'danger' | 'success' | 'neutral';
 export type LiveAgentState = 'working' | 'waiting' | 'blocked' | 'done';
@@ -191,6 +191,13 @@ export interface PanelUiState {
 }
 
 export type PluginSurface = 'panel' | 'editor';
+
+export interface BoardMutationResponse {
+  ok: boolean;
+  snapshot?: BacklogSnapshot;
+  errorCode?: string;
+  errorMessage?: string;
+}
 
 export interface OpenBoardResponse {
   ok: boolean;

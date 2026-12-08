@@ -1,18 +1,16 @@
-import type { TicketFrontmatter, TicketId, TicketStatus } from '../../vendor/backlog-core.d.mts';
-import {
-  DEFAULT_FILTERS,
-  isListGroupCollapsed,
-  type BoardViewMode,
-} from '../domain/board-logic.ts';
+import type { TicketFrontmatter, TicketId, TicketStatus } from '@loomwork/core';
+import { DEFAULT_FILTERS, isListGroupCollapsed, type BoardViewMode } from '../domain/index.ts';
 import type {
   AgentUpdatedEvent,
   BacklogSnapshot,
+  BoardCapabilities,
   BoardFilters,
+  BoardMode,
   PanelUiState,
   PluginSurface,
   PrUpdatedEvent,
   TicketCardDto,
-} from '../protocol.ts';
+} from '../protocol/index.ts';
 
 export type ActiveModal =
   | { kind: 'none' }
@@ -38,7 +36,8 @@ export interface RejectedDragBanner {
 }
 
 export interface PanelAppState {
-  surface: PluginSurface;
+  surface: BoardMode | PluginSurface;
+  capabilities: BoardCapabilities;
   viewportWidth: number;
   loading: boolean;
   busy: boolean;
@@ -59,11 +58,19 @@ export interface PanelAppState {
 }
 
 export function createInitialPanelState(options?: {
-  surface?: PluginSurface;
+  surface?: BoardMode | PluginSurface;
+  mode?: BoardMode;
+  capabilities?: Partial<BoardCapabilities>;
   viewportWidth?: number;
 }): PanelAppState {
+  const surface = options?.mode ?? options?.surface ?? 'sidebar';
   return {
-    surface: options?.surface ?? 'panel',
+    surface,
+    capabilities: {
+      openWorktree: options?.capabilities?.openWorktree ?? false,
+      focusWorkerChat: options?.capabilities?.focusWorkerChat ?? false,
+      openBoard: options?.capabilities?.openBoard ?? surface !== 'editor',
+    },
     viewportWidth: options?.viewportWidth ?? 1024,
     loading: true,
     busy: false,

@@ -9,15 +9,15 @@ import type {
   TicketSize,
   TicketStatus,
   TicketType,
-} from '../../vendor/backlog-core.d.mts';
+} from '@loomwork/core';
 import type {
   ConvertProposalPayload,
   CreateTicketPayload,
   EditTicketPayload,
-} from '../protocol.ts';
+} from '../protocol/index.ts';
 import type { PanelAppState } from './state.ts';
 import { findTicketCard } from './state.ts';
-import { getPanelStrings } from './i18n/index.ts';
+import { getPanelStrings } from '../i18n/index.ts';
 
 export function parsePhaseInput(raw: string): TicketPhase {
   if (raw === 'null' || raw === '') {

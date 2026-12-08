@@ -5,20 +5,24 @@ import type {
   TicketPriority,
   TicketSections,
   TicketStatus,
-} from '../../vendor/backlog-core.d.mts';
+} from '@loomwork/core';
 import type {
   BoardFilters,
+  BoardMode,
   PendingDepInfo,
   PhaseSummary,
   PluginSurface,
   TicketCardDto,
-} from '../protocol.ts';
+} from '../protocol/index.ts';
 
 export const COMPACT_VIEW_BREAKPOINT_PX = 720;
 
 export type BoardViewMode = 'kanban' | 'list';
 
-export function resolveViewMode(surface: PluginSurface, viewportWidth: number): BoardViewMode {
+export function resolveViewMode(
+  surface: BoardMode | PluginSurface,
+  viewportWidth: number,
+): BoardViewMode {
   if (surface === 'editor') {
     return 'kanban';
   }

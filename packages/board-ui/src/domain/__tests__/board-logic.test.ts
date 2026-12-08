@@ -7,7 +7,7 @@ import {
   type PhaseConfig,
   type TicketFrontmatter,
   type TicketStatus,
-} from '../../../vendor/backlog-core.mjs';
+} from '@loomwork/core';
 import {
   DEFAULT_PANEL_ROLES,
   PANEL_PROPOSE_TYPES,
@@ -15,7 +15,7 @@ import {
   PANEL_TICKET_SIZES,
   PANEL_TICKET_TYPES,
 } from '../constants.ts';
-import type { TicketCardDto } from '../../protocol.ts';
+import type { TicketCardDto } from '../../protocol/index.ts';
 import {
   COMPACT_VIEW_BREAKPOINT_PX,
   computePendingDeps,

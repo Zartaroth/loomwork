@@ -4,7 +4,7 @@ import {
   renderMarkdownToHtml,
   resolveCardSections,
   resolveViewMode,
-} from '../../domain/index.ts';
+} from '../domain/index.ts';
 import {
   escapeHtmlText,
   formatRoleLabel,
@@ -14,12 +14,12 @@ import {
   renderRoleIconSvg,
   STATUS_META,
   transitionButtonLabel,
-} from '../icons.ts';
+} from './icons.ts';
 import { getPanelStrings } from '../i18n/index.ts';
 import { isCardCritical } from './card-view.ts';
 import { buildHistoryTimeline, renderDorWarning, renderTddSection } from './drawer-sections.ts';
-import type { PanelAppState } from '../state.ts';
-import { findTicketCard } from '../state.ts';
+import type { PanelAppState } from '../state/index.ts';
+import { findTicketCard } from '../state/index.ts';
 
 export function renderDetailDrawerHtml(state: PanelAppState): string {
   if (state.surface === 'editor' && !state.editorFallbackDrawerOpen) {
@@ -95,6 +95,28 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
           .join('')
       : `<span class="muted-text">${escapeHtmlText(t.common.none)}</span>`;
 
+  const worktreeBtnHtml = state.capabilities.openWorktree
+    ? `<button
+        type="button"
+        class="btn btn-secondary btn-xs"
+        data-open-worktree="${escapeHtmlText(card.links.worktreeWorkspaceId ?? '')}"
+        ${card.links.worktreeWorkspaceId ? '' : `disabled title="${escapeHtmlText(t.drawer.noWorktreeTitle)}"`}
+      >
+        ${escapeHtmlText(t.drawer.openWorktree)}
+      </button>`
+    : '';
+
+  const workerChatBtnHtml = state.capabilities.focusWorkerChat
+    ? `<button
+        type="button"
+        class="btn btn-secondary btn-xs"
+        data-focus-chat="${escapeHtmlText(card.links.workerTerminalId ?? '')}"
+        ${card.links.workerTerminalId ? '' : `disabled title="${escapeHtmlText(t.drawer.noWorkerChatTitle)}"`}
+      >
+        ${escapeHtmlText(t.drawer.workerChat)}
+      </button>`
+    : '';
+
   const linksHtml = `
     <div class="drawer-links">
       <button
@@ -105,22 +127,8 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
       >
         ${fm.pr ? `${escapeHtmlText(t.drawer.openPrPrefix)}${fm.pr}` : escapeHtmlText(t.drawer.noPr)}
       </button>
-      <button
-        type="button"
-        class="btn btn-secondary btn-xs"
-        data-open-worktree="${escapeHtmlText(card.links.worktreeWorkspaceId ?? '')}"
-        ${card.links.worktreeWorkspaceId ? '' : `disabled title="${escapeHtmlText(t.drawer.noWorktreeTitle)}"`}
-      >
-        ${escapeHtmlText(t.drawer.openWorktree)}
-      </button>
-      <button
-        type="button"
-        class="btn btn-secondary btn-xs"
-        data-focus-chat="${escapeHtmlText(card.links.workerTerminalId ?? '')}"
-        ${card.links.workerTerminalId ? '' : `disabled title="${escapeHtmlText(t.drawer.noWorkerChatTitle)}"`}
-      >
-        ${escapeHtmlText(t.drawer.workerChat)}
-      </button>
+      ${worktreeBtnHtml}
+      ${workerChatBtnHtml}
     </div>
   `;
 
@@ -189,7 +197,7 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
           </div>
           <div class="drawer-header-actions">
             ${
-              state.surface === 'panel'
+              state.surface !== 'editor'
                 ? `<button type="button" id="btn-back-to-list" class="btn btn-secondary btn-xs">${escapeHtmlText(viewMode === 'list' ? t.drawer.backToList : t.drawer.back)}</button>`
                 : ''
             }

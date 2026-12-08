@@ -3,11 +3,11 @@ import type {
   BacklogConfig,
   SupportedStatusLanguage,
   TicketStatus,
-} from '../../../vendor/backlog-core.d.mts';
-import type { TicketCardDto } from '../../protocol.ts';
-import { escapeHtmlText, formatRoleLabel, formatRoleTooltip, renderRoleIconSvg } from '../icons.ts';
+} from '@loomwork/core';
+import type { TicketCardDto } from '../protocol/index.ts';
+import { escapeHtmlText, formatRoleLabel, formatRoleTooltip, renderRoleIconSvg } from './icons.ts';
 import { getPanelStrings } from '../i18n/index.ts';
-import type { PanelAppState } from '../state.ts';
+import type { PanelAppState } from '../state/index.ts';
 
 export function getColumnDropEvaluation(
   draggedCard: TicketCardDto,

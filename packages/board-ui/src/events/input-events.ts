@@ -1,13 +1,17 @@
-import type { TicketId, TicketStatus } from '../../../vendor/backlog-core.d.mts';
+import type { TicketId, TicketStatus } from '@loomwork/core';
 import {
   filterTickets,
   groupTicketsByStatus,
   KANBAN_STATUS_ORDER,
   resolveViewMode,
-} from '../../domain/index.ts';
-import type { PanelUiState } from '../../protocol.ts';
-import { applyDragStylesOnDom, clearDragStylesOnDom } from '../actions.ts';
-import { getVisibleTicketOrder, type PanelAppState } from '../state.ts';
+} from '../domain/index.ts';
+import type { PanelUiState } from '../protocol/index.ts';
+import {
+  applyDragStylesOnDom,
+  clearDragStylesOnDom,
+  getVisibleTicketOrder,
+  type PanelAppState,
+} from '../state/index.ts';
 
 export function bindDragAndKeyboardEvents(
   root: HTMLElement,
@@ -18,10 +22,10 @@ export function bindDragAndKeyboardEvents(
     selectTicket: (ticketId: TicketId | null) => void;
     syncUiState: (patch: PanelUiState) => Promise<void>;
   },
-): void {
+): () => void {
   const { render, triggerTransition, selectTicket, syncUiState } = handlers;
 
-  root.addEventListener('dragstart', (event) => {
+  const onDragStart = (event: DragEvent) => {
     const cardEl = (event.target as HTMLElement | null)?.closest<HTMLElement>(
       '.kanban-card[data-ticket-id]',
     );
@@ -39,9 +43,9 @@ export function bindDragAndKeyboardEvents(
       event.dataTransfer.setData('text/plain', ticketId);
     }
     requestAnimationFrame(() => applyDragStylesOnDom(root, state));
-  });
+  };
 
-  root.addEventListener('dragover', (event) => {
+  const onDragOver = (event: DragEvent) => {
     const colEl = (event.target as HTMLElement | null)?.closest<HTMLElement>('[data-status-col]');
     if (!colEl || !state.draggingTicketId) {
       return;
@@ -55,9 +59,9 @@ export function bindDragAndKeyboardEvents(
     for (const col of root.querySelectorAll<HTMLElement>('[data-status-col]')) {
       col.classList.toggle('is-over', col.dataset.statusCol === status);
     }
-  });
+  };
 
-  root.addEventListener('drop', (event) => {
+  const onDrop = (event: DragEvent) => {
     const colEl = (event.target as HTMLElement | null)?.closest<HTMLElement>('[data-status-col]');
     if (!colEl || !state.draggingTicketId) {
       return;
@@ -71,15 +75,15 @@ export function bindDragAndKeyboardEvents(
     if (targetStatus) {
       triggerTransition(ticketId, targetStatus);
     }
-  });
+  };
 
-  root.addEventListener('dragend', () => {
+  const onDragEnd = () => {
     state.draggingTicketId = null;
     state.dragOverColumn = null;
     clearDragStylesOnDom(root);
-  });
+  };
 
-  document.addEventListener('keydown', (event) => {
+  const onKeyDown = (event: KeyboardEvent) => {
     const target = event.target as HTMLElement | null;
     const isTyping =
       target instanceof HTMLInputElement ||
@@ -165,5 +169,19 @@ export function bindDragAndKeyboardEvents(
       event.preventDefault();
       selectTicket(state.focusedTicketId);
     }
-  });
+  };
+
+  root.addEventListener('dragstart', onDragStart);
+  root.addEventListener('dragover', onDragOver);
+  root.addEventListener('drop', onDrop);
+  root.addEventListener('dragend', onDragEnd);
+  document.addEventListener('keydown', onKeyDown);
+
+  return () => {
+    root.removeEventListener('dragstart', onDragStart);
+    root.removeEventListener('dragover', onDragOver);
+    root.removeEventListener('drop', onDrop);
+    root.removeEventListener('dragend', onDragEnd);
+    document.removeEventListener('keydown', onKeyDown);
+  };
 }

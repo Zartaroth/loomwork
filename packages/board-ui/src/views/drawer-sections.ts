@@ -1,6 +1,6 @@
-import type { SupportedStatusLanguage } from '../../../vendor/backlog-core.d.mts';
-import type { TicketCardDto } from '../../protocol.ts';
-import { escapeHtmlText, formatShortDate } from '../icons.ts';
+import type { SupportedStatusLanguage } from '@loomwork/core';
+import type { TicketCardDto } from '../protocol/index.ts';
+import { escapeHtmlText, formatShortDate } from './icons.ts';
 import { getPanelStrings } from '../i18n/index.ts';
 import { failingDorRules } from './card-view.ts';
 
