@@ -91,11 +91,14 @@ export function formatVerifyResult(result: VerifyContractResult): string {
   const fm = result.ticket.frontmatter;
   const sha = result.commitSha ? ` [commit ${result.commitSha.slice(0, 7)}]` : '';
   const statusLabel = result.ok ? 'OK' : result.contractOk ? 'FAILED' : 'FLAGGED';
-  const lines = [
-    `${fm.id}: verify ${statusLabel} (red ${result.resolvedRedCommit.slice(0, 7)}${
-      result.rebased ? ` ← rebased from ${result.redCommit.slice(0, 7)} via patch-id` : ''
-    })${sha}`,
-  ];
+  const redSummary = result.resolvedRedCommit
+    ? `red ${result.resolvedRedCommit.slice(0, 7)}${
+        result.rebased && result.redCommit
+          ? ` ← rebased from ${result.redCommit.slice(0, 7)} via patch-id`
+          : ''
+      }`
+    : `no red commit${result.policy ? `, policy ${result.policy}` : ''}`;
+  const lines = [`${fm.id}: verify ${statusLabel} (${redSummary})${sha}`];
   for (const file of result.files) {
     if (file.status === 'ok') {
       lines.push(`  ✓ ${file.file}: ok`);
