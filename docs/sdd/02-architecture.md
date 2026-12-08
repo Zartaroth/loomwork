@@ -107,8 +107,11 @@ files (avoiding cycles between domain folders).
   - `test-support/` for shared test helpers and fixtures
 - **`packages/cli/src/`**: thin entrypoint (`main.ts`, `help.ts`) plus `lib/`,
   `format/`, and `commands/` (barrel `index.ts` + `register.ts` + feature command modules)
-- **`packages/orca-plugin/src/`**: `domain/`, `types/`, `worker/`, `editor/`, and
-  `panel/` (`views/`, `events/`)
+- **`packages/board-ui/src/`**: `protocol/`, `domain/`, `state/`, `i18n/`, `views/`,
+  `events/`, `mount/`, and `styles/` (`themes/light.css`, `themes/dark.css`)
+- **`packages/orca-plugin/src/`**: `domain/` (worker agent status), `host/`
+  (Orca `BoardHost` + `--orca-*` → `--lw-*` theme mapping), `types/`, `worker/`,
+  and thin `panel/` and `editor/` entrypoints
 
 Moved unit and integration tests live alongside their feature in
 `<feature>/__tests__/`, keeping `packages/core/src/__tests__/public-api.test.ts`

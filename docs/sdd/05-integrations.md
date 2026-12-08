@@ -52,12 +52,45 @@ clients ([08](08-delivery-plan.md#roadmap)).
 
 ## 5.4 Shared UI (`@loomwork/board-ui`)
 
-Framework-free TypeScript with CSS that reads theme tokens. A host provides:
+Framework-free TypeScript with CSS that reads `--lw-*` theme tokens. A host
+mounts the board via `mountBoard(root, host)` (returning `{ unmount() }`), where
+`BoardHost` provides:
 
-- a **transport**: Orca's `plugin.request` and events, or HTTP and SSE;
-- the **theme variables**: Orca's `--orca-*`, or the web board's own light and
-  dark themes;
-- **host actions**: open a PR, open a worktree or chat in Orca, or links in the
-  web board.
+```ts
+export interface BoardHost {
+  mode: 'sidebar' | 'editor';
+  transport: {
+    request<T = unknown>(method: string, payload?: unknown): Promise<T>;
+    subscribe<T = unknown>(event: string, handler: (payload: T) => void): () => void;
+  };
+  actions: {
+    openExternal(url: string): void | Promise<unknown>;
+    openWorktree?: (workspaceId: string) => void | Promise<unknown>;
+    focusWorkerChat?: (terminalId: string) => void | Promise<unknown>;
+    openBoard?: () => void | Promise<OpenBoardResponse | void>;
+  };
+  onReady?: () => void;
+}
+```
+
+- **Transport**: `request` (`backlog.snapshot`, `backlog.refresh`,
+  `backlog.getUiState`, `backlog.setUiState`, `backlog.move`, `backlog.create`,
+  `backlog.edit`, `backlog.approve`, `backlog.comment`, `backlog.convertProposal`,
+  `backlog.selectTicket`, `backlog.panelAck`) and `subscribe` (`backlog.updated`,
+  `backlog.prUpdated`, `backlog.agentUpdated`, `backlog.uiState`,
+  `backlog.ticketSelected`, `theme`).
+- **Host actions**: `openExternal(url)` is required (PR links and Markdown
+  links). Optional actions (`openWorktree`, `focusWorkerChat`, `openBoard`) only
+  render their buttons when provided by the host.
+- **Theme variables**: styles read `--lw-*` tokens (`--lw-background`,
+  `--lw-foreground`, `--lw-muted`, `--lw-muted-foreground`, `--lw-card`,
+  `--lw-popover`, `--lw-popover-foreground`, `--lw-border`, `--lw-input`,
+  `--lw-primary`, `--lw-primary-foreground`, `--lw-secondary`,
+  `--lw-secondary-foreground`, `--lw-accent`, `--lw-accent-foreground`,
+  `--lw-destructive`, `--lw-ring`, `--lw-radius`, `--lw-font-sans`,
+  `--lw-font-mono`). `@loomwork/board-ui/styles.css` includes default light and
+  dark fallback palettes (and standalone `@loomwork/board-ui/themes/light.css`
+  and `@loomwork/board-ui/themes/dark.css` stylesheets); hosts such as the Orca
+  plugin map their own `--orca-*` tokens onto `--lw-*`.
 
 The `bundle:check` discipline from Fivold applies to every generated artifact.
