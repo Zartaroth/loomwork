@@ -26,7 +26,7 @@ export const REQUIRED_GITIGNORE_ENTRIES = [
   '.push-pending',
   '.sync.lock',
   '.sync-requested',
-  'tablero.fivoldboard',
+  'board.loomwork',
   'runs/',
 ] as const;
 

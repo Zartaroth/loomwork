@@ -54,13 +54,13 @@ async function createTempBacklogRepo(): Promise<{ repoDir: string; backlogDir: s
   return { repoDir, backlogDir: initRes.backlogDir };
 }
 
-function createMockOrcaWorker(repoDir: string, backlogPath = '') {
+function createMockOrcaWorker(repoDir: string, loomworkPath = '') {
   const handlers = new Map<string, (input: unknown, ctx: unknown) => Promise<unknown>>();
   const commands = new Map<string, (args: unknown, ctx: { signal: AbortSignal }) => unknown>();
   const posts: Array<{ event: string; payload: unknown }> = [];
   const editorOpens: Array<{ workspaceId: string; path: string }> = [];
   const storageMap = new Map<string, JsonValue>();
-  const settingsMap = new Map<string, JsonValue>([['backlogPath', backlogPath]]);
+  const settingsMap = new Map<string, JsonValue>([['loomworkPath', loomworkPath]]);
 
   const orca: OrcaWorkerApi = {
     api: { major: 1, minor: 10 },
@@ -179,7 +179,7 @@ afterEach(async () => {
   delete process.env.ORCA_AGENT_SESSION_ID;
   delete process.env.ORCA_TERMINAL_HANDLE;
   delete process.env.BACKLOG_DISABLE_PUSH;
-  delete process.env.BACKLOG_DISABLE_SYNC;
+  delete process.env.LOOMWORK_DISABLE_SYNC;
   while (tempDirs.length > 0) {
     const dir = tempDirs.pop();
     if (dir) {
@@ -193,7 +193,7 @@ describe('worker activation and handlers', () => {
     process.env.ORCA_AGENT_SESSION_ID = 'inherited-worker-session';
     process.env.ORCA_TERMINAL_HANDLE = 'structworker_inherited';
     process.env.BACKLOG_DISABLE_PUSH = '1';
-    process.env.BACKLOG_DISABLE_SYNC = '1';
+    process.env.LOOMWORK_DISABLE_SYNC = '1';
 
     const { repoDir } = await createTempBacklogRepo();
     const mock = createMockOrcaWorker(repoDir);
@@ -272,13 +272,11 @@ describe('worker activation and handlers', () => {
     const fiv1 = commented.snapshot?.tickets.find((t) => t.frontmatter.id === 'FIV-0001');
     expect(fiv1?.sections.log).toContain('owner · Comentario desde el panel del titular');
 
-    // Abrir tablero en grande crea .loomwork/tablero.fivoldboard (ignorado por git) y llama a editor.open
+    // Opening board in large view creates .loomwork/board.loomwork (gitignored) and calls editor.open
     const boardRes = await mock.request<{ ok: boolean; path?: string }>('backlog.openBoard');
     expect(boardRes.ok).toBe(true);
-    expect(existsSync(path.join(repoDir, '.loomwork', 'tablero.fivoldboard'))).toBe(true);
-    expect(mock.editorOpens).toEqual([
-      { workspaceId: 'ws_1', path: '.loomwork/tablero.fivoldboard' },
-    ]);
+    expect(existsSync(path.join(repoDir, '.loomwork', 'board.loomwork'))).toBe(true);
+    expect(mock.editorOpens).toEqual([{ workspaceId: 'ws_1', path: '.loomwork/board.loomwork' }]);
 
     const { stdout: backlogGitStatus } = await execFileAsync('git', ['status', '--short'], {
       cwd: path.join(repoDir, '.loomwork'),
@@ -338,7 +336,7 @@ describe('worker activation and handlers', () => {
 
   it('resolves snapshot.language via resolveStatusLanguage (es-PE -> es, unknown -> en)', async () => {
     process.env.BACKLOG_DISABLE_PUSH = '1';
-    process.env.BACKLOG_DISABLE_SYNC = '1';
+    process.env.LOOMWORK_DISABLE_SYNC = '1';
 
     const { repoDir } = await createTempBacklogRepo();
     const svc = new BacklogService({

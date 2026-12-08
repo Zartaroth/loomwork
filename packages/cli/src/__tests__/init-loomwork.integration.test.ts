@@ -35,7 +35,7 @@ function runLw(args: string[], cwd: string) {
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     INIT_CWD: cwd,
-    BACKLOG_DISABLE_SYNC: '1',
+    LOOMWORK_DISABLE_SYNC: '1',
     BACKLOG_DISABLE_PUSH: '1',
   };
   for (const key of ['ORCA_AGENT_SESSION_ID', 'ORCA_TERMINAL_HANDLE', 'VITEST']) {

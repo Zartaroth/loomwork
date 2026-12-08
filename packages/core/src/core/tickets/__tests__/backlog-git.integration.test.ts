@@ -109,7 +109,7 @@ describe('Backlog git integration against a temporary repository', () => {
     const secondInit = await opusSvc.init(FIVOLD_INIT_OPTIONS);
     expect(secondInit.alreadyInitialized).toBe(true);
 
-    // Simular un .gitignore existente sin tablero.fivoldboard ni newline final y verificar idempotencia
+    // Simular un .gitignore existente sin board.loomwork ni newline final y verificar idempotencia
     const gitignorePath = path.join(mainDir, '.loomwork', '.gitignore');
     await fs.writeFile(gitignorePath, '.lock\n.push-pending', 'utf8');
     await opusSvc.init(FIVOLD_INIT_OPTIONS);
@@ -117,12 +117,12 @@ describe('Backlog git integration against a temporary repository', () => {
     const gitignoreLines = (await fs.readFile(gitignorePath, 'utf8'))
       .split(/\r?\n/)
       .filter(Boolean);
-    expect(gitignoreLines.filter((line) => line === 'tablero.fivoldboard')).toHaveLength(1);
+    expect(gitignoreLines.filter((line) => line === 'board.loomwork')).toHaveLength(1);
     expect(gitignoreLines).toContain('.sync.lock');
     expect(gitignoreLines).toContain('.sync-requested');
-    expect(
-      await git(path.join(mainDir, '.loomwork'), ['check-ignore', 'tablero.fivoldboard']),
-    ).toBe('tablero.fivoldboard');
+    expect(await git(path.join(mainDir, '.loomwork'), ['check-ignore', 'board.loomwork'])).toBe(
+      'board.loomwork',
+    );
 
     // Create a secondary worktree like Orca does and operate from there
     const childWorktree = path.join(path.dirname(mainDir), 'wt-feature');

@@ -142,7 +142,7 @@ class BacklogWorkerController {
     if (!this.lastBacklogDir) {
       throw new BacklogError(
         'NOT_INITIALIZED',
-        'There is no active .backlog/ directory to run the operation.',
+        'There is no active .loomwork/ directory to run the operation.',
       );
     }
     return createOwnerBacklogService({
@@ -158,7 +158,10 @@ class BacklogWorkerController {
       }
       this.suppressWatchUntil = Date.now() + 500;
       await fn();
-      triggerDetachedBacklogSync({ repoRootDir: this.lastMainWorktreeDir });
+      triggerDetachedBacklogSync({
+        repoRootDir: this.lastMainWorktreeDir,
+        log: (message) => this.orca.log(message),
+      });
       const snapshot = await this.buildSnapshot(false);
       this.orca.panels.post('backlog.updated', snapshot);
       return { ok: true, snapshot };

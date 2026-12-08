@@ -29,7 +29,7 @@ try {
     console.error(
       `The packaged artifacts of @loomwork/orca-plugin do not match the sources:\n` +
         staleFiles.map((item) => `  - ${item}`).join('\n') +
-        `\nEjecuta: pnpm --filter @loomwork/orca-plugin run build`,
+        `\nRun: pnpm --filter @loomwork/orca-plugin run build`,
     );
     process.exitCode = 1;
   }

@@ -603,7 +603,7 @@
       refreshAria: "Refresh",
       loadErrorHeading: "The backlog could not be loaded",
       notInitializedHeading: "Backlog not initialized",
-      notInitializedBody: "Open a workspace with an initialized .backlog/ (pnpm backlog init) or set a path in Settings \u2192 Fivold Backlog \u2192 backlogPath.",
+      notInitializedBody: "Open a workspace with an initialized .loomwork/ (loomwork init) or set a path in Settings \u2192 Loomwork \u2192 loomworkPath.",
       retry: "Retry",
       dragRejected: "Drag rejected",
       operationRejected: "Operation rejected",
@@ -854,7 +854,7 @@
       refreshAria: "Actualizar",
       loadErrorHeading: "No se pudo cargar el backlog",
       notInitializedHeading: "Backlog sin inicializar",
-      notInitializedBody: "Abre un workspace con .backlog/ inicializado (pnpm backlog init) o configura una ruta en Settings \u2192 Fivold Backlog \u2192 backlogPath.",
+      notInitializedBody: "Abre un workspace con .loomwork/ inicializado (loomwork init) o configura una ruta en Settings \u2192 Loomwork \u2192 loomworkPath.",
       retry: "Reintentar",
       dragRejected: "Arrastre denegado",
       operationRejected: "Operaci\xF3n denegada",
@@ -989,7 +989,7 @@
     },
     errors: {
       operationFailed: "No se pudo completar la operaci\xF3n.",
-      openBoardFailed: "No se pudo abrir el tablero en una pesta\xF1a."
+      openBoardFailed: "No se pudo abrir la vista grande en una pesta\xF1a."
     }
   };
 
@@ -2805,7 +2805,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
           `;
     }).join("") : `<div class="empty-proposals">
           <p>${escapeHtmlText(t.proposals.emptyTitle)}</p>
-          <span class="muted-text">${escapeHtmlText(t.proposals.emptyHintBefore)} <code>pnpm backlog propose</code>, ${escapeHtmlText(t.proposals.emptyHintAfter)}</span>
+          <span class="muted-text">${escapeHtmlText(t.proposals.emptyHintBefore)} <code>loomwork propose</code>, ${escapeHtmlText(t.proposals.emptyHintAfter)}</span>
         </div>`;
     return `
     <aside class="side-drawer proposals-drawer" role="dialog" aria-label="${escapeHtmlText(t.proposals.trayAria)}">

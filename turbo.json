@@ -7,6 +7,7 @@
       "outputs": [
         "dist/**",
         "vendor/backlog-core.mjs",
+        "worker/worker.mjs",
         "panel/app.js",
         "panel/styles.css",
         "editor/app.js",
@@ -34,6 +35,9 @@
     "@loomwork/core#test": {
       "dependsOn": ["^build", "loomwork#build"],
       "inputs": ["$TURBO_DEFAULT$", ".env", ".env.*"]
+    },
+    "loomwork#build": {
+      "dependsOn": ["^build", "@loomwork/orca-plugin#build"]
     },
     "loomwork#test:unit": {
       "dependsOn": ["^build", "build"],

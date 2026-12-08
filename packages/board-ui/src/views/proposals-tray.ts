@@ -57,7 +57,7 @@ export function renderProposalsTrayHtml(state: PanelAppState): string {
           .join('')
       : `<div class="empty-proposals">
           <p>${escapeHtmlText(t.proposals.emptyTitle)}</p>
-          <span class="muted-text">${escapeHtmlText(t.proposals.emptyHintBefore)} <code>pnpm backlog propose</code>, ${escapeHtmlText(t.proposals.emptyHintAfter)}</span>
+          <span class="muted-text">${escapeHtmlText(t.proposals.emptyHintBefore)} <code>loomwork propose</code>, ${escapeHtmlText(t.proposals.emptyHintAfter)}</span>
         </div>`;
 
   return `

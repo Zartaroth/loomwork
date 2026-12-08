@@ -29,16 +29,16 @@ Orca, `loomwork sync --watch` or a cron entry printed by the installer.
 
 ## 5.2 Orca (`@loomwork/orca-plugin`)
 
-The Fivold plugin, generalised and renamed:
+The Loomwork Orca plugin (id `loomwork`, name `Loomwork`):
 
-- sidebar panel: compact list when narrow, Kanban when wide;
-- full-width board as a custom editor (`.loomwork/board.loomwork`);
+- sidebar panel (`Loomwork`): compact list when narrow, Kanban when wide;
+- full-width board (`Loomwork Board`) as a custom editor (`.loomwork/board.loomwork`);
+- command **Loomwork: open board** and optional `loomworkPath` setting;
 - the detail opens in the sidebar, with an editor fallback;
 - live agent status per card;
-- packaged without symlinks (`loomwork orca package`) and installed by the
-  installer, which shows the capabilities to approve;
-- development uses a copy with a `-dev` id and never the installed id
-  ([lesson](../lessons.md)).
+- single-file worker bundle (`worker/worker.mjs`) and panel/editor bundles with no `node_modules` at runtime; background sync triggers `loomwork sync --quiet` (from `<repo>/node_modules/.bin/loomwork` or `PATH`, skipping and logging once if absent; disabled via `LOOMWORK_DISABLE_SYNC=1`);
+- packaged without symlinks via `loomwork orca package [--dev] [--out <dir>]` (default `dist/orca-plugin/<id>/` under the repo root), printing the path and capabilities for Owner approval, and installed by the installer (LW-0019);
+- development uses `--dev` (`id: loomwork-dev`, `name: Loomwork (dev)`) and never the installed id ([lesson](../lessons.md)).
 
 Orca is also the dispatcher in Orca mode: the Orchestrator skill teaches
 `worker-start`, `assign`, `send`, `reply` and `worker-release`.

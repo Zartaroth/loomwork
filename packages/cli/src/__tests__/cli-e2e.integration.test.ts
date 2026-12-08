@@ -35,7 +35,7 @@ function cleanEnv(cwd: string): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     INIT_CWD: cwd,
-    BACKLOG_DISABLE_SYNC: '1',
+    LOOMWORK_DISABLE_SYNC: '1',
     BACKLOG_DISABLE_PUSH: '1',
   };
   for (const key of [

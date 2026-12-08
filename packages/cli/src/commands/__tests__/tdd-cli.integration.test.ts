@@ -34,7 +34,7 @@ async function makeTempRepo(): Promise<string> {
 function cleanEnv(cwd?: string): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {
     ...process.env,
-    BACKLOG_DISABLE_SYNC: '1',
+    LOOMWORK_DISABLE_SYNC: '1',
     BACKLOG_DISABLE_PUSH: '1',
   };
   if (cwd) {

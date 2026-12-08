@@ -20,5 +20,5 @@ Run `loomwork --help` to see all commands grouped by purpose:
 - **Ticket workflow:** `create`, `propose`, `approve`, `reject`, `edit`, `assign`, `move`, `start`, `plan`, `plan-submit`, `plan-approve`, `plan-reject`, `task`, `log`, `comment`, `report`, `block`, `unblock`, `review`, `request-changes`, `discard`
 - **Tests:** `test`, `red`, `verify`, `unlock-test`
 - **Epics:** `epic create|edit|list|show|close|discard|reopen`
-- **Sync:** `sync`, `agents` (LW-0016), `orca` (LW-0012)
+- **Sync:** `sync`, `agents` (LW-0016), `orca package [--dev] [--out <dir>]`
 - **Diagnostics:** `whoami`, `check`, `as <role> [--tier <tier>] -- <command...>`
