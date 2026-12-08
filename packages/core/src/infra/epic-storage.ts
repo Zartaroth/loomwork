@@ -18,13 +18,13 @@ export function epicAbsolutePath(backlogDir: string, id: EpicId): string {
 }
 
 /**
- * Lee una épica individual por su identificador `EPIC-<nn>`.
+ * Reads a single epic by its `EPIC-<nn>` identifier.
  */
 export async function readEpic(backlogDir: string, id: EpicId): Promise<Epic> {
   if (!EPIC_ID_REGEX.test(id)) {
     throw new BacklogError(
       'VALIDATION_ERROR',
-      `Identificador de épica inválido "${id}". Debe tener formato EPIC-<nn> (p. ej. EPIC-01).`,
+      `Invalid epic id "${id}". It must have the format EPIC-<nn> (e.g. EPIC-01).`,
     );
   }
   const filePath = epicAbsolutePath(backlogDir, id);
@@ -37,14 +37,14 @@ export async function readEpic(backlogDir: string, id: EpicId): Promise<Epic> {
     }
     const code = (error as NodeJS.ErrnoException).code;
     if (code === 'ENOENT') {
-      throw new BacklogError('EPIC_NOT_FOUND', `No existe la épica ${id} en el backlog.`);
+      throw new BacklogError('EPIC_NOT_FOUND', `Epic ${id} does not exist in the backlog.`);
     }
     throw error;
   }
 }
 
 /**
- * Escribe una épica en `.loomwork/epics/EPIC-<nn>.md`.
+ * Writes an epic to `.loomwork/epics/EPIC-<nn>.md`.
  */
 export async function writeEpic(backlogDir: string, epic: Epic): Promise<void> {
   const epicsDir = path.join(backlogDir, EPICS_DIR);
@@ -54,7 +54,7 @@ export async function writeEpic(backlogDir: string, epic: Epic): Promise<void> {
 }
 
 /**
- * Lista todos los ficheros `.md` dentro de `.loomwork/epics/` ordenados por nombre.
+ * Lists all `.md` files inside `.loomwork/epics/` sorted by name.
  */
 export async function listEpicFiles(backlogDir: string): Promise<RawTicketEntry[]> {
   const epicsDir = path.join(backlogDir, EPICS_DIR);
@@ -78,7 +78,7 @@ export async function listEpicFiles(backlogDir: string): Promise<RawTicketEntry[
 }
 
 /**
- * Lee y valida todas las épicas del backlog.
+ * Reads and validates all epics of the backlog.
  */
 export async function readAllEpics(backlogDir: string): Promise<Epic[]> {
   const entries = await listEpicFiles(backlogDir);

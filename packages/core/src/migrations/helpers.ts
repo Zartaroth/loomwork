@@ -70,7 +70,7 @@ export async function isTrackedInGit(cwd: string, relativePath: string): Promise
 }
 
 /**
- * Construye un diff legible entre dos ficheros YAML de configuración.
+ * Builds a readable diff between two YAML configuration files.
  */
 export function buildConfigDiff(
   beforeLabel: string,
@@ -126,7 +126,7 @@ export function resolvePushSkipReason(ctx: MigrationContext, hasOrigin: boolean)
     return 'push desactivado';
   }
   if (!hasOrigin) {
-    return 'sin remoto origin';
+    return 'no origin remote';
   }
   return null;
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildSanitizedPluginEnv, createOwnerBacklogService, OWNER_ACTOR } from '../identity.ts';
 
 describe('worker identity (owner)', () => {
-  it('elimina ORCA_AGENT_SESSION_ID, ORCA_TERMINAL_HANDLE y LOOMWORK_ROLE/TIER del entorno saneado', () => {
+  it('removes ORCA_AGENT_SESSION_ID, ORCA_TERMINAL_HANDLE and LOOMWORK_ROLE/TIER from the sanitized environment', () => {
     const sanitized = buildSanitizedPluginEnv({
       PATH: '/usr/bin',
       ORCA_CLI_COMMAND: '/usr/local/bin/orca',
@@ -19,7 +19,7 @@ describe('worker identity (owner)', () => {
     expect(sanitized.ORCA_CLI_COMMAND).toBe('/usr/local/bin/orca');
   });
 
-  it('resuelve siempre owner aunque el proceso herede variables de worker', async () => {
+  it('always resolves owner even if the process inherits worker variables', async () => {
     const service = createOwnerBacklogService({
       env: {
         ...process.env,

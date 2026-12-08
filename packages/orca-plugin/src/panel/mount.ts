@@ -28,7 +28,7 @@ import {
 function getRoot(): HTMLElement {
   const el = document.getElementById('app');
   if (!el) {
-    throw new Error('Falta el contenedor #app del panel.');
+    throw new Error('The #app container of the panel is missing.');
   }
   return el;
 }
@@ -44,10 +44,7 @@ function measureWidth(root: HTMLElement): number {
   return 1024;
 }
 
-export function mountBacklogUi(options: {
-  surface: PluginSurface;
-  orca: OrcaFrameApi;
-}): void {
+export function mountBacklogUi(options: { surface: PluginSurface; orca: OrcaFrameApi }): void {
   const { surface, orca } = options;
   const root = getRoot();
   const state = createInitialPanelState({
@@ -112,7 +109,7 @@ export function mountBacklogUi(options: {
       };
       await orca.plugin.request('backlog.setUiState', payload);
     } catch {
-      // No bloquear la UI si falla persistencia secundaria
+      // Do not block the UI if secondary persistence fails
     }
   }
 
@@ -122,7 +119,7 @@ export function mountBacklogUi(options: {
       return;
     }
     documentInitialized = true;
-    // Indicar a Orca que el editor personalizado está listo tras cargar el primer snapshot
+    // Tell Orca that the custom editor is ready after loading the first snapshot
     void orca.document.get().catch(() => undefined);
     orca.document.onDidChange(() => {});
   }
@@ -169,7 +166,7 @@ export function mountBacklogUi(options: {
     try {
       const res = await orca.plugin.request<WorkerMutationResponse>(method, payload);
       if (!res.ok) {
-        state.errorBanner = res.errorMessage ?? 'No se pudo completar la operación.';
+        state.errorBanner = res.errorMessage ?? 'The operation could not be completed.';
         render();
         return false;
       }

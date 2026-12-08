@@ -18,10 +18,8 @@ export function registerTddCommands(
   addJsonOption(
     program
       .command('test <id>')
-      .description(
-        'Ejecuta los tests afectados del ticket con salida compacta y guarda el log completo',
-      )
-      .option('--all', 'Ejecuta el comando completo tdd.testCommand en lugar de relatedCommand'),
+      .description('Run the affected tests of the ticket with compact output and save the full log')
+      .option('--all', 'Run the full tdd.testCommand instead of relatedCommand'),
   ).action(async (rawId: string, opts: { all?: boolean }, cmd: Command) => {
     const result = await getService().test(await parseTicketId(rawId, getService), {
       all: Boolean(opts.all),
@@ -39,8 +37,8 @@ export function registerTddCommands(
   addJsonOption(
     program
       .command('red <id>')
-      .description('Registra el commit red y los tests del contrato del ticket')
-      .option('--commit <sha>', 'Commit SHA a registrar (por defecto HEAD del worktree actual)'),
+      .description('Record the red commit and the contract tests of the ticket')
+      .option('--commit <sha>', 'Commit SHA to record (default: HEAD of the current worktree)'),
   ).action(async (rawId: string, opts: { commit?: string }, cmd: Command) => {
     const result = await getService().red(await parseTicketId(rawId, getService), {
       commit: opts.commit,
@@ -57,7 +55,7 @@ export function registerTddCommands(
     program
       .command('verify <id>')
       .description(
-        'Verifica el bloqueo de los tests del contrato frente al commit red y escribe el Report',
+        'Verify the lock of the contract tests against the red commit and write the Report',
       ),
   ).action(async (rawId: string, _opts, cmd: Command) => {
     const result = await getService().verify(await parseTicketId(rawId, getService));
@@ -75,9 +73,9 @@ export function registerTddCommands(
   addJsonOption(
     program
       .command('unlock-test <id>')
-      .description('Desbloquea un test del contrato con motivo (solo Orchestrator u Owner)')
-      .requiredOption('--file <ruta>', 'Ruta del fichero de test a desbloquear')
-      .requiredOption('--reason <motivo>', 'Motivo del desbloqueo'),
+      .description('Unlock a contract test with a reason (Orchestrator or Owner only)')
+      .requiredOption('--file <path>', 'Path of the test file to unlock')
+      .requiredOption('--reason <reason>', 'Reason for unlocking'),
   ).action(async (rawId: string, opts: { file: string; reason: string }, cmd: Command) => {
     const result = await getService().unlockTest(await parseTicketId(rawId, getService), {
       file: opts.file,

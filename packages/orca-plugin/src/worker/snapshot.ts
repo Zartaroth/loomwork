@@ -25,8 +25,8 @@ import type { ResolvedBacklogLocation } from './location.ts';
 import { resolveGithubRepoUrl, type PrStatusCache } from './pr-cache.ts';
 
 /**
- * El núcleo rechaza con `DOR_FAILED` toda entrada a `ready` que no cumple la Definition of
- * Ready: el panel desactiva esa columna con las reglas incumplidas como motivo.
+ * The core rejects with `DOR_FAILED` every entry to `ready` that does not meet the Definition of
+ * Ready: the panel disables that column, with the unmet rules as the reason.
  */
 export function applyDorToTransitions(
   transitions: readonly AllowedTransitionOption[],

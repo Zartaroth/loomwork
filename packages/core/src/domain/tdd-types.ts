@@ -1,13 +1,13 @@
 import type { ActorName, TicketSize, TicketType } from './types.ts';
 
 /**
- * Políticas TDD admitidas por tipo y tamaño de ticket (§9.3).
+ * TDD policies allowed per ticket type and size (§9.3).
  */
 export const TDD_POLICY_VALUES = ['required', 'optional', 'none'] as const;
 export type TddPolicyValue = (typeof TDD_POLICY_VALUES)[number];
 
 /**
- * Resultado de la última verificación del contrato de tests (`verify`).
+ * Result of the last verification of the test contract (`verify`).
  */
 export interface TicketTddVerified {
   at: string;
@@ -16,7 +16,7 @@ export interface TicketTddVerified {
 }
 
 /**
- * Registro de un desbloqueo de test aprobado por Orchestrator u Owner (`unlock-test`).
+ * Record of a test unlock approved by the Orchestrator or Owner (`unlock-test`).
  */
 export interface TicketTddUnlock {
   file: string;
@@ -26,7 +26,7 @@ export interface TicketTddUnlock {
 }
 
 /**
- * Registro del commit red y de quién lo registró (§9.2, §9.4).
+ * Record of the red commit and who recorded it (§9.2, §9.4).
  */
 export interface TicketTddRed {
   sha: string;
@@ -35,7 +35,7 @@ export interface TicketTddRed {
 }
 
 /**
- * Contrato TDD registrado en el frontmatter de un ticket (§9.2).
+ * TDD contract recorded in the frontmatter of a ticket (§9.2).
  */
 export interface TicketTdd {
   red: string | TicketTddRed;
@@ -45,12 +45,12 @@ export interface TicketTdd {
 }
 
 /**
- * Política TDD por tamaño para un tipo de ticket en `loomwork.yaml` (§9.3).
+ * TDD policy per size for a ticket type in `loomwork.yaml` (§9.3).
  */
 export type TddTypePolicyInput = Partial<Record<TicketSize, TddPolicyValue>>;
 
 /**
- * Sección `tdd` de `loomwork.yaml` (§9.3–§9.5): cada clave es opcional y toma su valor por defecto.
+ * `tdd` section of `loomwork.yaml` (§9.3–§9.5): each key is optional and takes its default value.
  */
 export interface TddConfigInput {
   testFilePatterns?: string[];

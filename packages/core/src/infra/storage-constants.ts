@@ -1,6 +1,6 @@
 /**
- * Constantes de almacenamiento del backlog en git y en el árbol de trabajo.
- * Un único módulo define los nombres vigentes y los heredados para migraciones.
+ * Backlog storage constants in git and in the working tree.
+ * A single module defines the current names and the legacy ones for migrations.
  */
 export const LOOMWORK_BRANCH = 'loomwork';
 export const LOOMWORK_DIR = '.loomwork';

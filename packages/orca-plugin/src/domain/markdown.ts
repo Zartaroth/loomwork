@@ -27,17 +27,18 @@ function renderInline(raw: string): string {
   html = html.replace(
     /\[([^\]]+)\]\(((?:[^()\s]+|\([^)]*\))+)\)/g,
     (_m, label: string, url: string) => {
-    const safeUrl = sanitizeHref(url);
-    if (!safeUrl) {
-      return label;
-    }
-    return `<a href="${escapeHtml(safeUrl)}" data-external-href="${escapeHtml(safeUrl)}">${label}</a>`;
-  });
+      const safeUrl = sanitizeHref(url);
+      if (!safeUrl) {
+        return label;
+      }
+      return `<a href="${escapeHtml(safeUrl)}" data-external-href="${escapeHtml(safeUrl)}">${label}</a>`;
+    },
+  );
   return html;
 }
 
 /**
- * Renderiza Markdown seguro a HTML para la spec del ticket y hace interactivos los checklists `- [ ]` / `- [x]`.
+ * Renders safe Markdown to HTML for the ticket spec and makes the `- [ ]` / `- [x]` checklists interactive.
  */
 export function renderMarkdownToHtml(
   markdown: string,

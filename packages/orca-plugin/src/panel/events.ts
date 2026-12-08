@@ -66,7 +66,7 @@ export function bindPanelEvents(
         .request<OpenBoardResponse>('backlog.openBoard')
         .then((res) => {
           if (!res.ok) {
-            state.errorBanner = res.error ?? 'No se pudo abrir el tablero en una pestaña.';
+            state.errorBanner = res.error ?? 'Could not open the board in a tab.';
             render();
           }
         })

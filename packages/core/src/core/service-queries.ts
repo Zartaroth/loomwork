@@ -114,7 +114,7 @@ export async function queryAllowedTransitions(
   const map = new Map(allTickets.map((t) => [t.frontmatter.id, t.frontmatter]));
   const ticket = map.get(id);
   if (!ticket) {
-    throw new BacklogError('TICKET_NOT_FOUND', `No existe el ticket ${id} en el backlog.`);
+    throw new BacklogError('TICKET_NOT_FOUND', `Ticket ${id} does not exist in the backlog.`);
   }
   const actor = await resolveActor([...map.values()]);
   return getAllowedTransitions(ticket, actor, map);

@@ -67,8 +67,8 @@ export function updateFenceState(
 }
 
 /**
- * Inspecciona el cuerpo Markdown de un ticket y extrae sus cuatro secciones canónicas.
- * Cualquier texto previo al primer encabezado canónico pertenece a `spec`.
+ * Inspects the Markdown body of a ticket and extracts its four canonical sections.
+ * Any text before the first canonical heading belongs to `spec`.
  */
 export function inspectTicketSections(rawBody: string): SectionInspection {
   const normalized = rawBody.replace(/\r\n/g, '\n');
@@ -162,14 +162,14 @@ export function inspectTicketSections(rawBody: string): SectionInspection {
 }
 
 /**
- * Parsea el cuerpo Markdown de un ticket en sus cuatro secciones (`spec`, `plan`, `log`, `report`).
+ * Parses the Markdown body of a ticket into its four sections (`spec`, `plan`, `log`, `report`).
  */
 export function parseTicketSections(rawBody: string): TicketSections {
   return inspectTicketSections(rawBody).sections;
 }
 
 /**
- * Serializa las cuatro secciones en el orden canónico `## Spec`, `## Plan`, `## Log`, `## Report`.
+ * Serializes the four sections in the canonical order `## Spec`, `## Plan`, `## Log`, `## Report`.
  */
 export function serializeTicketSections(sections: TicketSections): string {
   const blocks = TICKET_SECTION_NAMES.map((name) => {
@@ -181,8 +181,8 @@ export function serializeTicketSections(sections: TicketSections): string {
 }
 
 /**
- * Si el contenido pasado para una sección empieza con su propio encabezado canónico (`## Spec`, etc.)
- * y no introduce otras secciones canónicas, retira ese encabezado redundante.
+ * If the content passed for a section starts with its own canonical heading (`## Spec`, etc.)
+ * and does not introduce other canonical sections, removes that redundant heading.
  */
 export function unwrapLeadingSectionHeading(content: string, section: TicketSectionName): string {
   const normalized = normalizeContent(content);
@@ -208,7 +208,7 @@ export interface PlanParseResult {
 }
 
 /**
- * Parsea y valida las tareas `- [ ] T1 ...` / `- [x] T2 ...` de `## Plan`.
+ * Parses and validates the tasks `- [ ] T1 ...` / `- [x] T2 ...` of `## Plan`.
  */
 export function parsePlanTasks(planMarkdown: string): PlanParseResult {
   const lines = planMarkdown.replace(/\r\n/g, '\n').split('\n');
@@ -241,7 +241,7 @@ export function parsePlanTasks(planMarkdown: string): PlanParseResult {
     const idMatch = TASK_ID_PREFIX_REGEX.exec(body);
     if (!idMatch || !idMatch[1] || !idMatch[2] || !idMatch[3]?.trim()) {
       errors.push(
-        `Línea ${lineNum} de Plan: la tarea "${trimmed}" debe tener el formato "- [ ] T<n> <texto>".`,
+        `Line ${lineNum} of Plan: task "${trimmed}" must have the format "- [ ] T<n> <text>".`,
       );
       continue;
     }
@@ -251,10 +251,10 @@ export function parsePlanTasks(planMarkdown: string): PlanParseResult {
     const text = idMatch[3].trim();
 
     if (seenIds.has(num)) {
-      errors.push(`Línea ${lineNum} de Plan: identificador de tarea duplicado "${id}".`);
+      errors.push(`Line ${lineNum} of Plan: duplicate task id "${id}".`);
     } else if (num <= prevNum) {
       errors.push(
-        `Línea ${lineNum} de Plan: el identificador "${id}" debe ir en orden ascendente (después de T${prevNum}).`,
+        `Line ${lineNum} of Plan: the id "${id}" must be in ascending order (after T${prevNum}).`,
       );
     }
 
@@ -279,14 +279,14 @@ export function parsePlanTasks(planMarkdown: string): PlanParseResult {
 }
 
 /**
- * Marca o desmarca la tarea `taskId` (`T1`, `T2`, ...) dentro de `## Plan`.
+ * Checks or unchecks the task `taskId` (`T1`, `T2`, ...) inside `## Plan`.
  */
 export function setPlanTaskState(planMarkdown: string, taskId: string, done: boolean): string {
   const normalizedId = taskId.trim();
   if (!STRICT_TASK_ID_REGEX.test(normalizedId)) {
     throw new BacklogError(
       'VALIDATION_ERROR',
-      `Identificador de tarea inválido "${taskId}". Debe tener el formato T<n> (p. ej. T1).`,
+      `Invalid task id "${taskId}". It must have the format T<n> (e.g. T1).`,
     );
   }
 
@@ -322,7 +322,7 @@ export function setPlanTaskState(planMarkdown: string, taskId: string, done: boo
   if (!found) {
     throw new BacklogError(
       'VALIDATION_ERROR',
-      `No existe la tarea "${normalizedId}" en la sección Plan.`,
+      `Task "${normalizedId}" does not exist in the Plan section.`,
     );
   }
 
@@ -330,7 +330,7 @@ export function setPlanTaskState(planMarkdown: string, taskId: string, done: boo
 }
 
 /**
- * Formatea una entrada de `## Log`: `- <ISO timestamp> · <actor> · <text>`.
+ * Formats a `## Log` entry: `- <ISO timestamp> · <actor> · <text>`.
  */
 export function formatLogEntry(
   timestamp: string,
@@ -342,16 +342,13 @@ export function formatLogEntry(
     .replace(/\s+/g, ' ')
     .trim();
   if (normalizedText.length === 0) {
-    throw new BacklogError(
-      'VALIDATION_ERROR',
-      'El texto de la entrada de log no puede estar vacío.',
-    );
+    throw new BacklogError('VALIDATION_ERROR', 'The log entry text cannot be empty.');
   }
   return `- ${timestamp} · ${actor} · ${normalizedText}`;
 }
 
 /**
- * Añade una entrada al final de la sección `## Log`.
+ * Appends an entry at the end of the `## Log` section.
  */
 export function appendLogEntry(
   logMarkdown: string,
@@ -370,7 +367,7 @@ export interface LogParseResult {
 }
 
 /**
- * Parsea y valida el formato `- <ISO timestamp> · <actor> · <text>` de `## Log`.
+ * Parses and validates the `- <ISO timestamp> · <actor> · <text>` format of `## Log`.
  */
 export function parseLogEntries(logMarkdown: string): LogParseResult {
   const lines = logMarkdown.replace(/\r\n/g, '\n').split('\n');
@@ -386,7 +383,7 @@ export function parseLogEntries(logMarkdown: string): LogParseResult {
     const match = LOG_LINE_REGEX.exec(trimmed);
     if (!match) {
       errors.push(
-        `Línea ${i + 1} de Log: formato inválido "${trimmed}". Se espera "- <ISO timestamp> · <actor> · <text>".`,
+        `Line ${i + 1} of Log: invalid format "${trimmed}". Expected "- <ISO timestamp> · <actor> · <text>".`,
       );
       continue;
     }
@@ -396,15 +393,15 @@ export function parseLogEntries(logMarkdown: string): LogParseResult {
     const text = (match[3] ?? '').trim();
 
     if (!ISO_TIMESTAMP_REGEX.test(at) || Number.isNaN(Date.parse(at))) {
-      errors.push(`Línea ${i + 1} de Log: timestamp ISO inválido "${at}".`);
+      errors.push(`Line ${i + 1} of Log: invalid ISO timestamp "${at}".`);
       continue;
     }
     if (!isValidActorName(by)) {
-      errors.push(`Línea ${i + 1} de Log: actor desconocido "${by}".`);
+      errors.push(`Line ${i + 1} of Log: unknown actor "${by}".`);
       continue;
     }
     if (text.length === 0) {
-      errors.push(`Línea ${i + 1} de Log: el texto de la entrada está vacío.`);
+      errors.push(`Line ${i + 1} of Log: the entry text is empty.`);
       continue;
     }
 

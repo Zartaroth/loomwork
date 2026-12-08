@@ -119,7 +119,7 @@ function splitYamlAndBody(
   if (!match) {
     throw new BacklogError(
       'INVALID_TICKET',
-      `El fichero ${relativePath} no contiene un frontmatter YAML delimitado por "---".`,
+      `The file ${relativePath} does not contain a YAML frontmatter delimited by "---".`,
     );
   }
   const rawYaml = match[1] ?? '';
@@ -130,7 +130,7 @@ function splitYamlAndBody(
     const detail = error instanceof Error ? error.message : String(error);
     throw new BacklogError(
       'INVALID_TICKET',
-      `YAML inválido en el frontmatter de ${relativePath}: ${detail}`,
+      `Invalid YAML in the frontmatter of ${relativePath}: ${detail}`,
     );
   }
 }
@@ -140,9 +140,9 @@ export function migrateV3TicketToV4(rawContent: string, relativePath: string): s
   const validated = TicketFrontmatterV3Schema.safeParse(parsedYaml);
   if (!validated.success) {
     const detail = validated.error.issues
-      .map((issue) => `${issue.path.join('.') || 'raíz'}: ${issue.message}`)
+      .map((issue) => `${issue.path.join('.') || 'root'}: ${issue.message}`)
       .join('; ');
-    throw new BacklogError('INVALID_TICKET', `Ticket v3 inválido en ${relativePath}: ${detail}`);
+    throw new BacklogError('INVALID_TICKET', `Invalid v3 ticket in ${relativePath}: ${detail}`);
   }
 
   const v3Data = validated.data;
@@ -181,9 +181,9 @@ export function migrateV3EpicToV4(rawContent: string, relativePath: string): str
   const validated = EpicFrontmatterV3Schema.safeParse(parsedYaml);
   if (!validated.success) {
     const detail = validated.error.issues
-      .map((issue) => `${issue.path.join('.') || 'raíz'}: ${issue.message}`)
+      .map((issue) => `${issue.path.join('.') || 'root'}: ${issue.message}`)
       .join('; ');
-    throw new BacklogError('INVALID_EPIC', `Épica v3 inválida en ${relativePath}: ${detail}`);
+    throw new BacklogError('INVALID_EPIC', `Invalid v3 epic in ${relativePath}: ${detail}`);
   }
 
   const v3Data = validated.data;
@@ -209,7 +209,7 @@ export function migrateV3EpicToV4(rawContent: string, relativePath: string): str
 export const migration0004GenericRoles: BacklogMigration = {
   id: '0004-generic-roles',
   description:
-    'Migrar actores y campo agent a roles genéricos (role, owner/orchestrator/system/worker:<tier>, schemaVersion 4)',
+    'Migrate actors and the agent field to generic roles (role, owner/orchestrator/system/worker:<tier>, schemaVersion 4)',
 
   async run(ctx: MigrationContext): Promise<MigrationResult> {
     const { mainWorktreeDir } = ctx;
@@ -232,12 +232,12 @@ export const migration0004GenericRoles: BacklogMigration = {
       const detail = error instanceof Error ? error.message : String(error);
       throw new BacklogError(
         'INVALID_CONFIG',
-        `YAML inválido en ${LOOMWORK_CONFIG_FILE}: ${detail}`,
+        `Invalid YAML in ${LOOMWORK_CONFIG_FILE}: ${detail}`,
       );
     }
 
     if (!parsedRaw || typeof parsedRaw !== 'object' || Array.isArray(parsedRaw)) {
-      throw new BacklogError('INVALID_CONFIG', `Formato inválido en ${LOOMWORK_CONFIG_FILE}.`);
+      throw new BacklogError('INVALID_CONFIG', `Invalid format in ${LOOMWORK_CONFIG_FILE}.`);
     }
 
     const rawRecord = parsedRaw as Record<string, unknown>;
@@ -258,11 +258,11 @@ export const migration0004GenericRoles: BacklogMigration = {
       return {
         ...emptyMigrationResult(this.id, this.description),
         plan: [
-          `Actualizar ${LOOMWORK_CONFIG_FILE} de schemaVersion 3 a ${CURRENT_SCHEMA_VERSION} y eliminar fields.agents`,
-          `Migrar ${ticketFiles.length} ticket(s) y ${epicFiles.length} épica(s) a roles genéricos`,
+          `Update ${LOOMWORK_CONFIG_FILE} from schemaVersion 3 to ${CURRENT_SCHEMA_VERSION} and remove fields.agents`,
+          `Migrate ${ticketFiles.length} ticket(s) and ${epicFiles.length} epic(s) to generic roles`,
           pushSkipReason
-            ? `Omitir push de "${LOOMWORK_BRANCH}" (${pushSkipReason})`
-            : `Hacer push de "${LOOMWORK_BRANCH}" a origin`,
+            ? `Skip push of "${LOOMWORK_BRANCH}" (${pushSkipReason})`
+            : `Push "${LOOMWORK_BRANCH}" to origin`,
         ],
         pushSkippedReason: pushSkipReason,
       };
@@ -271,11 +271,11 @@ export const migration0004GenericRoles: BacklogMigration = {
     const v3Validation = BacklogConfigV3Schema.safeParse(parsedRaw);
     if (!v3Validation.success) {
       const detail = v3Validation.error.issues
-        .map((issue) => `${issue.path.join('.') || 'raíz'}: ${issue.message}`)
+        .map((issue) => `${issue.path.join('.') || 'root'}: ${issue.message}`)
         .join('; ');
       throw new BacklogError(
         'INVALID_CONFIG',
-        `Configuración v3 inválida en ${LOOMWORK_CONFIG_FILE}: ${detail}`,
+        `Invalid v3 configuration in ${LOOMWORK_CONFIG_FILE}: ${detail}`,
       );
     }
 
@@ -319,11 +319,11 @@ export const migration0004GenericRoles: BacklogMigration = {
     const pushSkipReason = resolvePushSkipReason(ctx, hasOrigin);
 
     const plan: string[] = [
-      `Actualizar ${LOOMWORK_CONFIG_FILE} de schemaVersion 3 a ${CURRENT_SCHEMA_VERSION} (eliminar fields.agents y usar owner/orchestrator/worker/system)`,
-      `Migrar ${fileChanges.length} fichero(s) de tickets y épicas a role/owner/orchestrator/system/worker:<tier>`,
+      `Update ${LOOMWORK_CONFIG_FILE} from schemaVersion 3 to ${CURRENT_SCHEMA_VERSION} (remove fields.agents and use owner/orchestrator/worker/system)`,
+      `Migrate ${fileChanges.length} ticket and epic file(s) to role/owner/orchestrator/system/worker:<tier>`,
       pushSkipReason
-        ? `Omitir push de "${LOOMWORK_BRANCH}" (${pushSkipReason})`
-        : `Hacer push de "${LOOMWORK_BRANCH}" a origin`,
+        ? `Skip push of "${LOOMWORK_BRANCH}" (${pushSkipReason})`
+        : `Push "${LOOMWORK_BRANCH}" to origin`,
     ];
 
     if (ctx.dryRun) {
@@ -348,9 +348,7 @@ export const migration0004GenericRoles: BacklogMigration = {
           ...fileChanges.map((change) => change.relativePath),
         ];
         await runMigrationGit(loomworkDir, ['add', '--', ...pathsToStage]);
-        const msg = formatBacklogCommitMessage(
-          'migrar actores a roles genéricos (schemaVersion 4)',
-        );
+        const msg = formatBacklogCommitMessage('migrate actors to generic roles (schemaVersion 4)');
         await runMigrationGit(loomworkDir, ['commit', '-m', msg]);
         commitSha = (await runMigrationGit(loomworkDir, ['rev-parse', 'HEAD'])).trim();
       },

@@ -8,7 +8,7 @@ export interface ShellCommandResult {
 }
 
 /**
- * Ejecuta un comando de shell en `cwd` capturando stdout y stderr combinados junto con su duración.
+ * Runs a shell command in `cwd`, capturing the combined stdout and stderr together with its duration.
  */
 export function runShellCommand(
   cwd: string,

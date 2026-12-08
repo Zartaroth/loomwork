@@ -48,7 +48,7 @@ function sampleSnapshot(): BacklogSnapshot {
     pendingDepsCount: 1,
     liveAgent: {
       state: 'working',
-      label: 'Trabajando',
+      label: 'Working',
       tone: 'accent',
       pulse: true,
       terminalId: 'term_1',
@@ -104,7 +104,7 @@ function sampleSnapshot(): BacklogSnapshot {
 }
 
 describe('adaptive views rendering', () => {
-  it('ofrece como filtro de área las áreas declaradas en la configuración del backlog', () => {
+  it('offers as area filter the areas declared in the backlog configuration', () => {
     const state = createInitialPanelState({ surface: 'panel', viewportWidth: 960 });
     state.loading = false;
     const snapshot = sampleSnapshot();
@@ -119,7 +119,7 @@ describe('adaptive views rendering', () => {
     expect(html).not.toContain('<option value="portal"');
   });
 
-  it('renderiza lista compacta agrupada y filtros plegados cuando el panel es estrecho', () => {
+  it('renders a compact grouped list and collapsed filters when the panel is narrow', () => {
     const state = createInitialPanelState({ surface: 'panel', viewportWidth: 420 });
     state.loading = false;
     state.snapshot = sampleSnapshot();
@@ -131,10 +131,10 @@ describe('adaptive views rendering', () => {
     expect(html).toContain('class="compact-list"');
     expect(html).toContain('class="list-row prio-alta"');
     expect(html).toContain('FIV-0001');
-    expect(html).toContain('Trabajando');
+    expect(html).toContain('Working');
     expect(html).toContain('#42 · Abierto');
     expect(html).toContain('1 dep.');
-    // Descartado está plegado por defecto, así que FIV-0002 no se pinta hasta expandir
+    // Discarded is collapsed by default, so FIV-0002 is not rendered until expanded
     expect(html).not.toContain('Ticket descartado de ejemplo');
 
     state.compactFiltersOpen = true;
@@ -144,7 +144,7 @@ describe('adaptive views rendering', () => {
     expect(expandedHtml).toContain('Ticket descartado de ejemplo');
   });
 
-  it('renderiza kanban con botón abrir en grande en panel ancho y sin él en el editor', () => {
+  it('renders the kanban with an open-large button in a wide panel and without it in the editor', () => {
     const panelWide = createInitialPanelState({ surface: 'panel', viewportWidth: 960 });
     panelWide.loading = false;
     panelWide.snapshot = sampleSnapshot();
@@ -160,18 +160,18 @@ describe('adaptive views rendering', () => {
     expect(editorHtml).not.toContain('id="btn-open-board"');
   });
 
-  it('abre el detalle desde una fila seleccionada y respeta grupos plegados en navegación', () => {
+  it('opens the detail from a selected row and respects collapsed groups in navigation', () => {
     const state = createInitialPanelState({ surface: 'panel', viewportWidth: 420 });
     state.loading = false;
     state.snapshot = sampleSnapshot();
     state.selectedTicketId = 'FIV-0001';
 
     const drawerHtml = renderDetailDrawerHtml(state);
-    expect(drawerHtml).toContain('Detalle del ticket FIV-0001');
+    expect(drawerHtml).toContain('Ticket detail FIV-0001');
     expect(drawerHtml).toContain('id="btn-back-to-list"');
-    expect(drawerHtml).toContain('Volver a la lista');
+    expect(drawerHtml).toContain('Back to list');
 
-    // En el editor, el drawer no se abre salvo respaldo explícito
+    // In the editor, the drawer does not open unless explicitly requested
     const editorState = createInitialPanelState({ surface: 'editor', viewportWidth: 1600 });
     editorState.loading = false;
     editorState.snapshot = sampleSnapshot();
@@ -179,7 +179,7 @@ describe('adaptive views rendering', () => {
     expect(renderDetailDrawerHtml(editorState)).toBe('');
 
     editorState.editorFallbackDrawerOpen = true;
-    expect(renderDetailDrawerHtml(editorState)).toContain('Detalle del ticket FIV-0001');
+    expect(renderDetailDrawerHtml(editorState)).toContain('Ticket detail FIV-0001');
     expect(renderDetailDrawerHtml(editorState)).not.toContain('id="btn-back-to-list"');
 
     const grouped = groupTicketsByStatus(state.snapshot.tickets);
@@ -192,7 +192,7 @@ describe('adaptive views rendering', () => {
     ).toEqual(['FIV-0001']);
   });
 
-  it('un panel recién montado con una selección vieja en storage muestra la lista y conserva filtros y grupos plegados', () => {
+  it('a newly mounted panel with an old selection in storage shows the list and keeps filters and collapsed groups', () => {
     const state = createInitialPanelState({ surface: 'panel', viewportWidth: 420 });
     state.loading = false;
     state.snapshot = sampleSnapshot();
@@ -222,11 +222,11 @@ describe('adaptive views rendering', () => {
 
     const html = renderBoardHtml(state);
     expect(html).toContain('class="compact-list"');
-    // El grupo en-curso está plegado desde storage, así que su fila no se muestra
+    // The in-progress group is collapsed from storage, so its row is not shown
     expect(html).not.toContain('Implementar vistas adaptables del plugin');
   });
 
-  it('muestra las cuatro secciones en el detalle, Plan con progreso 3/5 y checkboxes solo lectura, y Log como timeline', () => {
+  it('shows the four sections in the detail, Plan with 3/5 progress and read-only checkboxes, and Log as a timeline', () => {
     const state = createInitialPanelState({ surface: 'panel', viewportWidth: 1000 });
     state.loading = false;
     state.snapshot = sampleSnapshot();
@@ -256,7 +256,7 @@ describe('adaptive views rendering', () => {
     expect(specBlockMatch?.[1]).not.toContain('disabled');
   });
 
-  it('muestra el chip de épica en la tarjeta y el id y título de la épica en el detalle', () => {
+  it('shows the epic chip on the card and the epic id and title in the detail', () => {
     const state = createInitialPanelState({ surface: 'panel', viewportWidth: 960 });
     state.loading = false;
     const snapshot = sampleSnapshot();
@@ -275,7 +275,7 @@ describe('adaptive views rendering', () => {
     expect(drawerHtml).toContain('Core epics support');
   });
 
-  it('muestra roles en tarjetas y detalle con tool/modelo del roster como tooltip', () => {
+  it('shows roles on cards and in the detail, with the roster tool/model as a tooltip', () => {
     const state = createInitialPanelState({ surface: 'panel', viewportWidth: 1200 });
     state.loading = false;
     const snapshot = sampleSnapshot();
@@ -298,12 +298,12 @@ describe('adaptive views rendering', () => {
     expect(boardHtml).toContain('<option value="reviewer"');
     expect(boardHtml).toContain('>Reviewer<');
     expect(boardHtml).toContain(
-      'title="Rol: reviewer (claude · claude-sonnet-5-5 · effort: high)"',
+      'title="Role: reviewer (claude · claude-sonnet-5-5 · effort: high)"',
     );
 
     state.selectedTicketId = 'FIV-0001';
     const drawerHtml = renderDetailDrawerHtml(state);
     expect(drawerHtml).toContain('Reviewer');
-    expect(drawerHtml).toContain('Rol: reviewer (claude · claude-sonnet-5-5 · effort: high)');
+    expect(drawerHtml).toContain('Role: reviewer (claude · claude-sonnet-5-5 · effort: high)');
   });
 });

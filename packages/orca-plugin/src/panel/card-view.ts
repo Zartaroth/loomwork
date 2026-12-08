@@ -19,19 +19,19 @@ export function getColumnDropEvaluation(
 ): { allowed: boolean; reason: string; spec?: AllowedTransitionOption['spec'] } {
   const fromStatus = draggedCard.frontmatter.status;
   if (fromStatus === targetStatus) {
-    return { allowed: false, reason: 'El ticket ya está en esta columna.' };
+    return { allowed: false, reason: 'The ticket is already in this column.' };
   }
   const match = draggedCard.allowedTransitions.find((item) => item.to === targetStatus);
   if (!match) {
     return {
       allowed: false,
-      reason: `Transición no permitida por la máquina de estados: "${fromStatus}" → "${targetStatus}".`,
+      reason: `Transition not allowed by the state machine: "${fromStatus}" → "${targetStatus}".`,
     };
   }
   if (!match.allowed) {
     return {
       allowed: false,
-      reason: match.reason ?? 'Transición no permitida por el núcleo.',
+      reason: match.reason ?? 'Transition not allowed by the core.',
       spec: match.spec,
     };
   }
@@ -60,7 +60,7 @@ function buildTicketBadges(
     : '';
 
   const criticalBadge = isCardCritical(card, state.snapshot?.config)
-    ? `<span class="chip chip-critical" title="Ticket crítico: requiere tester separado (solver → red → builder)">Crítico</span>`
+    ? `<span class="chip chip-critical" title="Critical ticket: requires a separate tester (solver → red → builder)">Critical</span>`
     : '';
 
   const epicSummary = fm.epic ? state.snapshot?.epics?.find((e) => e.id === fm.epic) : undefined;
@@ -74,9 +74,9 @@ function buildTicketBadges(
 
   const depsBadge =
     card.pendingDepsCount > 0
-      ? `<span class="chip chip-deps-pending" title="Dependencias pendientes de finalizar">${card.pendingDepsCount} dep.</span>`
+      ? `<span class="chip chip-deps-pending" title="Dependencies not finished yet">${card.pendingDepsCount} dep.</span>`
       : fm.deps.length > 0
-        ? `<span class="chip chip-deps-ok" title="Todas las dependencias están hechas">${fm.deps.length} dep. ✓</span>`
+        ? `<span class="chip chip-deps-ok" title="All dependencies are done">${fm.deps.length} dep. ✓</span>`
         : '';
 
   const areasHtml = fm.area
@@ -94,7 +94,7 @@ function buildTicketBadges(
   };
 }
 
-/** Determina si la tarjeta corresponde a un ticket crítico según `critical` y `tdd.criticalAreas`. */
+/** Tells whether the card is a critical ticket according to `critical` and `tdd.criticalAreas`. */
 export function isCardCritical(card: TicketCardDto, config?: BacklogConfig | null): boolean {
   const fm = card.frontmatter;
   if (fm.critical === true) {
@@ -110,7 +110,7 @@ export function isCardCritical(card: TicketCardDto, config?: BacklogConfig | nul
   return fm.area.some((area) => criticalAreas.includes(area));
 }
 
-/** Reglas de la Definition of Ready que incumple un ticket en `ready` (vacío si no aplica). */
+/** Definition of Ready rules a ticket in `ready` does not meet (empty if not applicable). */
 export function failingDorRules(card: TicketCardDto): string[] {
   if (card.frontmatter.status !== 'ready' || !card.dor || card.dor.ready) {
     return [];

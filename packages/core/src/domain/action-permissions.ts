@@ -1,7 +1,7 @@
 import type { ActorRole, HistoryAction } from './types.ts';
 
 /**
- * Acciones de la matriz declarativa de roles (§4.4).
+ * Actions of the declarative role matrix (§4.4).
  */
 export type BacklogAction =
   | 'create'
@@ -36,7 +36,7 @@ export type BacklogAction =
   | 'config-set';
 
 /**
- * Regla declarativa de permiso para una acción.
+ * Declarative permission rule for an action.
  */
 export interface ActionPermissionSpec {
   readonly action: BacklogAction;
@@ -46,44 +46,44 @@ export interface ActionPermissionSpec {
 }
 
 /**
- * Matriz declarativa de permisos por acción (§4.4).
+ * Declarative permission matrix per action (§4.4).
  */
 export const ACTION_PERMISSIONS: Readonly<Record<BacklogAction, ActionPermissionSpec>> = {
   create: {
     action: 'create',
     allowedRoles: ['owner', 'orchestrator'],
     workerRequiresOwnTicket: false,
-    description: 'Crear un ticket en estado backlog',
+    description: 'Create a ticket in status backlog',
   },
   propose: {
     action: 'propose',
     allowedRoles: ['owner', 'orchestrator', 'worker'],
     workerRequiresOwnTicket: true,
-    description: 'Proponer un ticket nuevo con parent (worker: solo su propio ticket)',
+    description: 'Propose a new ticket with a parent (worker: only its own ticket)',
   },
   approve: {
     action: 'approve',
     allowedRoles: ['owner', 'orchestrator'],
     workerRequiresOwnTicket: false,
-    description: 'Aprobar una propuesta (proposed → backlog)',
+    description: 'Approve a proposal (proposed → backlog)',
   },
   reject: {
     action: 'reject',
     allowedRoles: ['owner', 'orchestrator'],
     workerRequiresOwnTicket: false,
-    description: 'Rechazar una propuesta (proposed → discarded)',
+    description: 'Reject a proposal (proposed → discarded)',
   },
   edit: {
     action: 'edit',
     allowedRoles: ['owner', 'orchestrator'],
     workerRequiresOwnTicket: false,
-    description: 'Editar spec, campos, prioridad o dependencias',
+    description: 'Edit spec, fields, priority or dependencies',
   },
   assign: {
     action: 'assign',
     allowedRoles: ['owner', 'orchestrator'],
     workerRequiresOwnTicket: false,
-    description: 'Asignar rol/worktree y dispatch de Orca',
+    description: 'Assign role/worktree and Orca dispatch',
   },
   start: {
     action: 'start',
@@ -95,7 +95,7 @@ export const ACTION_PERMISSIONS: Readonly<Record<BacklogAction, ActionPermission
     action: 'plan-submit',
     allowedRoles: ['owner', 'orchestrator', 'worker'],
     workerRequiresOwnTicket: true,
-    description: 'Enviar plan (planning → plan-review para L/XL o → in-progress para S/M)',
+    description: 'Submit plan (planning → plan-review for L/XL or → in-progress for S/M)',
   },
   'plan-approve': {
     action: 'plan-approve',
@@ -107,13 +107,13 @@ export const ACTION_PERMISSIONS: Readonly<Record<BacklogAction, ActionPermission
     action: 'plan-reject',
     allowedRoles: ['owner', 'orchestrator'],
     workerRequiresOwnTicket: false,
-    description: 'Rechazar plan con motivo (plan-review → planning)',
+    description: 'Reject plan with a reason (plan-review → planning)',
   },
   block: {
     action: 'block',
     allowedRoles: ['owner', 'orchestrator', 'worker'],
     workerRequiresOwnTicket: true,
-    description: 'Bloquear un ticket con motivo (in-progress → blocked)',
+    description: 'Block a ticket with a reason (in-progress → blocked)',
   },
   unblock: {
     action: 'unblock',
@@ -125,109 +125,109 @@ export const ACTION_PERMISSIONS: Readonly<Record<BacklogAction, ActionPermission
     action: 'review',
     allowedRoles: ['owner', 'orchestrator', 'worker'],
     workerRequiresOwnTicket: true,
-    description: 'Enviar un ticket a revisión con PR (in-progress → in-review)',
+    description: 'Send a ticket to review with a PR (in-progress → in-review)',
   },
   'request-changes': {
     action: 'request-changes',
     allowedRoles: ['owner', 'orchestrator'],
     workerRequiresOwnTicket: false,
-    description: 'Solicitar cambios en revisión (in-review → in-progress)',
+    description: 'Request changes in review (in-review → in-progress)',
   },
   complete: {
     action: 'complete',
     allowedRoles: ['owner', 'system'],
     workerRequiresOwnTicket: false,
-    description: 'Marcar un ticket como hecho (in-review/in-progress → done)',
+    description: 'Mark a ticket as done (in-review/in-progress → done)',
   },
   discard: {
     action: 'discard',
     allowedRoles: ['owner', 'orchestrator'],
     workerRequiresOwnTicket: false,
-    description: 'Descartar un ticket con motivo (→ discarded)',
+    description: 'Discard a ticket with a reason (→ discarded)',
   },
   reopen: {
     action: 'reopen',
     allowedRoles: ['owner', 'orchestrator'],
     workerRequiresOwnTicket: false,
-    description: 'Reabrir un ticket descartado con motivo (discarded → backlog)',
+    description: 'Reopen a discarded ticket with a reason (discarded → backlog)',
   },
   unassign: {
     action: 'unassign',
     allowedRoles: ['owner', 'orchestrator'],
     workerRequiresOwnTicket: false,
-    description: 'Devolver a ready con motivo y borrar asignación',
+    description: 'Return to ready with a reason and clear the assignment',
   },
   comment: {
     action: 'comment',
     allowedRoles: ['owner', 'orchestrator', 'worker'],
     workerRequiresOwnTicket: true,
-    description: 'Alias de log: añadir una entrada al Log del ticket',
+    description: 'Log alias: add an entry to the ticket Log',
   },
   plan: {
     action: 'plan',
     allowedRoles: ['owner', 'orchestrator', 'worker'],
     workerRequiresOwnTicket: true,
-    description: 'Escribir o sustituir el Plan del ticket',
+    description: 'Write or replace the ticket Plan',
   },
   task: {
     action: 'task',
     allowedRoles: ['owner', 'orchestrator', 'worker'],
     workerRequiresOwnTicket: true,
-    description: 'Marcar o desmarcar una tarea del Plan',
+    description: 'Check or uncheck a task of the Plan',
   },
   log: {
     action: 'log',
     allowedRoles: ['owner', 'orchestrator', 'worker'],
     workerRequiresOwnTicket: true,
-    description: 'Añadir una entrada al Log del ticket',
+    description: 'Add an entry to the ticket Log',
   },
   report: {
     action: 'report',
     allowedRoles: ['owner', 'orchestrator', 'worker'],
     workerRequiresOwnTicket: true,
-    description: 'Escribir o sustituir la parte libre del Report del ticket',
+    description: 'Write or replace the free part of the ticket Report',
   },
   test: {
     action: 'test',
     allowedRoles: ['owner', 'orchestrator', 'worker'],
     workerRequiresOwnTicket: true,
-    description: 'Ejecutar los tests afectados del ticket con salida compacta',
+    description: 'Run the affected tests of the ticket with compact output',
   },
   red: {
     action: 'red',
     allowedRoles: ['owner', 'orchestrator', 'worker'],
     workerRequiresOwnTicket: true,
-    description: 'Registrar el commit red y los tests del contrato del ticket',
+    description: 'Record the red commit and the contract tests of the ticket',
   },
   verify: {
     action: 'verify',
     allowedRoles: ['owner', 'orchestrator', 'worker'],
     workerRequiresOwnTicket: true,
-    description: 'Verificar el bloqueo de los tests del contrato frente al commit red',
+    description: 'Verify the lock of the contract tests against the red commit',
   },
   'unlock-test': {
     action: 'unlock-test',
     allowedRoles: ['owner', 'orchestrator'],
     workerRequiresOwnTicket: false,
-    description: 'Desbloquear un test del contrato con motivo (solo Orchestrator/Owner)',
+    description: 'Unlock a contract test with a reason (Orchestrator/Owner only)',
   },
   epic: {
     action: 'epic',
     allowedRoles: ['owner', 'orchestrator'],
     workerRequiresOwnTicket: false,
-    description: 'Gestionar épicas (create, edit, list, show, close, discard, reopen)',
+    description: 'Manage epics (create, edit, list, show, close, discard, reopen)',
   },
   'ticket-epic': {
     action: 'ticket-epic',
     allowedRoles: ['owner', 'orchestrator'],
     workerRequiresOwnTicket: false,
-    description: 'Asignar o modificar la épica de un ticket (--epic)',
+    description: 'Assign or change the epic of a ticket (--epic)',
   },
   'config-set': {
     action: 'config-set',
     allowedRoles: ['owner', 'orchestrator'],
     workerRequiresOwnTicket: false,
-    description: 'Modificar una clave de configuración en loomwork.yaml',
+    description: 'Change a configuration key in loomwork.yaml',
   },
 };
 

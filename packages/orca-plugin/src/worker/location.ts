@@ -51,7 +51,7 @@ async function resolveFromCandidatePath(candidatePath: string): Promise<{
 }
 
 /**
- * Localiza `.loomwork/` desde el ajuste `backlogPath` o desde el workspace activo de Orca.
+ * Locates `.loomwork/` from the `backlogPath` setting or from the active Orca workspace.
  */
 export async function locateBacklog(
   orca: OrcaWorkerApi,
@@ -81,7 +81,7 @@ export async function locateBacklog(
       backlogDir: null,
       mainWorktreeDir: null,
       source: 'setting',
-      errorMessage: `No se encontró un backlog inicializado (${LOOMWORK_CONFIG_FILE}) en la ruta configurada: "${settingPath}".`,
+      errorMessage: `No initialized backlog (${LOOMWORK_CONFIG_FILE}) was found at the configured path: "${settingPath}".`,
     };
   }
 
@@ -126,7 +126,7 @@ export async function locateBacklog(
 }
 
 /**
- * Vigila `.loomwork/` y `.loomwork/tickets/` para redibujar cuando una CLI externa cambia algo.
+ * Watches `.loomwork/` and `.loomwork/tickets/` to redraw when an external CLI changes something.
  */
 export class BacklogDirectoryWatcher {
   private watchedDir: string | null = null;
@@ -173,7 +173,7 @@ export class BacklogDirectoryWatcher {
     try {
       this.watchers.push(watch(backlogDir, { persistent: false }, scheduleRefresh));
     } catch {
-      // Ignorar si el SO no soporta watch en la ruta temporal
+      // Ignore if the OS does not support watch on the temporary path
     }
 
     const ticketsDir = path.join(backlogDir, 'tickets');
@@ -181,7 +181,7 @@ export class BacklogDirectoryWatcher {
       try {
         this.watchers.push(watch(ticketsDir, { persistent: false }, scheduleRefresh));
       } catch {
-        // Ignorar errores de watcher secundario
+        // Ignore errors from the secondary watcher
       }
     }
   }

@@ -21,7 +21,7 @@ import type {
 } from './port.ts';
 
 export const NO_PHASE_OPTION = 'Sin fase';
-
+// Spanish on purpose: GitHub Project field and option names (incl. NO_PHASE_OPTION); renaming creates new remote fields/options.
 export const PROJECT_FIELD_NAMES = {
   estado: 'Estado',
   fase: 'Fase',
@@ -101,7 +101,7 @@ function resolveConfiguredRoles(config: BacklogConfig): string[] {
   return keys;
 }
 
-/** Título del GitHub Project: `github.projectTitle` o `<project.name> · Backlog`. */
+/** GitHub Project title: `github.projectTitle` or `<project.name> · Backlog`. */
 export function resolveGithubProjectTitle(config: BacklogConfig): string {
   return config.github.projectTitle ?? `${config.project.name} · Backlog`;
 }
@@ -142,9 +142,9 @@ export function formatIssueBody(ticket: Ticket, owner: string, repo: string): st
   const id = ticket.frontmatter.id;
   const fileUrl = `https://github.com/${owner}/${repo}/blob/backlog/tickets/${id}.md`;
   const header = [
-    `> **Espejo de solo lectura del backlog (\`${id}\`).**`,
-    `> Este issue se edita únicamente desde [\`tickets/${id}.md\`](${fileUrl}) en la rama \`backlog\`.`,
-    `> Cualquier cambio hecho directamente en GitHub se sobrescribirá en la próxima sincronización.`,
+    `> **Read-only mirror of the backlog (\`${id}\`).**`,
+    `> This issue is edited only from [\`tickets/${id}.md\`](${fileUrl}) on the \`backlog\` branch.`,
+    `> Any change made directly on GitHub will be overwritten on the next sync.`,
   ].join('\n');
 
   const spec = ticket.sections.spec.replace(/\r\n/g, '\n').trim();
@@ -169,7 +169,7 @@ export function buildExpectedRepoLabels(config: BacklogConfig): GitHubLabel[] {
     labels.push({
       name: `tipo:${type}`,
       color: TYPE_LABEL_COLORS[type],
-      description: `Tipo de ticket: ${type}`,
+      description: `Ticket type: ${type}`,
     });
   }
 
@@ -177,7 +177,7 @@ export function buildExpectedRepoLabels(config: BacklogConfig): GitHubLabel[] {
     labels.push({
       name: `area:${area}`,
       color: 'ededed',
-      description: `Área del monorepo: ${area}`,
+      description: `Monorepo area: ${area}`,
     });
   }
 
@@ -185,7 +185,7 @@ export function buildExpectedRepoLabels(config: BacklogConfig): GitHubLabel[] {
     labels.push({
       name: `role:${role}`,
       color: ROLE_LABEL_COLORS[role] ?? '6e7781',
-      description: `Rol asignado: ${role}`,
+      description: `Assigned role: ${role}`,
     });
   }
 
@@ -237,7 +237,7 @@ export function buildExpectedProjectFieldSpecs(config: BacklogConfig): ProjectFi
     {
       name: NO_PHASE_OPTION,
       color: 'GRAY',
-      description: 'Tickets sin fase asignada',
+      description: 'Tickets without an assigned phase',
     },
   ];
 
@@ -245,14 +245,14 @@ export function buildExpectedProjectFieldSpecs(config: BacklogConfig): ProjectFi
     (role) => ({
       name: role,
       color: ROLE_OPTION_COLORS[role] ?? 'GRAY',
-      description: `Rol ${role}`,
+      description: `Role ${role}`,
     }),
   );
 
   const sizeOptions: GitHubSingleSelectOptionInput[] = config.fields.sizes.map((s) => ({
     name: s,
     color: SIZE_OPTION_COLORS[s],
-    description: `Tamaño ${s}`,
+    description: `Size ${s}`,
   }));
 
   const priorityOptions: GitHubSingleSelectOptionInput[] = config.fields.priorities.map((p) => ({

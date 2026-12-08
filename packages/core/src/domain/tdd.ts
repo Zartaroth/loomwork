@@ -63,7 +63,7 @@ function cloneChecksMap(checks: Record<string, string[]> | undefined): Record<st
 }
 
 /**
- * Resuelve la sección `tdd` de `loomwork.yaml` aplicando los valores por defecto de §9.3 y §9.5.
+ * Resolves the `tdd` section of `loomwork.yaml` applying the defaults of §9.3 and §9.5.
  */
 export function resolveTddConfig(config: Pick<BacklogConfig, 'tdd'>): TddConfig {
   const input = config.tdd ?? {};
@@ -89,7 +89,7 @@ export function resolveTddConfig(config: Pick<BacklogConfig, 'tdd'>): TddConfig 
 }
 
 /**
- * Devuelve la política TDD efectiva para un tipo y tamaño concretos.
+ * Returns the effective TDD policy for a given type and size.
  */
 export function resolveTicketTddPolicy(
   type: TicketType,
@@ -135,7 +135,7 @@ export function cloneTddConfigInput(tdd: TddConfigInput): TddConfigInput {
 const SAFE_SHELL_TOKEN_REGEX = /^[A-Za-z0-9_./:-]+$/;
 
 /**
- * Envuelve entre comillas simples POSIX un argumento si contiene espacios o caracteres especiales.
+ * Wraps an argument in POSIX single quotes if it contains spaces or special characters.
  */
 export function quoteShellArg(arg: string): string {
   if (SAFE_SHELL_TOKEN_REGEX.test(arg)) {
@@ -145,7 +145,7 @@ export function quoteShellArg(arg: string): string {
 }
 
 /**
- * Sustituye los marcadores `{base}` y `{files}` en una plantilla de comando de `tdd`.
+ * Replaces the `{base}` and `{files}` markers in a `tdd` command template.
  */
 export function substituteCommandPlaceholders(
   template: string,
@@ -163,7 +163,7 @@ export function substituteCommandPlaceholders(
 }
 
 /**
- * Recoge en orden los comandos de `tdd.checks` para las áreas del ticket, sin repetir duplicados.
+ * Collects in order the `tdd.checks` commands for the areas of the ticket, without duplicates.
  */
 export function resolveAreaChecks(
   areas: readonly string[],
@@ -185,7 +185,7 @@ export function resolveAreaChecks(
 const REGEX_META_CHARS = /[.+^${}()|[\]\\]/g;
 
 /**
- * Convierte un patrón glob POSIX (con `*`, `**`, `?`) en una expresión regular.
+ * Converts a POSIX glob pattern (with `*`, `**`, `?`) into a regular expression.
  */
 export function globToRegExp(pattern: string): RegExp {
   const normalized = pattern.replace(/\\/g, '/').replace(/^\.\//, '');
@@ -216,7 +216,7 @@ export function globToRegExp(pattern: string): RegExp {
 }
 
 /**
- * Comprueba si `filePath` (relativo a la raíz del repo) coincide con alguno de `patterns`.
+ * Checks whether `filePath` (relative to the repo root) matches any of `patterns`.
  */
 export function matchesTestFilePatterns(filePath: string, patterns: readonly string[]): boolean {
   const normalized = filePath.replace(/\\/g, '/').replace(/^\.\//, '');
@@ -230,7 +230,7 @@ export interface TicketCriticality {
 }
 
 /**
- * Evalúa si un ticket es crítico según `tdd.criticalAreas` y el override `ticket.critical` (§9.4).
+ * Evaluates whether a ticket is critical according to `tdd.criticalAreas` and the `ticket.critical` override (§9.4).
  */
 export function evaluateTicketCriticality(
   ticket: Pick<TicketFrontmatter, 'area' | 'critical'>,
@@ -268,8 +268,8 @@ export interface TddRedAuthor {
 }
 
 /**
- * Extrae el autor y dispatch del commit red; para el formato legado en cadena consulta
- * la última entrada `red` del historial (o devuelve autor desconocido si falta).
+ * Extracts the author and dispatch of the red commit; for the legacy string format it looks at
+ * the last `red` history entry (or returns an unknown author if it is missing).
  */
 export function resolveTddRedAuthor(
   ticket: Pick<TicketFrontmatter, 'tdd' | 'history'>,

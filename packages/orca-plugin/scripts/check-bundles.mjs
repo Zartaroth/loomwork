@@ -14,20 +14,20 @@ try {
     const freshPath = path.join(tempDir, relPath);
 
     if (!existsSync(versionedPath)) {
-      staleFiles.push(`${relPath} (no existe en el árbol versionado)`);
+      staleFiles.push(`${relPath} (does not exist in the versioned tree)`);
       continue;
     }
 
     const versionedBytes = readFileSync(versionedPath);
     const freshBytes = readFileSync(freshPath);
     if (!versionedBytes.equals(freshBytes)) {
-      staleFiles.push(`${relPath} (desactualizado respecto a las fuentes)`);
+      staleFiles.push(`${relPath} (out of date with the sources)`);
     }
   }
 
   if (staleFiles.length > 0) {
     console.error(
-      `Los artefactos empaquetados de @loomwork/orca-plugin no coinciden con las fuentes:\n` +
+      `The packaged artifacts of @loomwork/orca-plugin do not match the sources:\n` +
         staleFiles.map((item) => `  - ${item}`).join('\n') +
         `\nEjecuta: pnpm --filter @loomwork/orca-plugin run build`,
     );

@@ -96,8 +96,8 @@ async function execCli(
   return { stdout: out.join(''), stderr: err.join(''), exitCode };
 }
 
-describe('CLI de épicas y --epic en tickets', () => {
-  it('ejecuta epic create/edit/list/show/close/reopen/discard y create/edit/list/show con --epic', async () => {
+describe('Epic CLI and --epic on tickets', () => {
+  it('runs epic create/edit/list/show/close/reopen/discard and create/edit/list/show with --epic', async () => {
     const repoDir = await createRepo();
     const bodyFile = path.join(repoDir, 'epic-body.md');
     await fs.writeFile(bodyFile, '## Goal\n\nShip CLI.\n', 'utf8');

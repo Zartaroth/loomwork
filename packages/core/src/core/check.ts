@@ -76,7 +76,7 @@ function detectDependencyCycles(ticketsById: ReadonlyMap<TicketId, Ticket>): Che
             issues.push({
               ticketId: id,
               code: 'DEPENDENCY_CYCLE',
-              message: `Ciclo de dependencias detectado: ${cycle.join(' → ')}.`,
+              message: `Dependency cycle detected: ${cycle.join(' → ')}.`,
             });
           }
         } else if (!depState && ticketsById.has(depId)) {
@@ -98,9 +98,9 @@ function detectDependencyCycles(ticketsById: ReadonlyMap<TicketId, Ticket>): Che
 }
 
 /**
- * Ejecuta todas las comprobaciones de integridad sobre `.backlog/`:
- * configuración, `next-id`, esquema de cada ticket, dependencias, ciclos,
- * regla `listo` y coherencia completa del historial.
+ * Runs all integrity checks over `.backlog/`:
+ * configuration, `next-id`, schema of each ticket, dependencies, cycles,
+ * the `ready` rule and full consistency of the history.
  */
 export async function runBacklogCheck(backlogDir: string): Promise<CheckResult> {
   const issues: CheckIssue[] = [];
@@ -154,7 +154,7 @@ export async function runBacklogCheck(backlogDir: string): Promise<CheckResult> 
       issues.push({
         ticketId: parsed.frontmatter.id,
         code: 'FILENAME_MISMATCH',
-        message: `El fichero "${file.relativePath}" contiene el id "${parsed.frontmatter.id}", debería llamarse "${expectedName}".`,
+        message: `File "${file.relativePath}" contains the id "${parsed.frontmatter.id}", but it should be named "${expectedName}".`,
       });
     }
 
@@ -186,7 +186,7 @@ export async function runBacklogCheck(backlogDir: string): Promise<CheckResult> 
     issues.push({
       ticketId: null,
       code: 'INVALID_NEXT_ID',
-      message: `El contador next-id (${nextIdNum}) es menor o igual que el mayor id existente (${maxNumericId}).`,
+      message: `The next-id counter (${nextIdNum}) is less than or equal to the highest existing id (${maxNumericId}).`,
     });
   }
 
@@ -198,13 +198,13 @@ export async function runBacklogCheck(backlogDir: string): Promise<CheckResult> 
         issues.push({
           ticketId: fm.id,
           code: 'SELF_DEPENDENCY',
-          message: `${fm.id}: no puede ser parent de sí mismo.`,
+          message: `${fm.id}: cannot be its own parent.`,
         });
       } else if (!ticketsById.has(fm.parent)) {
         issues.push({
           ticketId: fm.id,
           code: 'MISSING_PARENT',
-          message: `${fm.id}: el ticket parent "${fm.parent}" no existe.`,
+          message: `${fm.id}: parent ticket "${fm.parent}" does not exist.`,
         });
       }
     }
@@ -214,13 +214,13 @@ export async function runBacklogCheck(backlogDir: string): Promise<CheckResult> 
         issues.push({
           ticketId: fm.id,
           code: 'SELF_DEPENDENCY',
-          message: `${fm.id}: no puede depender de sí mismo.`,
+          message: `${fm.id}: cannot depend on itself.`,
         });
       } else if (!ticketsById.has(depId)) {
         issues.push({
           ticketId: fm.id,
           code: 'MISSING_DEPENDENCY',
-          message: `${fm.id}: la dependencia "${depId}" no existe.`,
+          message: `${fm.id}: dependency "${depId}" does not exist.`,
         });
       } else if (fm.status === 'ready') {
         const dep = ticketsById.get(depId);
@@ -228,7 +228,7 @@ export async function runBacklogCheck(backlogDir: string): Promise<CheckResult> 
           issues.push({
             ticketId: fm.id,
             code: 'UNMET_READY_DEPENDENCY',
-            message: `${fm.id}: está en "ready" pero su dependencia ${depId} está en "${dep.frontmatter.status}" (debe estar en "done").`,
+            message: `${fm.id}: is in "ready" but its dependency ${depId} is in "${dep.frontmatter.status}" (it must be in "done").`,
           });
         }
       }

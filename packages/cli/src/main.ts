@@ -34,7 +34,7 @@ function formatErrorMessage(error: unknown): { code: string; message: string } {
     const detail = error.issues
       .map((issue) => `${issue.path.join('.') || 'valor'}: ${issue.message}`)
       .join('; ');
-    return { code: 'VALIDATION_ERROR', message: `Valor inválido: ${detail}` };
+    return { code: 'VALIDATION_ERROR', message: `Invalid value: ${detail}` };
   }
   if (error instanceof Error) {
     return { code: 'UNEXPECTED_ERROR', message: error.message };

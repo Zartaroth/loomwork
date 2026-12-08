@@ -18,6 +18,7 @@ import type {
   TicketFrontmatter,
   VerifyContractResult,
 } from '@loomwork/core';
+import { getFieldLabels } from '@loomwork/core';
 import {
   TICKET_STATUSES,
   formatRunDuration,
@@ -50,15 +51,17 @@ export function formatTicketDetail(
   ticket: Ticket,
   epicSummary?: { id: EpicId; title: string } | null,
   criticality?: TicketCriticality | null,
+  language?: string | null,
 ): string {
   const fm = ticket.frontmatter;
+  const L = getFieldLabels(language);
   const epicLabel = fm.epic
-    ? `${fm.epic} — ${epicSummary ? epicSummary.title : '(no encontrada)'}`
-    : 'ninguna';
+    ? `${fm.epic} — ${epicSummary ? epicSummary.title : L.notFound}`
+    : L.none;
   const criticalLine = criticality?.critical
-    ? `Crítico: sí (${criticality.source === 'ticket-override' ? 'campo critical: true' : `área crítica: ${criticality.matchedAreas.join(', ')}`})`
+    ? `${L.critical}: yes (${criticality.source === 'ticket-override' ? 'critical: true field' : `critical area: ${criticality.matchedAreas.join(', ')}`})`
     : fm.critical === false && (criticality?.matchedAreas.length ?? 0) > 0
-      ? `Crítico: no (critical: false anula ${criticality!.matchedAreas.join(', ')})`
+      ? `${L.critical}: no (critical: false overrides ${criticality!.matchedAreas.join(', ')})`
       : null;
   const tddRedLine = fm.tdd
     ? (() => {
@@ -66,26 +69,26 @@ export function formatTicketDetail(
         const redAuthor =
           typeof fm.tdd.red === 'string'
             ? ''
-            : ` por ${fm.tdd.red.by}${fm.tdd.red.dispatch ? ` (${fm.tdd.red.dispatch})` : ''}`;
+            : ` ${L.by} ${fm.tdd.red.by}${fm.tdd.red.dispatch ? ` (${fm.tdd.red.dispatch})` : ''}`;
         const verifyLabel = fm.tdd.verified
           ? `${fm.tdd.verified.ok ? 'ok' : 'flagged'} (${fm.tdd.verified.at})`
-          : 'pendiente';
+          : 'pending';
         return `TDD: red ${redSha}${redAuthor} (${fm.tdd.tests.length} test(s)) | verify: ${verifyLabel}`;
       })()
     : null;
   const lines: string[] = [
     `${fm.id}: ${fm.title}`,
-    `Estado: ${fm.status} | Tipo: ${fm.type} | Fase: ${fm.phase ?? 'sin fase'} | Tamaño: ${fm.size} | Prioridad: ${fm.priority}`,
-    `Épica: ${epicLabel}`,
-    `Rol: ${fm.role} | Área: ${fm.area.length > 0 ? fm.area.join(', ') : 'ninguna'}`,
+    `${L.status}: ${fm.status} | ${L.type}: ${fm.type} | ${L.phase}: ${fm.phase ?? L.noPhase} | ${L.size}: ${fm.size} | ${L.priority}: ${fm.priority}`,
+    `${L.epic}: ${epicLabel}`,
+    `${L.role}: ${fm.role} | ${L.area}: ${fm.area.length > 0 ? fm.area.join(', ') : L.none}`,
     ...(criticalLine ? [criticalLine] : []),
-    `Dependencias: ${fm.deps.length > 0 ? fm.deps.join(', ') : 'ninguna'} | Parent: ${fm.parent ?? 'ninguno'}`,
-    `Asignado: ${fm.assignee ? `${fm.assignee.dispatch ?? '-'} (sesión ${fm.assignee.session ?? '-'}${fm.assignee.worktree ? `, worktree ${fm.assignee.worktree}` : ''})` : 'sin asignar'}`,
-    `Rama: ${fm.branch ?? '-'} | PR: ${fm.pr ?? '-'}`,
+    `${L.dependencies}: ${fm.deps.length > 0 ? fm.deps.join(', ') : L.none} | ${L.parent}: ${fm.parent ?? L.none}`,
+    `${L.assignee}: ${fm.assignee ? `${fm.assignee.dispatch ?? '-'} (session ${fm.assignee.session ?? '-'}${fm.assignee.worktree ? `, worktree ${fm.assignee.worktree}` : ''})` : L.unassigned}`,
+    `${L.branch}: ${fm.branch ?? '-'} | ${L.pr}: ${fm.pr ?? '-'}`,
     ...(tddRedLine ? [tddRedLine] : []),
-    `Creado: ${fm.created.at} por ${fm.created.by}`,
+    `${L.created}: ${fm.created.at} ${L.by} ${fm.created.by}`,
     '',
-    'Historial:',
+    `${L.history}:`,
     ...fm.history.map((h) => {
       const arrow = h.from && h.to ? ` ${h.from} → ${h.to}` : h.to ? ` → ${h.to}` : '';
       const reason = h.reason ? ` (${h.reason})` : '';
@@ -120,26 +123,27 @@ export function formatTicketDetail(
   return lines.join('\n');
 }
 
-export function formatBoard(summary: BoardSummary): string {
+export function formatBoard(summary: BoardSummary, language?: string | null): string {
+  const L = getFieldLabels(language);
   const header =
     summary.phase === 'all'
-      ? `Tablero completo (${summary.total} tickets)`
-      : `Tablero · Fase ${summary.phase} (${summary.total} tickets)`;
+      ? `${L.fullBoard} (${summary.total} tickets)`
+      : `${L.boardPhase} ${summary.phase} (${summary.total} tickets)`;
   const lines = [
     header,
     '='.repeat(header.length),
-    `WIP ${summary.wip.active}/${summary.wip.maxActive} (max ${summary.wip.maxActivePerActor} per actor)`,
+    `${L.wip} ${summary.wip.active}/${summary.wip.maxActive} (max ${summary.wip.maxActivePerActor} per actor)`,
   ];
   for (const over of summary.wip.over) {
     lines.push(
-      `  ! over limit ${over.limit}${over.actorKey ? ` for ${over.actorKey}` : ''}: ${over.active.join(', ')}`,
+      `  ! ${L.overLimit} ${over.limit}${over.actorKey ? ` for ${over.actorKey}` : ''}: ${over.active.join(', ')}`,
     );
   }
 
   for (const col of summary.columns) {
     lines.push(`\n${col.label} (${col.count})`);
     if (col.tickets.length === 0) {
-      lines.push('  (vacío)');
+      lines.push(`  ${L.empty}`);
     } else {
       for (const ticket of col.tickets) {
         lines.push(`  - ${formatTicketRow(ticket)}`);
@@ -176,15 +180,15 @@ export function formatCheck(result: CheckResult): string {
         ]
       : [];
 
-  const epicPart = result.epicCount > 0 ? ` y ${result.epicCount} épica(s)` : '';
+  const epicPart = result.epicCount > 0 ? ` and ${result.epicCount} epic(s)` : '';
   if (result.ok) {
     return [
-      `OK: ${result.ticketCount} tickets${epicPart} validados sin errores.`,
+      `OK: ${result.ticketCount} tickets${epicPart} validated without errors.`,
       ...warningLines,
     ].join('\n');
   }
   const lines = [
-    `ERROR: se encontraron ${result.issues.length} problema(s) al validar ${result.ticketCount} ticket(s)${epicPart}:`,
+    `ERROR: found ${result.issues.length} problem(s) while validating ${result.ticketCount} ticket(s)${epicPart}:`,
     ...result.issues.map((issue) => `  - [${issue.code}] ${issue.message}`),
     ...warningLines,
   ];
@@ -193,32 +197,32 @@ export function formatCheck(result: CheckResult): string {
 
 export function formatWhoami(actor: ActorContext): string {
   return [
-    `Actor: ${actor.actor} (rol: ${actor.role}, tier: ${actor.tier ?? 'ninguno'})`,
-    `Ticket propio: ${actor.ownedTicketId ?? 'ninguno'}`,
+    `Actor: ${actor.actor} (role: ${actor.role}, tier: ${actor.tier ?? 'none'})`,
+    `Owned ticket: ${actor.ownedTicketId ?? 'none'}`,
     `Regla: ${actor.rule}`,
-    `Worktree: ${actor.worktree ?? 'ninguno'}`,
-    `Sesión: ${actor.sessionId ?? 'ninguna'}`,
-    `Dispatch: ${actor.dispatchId ?? 'ninguno'}`,
-    `Terminal: ${actor.terminalHandle ?? 'ninguna'}`,
-    `Motivo: ${actor.reason}`,
+    `Worktree: ${actor.worktree ?? 'none'}`,
+    `Session: ${actor.sessionId ?? 'none'}`,
+    `Dispatch: ${actor.dispatchId ?? 'none'}`,
+    `Terminal: ${actor.terminalHandle ?? 'none'}`,
+    `Reason: ${actor.reason}`,
   ].join('\n');
 }
 
 export function formatInitResult(result: InitBacklogResult): string {
   if (result.alreadyInitialized) {
-    return `Backlog ya inicializado en ${result.backlogDir}.`;
+    return `Backlog already initialized in ${result.backlogDir}.`;
   }
-  return `Backlog inicializado en ${result.backlogDir} (archivos creados: ${result.createdFiles.join(', ') || 'ninguno'}).`;
+  return `Backlog initialized in ${result.backlogDir} (files created: ${result.createdFiles.join(', ') || 'none'}).`;
 }
 
 export function formatMigrateSummary(summary: MigrateSummary): string {
   const prefix = summary.dryRun ? '[DRY-RUN] ' : '';
   const pendingOrApplied = summary.results.filter((r) => r.applied || r.plan.length > 0);
   if (pendingOrApplied.length === 0) {
-    return `${prefix}Sin cambios: el backlog en ${summary.backlogDir} ya está actualizado.`;
+    return `${prefix}No changes: the backlog in ${summary.backlogDir} is already up to date.`;
   }
 
-  const lines: string[] = [`${prefix}Migración del backlog (${summary.backlogDir})`];
+  const lines: string[] = [`${prefix}Backlog migration (${summary.backlogDir})`];
   for (const res of pendingOrApplied) {
     const sha = res.commitSha ? ` [commit ${res.commitSha.slice(0, 7)}]` : '';
     lines.push(`\n• ${res.id}: ${res.description}${sha}`);
@@ -229,7 +233,7 @@ export function formatMigrateSummary(summary: MigrateSummary): string {
       lines.push(`  - Push remoto omitido (${res.pushSkippedReason}).`);
     } else if (res.pushedRemote) {
       lines.push(
-        `  - Push de loomwork completado${res.deletedLegacyRemote ? ' y rama remota backlog eliminada' : ''}.`,
+        `  - Push of loomwork completed${res.deletedLegacyRemote ? ' and the remote backlog branch deleted' : ''}.`,
       );
     }
     if (res.diff) {
@@ -294,18 +298,18 @@ export function formatEpicDetail(detail: EpicDetail): string {
   const fm = detail.epic.frontmatter;
   const lines: string[] = [
     `${fm.id}: ${fm.title}`,
-    `Estado: ${fm.status} | Fase: ${fm.phase ?? 'sin fase'} | Progreso: ${detail.progress.done}/${detail.progress.total}`,
+    `Status: ${fm.status} | Phase: ${fm.phase ?? 'no phase'} | Progress: ${detail.progress.done}/${detail.progress.total}`,
     `SDD: ${fm.sdd ?? '-'}`,
-    `Creado: ${fm.created.at} por ${fm.created.by}`,
+    `Created: ${fm.created.at} by ${fm.created.by}`,
     '',
-    'Historial:',
+    'History:',
     ...fm.history.map((h) => {
       const arrow = h.from && h.to ? ` ${h.from} → ${h.to}` : h.to ? ` → ${h.to}` : '';
       const reason = h.reason ? ` (${h.reason})` : '';
       return `  - ${h.at} [${h.by}] ${h.action}${arrow}${reason}`;
     }),
     '',
-    'Tickets por estado:',
+    'Tickets by status:',
   ];
 
   let hasTickets = false;
@@ -320,10 +324,10 @@ export function formatEpicDetail(detail: EpicDetail): string {
     }
   }
   if (!hasTickets) {
-    lines.push('  (sin tickets)');
+    lines.push('  (no tickets)');
   }
 
-  lines.push('', '--- Descripción ---');
+  lines.push('', '--- Description ---');
   if (detail.epic.body.trim().length > 0) {
     lines.push(detail.epic.body.trimEnd());
   }
@@ -334,46 +338,46 @@ export function formatEpicDetail(detail: EpicDetail): string {
 export function formatSyncInitResult(result: SyncInitResult): string {
   const prefix = result.dryRun ? '[DRY-RUN] ' : '';
   const lines = [
-    `${prefix}Inicialización GitHub Projects (${result.owner}/${result.repo})`,
+    `${prefix}GitHub Projects initialization (${result.owner}/${result.repo})`,
     `Project v2 "${result.projectTitle}": ${
       result.projectId
-        ? `#${result.projectNumber ?? '?'} (${result.projectId})${result.createdProject ? ' [creado]' : ' [existente]'}`
-        : 'se creará al ejecutar sin --dry-run'
+        ? `#${result.projectNumber ?? '?'} (${result.projectId})${result.createdProject ? ' [created]' : ' [existing]'}`
+        : 'will be created when run without --dry-run'
     }`,
-    `Repositorio enlazado: ${result.linkedRepository ? (result.dryRun ? 'se enlazará' : 'enlazado ahora') : 'ya enlazado'}`,
-    `Campos creados: ${result.createdFields.length > 0 ? result.createdFields.join(', ') : 'ninguno'}`,
-    `Campos actualizados: ${result.updatedFields.length > 0 ? result.updatedFields.join(', ') : 'ninguno'}`,
-    `Etiquetas creadas: ${result.createdLabels.length > 0 ? result.createdLabels.join(', ') : 'ninguna'}`,
-    `Etiquetas actualizadas: ${result.updatedLabels.length > 0 ? result.updatedLabels.join(', ') : 'ninguna'}`,
-    `Milestones creados: ${result.createdMilestones.length > 0 ? result.createdMilestones.join(', ') : 'ninguno'}`,
-    `Milestones actualizados: ${result.updatedMilestones.length > 0 ? result.updatedMilestones.join(', ') : 'ninguno'}`,
-    `loomwork.yaml: ${result.configUpdated ? (result.dryRun ? 'se actualizará' : 'actualizado') : 'sin cambios'}${result.commitSha ? ` [commit ${result.commitSha.slice(0, 7)}]` : ''}`,
+    `Linked repository: ${result.linkedRepository ? (result.dryRun ? 'will be linked' : 'linked now') : 'already linked'}`,
+    `Fields created: ${result.createdFields.length > 0 ? result.createdFields.join(', ') : 'none'}`,
+    `Fields updated: ${result.updatedFields.length > 0 ? result.updatedFields.join(', ') : 'none'}`,
+    `Labels created: ${result.createdLabels.length > 0 ? result.createdLabels.join(', ') : 'none'}`,
+    `Labels updated: ${result.updatedLabels.length > 0 ? result.updatedLabels.join(', ') : 'none'}`,
+    `Milestones created: ${result.createdMilestones.length > 0 ? result.createdMilestones.join(', ') : 'none'}`,
+    `Milestones updated: ${result.updatedMilestones.length > 0 ? result.updatedMilestones.join(', ') : 'none'}`,
+    `loomwork.yaml: ${result.configUpdated ? (result.dryRun ? 'will be updated' : 'updated') : 'no changes'}${result.commitSha ? ` [commit ${result.commitSha.slice(0, 7)}]` : ''}`,
   ];
   return lines.join('\n');
 }
 
 export function formatSyncResult(result: SyncResult): string {
   if (result.coalesced) {
-    return `Sincronización GitHub (${result.owner}/${result.repo}): ya hay una sincronización en curso (.sync.lock); petición registrada en .sync-requested.`;
+    return `GitHub sync (${result.owner}/${result.repo}): a sync is already running (.sync.lock); request recorded in .sync-requested.`;
   }
   const prefix = result.dryRun ? '[DRY-RUN] ' : '';
   const extraSuffix = result.extraPasses > 0 ? ` (pasadas extra: ${result.extraPasses})` : '';
   const lines: string[] = [
-    `${prefix}Sincronización GitHub (${result.owner}/${result.repo})${extraSuffix}`,
+    `${prefix}GitHub sync (${result.owner}/${result.repo})${extraSuffix}`,
     `Project v2: ${
       result.projectInitialized && result.projectId
         ? `#${result.projectNumber ?? '?'} (${result.projectId})`
-        : 'sin inicializar (ejecuta sync --init)'
+        : 'not initialized (run sync --init)'
     }`,
-    `Resumen: hecho=${result.transitionedToDone.length} | creados=${result.createdIssues.length} | actualizados=${result.updatedIssues.length} | cerrados=${result.closedIssues.length} | reabiertos=${result.reopenedIssues.length} | items+=${result.addedProjectItems.length} | campos=${result.updatedProjectItems.length} | refs=${result.savedTicketRefs.length} | sin cambios=${result.unchangedCount} | propuestas omitidas=${result.skippedProposals.length}`,
+    `Summary: done=${result.transitionedToDone.length} | created=${result.createdIssues.length} | updated=${result.updatedIssues.length} | closed=${result.closedIssues.length} | reopened=${result.reopenedIssues.length} | items+=${result.addedProjectItems.length} | fields=${result.updatedProjectItems.length} | refs=${result.savedTicketRefs.length} | unchanged=${result.unchangedCount} | skipped proposals=${result.skippedProposals.length}`,
   ];
 
   if (result.commitSha) {
-    lines.push(`Commit en backlog: ${result.commitSha.slice(0, 7)}`);
+    lines.push(`Commit on backlog: ${result.commitSha.slice(0, 7)}`);
   }
 
   if (result.skippedProposals.length > 0) {
-    lines.push(`Propuestas omitidas: ${result.skippedProposals.join(', ')}`);
+    lines.push(`Skipped proposals: ${result.skippedProposals.join(', ')}`);
   }
 
   if (result.warnings.length > 0) {
@@ -384,7 +388,7 @@ export function formatSyncResult(result: SyncResult): string {
   }
 
   if (result.actions.length === 0) {
-    lines.push('Acciones: ninguna (todo sincronizado).');
+    lines.push('Actions: none (everything is in sync).');
   } else {
     lines.push('Acciones:');
     for (const action of result.actions) {

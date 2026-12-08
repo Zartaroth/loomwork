@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { triggerDetachedBacklogSync, type SpawnDetachedFn } from '../sync.ts';
 
 describe('triggerDetachedBacklogSync', () => {
-  it('no hace nada si BACKLOG_DISABLE_SYNC=1 o falta repoRootDir', () => {
+  it('does nothing if BACKLOG_DISABLE_SYNC=1 or repoRootDir is missing', () => {
     const spawnFn = vi.fn<SpawnDetachedFn>();
 
     expect(
@@ -24,7 +24,7 @@ describe('triggerDetachedBacklogSync', () => {
     expect(spawnFn).not.toHaveBeenCalled();
   });
 
-  it('lanza pnpm backlog sync --quiet de forma desacoplada y sin variables de agente', () => {
+  it('starts pnpm backlog sync --quiet detached and without agent variables', () => {
     const unref = vi.fn();
     const spawnFn = vi.fn<SpawnDetachedFn>(() => ({ unref }));
 

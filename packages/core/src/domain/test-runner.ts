@@ -32,14 +32,14 @@ export interface VerifyEvidenceEntry {
 const ANSI_ESCAPE_REGEX = /\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])/g;
 
 /**
- * Elimina secuencias ANSI de una salida de terminal.
+ * Removes ANSI sequences from terminal output.
  */
 export function stripAnsi(text: string): string {
   return text.replace(ANSI_ESCAPE_REGEX, '');
 }
 
 /**
- * Formatea una duración en milisegundos de forma compacta (`15ms` o `0.15s`).
+ * Formats a duration in milliseconds compactly (`15ms` or `0.15s`).
  */
 export function formatRunDuration(durationMs: number): string {
   const clamped = Math.max(0, Math.round(durationMs));
@@ -71,8 +71,8 @@ function isSummaryMetricLine(trimmed: string): boolean {
 }
 
 /**
- * Extrae las líneas/bloques de fallo de la salida de Vitest, Turbo o de un comando genérico,
- * excluyendo las líneas de tests que pasaron.
+ * Extracts the failing lines/blocks from Vitest, Turbo or generic command output,
+ * excluding the lines of tests that passed.
  */
 export function extractTestFailures(rawOutput: string): string[] {
   const clean = stripAnsi(rawOutput).replace(/\r\n/g, '\n');
@@ -128,7 +128,7 @@ export function extractTestFailures(rawOutput: string): string[] {
 }
 
 /**
- * Extrae un resumen en una sola línea a partir de métricas de Vitest o Turbo, si existen.
+ * Extracts a one-line summary from Vitest or Turbo metrics, if they exist.
  */
 export function extractTestSummary(rawOutput: string): string | null {
   const clean = stripAnsi(rawOutput).replace(/\r\n/g, '\n');
@@ -164,7 +164,7 @@ export function extractTestSummary(rawOutput: string): string | null {
 }
 
 /**
- * Construye una línea única de resumen para `test <id>`.
+ * Builds a single summary line for `test <id>`.
  */
 export function buildCompactTestSummaryLine(input: {
   ticketId: TicketId;
@@ -192,8 +192,8 @@ export function buildCompactTestSummaryLine(input: {
 }
 
 /**
- * Formatea un `TestRunResult` para salida compacta de consola:
- * en verde devuelve exactamente 1 línea; en rojo, solo los fallos + la línea resumen.
+ * Formats a `TestRunResult` for compact console output:
+ * when green it returns exactly 1 line; when red, only the failures + the summary line.
  */
 export function formatTestRunResult(result: TestRunResult): string {
   if (result.skipped || result.ok || result.failures.length === 0) {
@@ -215,7 +215,7 @@ function formatCodeCell(value: string): string {
 }
 
 /**
- * Renderiza la subsección `### Evidence` para `## Report` (§9.5).
+ * Renders the `### Evidence` subsection for `## Report` (§9.5).
  */
 export function renderEvidenceSection(entries: readonly VerifyEvidenceEntry[]): string {
   const lines = [

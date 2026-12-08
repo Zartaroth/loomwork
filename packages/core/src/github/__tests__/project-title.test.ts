@@ -61,8 +61,8 @@ afterEach(async () => {
   await Promise.all(tempDirs.splice(0).map((dir) => fs.rm(dir, { recursive: true, force: true })));
 });
 
-describe('LW-0027 · título del Project y owner/repo desde la configuración', () => {
-  it('AC1: usa github.projectTitle para crear el Project', async () => {
+describe('LW-0027 · Project title and owner/repo from the configuration', () => {
+  it('AC1: uses github.projectTitle to create the Project', async () => {
     const { service } = await createRepo('https://github.com/acme/widgets.git', 'loomwork');
     const config = await service.getConfig();
     await service.saveGithubConfig({ ...config.github, projectTitle: 'Acme · Board' });
@@ -75,7 +75,7 @@ describe('LW-0027 · título del Project y owner/repo desde la configuración', 
     expect((await service.getConfig()).github.projectTitle).toBe('Acme · Board');
   });
 
-  it('AC1: adopta un Project existente con ese título', async () => {
+  it('AC1: adopts an existing Project with that title', async () => {
     const { service } = await createRepo('https://github.com/acme/widgets.git', 'loomwork');
     const config = await service.getConfig();
     await service.saveGithubConfig({ ...config.github, projectTitle: 'Acme · Board' });
@@ -89,7 +89,7 @@ describe('LW-0027 · título del Project y owner/repo desde la configuración', 
     expect(fake.projects.size).toBe(1);
   });
 
-  it('AC2: sin projectTitle el título es "<project.name> · Backlog"', async () => {
+  it('AC2: without projectTitle the title is "<project.name> · Backlog"', async () => {
     const { service } = await createRepo('https://github.com/acme/widgets.git', 'loomwork');
     const fake = new FakeGitHubPort('acme', 'widgets');
 
@@ -112,7 +112,7 @@ describe('LW-0027 · título del Project y owner/repo desde la configuración', 
     },
   );
 
-  it('AC3: --owner/--repo explícitos prevalecen sobre origin', async () => {
+  it('AC3: explicit --owner/--repo take precedence over origin', async () => {
     const { service } = await createRepo('https://github.com/acme/widgets.git', 'loomwork');
     const fake = new FakeGitHubPort('other', 'thing');
 
@@ -122,13 +122,13 @@ describe('LW-0027 · título del Project y owner/repo desde la configuración', 
     expect(result.repo).toBe('thing');
   });
 
-  it('AC3: sin origin ni configuración falla en vez de usar un valor por defecto', async () => {
+  it('AC3: without origin or configuration it fails instead of using a default value', async () => {
     const { service } = await createRepo(null, 'loomwork');
 
     await expect(runGithubSyncInit(service, new FakeGitHubPort())).rejects.toThrow(/origin/i);
   });
 
-  it('AC4: una config con ids guardados sigue sincronizando con su Project', async () => {
+  it('AC4: a config with saved ids keeps syncing with its Project', async () => {
     const { service } = await createRepo(
       'https://github.com/Zartaroth/fivold-platform.git',
       'fivold-platform',

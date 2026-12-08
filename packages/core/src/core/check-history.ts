@@ -19,7 +19,7 @@ export function validateHistory(fm: TicketFrontmatter): HistoryValidation {
     issues.push({
       ticketId: fm.id,
       code: 'INVALID_HISTORY',
-      message: `${fm.id}: el historial está vacío.`,
+      message: `${fm.id}: the history is empty.`,
     });
     return { issues, warnings };
   }
@@ -28,7 +28,7 @@ export function validateHistory(fm: TicketFrontmatter): HistoryValidation {
     issues.push({
       ticketId: fm.id,
       code: 'INVALID_HISTORY',
-      message: `${fm.id}: la primera entrada del historial debe ser "create" o "propose" (encontrado "${first.action}").`,
+      message: `${fm.id}: the first history entry must be "create" or "propose" (found "${first.action}").`,
     });
     return { issues, warnings };
   }
@@ -38,7 +38,7 @@ export function validateHistory(fm: TicketFrontmatter): HistoryValidation {
     issues.push({
       ticketId: fm.id,
       code: 'INVALID_HISTORY',
-      message: `${fm.id}: la entrada inicial "${first.action}" debe ir a "${expectedInitialStatus}" (encontrado "${first.to ?? 'vacío'}").`,
+      message: `${fm.id}: the initial "${first.action}" entry must go to "${expectedInitialStatus}" (found "${first.to ?? 'empty'}").`,
     });
   }
 
@@ -48,7 +48,7 @@ export function validateHistory(fm: TicketFrontmatter): HistoryValidation {
     issues.push({
       ticketId: fm.id,
       code: 'INVALID_HISTORY',
-      message: `${fm.id}: el actor "${first.by}" (rol "${firstRole}") no tiene permiso para "${first.action}" en la entrada inicial del historial.`,
+      message: `${fm.id}: actor "${first.by}" (role "${firstRole}") is not allowed to "${first.action}" in the initial history entry.`,
     });
   }
 
@@ -56,7 +56,7 @@ export function validateHistory(fm: TicketFrontmatter): HistoryValidation {
     issues.push({
       ticketId: fm.id,
       code: 'INVALID_HISTORY',
-      message: `${fm.id}: la entrada inicial del historial (${first.by} @ ${first.at}) no coincide con created (${fm.created.by} @ ${fm.created.at}).`,
+      message: `${fm.id}: the initial history entry (${first.by} @ ${first.at}) does not match created (${fm.created.by} @ ${fm.created.at}).`,
     });
   }
 
@@ -74,18 +74,18 @@ export function validateHistory(fm: TicketFrontmatter): HistoryValidation {
       issues.push({
         ticketId: fm.id,
         code: 'INVALID_HISTORY',
-        message: `${fm.id}: la entrada #${pos} del historial tiene fecha anterior a la entrada previa (${entry.at}).`,
+        message: `${fm.id}: history entry #${pos} is dated before the previous entry (${entry.at}).`,
       });
     }
     prevTimestamp = ts;
 
     if (isForeignHistoryEntry(entry)) {
-      // Escrita por un Loomwork más nuevo (LW-0030): se avisa y no se valida.
-      // Si declara un estado destino válido, el estado simulado lo sigue.
+      // Written by a newer Loomwork (LW-0030): warned about and not validated.
+      // If it declares a valid target status, the simulated status follows it.
       warnings.push({
         ticketId: fm.id,
         code: 'UNKNOWN_HISTORY_ACTION',
-        message: `${fm.id}: la entrada #${pos} usa la acción desconocida "${entry.action}" (written by a newer Loomwork); se conserva sin validar.`,
+        message: `${fm.id}: entry #${pos} uses the unknown action "${entry.action}" (written by a newer Loomwork); it is kept unvalidated.`,
       });
       if (isTicketStatus(entry.to)) {
         simulatedStatus = entry.to;
@@ -99,7 +99,7 @@ export function validateHistory(fm: TicketFrontmatter): HistoryValidation {
       issues.push({
         ticketId: fm.id,
         code: 'INVALID_HISTORY',
-        message: `${fm.id}: la acción "${entry.action}" en la entrada #${pos} solo puede aparecer al inicio del historial.`,
+        message: `${fm.id}: the action "${entry.action}" in entry #${pos} can only appear at the start of the history.`,
       });
       continue;
     }
@@ -110,7 +110,7 @@ export function validateHistory(fm: TicketFrontmatter): HistoryValidation {
         issues.push({
           ticketId: fm.id,
           code: 'INVALID_HISTORY',
-          message: `${fm.id}: el actor "${entry.by}" (rol "${role}") no podía ejecutar "${entry.action}" en la entrada #${pos}.`,
+          message: `${fm.id}: actor "${entry.by}" (role "${role}") could not run "${entry.action}" in entry #${pos}.`,
         });
       }
       continue;
@@ -120,7 +120,7 @@ export function validateHistory(fm: TicketFrontmatter): HistoryValidation {
       issues.push({
         ticketId: fm.id,
         code: 'INVALID_HISTORY',
-        message: `${fm.id}: la entrada #${pos} ("${entry.action}") debe indicar "from" y "to".`,
+        message: `${fm.id}: entry #${pos} ("${entry.action}") must set "from" and "to".`,
       });
       continue;
     }
@@ -129,7 +129,7 @@ export function validateHistory(fm: TicketFrontmatter): HistoryValidation {
       issues.push({
         ticketId: fm.id,
         code: 'INVALID_HISTORY',
-        message: `${fm.id}: "approve" en la entrada #${pos} solo puede ir de "proposed" a "backlog".`,
+        message: `${fm.id}: "approve" in entry #${pos} can only go from "proposed" to "backlog".`,
       });
     }
 
@@ -137,7 +137,7 @@ export function validateHistory(fm: TicketFrontmatter): HistoryValidation {
       issues.push({
         ticketId: fm.id,
         code: 'INVALID_HISTORY',
-        message: `${fm.id}: "reject" en la entrada #${pos} solo puede ir de "proposed" a "discarded".`,
+        message: `${fm.id}: "reject" in entry #${pos} can only go from "proposed" to "discarded".`,
       });
     }
 
@@ -145,7 +145,7 @@ export function validateHistory(fm: TicketFrontmatter): HistoryValidation {
       issues.push({
         ticketId: fm.id,
         code: 'INVALID_HISTORY',
-        message: `${fm.id}: discontinuidad en la entrada #${pos}: el ticket estaba en "${simulatedStatus}" pero la transición parte de "${entry.from}".`,
+        message: `${fm.id}: discontinuity at entry #${pos}: the ticket was in "${simulatedStatus}" but the transition starts from "${entry.from}".`,
       });
     }
 
@@ -157,7 +157,7 @@ export function validateHistory(fm: TicketFrontmatter): HistoryValidation {
       issues.push({
         ticketId: fm.id,
         code: 'INVALID_HISTORY',
-        message: `${fm.id}: transición inválida "${entry.from}" → "${entry.to}" en la entrada #${pos}.`,
+        message: `${fm.id}: invalid transition "${entry.from}" → "${entry.to}" in entry #${pos}.`,
       });
       simulatedStatus = entry.to;
       continue;
@@ -167,7 +167,7 @@ export function validateHistory(fm: TicketFrontmatter): HistoryValidation {
       issues.push({
         ticketId: fm.id,
         code: 'INVALID_HISTORY',
-        message: `${fm.id} (entrada #${pos} por "${entry.by}"): el rol "${role}" no puede realizar la transición "${entry.from}" → "${entry.to}".`,
+        message: `${fm.id} (entry #${pos} by "${entry.by}"): role "${role}" cannot perform the transition "${entry.from}" → "${entry.to}".`,
       });
     }
 
@@ -175,7 +175,7 @@ export function validateHistory(fm: TicketFrontmatter): HistoryValidation {
       issues.push({
         ticketId: fm.id,
         code: 'INVALID_HISTORY',
-        message: `${fm.id} (entrada #${pos}): la transición "${entry.from}" → "${entry.to}" exige motivo.`,
+        message: `${fm.id} (entry #${pos}): the transition "${entry.from}" → "${entry.to}" requires a reason.`,
       });
     }
 
@@ -184,7 +184,7 @@ export function validateHistory(fm: TicketFrontmatter): HistoryValidation {
       issues.push({
         ticketId: fm.id,
         code: 'INVALID_HISTORY',
-        message: `${fm.id} (entrada #${pos}): la transición "${entry.from}" → "${entry.to}" exige PR.`,
+        message: `${fm.id} (entry #${pos}): the transition "${entry.from}" → "${entry.to}" requires a PR.`,
       });
     }
 
@@ -195,7 +195,7 @@ export function validateHistory(fm: TicketFrontmatter): HistoryValidation {
     issues.push({
       ticketId: fm.id,
       code: 'INVALID_HISTORY',
-      message: `${fm.id}: el estado final del ticket ("${fm.status}") no coincide con el último estado del historial ("${simulatedStatus}").`,
+      message: `${fm.id}: the final ticket status ("${fm.status}") does not match the last status in the history ("${simulatedStatus}").`,
     });
   }
 

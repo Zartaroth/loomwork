@@ -30,11 +30,11 @@ export function getColumnLabel(
 export const TRANSITION_ACTION_LABELS: Record<string, string> = {
   'proposed->backlog': 'Aprobar',
   'proposed->discarded': 'Rechazar',
-  'backlog->ready': 'Marcar listo',
+  'backlog->ready': 'Mark ready',
   'ready->backlog': 'Devolver a backlog',
   'ready->planning': 'Iniciar',
-  'planning->plan-review': 'Enviar plan a revisión',
-  'planning->in-progress': 'Iniciar ejecución',
+  'planning->plan-review': 'Send plan to review',
+  'planning->in-progress': 'Start execution',
   'plan-review->in-progress': 'Aprobar plan',
   'plan-review->planning': 'Rechazar plan',
   'planning->ready': 'Desasignar',
@@ -43,10 +43,10 @@ export const TRANSITION_ACTION_LABELS: Record<string, string> = {
   'blocked->ready': 'Desasignar',
   'in-progress->blocked': 'Bloquear',
   'blocked->in-progress': 'Reanudar',
-  'in-progress->in-review': 'Enviar a revisión',
+  'in-progress->in-review': 'Send to review',
   'in-review->in-progress': 'Pedir cambios',
-  'in-review->done': 'Marcar hecho',
-  'in-progress->done': 'Marcar hecho',
+  'in-review->done': 'Mark done',
+  'in-progress->done': 'Mark done',
   'discarded->backlog': 'Reabrir',
 };
 
@@ -58,7 +58,7 @@ export function transitionButtonLabel(
   if (to === 'discarded' && from !== 'proposed') {
     return 'Descartar';
   }
-  return TRANSITION_ACTION_LABELS[`${from}->${to}`] ?? `Mover a ${getColumnLabel(to, config)}`;
+  return TRANSITION_ACTION_LABELS[`${from}->${to}`] ?? `Move to ${getColumnLabel(to, config)}`;
 }
 
 export const PRIORITY_LABELS: Record<TicketPriority, string> = {
@@ -77,16 +77,16 @@ export function formatRoleLabel(role: string): string {
 
 export function formatRoleTooltip(role: string, config: BacklogConfig | null | undefined): string {
   if (role === 'owner') {
-    return 'Rol: owner (humano)';
+    return 'Role: owner (human)';
   }
   const entry = config?.roster?.[role];
   if (!entry) {
-    return `Rol: ${role}`;
+    return `Role: ${role}`;
   }
   const details = [entry.tool, entry.model, entry.effort ? `effort: ${entry.effort}` : null].filter(
     Boolean,
   );
-  return details.length > 0 ? `Rol: ${role} (${details.join(' · ')})` : `Rol: ${role}`;
+  return details.length > 0 ? `Role: ${role} (${details.join(' · ')})` : `Role: ${role}`;
 }
 
 export function renderRoleIconSvg(role: string): string {

@@ -54,13 +54,13 @@ async function runSingleSyncPass(
       projectDetails = await github.getProjectDetails(found.id);
     } else {
       warnings.push(
-        `El Project v2 "${projectTitle}" aún no está inicializado en backlog.yaml ni en GitHub (ejecuta "pnpm backlog sync --init" antes de sincronizar en real).`,
+        `The Project v2 "${projectTitle}" is not initialized in backlog.yaml or on GitHub yet (run "pnpm backlog sync --init" before a real sync).`,
       );
     }
   } else {
     throw new BacklogError(
       'NOT_INITIALIZED',
-      'Falta inicializar la sección github de backlog.yaml. Ejecuta "pnpm backlog sync --init" primero.',
+      'The github section of backlog.yaml must be initialized first. Run "pnpm backlog sync --init" first.',
     );
   }
 
@@ -148,8 +148,8 @@ async function runSingleSyncPass(
         kind: 'create-issue',
         summary:
           desired.state === 'closed'
-            ? `Crear issue "${desired.title}" y cerrarlo (${desired.stateReason ?? 'closed'})`
-            : `Crear issue "${desired.title}"`,
+            ? `Create issue "${desired.title}" and close it (${desired.stateReason ?? 'closed'})`
+            : `Create issue "${desired.title}"`,
         ...(existingIssue ? { issueNumber: existingIssue.number } : {}),
       });
     } else {
@@ -188,7 +188,7 @@ async function runSingleSyncPass(
         if (hasMetadataDiff) {
           updatedIssues.push(fm.id);
           const changedParts = [
-            diff.title !== undefined ? 'título' : null,
+            diff.title !== undefined ? 'title' : null,
             diff.body !== undefined ? 'cuerpo' : null,
             diff.labels !== undefined ? 'etiquetas' : null,
             diff.milestoneNumber !== undefined ? 'milestone' : null,
@@ -220,7 +220,7 @@ async function runSingleSyncPass(
         actions.push({
           ticketId: fm.id,
           kind: 'add-project-item',
-          summary: 'Añadir issue al Project v2',
+          summary: 'Add issue to the Project v2',
           ...(existingIssue ? { issueNumber: existingIssue.number } : {}),
           ...(itemId ? { itemId } : {}),
         });
@@ -248,7 +248,7 @@ async function runSingleSyncPass(
         actions.push({
           ticketId: fm.id,
           kind: 'update-project-fields',
-          summary: `Actualizar campos del Project (${fieldUpdates.map((u) => `${u.fieldName}=${u.displayValue}`).join(', ')})`,
+          summary: `Update Project fields (${fieldUpdates.map((u) => `${u.fieldName}=${u.displayValue}`).join(', ')})`,
           ...(existingIssue ? { issueNumber: existingIssue.number } : {}),
           ...(itemId ? { itemId } : {}),
         });
@@ -273,8 +273,8 @@ async function runSingleSyncPass(
             kind: 'save-github-ref',
             ...(desiredRef ? { issueNumber: desiredRef.issue } : {}),
             summary: desiredRef
-              ? `Guardar github: { issue: ${desiredRef.issue}, item: ${desiredRef.item ?? 'pendiente'} }`
-              : 'Guardar github: { issue, item } tras crear el issue',
+              ? `Save github: { issue: ${desiredRef.issue}, item: ${desiredRef.item ?? 'pending'} }`
+              : 'Save github: { issue, item } after creating the issue',
           });
         }
       }
@@ -285,7 +285,7 @@ async function runSingleSyncPass(
       actions.push({
         ticketId: fm.id,
         kind: 'add-project-item',
-        summary: 'Añadir al Project v2 y rellenar campos (tras sync --init)',
+        summary: 'Add to the Project v2 and fill in fields (after sync --init)',
       });
     }
 
@@ -297,7 +297,7 @@ async function runSingleSyncPass(
   let commitSha: string | null = null;
   if (!dryRun && pendingRefUpdates.length > 0) {
     const saved = await service
-      .asActor(createSystemActorContext('Guardar referencias de GitHub en tickets'))
+      .asActor(createSystemActorContext('Save GitHub references in tickets'))
       .saveTicketGithubRefs(pendingRefUpdates);
     savedTicketRefs.push(...saved.updatedIds);
     commitSha = saved.commitSha;
@@ -340,8 +340,8 @@ async function runSingleSyncPass(
 }
 
 /**
- * Ejecuta la sincronización acotada entre el backlog local y GitHub Projects.
- * En modo real adquiere `.backlog/.sync.lock` y coalescea peticiones concurrentes vía `.sync-requested`.
+ * Runs the scoped sync between the local backlog and GitHub Projects.
+ * In real mode it acquires `.backlog/.sync.lock` and coalesces concurrent requests via `.sync-requested`.
  */
 export async function runGithubSync(
   service: BacklogService,
@@ -354,7 +354,7 @@ export async function runGithubSync(
   if (!dryRun && !config.github.projectId) {
     throw new BacklogError(
       'NOT_INITIALIZED',
-      'Falta inicializar la sección github de backlog.yaml. Ejecuta "pnpm backlog sync --init" primero.',
+      'The github section of backlog.yaml must be initialized first. Run "pnpm backlog sync --init" first.',
     );
   }
 

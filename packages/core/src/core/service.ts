@@ -39,7 +39,7 @@ export { createSystemActorContext } from './github-refs.ts';
 export type BacklogServiceOptions = st.BacklogServiceOptions;
 
 /**
- * Núcleo único de lectura y escritura sobre el backlog de tickets (`@loomwork/core`).
+ * Single read and write core over the ticket backlog (`@loomwork/core`).
  */
 export class BacklogService {
   private readonly options: st.BacklogServiceOptions;
@@ -329,12 +329,12 @@ export class BacklogService {
     );
   }
   task(id: TicketId, taskId: string, options: { done: boolean }): Promise<st.MutationResult> {
-    const label = options.done ? 'hecha' : 'pendiente';
+    const label = options.done ? 'done' : 'pending';
     return this.updateSection(
       'task',
       id,
       (t, a, ts) => mut.applyTaskToTicket(t, taskId, options.done, a, ts),
-      `tarea ${taskId} ${label}`,
+      `task ${taskId} ${label}`,
     );
   }
   log(id: TicketId, text: string): Promise<st.MutationResult> {

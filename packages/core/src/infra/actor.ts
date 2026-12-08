@@ -38,7 +38,7 @@ export interface ActorResolutionContext {
 }
 
 /**
- * Puerto de resolución de identidad del actor (§2.3).
+ * Port for resolving the actor identity (§2.3).
  */
 export interface ActorResolutionPort {
   resolveActor(
@@ -109,19 +109,19 @@ function validateEnvTier(raw: string | undefined): string | null {
   if (!isWorkerTierKey(trimmed)) {
     throw new BacklogError(
       'ACTOR_RESOLUTION_FAILED',
-      `LOOMWORK_TIER inválido "${trimmed}": debe ser una clave kebab-case distinta de owner/orchestrator/system/worker.`,
+      `Invalid LOOMWORK_TIER "${trimmed}": it must be a kebab-case key other than owner/orchestrator/system/worker.`,
     );
   }
   return trimmed;
 }
 
 /**
- * Resuelve el actor llamante según la precedencia de §2.3:
+ * Resolves the calling actor according to the precedence of §2.3:
  * 1. worktree enlazado → worker
- * 2. orca-worker (sesión/terminal Orca) → worker
- * 3. variables explícitas LOOMWORK_ROLE / LOOMWORK_TIER → env
- * 4. sesión Orca sin worker → orchestrator
- * 5. checkout principal sin variables → owner
+ * 2. orca-worker (Orca session/terminal) → worker
+ * 3. explicit LOOMWORK_ROLE / LOOMWORK_TIER variables → env
+ * 4. Orca session without a worker → orchestrator
+ * 5. main checkout without variables → owner
  */
 export class OrcaActorResolver implements ActorResolutionPort {
   private readonly env: NodeJS.ProcessEnv;
@@ -181,7 +181,7 @@ export class OrcaActorResolver implements ActorResolutionPort {
     const envTier = validateEnvTier(this.env.LOOMWORK_TIER);
     const { current: currentWt, main: mainWt } = await this.resolveWorktreePair(context);
 
-    // Regla 1: worktree enlazado distinto del checkout principal -> siempre worker (fail closed).
+    // Rule 1: a linked worktree other than the main checkout -> always worker (fail closed).
     if (currentWt && mainWt && currentWt !== mainWt) {
       const assignedByWt = tickets.find(
         (t) => t.assignee?.worktree && path.resolve(t.assignee.worktree) === currentWt,
@@ -202,12 +202,12 @@ export class OrcaActorResolver implements ActorResolutionPort {
         terminalHandle,
         orcaAgent: null,
         reason: assignedByWt
-          ? `Worktree enlazado (${currentWt}) asignado a ${assignedByWt.id} (${actor}).`
-          : `Worktree enlazado (${currentWt}) sin ticket asignado: worker sin propiedad (solo lectura).`,
+          ? `Linked worktree (${currentWt}) assigned to ${assignedByWt.id} (${actor}).`
+          : `Linked worktree (${currentWt}) without an assigned ticket: worker without ownership (read-only).`,
       };
     }
 
-    // Regla 2: coincidencia de worker en Orca.
+    // Rule 2: worker match in Orca.
     const assignedBySession = sessionId
       ? tickets.find((t) => t.assignee?.session === sessionId)
       : undefined;
@@ -275,17 +275,17 @@ export class OrcaActorResolver implements ActorResolutionPort {
         dispatchId: matchedWorker?.dispatchId ?? assignedBySession?.assignee?.dispatch ?? null,
         terminalHandle,
         orcaAgent: resolvedOrcaAgent,
-        reason: `Identificado como worker (${actor}) por sesión/terminal de Orca.`,
+        reason: `Identified as worker (${actor}) by the Orca session/terminal.`,
       };
     }
 
-    // Regla 3: variables explícitas LOOMWORK_ROLE / LOOMWORK_TIER (modo manual).
+    // Rule 3: explicit LOOMWORK_ROLE / LOOMWORK_TIER variables (manual mode).
     const rawEnvRole = this.env.LOOMWORK_ROLE?.trim();
     if (rawEnvRole) {
       if (rawEnvRole !== 'owner' && rawEnvRole !== 'orchestrator' && rawEnvRole !== 'worker') {
         throw new BacklogError(
           'ACTOR_RESOLUTION_FAILED',
-          `LOOMWORK_ROLE inválido "${rawEnvRole}": debe ser owner, orchestrator o worker.`,
+          `Invalid LOOMWORK_ROLE "${rawEnvRole}": it must be owner, orchestrator or worker.`,
         );
       }
       const role: ActorRole = rawEnvRole;
@@ -303,7 +303,7 @@ export class OrcaActorResolver implements ActorResolutionPort {
           dispatchId: null,
           terminalHandle,
           orcaAgent: null,
-          reason: `Modo manual: LOOMWORK_ROLE=worker con tier "${tier}".`,
+          reason: `Manual mode: LOOMWORK_ROLE=worker with tier "${tier}".`,
         };
       }
       return {
@@ -321,7 +321,7 @@ export class OrcaActorResolver implements ActorResolutionPort {
       };
     }
 
-    // Regla 4: sesión Orca sin worker coincidente -> orchestrator.
+    // Rule 4: Orca session without a matching worker -> orchestrator.
     if (sessionId) {
       return {
         role: 'orchestrator',
@@ -334,11 +334,11 @@ export class OrcaActorResolver implements ActorResolutionPort {
         dispatchId: null,
         terminalHandle,
         orcaAgent: null,
-        reason: `ORCA_AGENT_SESSION_ID (${sessionId}) activo sin coincidencia de worker: orchestrator.`,
+        reason: `ORCA_AGENT_SESSION_ID (${sessionId}) active without a matching worker: orchestrator.`,
       };
     }
 
-    // Regla 5: checkout principal sin variables Orca ni Loomwork -> owner.
+    // Rule 5: main checkout without Orca or Loomwork variables -> owner.
     return {
       role: 'owner',
       tier: null,
@@ -350,7 +350,7 @@ export class OrcaActorResolver implements ActorResolutionPort {
       dispatchId: null,
       terminalHandle,
       orcaAgent: null,
-      reason: 'Checkout principal sin variables Orca ni Loomwork: sesión local del owner.',
+      reason: 'Main checkout without Orca or Loomwork variables: local owner session.',
     };
   }
 }

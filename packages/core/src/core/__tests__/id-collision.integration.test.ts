@@ -68,7 +68,7 @@ async function snapshot(backlogDir: string) {
 }
 
 async function pointNextIdAtFirstTicket(backlogDir: string): Promise<void> {
-  // Simula una edición manual o un merge malo del branch `loomwork`, ya commiteado.
+  // Simulates a manual edit or a bad merge of the `loomwork` branch, already committed.
   await fs.writeFile(path.join(backlogDir, 'next-id'), '1\n', 'utf8');
   await git(backlogDir, ['add', 'next-id']);
   await git(backlogDir, ['commit', '-m', 'test: rewind next-id']);

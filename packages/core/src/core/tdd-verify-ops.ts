@@ -214,8 +214,8 @@ export async function finalizeVerifyTicket(
 }
 
 /**
- * Orquesta las tres fases de `verify <id>` liberando el bloqueo del backlog mientras se ejecutan
- * los comandos de tests y checks.
+ * Orchestrates the three phases of `verify <id>`, releasing the backlog lock while they run
+ * the test and check commands.
  */
 export async function runVerifyWorkflow(
   host: TddWorkflowHost,

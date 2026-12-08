@@ -75,7 +75,7 @@ export interface TicketCardDto {
   prStatus: PrStatusInfo | null;
   links: TicketLinks;
   permissions: TicketActionPermissions;
-  /** Definition of Ready (§4.5) del ticket; el panel la muestra como aviso en `ready`. */
+  /** Definition of Ready (§4.5) of the ticket; the panel shows it as a warning in `ready`. */
   dor?: DorReport | null;
 }
 
@@ -98,7 +98,7 @@ export interface BacklogSnapshot {
   epics?: EpicSummaryDto[];
   tickets: TicketCardDto[];
   checkIssuesCount: number;
-  /** Contadores WIP (§4.6) de todo el backlog. */
+  /** WIP counters (§4.6) of the whole backlog. */
   wip?: WipSummary | null;
   updatedAt: string;
 }

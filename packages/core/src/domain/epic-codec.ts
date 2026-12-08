@@ -9,7 +9,7 @@ const FRONTMATTER_REGEX = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n([\s\S]*))?$/;
 function formatZodIssues(issues: ReadonlyArray<{ path: PropertyKey[]; message: string }>): string {
   return issues
     .map((issue) => {
-      const path = issue.path.length > 0 ? issue.path.map(String).join('.') : 'raíz';
+      const path = issue.path.length > 0 ? issue.path.map(String).join('.') : 'root';
       return `${path}: ${issue.message}`;
     })
     .join('; ');
@@ -34,7 +34,7 @@ function normalizeEpicHistoryEntry(entry: EpicHistoryEntry): EpicHistoryEntry {
 }
 
 /**
- * Reconstruye el frontmatter de una épica con orden fijo de claves para serialización determinista.
+ * Rebuilds the frontmatter of an epic with a fixed key order for deterministic serialization.
  */
 export function canonicalizeEpicFrontmatter(fm: EpicFrontmatter): EpicFrontmatter {
   const ordered: EpicFrontmatter = {
@@ -50,7 +50,7 @@ export function canonicalizeEpicFrontmatter(fm: EpicFrontmatter): EpicFrontmatte
 }
 
 /**
- * Parsea y valida un fichero de épica (`epics/EPIC-<nn>.md`).
+ * Parses and validates an epic file (`epics/EPIC-<nn>.md`).
  */
 export function parseEpic(rawContent: string, sourceLabel = 'epic'): Epic {
   const normalized = rawContent.replace(/\r\n/g, '\n');
@@ -58,7 +58,7 @@ export function parseEpic(rawContent: string, sourceLabel = 'epic'): Epic {
   if (!match) {
     throw new BacklogError(
       'INVALID_EPIC',
-      `El fichero ${sourceLabel} no contiene un frontmatter YAML delimitado por "---".`,
+      `The file ${sourceLabel} does not contain a YAML frontmatter delimited by "---".`,
     );
   }
 
@@ -72,7 +72,7 @@ export function parseEpic(rawContent: string, sourceLabel = 'epic'): Epic {
     const detail = error instanceof Error ? error.message : String(error);
     throw new BacklogError(
       'INVALID_EPIC',
-      `YAML inválido en el frontmatter de ${sourceLabel}: ${detail}`,
+      `Invalid YAML in the frontmatter of ${sourceLabel}: ${detail}`,
     );
   }
 
@@ -80,7 +80,7 @@ export function parseEpic(rawContent: string, sourceLabel = 'epic'): Epic {
   if (!validation.success) {
     throw new BacklogError(
       'INVALID_EPIC',
-      `Frontmatter inválido en ${sourceLabel}: ${formatZodIssues(validation.error.issues)}`,
+      `Invalid frontmatter in ${sourceLabel}: ${formatZodIssues(validation.error.issues)}`,
     );
   }
 
@@ -91,7 +91,7 @@ export function parseEpic(rawContent: string, sourceLabel = 'epic'): Epic {
 }
 
 /**
- * Serializa una épica de forma estable y determinista.
+ * Serializes an epic in a stable, deterministic way.
  */
 export function serializeEpic(epic: Epic): string {
   const canonical = canonicalizeEpicFrontmatter(epic.frontmatter);

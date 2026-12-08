@@ -20,7 +20,7 @@ export function indexMilestonesByPhase(
 }
 
 /**
- * Regex del título de un issue sincronizado: `[<PREFIJO>-NNNN] …`, con el prefijo del backlog.
+ * Regex for the title of a synced issue: `[<PREFIX>-NNNN] …`, using the backlog prefix.
  */
 export function ticketTitleRegexFor(prefix: string): RegExp {
   return new RegExp(`^\\[(${prefix}-\\d{4,})\\]`);
@@ -56,9 +56,7 @@ export async function syncPullRequestsToBacklog(
   transitionedToDone: TicketId[],
   warnings: string[],
 ): Promise<Ticket[]> {
-  const systemService = service.asActor(
-    createSystemActorContext('Sincronización automática de PR fusionado'),
-  );
+  const systemService = service.asActor(createSystemActorContext('Automatic sync of merged PR'));
   const updatedTickets: Ticket[] = [];
 
   for (const ticket of tickets) {
@@ -71,7 +69,7 @@ export async function syncPullRequestsToBacklog(
     const pr = await github.getPullRequest(owner, repo, fm.pr);
     if (!pr) {
       warnings.push(
-        `${fm.id}: no se encontró el PR #${fm.pr} en ${owner}/${repo} al consultar su estado.`,
+        `${fm.id}: PR #${fm.pr} was not found in ${owner}/${repo} when checking its status.`,
       );
       updatedTickets.push(ticket);
       continue;
@@ -84,7 +82,7 @@ export async function syncPullRequestsToBacklog(
 
     if (fm.status === 'in-progress') {
       warnings.push(
-        `${fm.id}: el PR #${pr.number} ya está fusionado en GitHub, pero el ticket sigue en "in-progress" (pásalo a "in-review" para que la siguiente sincronización lo cierre como "done").`,
+        `${fm.id}: PR #${pr.number} is already merged on GitHub, but the ticket is still in "in-progress" (move it to "in-review" so the next sync closes it as "done").`,
       );
       updatedTickets.push(ticket);
       continue;

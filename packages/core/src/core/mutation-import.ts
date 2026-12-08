@@ -65,7 +65,7 @@ export async function runMutationImportWorkflow(
     if (!parentTicket) {
       throw new BacklogError(
         'TICKET_NOT_FOUND',
-        `El ticket parent "${input.parent}" no existe en el backlog.`,
+        `Parent ticket "${input.parent}" does not exist in the backlog.`,
       );
     }
     const perm = canActorPerformAction('propose', ctx.actor, parentTicket);

@@ -5,22 +5,22 @@ import path from 'node:path';
 import { BacklogError } from '../domain/errors.ts';
 
 export interface LockOptions {
-  /** Tiempo máximo de espera intentando adquirir el bloqueo (ms). */
+  /** Maximum time spent trying to acquire the lock (ms). */
   timeoutMs?: number;
-  /** Caducidad de un bloqueo huérfano si no se liberó (ms). */
+  /** Expiry of an orphaned lock if it was not released (ms). */
   staleMs?: number;
-  /** Pausa base entre reintentos (ms). */
+  /** Base pause between retries (ms). */
   retryDelayMs?: number;
-  /** Identificador del propietario que adquiere el bloqueo (para diagnóstico). */
+  /** Identifier of the owner acquiring the lock (for diagnostics). */
   owner?: string;
 }
 
 export interface SyncLockOptions {
-  /** Caducidad de un bloqueo huérfano de sincronización (ms). */
+  /** Expiry of an orphaned sync lock (ms). */
   staleMs?: number;
-  /** Máximo de pasadas extra por peticiones coalescidas para evitar bucles infinitos. */
+  /** Maximum extra passes for coalesced requests, to avoid infinite loops. */
   maxExtraPasses?: number;
-  /** Identificador del propietario (para diagnóstico). */
+  /** Owner identifier (for diagnostics). */
   owner?: string;
 }
 
@@ -59,7 +59,7 @@ async function isLockStale(lockPath: string, staleMs: number): Promise<boolean> 
       return true;
     }
   } catch {
-    // Si el fichero está vacío, corrupto o a medio escribir, comprobar mtime abajo.
+    // If the file is empty, corrupt or half-written, check the mtime below.
   }
 
   try {
@@ -78,7 +78,7 @@ async function releaseOwnedLock(lockPath: string, token: string): Promise<void> 
       await fs.rm(lockPath, { force: true });
     }
   } catch {
-    // Si ya no existe o fue reemplazado tras caducar, no hacemos nada.
+    // If it no longer exists or was replaced after expiring, do nothing.
   }
 }
 
@@ -110,7 +110,7 @@ async function tryWriteLockExclusive(
     if (code !== 'EEXIST') {
       throw new BacklogError(
         'LOCK_TIMEOUT',
-        `No se pudo crear el bloqueo "${lockPath}": ${String(error)}`,
+        `Could not create the lock "${lockPath}": ${String(error)}`,
       );
     }
     return false;
@@ -118,8 +118,8 @@ async function tryWriteLockExclusive(
 }
 
 /**
- * Serializa escrituras sobre `.backlog/` creando `.backlog/.lock` con `O_EXCL` (`wx`),
- * caducidad para bloqueos huérfanos y espera acotada con reintentos.
+ * Serializes writes over `.backlog/` by creating `.backlog/.lock` with `O_EXCL` (`wx`),
+ * expiry for orphaned locks and bounded waiting with retries.
  */
 export async function withBacklogLock<T>(
   backlogDir: string,
@@ -151,7 +151,7 @@ export async function withBacklogLock<T>(
     if (Date.now() >= deadline) {
       throw new BacklogError(
         'LOCK_TIMEOUT',
-        `Tiempo de espera agotado (${timeoutMs} ms) esperando el bloqueo de escritura en "${lockPath}".`,
+        `Timed out (${timeoutMs} ms) waiting for the write lock on "${lockPath}".`,
       );
     }
 
@@ -167,10 +167,10 @@ export async function withBacklogLock<T>(
 }
 
 /**
- * Serializa sincronizaciones contra GitHub mediante `.backlog/.sync.lock` (`O_EXCL` + caducidad).
- * Si el bloqueo está tomado, registra `.backlog/.sync-requested` para coalescencia y sale sin hacer nada.
- * Quien posee el bloqueo comprueba `.sync-requested` antes de soltarlo y ejecuta una pasada extra
- * acotada por `maxExtraPasses` (evitando bucles infinitos).
+ * Serializes syncs against GitHub through `.backlog/.sync.lock` (`O_EXCL` + expiry).
+ * If the lock is taken, records `.backlog/.sync-requested` for coalescing and exits without doing anything.
+ * The lock holder checks `.sync-requested` before releasing it and runs an extra pass
+ * bounded by `maxExtraPasses` (avoiding infinite loops).
  */
 export async function withSyncLockOrCoalesce<T>(
   backlogDir: string,
@@ -203,7 +203,7 @@ export async function withSyncLockOrCoalesce<T>(
   let acquired = await tryAcquire();
   if (!acquired) {
     await fs.writeFile(requestedPath, `${new Date().toISOString()}\n`, 'utf8');
-    // Reintento único tras marcar `.sync-requested` para cerrar la ventana justo cuando el titular suelta el lock.
+    // Single retry after marking `.sync-requested`, to close the window right when the Owner releases the lock.
     acquired = await tryAcquire();
     if (!acquired) {
       return { coalesced: true, extraPasses: 0 };

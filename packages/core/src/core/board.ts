@@ -19,12 +19,12 @@ export interface BoardSummary {
   total: number;
   phase: TicketPhase | 'all';
   columns: BoardColumn[];
-  /** Contadores WIP de todo el backlog (§4.6), sin filtrar por fase. */
+  /** WIP counters for the whole backlog (§4.6), not filtered by phase. */
   wip: WipSummary;
 }
 
 /**
- * Construye el resumen del tablero Kanban agrupado por las 10 columnas de §4.3.
+ * Builds the Kanban board summary grouped by the 10 columns of §4.3.
  */
 export function buildBoardSummary(
   tickets: readonly TicketFrontmatter[],

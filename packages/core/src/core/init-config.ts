@@ -16,20 +16,20 @@ import {
 } from '../infra/storage-constants.ts';
 
 /**
- * Opciones de `init`. Todo lo que falte se rellena con valores neutros.
+ * Options for `init`. Anything missing is filled with neutral defaults.
  */
 export interface BacklogInitOptions {
-  /** Nombre del proyecto; por defecto, el nombre de la carpeta del repositorio. */
+  /** Project name; defaults to the repository folder name. */
   name?: string;
-  /** Prefijo de los ids de ticket (`^[A-Z][A-Z0-9]{1,9}$`); por defecto, derivado del nombre. */
+  /** Ticket id prefix (`^[A-Z][A-Z0-9]{1,9}$`); defaults to a value derived from the name. */
   prefix?: string;
-  /** Etiqueta de idioma BCP 47 (por defecto `en`). */
+  /** BCP 47 language tag (default `en`). */
   language?: string;
-  /** Áreas permitidas (kebab-case); por defecto `core, docs, repo`. */
+  /** Allowed areas (kebab-case); default `core, docs, repo`. */
   areas?: readonly string[];
-  /** Fases; por defecto una sola, `0 · Backlog`. */
+  /** Phases; by default only one, `0 · Backlog`. */
   phases?: readonly PhaseConfig[];
-  /** Roster de herramientas/modelos por rol; por defecto todos en `manual`. */
+  /** Tool/model roster per role; by default all set to `manual`. */
   roster?: RosterConfig;
 }
 
@@ -51,13 +51,13 @@ function cloneRoster(roster: RosterConfig): RosterConfig {
 export const DEFAULT_AREAS: readonly string[] = ['core', 'docs', 'repo'];
 
 export const DEFAULT_PHASES: readonly PhaseConfig[] = [
-  { id: 0, name: 'Backlog', description: 'Trabajo pendiente de planificar.' },
+  { id: 0, name: 'Backlog', description: 'Work waiting to be planned.' },
 ];
 
 /**
- * Deriva un prefijo de ticket del nombre del proyecto: iniciales de sus palabras
- * (`fivold-platform` → `FP`); si es una sola palabra, su inicial más la de su segunda mitad
- * (`loomwork` → `LW`). Es una sugerencia: `--prefix` la sustituye.
+ * Derives a ticket prefix from the project name: the initials of its words
+ * (`fivold-platform` → `FP`); for a single word, its first letter plus the one from its second half
+ * (`loomwork` → `LW`). It is a suggestion: `--prefix` replaces it.
  */
 export function deriveTicketPrefix(name: string): string {
   const words = name
@@ -81,7 +81,7 @@ export function deriveTicketPrefix(name: string): string {
 }
 
 /**
- * Construye la configuración que escribe `init`, validada con el esquema de `loomwork.yaml` v2.
+ * Builds the configuration that `init` writes, validated against the `loomwork.yaml` v2 schema.
  */
 export function buildBacklogConfig(options: BacklogInitOptions = {}): BacklogConfig {
   const name = options.name?.trim() || 'backlog';
@@ -102,12 +102,13 @@ export function buildBacklogConfig(options: BacklogInitOptions = {}): BacklogCon
       priorities: [...TICKET_PRIORITIES],
     },
     roles: {
-      owner: 'Control total del backlog, único actor humano autorizado a marcar hecho a mano.',
+      owner:
+        'Full control of the backlog; the only human actor allowed to mark tickets done by hand.',
       orchestrator:
-        'Coordinador: crea, edita, asigna, aprueba/rechaza propuestas, aprueba planes y solicita cambios.',
+        'Orchestrator: creates, edits, assigns, approves/rejects proposals, approves plans and requests changes.',
       worker:
-        'Agente en ejecución: mueve su propio ticket (start, plan-submit, block, unblock, review), escribe plan/log/report y propone subtickets.',
-      system: 'Sincronización automática: marca hecho cuando el PR enlazado está fusionado.',
+        'Running agent: moves its own ticket (start, plan-submit, block, unblock, review), writes plan/log/report and proposes subtickets.',
+      system: 'Automatic sync: marks a ticket done when its linked PR is merged.',
     },
     roster: cloneRoster(options.roster ?? DEFAULT_MANUAL_ROSTER),
     github: {
@@ -125,25 +126,25 @@ export function buildBacklogConfig(options: BacklogInitOptions = {}): BacklogCon
     const detail = validation.error.issues
       .map((issue) => `${issue.path.join('.') || 'valor'}: ${issue.message}`)
       .join('; ');
-    throw new BacklogError('VALIDATION_ERROR', `Opciones de init inválidas: ${detail}`);
+    throw new BacklogError('VALIDATION_ERROR', `Invalid init options: ${detail}`);
   }
   return validation.data;
 }
 
 /**
- * README escrito en la raíz de la rama huérfana `loomwork`.
+ * README written at the root of the `loomwork` orphan branch.
  */
-export const DEFAULT_BACKLOG_README = `# Rama \`${LOOMWORK_BRANCH}\` — no editar a mano
+export const DEFAULT_BACKLOG_README = `# Branch \`${LOOMWORK_BRANCH}\` — do not edit by hand
 
-Esta rama huérfana almacena la fuente de verdad de los tickets del proyecto
-(\`tickets/<PREFIJO>-NNNN.md\`), la configuración (\`${LOOMWORK_CONFIG_FILE}\`) y el contador
-(\`next-id\`). No comparte historia con \`develop\` ni con \`main\`, y nunca debe
-fusionarse en otras ramas.
+This orphan branch stores the source of truth for the project tickets
+(\`tickets/<PREFIX>-NNNN.md\`), the configuration (\`${LOOMWORK_CONFIG_FILE}\`) and the counter
+(\`next-id\`). It shares no history with \`develop\` or \`main\`, and must never be
+merged into other branches.
 
-## Regla de escritura única
+## Single write rule
 
-**No edites estos ficheros directamente.** Todo cambio debe pasar por la CLI o la
-API de \`@loomwork/core\`:
+**Do not edit these files directly.** Every change must go through the CLI or the
+\`@loomwork/core\` API:
 
 \`\`\`bash
 pnpm lw board
@@ -152,7 +153,7 @@ pnpm lw show <PREFIJO>-0001
 pnpm lw check
 \`\`\`
 
-El núcleo valida esquemas, dependencias, máquina de estados y permisos por rol,
-serializa escrituras mediante \`.lock\` y registra un commit auditable por cada
-operación.
+The core validates schemas, dependencies, the state machine and role permissions,
+serializes writes through \`.lock\` and records an auditable commit for each
+operation.
 `;

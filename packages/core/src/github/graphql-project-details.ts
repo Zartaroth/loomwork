@@ -99,10 +99,7 @@ export async function getProjectDetailsGql(
   );
 
   if (!meta.node) {
-    throw new BacklogError(
-      'GITHUB_ERROR',
-      `No se encontró el Project v2 (${projectId}) en GitHub.`,
-    );
+    throw new BacklogError('GITHUB_ERROR', `Project v2 (${projectId}) not found on GitHub.`);
   }
 
   const fields = meta.node.fields.nodes

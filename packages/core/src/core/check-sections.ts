@@ -10,8 +10,8 @@ import type { CheckIssue } from './check.ts';
 const FRONTMATTER_BODY_REGEX = /^---\r?\n[\s\S]*?\r?\n---(?:\r?\n([\s\S]*))?$/;
 
 /**
- * Valida la presencia y orden de las cuatro secciones canónicas, los ids del Plan,
- * el formato de las entradas de Log y emite aviso si un ticket `done` tiene tareas abiertas.
+ * Validates the presence and order of the four canonical sections, the Plan ids,
+ * the format of Log entries, and warns if a `done` ticket has open tasks.
  */
 export function validateTicketSectionsAndContent(
   ticket: Ticket,
@@ -28,7 +28,9 @@ export function validateTicketSectionsAndContent(
   if (!inspection.hasAllCanonicalHeadings) {
     const parts: string[] = [];
     if (inspection.missingHeadings.length > 0) {
-      parts.push(`faltan ${inspection.missingHeadings.map((h) => SECTION_HEADINGS[h]).join(', ')}`);
+      parts.push(
+        `missing ${inspection.missingHeadings.map((h) => SECTION_HEADINGS[h]).join(', ')}`,
+      );
     }
     if (inspection.duplicateHeadings.length > 0) {
       parts.push(
@@ -41,7 +43,7 @@ export function validateTicketSectionsAndContent(
     issues.push({
       ticketId: id,
       code: 'INVALID_SECTIONS',
-      message: `${id}: secciones inválidas (${parts.join('; ')}).`,
+      message: `${id}: invalid sections (${parts.join('; ')}).`,
     });
   }
 
@@ -69,7 +71,7 @@ export function validateTicketSectionsAndContent(
       warnings.push({
         ticketId: id,
         code: 'DONE_WITH_UNCHECKED_TASKS',
-        message: `${id}: está en "done" pero tiene ${uncheckedCount} tarea(s) sin marcar en Plan.`,
+        message: `${id}: is in "done" but has ${uncheckedCount} unchecked task(s) in Plan.`,
       });
     }
   }

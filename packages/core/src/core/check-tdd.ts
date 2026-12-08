@@ -3,8 +3,8 @@ import type { BacklogConfig, TicketFrontmatter } from '../domain/types.ts';
 import type { CheckIssue } from './check.ts';
 
 /**
- * Valida la coherencia del campo `tdd` de un ticket y avisa si un ticket `in-review`
- * con política `required` no tiene commit `red` registrado (§9.3).
+ * Validates the consistency of the `tdd` field of a ticket and warns if an `in-review` ticket
+ * with `required` policy has no recorded `red` commit (§9.3).
  */
 export function validateTicketTdd(
   fm: TicketFrontmatter,
@@ -22,7 +22,7 @@ export function validateTicketTdd(
     warnings.push({
       ticketId: fm.id,
       code: 'TDD_MISSING_RED',
-      message: `${fm.id}: está en "in-review" con política TDD "required" pero no tiene commit red registrado.`,
+      message: `${fm.id}: is in "in-review" with TDD policy "required" but has no recorded red commit.`,
     });
   }
 
@@ -32,7 +32,7 @@ export function validateTicketTdd(
         issues.push({
           ticketId: fm.id,
           code: 'INVALID_TDD',
-          message: `${fm.id}: tdd.unlocks referencia "${unlock.file}", que no está en tdd.tests.`,
+          message: `${fm.id}: tdd.unlocks references "${unlock.file}", which is not in tdd.tests.`,
         });
       }
     }

@@ -72,7 +72,7 @@ function baseTicket(
 }
 
 describe('Validador `check` sobre integridad e historial manipulado', () => {
-  it('aprueba un backlog limpio con dependencias hechas e historial válido', async () => {
+  it('passes a clean backlog with done dependencies and a valid history', async () => {
     const t1 = baseTicket('FIV-0001', {
       status: 'done',
       pr: 1,
@@ -137,7 +137,7 @@ describe('Validador `check` sobre integridad e historial manipulado', () => {
     expect(result.issues).toEqual([]);
   });
 
-  it('detecta ciclos de dependencias, dependencias inexistentes y ready con dependencia sin hacer', async () => {
+  it('detects dependency cycles, missing dependencies and ready with an unfinished dependency', async () => {
     const t1 = baseTicket('FIV-0001', { status: 'ready', deps: ['FIV-0002'] });
     const t2 = baseTicket('FIV-0002', { status: 'backlog', deps: ['FIV-0001', 'FIV-9999'] });
     const dir = await makeBacklogDir([t1, t2], 3);
@@ -150,7 +150,7 @@ describe('Validador `check` sobre integridad e historial manipulado', () => {
     expect(codes).toContain('UNMET_READY_DEPENDENCY');
   });
 
-  it('detecta un historial manipulado por un rol sin permiso (worker pasando a done o editando)', async () => {
+  it('detects a history tampered with by a role without permission (worker moving to done or editing)', async () => {
     const tampered = baseTicket('FIV-0001', {
       status: 'done',
       pr: 1,
@@ -204,7 +204,7 @@ describe('Validador `check` sobre integridad e historial manipulado', () => {
     );
   });
 
-  it('detecta discontinuidad en el historial, saltos inválidos y estado final incoherente', async () => {
+  it('detects a discontinuity in the history, invalid jumps and an inconsistent final status', async () => {
     const broken = baseTicket('FIV-0001', {
       status: 'in-progress',
       history: [

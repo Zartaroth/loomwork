@@ -18,19 +18,19 @@ import type {
 } from './types.ts';
 
 /**
- * Agentes asignables heredados (esquemas v1–v3, conservados solo para migraciones).
+ * Legacy assignable agents (schemas v1–v3, kept only for migrations).
  */
 export const LEGACY_AGENT_NAMES = ['agy', 'sonnet', 'haiku', 'opus', 'titular'] as const;
 export type LegacyAgentName = (typeof LEGACY_AGENT_NAMES)[number];
 
 /**
- * Actores heredados (esquemas v1–v3, conservados solo para migraciones).
+ * Legacy actors (schemas v1–v3, kept only for migrations).
  */
 export const LEGACY_ACTOR_NAMES = ['agy', 'sonnet', 'haiku', 'opus', 'titular', 'sistema'] as const;
 export type LegacyActorName = (typeof LEGACY_ACTOR_NAMES)[number];
 
 /**
- * Roles heredados (esquemas v1–v3, conservados solo para migraciones).
+ * Legacy roles (schemas v1–v3, kept only for migrations).
  */
 export const LEGACY_ACTOR_ROLES = ['titular', 'opus', 'worker', 'sistema'] as const;
 export type LegacyActorRole = (typeof LEGACY_ACTOR_ROLES)[number];

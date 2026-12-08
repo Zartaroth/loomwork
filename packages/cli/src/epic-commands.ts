@@ -30,16 +30,16 @@ export function registerEpicCommands(
   callerCwd: string,
   onAfterWrite?: () => void,
 ): void {
-  const epic = program.command('epic').description('Gestiona las épicas del backlog');
+  const epic = program.command('epic').description('Manage the epics of the backlog');
 
   addJsonOption(
     epic
       .command('create')
-      .description('Crea una nueva épica en estado open')
-      .requiredOption('--title <titulo>', 'Título de la épica')
-      .option('--phase <N>', 'Id de fase asociada (opcional)')
-      .option('--sdd <enlace>', 'Enlace SDD (p. ej. docs/sdd/04-backlog-model.md#41-hierarchy)')
-      .option('--body-file <fichero>', 'Fichero Markdown con objetivo y alcance'),
+      .description('Create a new epic in status open')
+      .requiredOption('--title <title>', 'Epic title')
+      .option('--phase <N>', 'Associated phase id (optional)')
+      .option('--sdd <link>', 'Enlace SDD (p. ej. docs/sdd/04-backlog-model.md#41-hierarchy)')
+      .option('--body-file <file>', 'Markdown file with objective and scope'),
   ).action(async (opts: Record<string, string | undefined>, cmd: Command) => {
     const body = await readBodyFile(opts.bodyFile, callerCwd);
     const result = await getService().createEpic({
@@ -48,17 +48,17 @@ export function registerEpicCommands(
       sdd: opts.sdd,
       body,
     });
-    emitEpicMutation(result, 'épica creada', cmd, onAfterWrite);
+    emitEpicMutation(result, 'epic created', cmd, onAfterWrite);
   });
 
   addJsonOption(
     epic
       .command('edit <epic>')
-      .description('Edita título, fase, enlace SDD o cuerpo de una épica')
-      .option('--title <titulo>', 'Nuevo título')
-      .option('--phase <N>', 'Nueva fase (id de fase o "null"/"none")')
-      .option('--sdd <enlace>', 'Nuevo enlace SDD (o "none"/"null")')
-      .option('--body-file <fichero>', 'Fichero Markdown con la nueva descripción'),
+      .description('Edit the title, phase, SDD link or body of an epic')
+      .option('--title <title>', 'New title')
+      .option('--phase <N>', 'New phase (phase id or "null"/"none")')
+      .option('--sdd <link>', 'New SDD link (or "none"/"null")')
+      .option('--body-file <file>', 'Markdown file with the new description'),
   ).action(async (rawId: string, opts: Record<string, string | undefined>, cmd: Command) => {
     const body = await readBodyFile(opts.bodyFile, callerCwd);
     const sdd =
@@ -73,14 +73,14 @@ export function registerEpicCommands(
       sdd,
       body,
     });
-    emitEpicMutation(result, 'épica actualizada', cmd, onAfterWrite);
+    emitEpicMutation(result, 'epic updated', cmd, onAfterWrite);
   });
 
   addJsonOption(
     epic
       .command('list')
-      .description('Lista las épicas del backlog con su progreso')
-      .option('--status <estado>', 'Filtrar por estado (open|closed|discarded)'),
+      .description('List the epics of the backlog with their progress')
+      .option('--status <status>', 'Filter by status (open|closed|discarded)'),
   ).action(async (opts: { status?: string }, cmd: Command) => {
     const epics = await getService().listEpics({
       status: opts.status !== undefined ? EpicStatusSchema.parse(opts.status) : undefined,
@@ -90,7 +90,7 @@ export function registerEpicCommands(
       return;
     }
     if (epics.length === 0) {
-      writeStdout('No hay épicas que coincidan con el filtro.');
+      writeStdout('No epics match the filter.');
       return;
     }
     for (const entry of epics) {
@@ -99,7 +99,7 @@ export function registerEpicCommands(
   });
 
   addJsonOption(
-    epic.command('show <epic>').description('Muestra detalle, progreso y tickets de una épica'),
+    epic.command('show <epic>').description('Show the detail, progress and tickets of an epic'),
   ).action(async (rawId: string, _opts, cmd: Command) => {
     const detail = await getService().showEpic(parseEpicId(rawId));
     if (isJsonMode(cmd)) {
@@ -112,29 +112,29 @@ export function registerEpicCommands(
   addJsonOption(
     epic
       .command('close <epic>')
-      .description('Cierra una épica (requiere todos sus tickets en done o discarded)'),
+      .description('Close an epic (requires all its tickets to be done or discarded)'),
   ).action(async (rawId: string, _opts, cmd: Command) => {
     const result = await getService().closeEpic(parseEpicId(rawId));
-    emitEpicMutation(result, 'épica cerrada', cmd, onAfterWrite);
+    emitEpicMutation(result, 'epic closed', cmd, onAfterWrite);
   });
 
   addJsonOption(
     epic
       .command('discard <epic>')
-      .description('Descarta una épica (requiere no tener tickets no descartados)')
-      .requiredOption('--reason <motivo>', 'Motivo del descarte'),
+      .description('Discard an epic (requires no tickets that are not discarded)')
+      .requiredOption('--reason <reason>', 'Reason for discarding'),
   ).action(async (rawId: string, opts: { reason: string }, cmd: Command) => {
     const result = await getService().discardEpic(parseEpicId(rawId), opts.reason);
-    emitEpicMutation(result, 'épica descartada', cmd, onAfterWrite);
+    emitEpicMutation(result, 'epic discarded', cmd, onAfterWrite);
   });
 
   addJsonOption(
     epic
       .command('reopen <epic>')
-      .description('Reabre una épica cerrada o descartada (→ open)')
-      .option('--reason <motivo>', 'Motivo opcional'),
+      .description('Reopen a closed or discarded epic (→ open)')
+      .option('--reason <reason>', 'Optional reason'),
   ).action(async (rawId: string, opts: { reason?: string }, cmd: Command) => {
     const result = await getService().reopenEpic(parseEpicId(rawId), opts.reason);
-    emitEpicMutation(result, 'épica reabierta', cmd, onAfterWrite);
+    emitEpicMutation(result, 'epic reopened', cmd, onAfterWrite);
   });
 }

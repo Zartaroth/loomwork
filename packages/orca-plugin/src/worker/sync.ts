@@ -8,8 +8,8 @@ export type SpawnDetachedFn = (
 ) => Pick<ChildProcess, 'unref'>;
 
 /**
- * Lanza `pnpm backlog sync --quiet` en segundo plano (desacoplado) tras una mutación del panel.
- * No espera ni bloquea el panel y se omite si `BACKLOG_DISABLE_SYNC=1`.
+ * Starts `pnpm backlog sync --quiet` in the background (detached) after a panel mutation.
+ * It does not wait or block the panel, and it is skipped if `BACKLOG_DISABLE_SYNC=1`.
  */
 export function triggerDetachedBacklogSync(options: {
   repoRootDir: string | null;

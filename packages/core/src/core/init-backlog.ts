@@ -18,7 +18,7 @@ export async function runInitBacklog(options: {
   init?: BacklogInitOptions;
 }): Promise<InitBacklogResult> {
   const { locations, git, disablePush, lockOptions } = options;
-  // Se valida antes de tocar git: unas opciones inválidas no dejan rama ni worktree a medias.
+  // Validated before touching git: invalid options never leave a half-made branch or worktree.
   const config = buildBacklogConfig({
     ...options.init,
     name: options.init?.name ?? path.basename(locations.mainWorktreeDir),
@@ -40,7 +40,7 @@ export async function runInitBacklog(options: {
         const commitRes = await git.commit({
           backlogDir: locations.backlogDir,
           paths: createdFiles,
-          message: 'inicializar rama y configuración del backlog',
+          message: 'initialize backlog branch and configuration',
         });
         commitSha = commitRes.sha;
       }

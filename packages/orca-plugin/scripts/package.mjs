@@ -1,6 +1,6 @@
-// Empaqueta el plugin en dist/fivold-backlog/ para instalarlo con `orca plugin install`.
-// Copia el contenido del plugin sin node_modules, .orca, dist ni coverage, y
-// falla si queda algún enlace simbólico (Orca no admite symlinks en el plugin).
+// Packages the plugin into dist/fivold-backlog/ to install it with `orca plugin install`.
+// Copies the plugin content without node_modules, .orca, dist or coverage, and
+// fails if any symbolic link remains (Orca does not support symlinks in the plugin).
 import { cpSync, existsSync, lstatSync, readdirSync, rmSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,26 +27,26 @@ function findSymlinks(dir, found = []) {
   return found;
 }
 
-// 1. Compilar los bundles versionados (vendor/, panel/).
+// 1. Build the versioned bundles (vendor/, panel/).
 execFileSync('pnpm', ['run', 'build'], { cwd: PLUGIN_ROOT, stdio: 'inherit' });
 
-// 2. Regenerar dist/fivold-backlog/ desde cero.
+// 2. Regenerate dist/fivold-backlog/ from scratch.
 if (existsSync(OUT_DIR)) rmSync(OUT_DIR, { recursive: true, force: true });
 mkdirSync(OUT_DIR, { recursive: true });
-// Se copia entrada a entrada porque cpSync no admite copiar un directorio dentro de sí mismo (dist/).
+// Entries are copied one by one because cpSync cannot copy a directory into itself (dist/).
 for (const entry of readdirSync(PLUGIN_ROOT)) {
   const src = path.join(PLUGIN_ROOT, entry);
   if (isExcluded(src)) continue;
   cpSync(src, path.join(OUT_DIR, entry), { recursive: true });
 }
 
-// 3. Verificar que no queda ningún enlace simbólico dentro del paquete.
+// 3. Verify that no symbolic link remains inside the package.
 const symlinks = findSymlinks(OUT_DIR);
 if (symlinks.length > 0) {
-  console.error('El paquete contiene enlaces simbólicos, Orca no los admite:');
+  console.error('The package contains symbolic links, which Orca does not accept:');
   for (const link of symlinks) console.error(`  ${path.relative(PLUGIN_ROOT, link)}`);
   process.exit(1);
 }
 
-console.log(`Paquete listo: ${OUT_DIR}`);
-console.log(`Instalación: orca plugin install ${path.relative(process.cwd(), OUT_DIR) || OUT_DIR}`);
+console.log(`Package ready: ${OUT_DIR}`);
+console.log(`Install: orca plugin install ${path.relative(process.cwd(), OUT_DIR) || OUT_DIR}`);

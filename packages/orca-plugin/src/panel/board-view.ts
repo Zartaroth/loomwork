@@ -58,19 +58,19 @@ function renderFilterSelectsHtml(state: PanelAppState): string {
   ).join('');
 
   return `
-    <select id="filter-role" class="select" aria-label="Filtrar por rol">
+    <select id="filter-role" class="select" aria-label="Filter by role">
       <option value="all">Rol: Todos</option>
       ${roleOpts}
     </select>
-    <select id="filter-area" class="select" aria-label="Filtrar por área">
-      <option value="all">Área: Todas</option>
+    <select id="filter-area" class="select" aria-label="Filter by area">
+      <option value="all">Area: All</option>
       ${areaOpts}
     </select>
-    <select id="filter-type" class="select" aria-label="Filtrar por tipo">
+    <select id="filter-type" class="select" aria-label="Filter by type">
       <option value="all">Tipo: Todos</option>
       ${typeOpts}
     </select>
-    <select id="filter-priority" class="select" aria-label="Filtrar por prioridad">
+    <select id="filter-priority" class="select" aria-label="Filter by priority">
       <option value="all">Prioridad: Todas</option>
       ${prioOpts}
     </select>
@@ -85,7 +85,7 @@ function renderSearchInputHtml(state: PanelAppState, compact: boolean): string {
         type="search"
         class="input search-input"
         value="${escapeHtmlText(state.filters.search)}"
-        placeholder="${compact ? 'Buscar tickets…' : 'Buscar por ID, título, rama o spec…'}"
+        placeholder="${compact ? 'Search tickets…' : 'Search by ID, title, branch or spec…'}"
         aria-label="Buscar tickets"
       />
       <kbd class="kbd-hint">/</kbd>
@@ -136,7 +136,7 @@ function renderFiltersBar(state: PanelAppState, viewMode: BoardViewMode): string
           ? '<button type="button" id="btn-clear-filters" class="btn btn-ghost btn-sm">Limpiar</button>'
           : ''
       }
-      <div class="shortcuts-legend" title="Atajos de teclado">
+      <div class="shortcuts-legend" title="Keyboard shortcuts">
         <span><kbd>n</kbd> nuevo</span>
         <span><kbd>j</kbd>/<kbd>k</kbd> navegar</span>
         <span><kbd>↵</kbd> abrir</span>
@@ -189,7 +189,7 @@ function renderPhaseBar(state: PanelAppState): string {
 
   return `
     <div class="phase-strip">
-      <div class="phase-tabs" role="tablist" aria-label="Fases del proyecto">
+      <div class="phase-tabs" role="tablist" aria-label="Project phases">
         ${tabsHtml}
       </div>
       ${
@@ -223,8 +223,8 @@ export function renderBoardHtml(state: PanelAppState): string {
           type="button"
           id="btn-open-board"
           class="btn btn-secondary btn-sm btn-open-board"
-          title="Abrir en grande (pestaña)"
-          aria-label="Abrir en grande"
+          title="Open in a large view (tab)"
+          aria-label="Open in a large view"
           ${snapshot?.status !== 'ready' ? 'disabled' : ''}
         >
           ${renderExpandIconSvg()}
@@ -245,7 +245,7 @@ export function renderBoardHtml(state: PanelAppState): string {
           ${snapshot?.status === 'ready' && snapshot.wip ? renderWipBadge(snapshot.wip) : ''}
           ${
             snapshot && snapshot.checkIssuesCount > 0
-              ? `<span class="badge-warn" title="Problemas detectados por backlog check">${snapshot.checkIssuesCount} avisos</span>`
+              ? `<span class="badge-warn" title="Problems detected by backlog check">${snapshot.checkIssuesCount} warnings</span>`
               : ''
           }
         </div>
@@ -294,8 +294,8 @@ export function renderBoardHtml(state: PanelAppState): string {
       ${headerHtml}
       <section class="empty-screen">
         <div class="empty-card">
-          <h2>${isError ? 'No se pudo cargar el backlog' : 'Backlog no inicializado'}</h2>
-          <p>${escapeHtmlText(snapshot?.errorMessage ?? 'Abre un workspace de Fivold con .backlog/ inicializado (pnpm backlog init) o configura una ruta en Ajustes → Fivold Backlog → backlogPath.')}</p>
+          <h2>${isError ? 'The backlog could not be loaded' : 'Backlog not initialized'}</h2>
+          <p>${escapeHtmlText(snapshot?.errorMessage ?? 'Open a workspace with an initialized .backlog/ (pnpm backlog init) or set a path in Settings → Fivold Backlog → backlogPath.')}</p>
           <div class="empty-actions">
             <button type="button" id="btn-retry-load" class="btn btn-primary btn-sm">Reintentar</button>
           </div>
@@ -321,7 +321,7 @@ export function renderBoardHtml(state: PanelAppState): string {
     state.errorBanner
       ? `<div class="banner banner-danger" role="alert">
           <div class="banner-body">
-            <strong>Operación rechazada</strong>
+            <strong>Operation rejected</strong>
             <span>${escapeHtmlText(state.errorBanner)}</span>
           </div>
           <button type="button" class="btn-close-banner" data-dismiss-banner="error" aria-label="Cerrar aviso">×</button>
@@ -332,7 +332,7 @@ export function renderBoardHtml(state: PanelAppState): string {
   const noMatches =
     snapshot.tickets.length > 0 && filtered.length === 0
       ? `<div class="empty-filtered">
-          <p>Ningún ticket coincide con los filtros actuales.</p>
+          <p>No ticket matches the current filters.</p>
           <button type="button" id="btn-reset-empty" class="btn btn-secondary btn-sm">Restablecer filtros</button>
         </div>`
       : '';
@@ -363,10 +363,10 @@ export function renderBoardHtml(state: PanelAppState): string {
       } else if (evalRes.allowed) {
         dropClass = state.dragOverColumn === status ? 'drop-allowed is-over' : 'drop-allowed';
         const hint = evalRes.spec?.requiresReason
-          ? 'Soltar (pedirá motivo)'
+          ? 'Drop (will ask for a reason)'
           : evalRes.spec?.requiresPr
-            ? 'Soltar (pedirá PR)'
-            : 'Soltar aquí';
+            ? 'Drop (will ask for a PR)'
+            : 'Drop here';
         dropOverlay = `<div class="drop-hint drop-hint-ok">${hint}</div>`;
       } else {
         dropClass = state.dragOverColumn === status ? 'drop-disabled is-over' : 'drop-disabled';
@@ -397,7 +397,7 @@ export function renderBoardHtml(state: PanelAppState): string {
     const cardsHtml =
       items.length > 0
         ? items.map((card) => renderKanbanCard(card, state)).join('')
-        : '<div class="col-empty">Sin tickets</div>';
+        : '<div class="col-empty">No tickets</div>';
 
     return `
       <section class="kanban-col ${dropClass}" data-status-col="${status}" aria-label="${escapeHtmlText(colLabel)}">

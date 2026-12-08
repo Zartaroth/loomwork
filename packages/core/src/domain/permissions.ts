@@ -21,7 +21,7 @@ import type {
 export { ACTION_PERMISSIONS, type ActionPermissionSpec, type BacklogAction };
 
 /**
- * Mapea el nombre de actor almacenado en YAML (`history[].by`) al rol de autorización.
+ * Maps the actor name stored in YAML (`history[].by`) to the authorization role.
  */
 export function actorNameToRole(actor: ActorName): ActorRole {
   if (actor === 'owner') {
@@ -37,7 +37,7 @@ export function actorNameToRole(actor: ActorName): ActorRole {
 }
 
 /**
- * Comprueba si un worker es el propietario asignado de un ticket.
+ * Checks whether a worker is the assigned owner of a ticket.
  */
 export function isTicketOwnedByActor(ticket: TicketFrontmatter, actor: ActorContext): boolean {
   if (actor.role !== 'worker') {
@@ -74,7 +74,7 @@ export function isTicketOwnedByActor(ticket: TicketFrontmatter, actor: ActorCont
 export type PermissionCheckResult = { allowed: true } | { allowed: false; reason: string };
 
 /**
- * Evalúa si `actor` puede ejecutar `action` sobre `ticket` (cuando la acción aplica a un ticket).
+ * Evaluates whether `actor` can run `action` on `ticket` (when the action applies to a ticket).
  */
 export function canActorPerformAction(
   action: BacklogAction,
@@ -85,20 +85,20 @@ export function canActorPerformAction(
   if (!spec.allowedRoles.includes(actor.role)) {
     return {
       allowed: false,
-      reason: `El rol "${actor.role}" (${actor.actor}) no tiene permiso para "${action}" (${spec.description}). Roles permitidos: ${spec.allowedRoles.join(', ')}.`,
+      reason: `Role "${actor.role}" (${actor.actor}) is not allowed to "${action}" (${spec.description}). Allowed roles: ${spec.allowedRoles.join(', ')}.`,
     };
   }
   if (actor.role === 'worker' && spec.workerRequiresOwnTicket) {
     if (!ticket) {
       return {
         allowed: false,
-        reason: `Un worker necesita un ticket asignado para ejecutar "${action}".`,
+        reason: `A worker needs an assigned ticket to run "${action}".`,
       };
     }
     if (!isTicketOwnedByActor(ticket, actor)) {
       return {
         allowed: false,
-        reason: `El worker "${actor.actor}" solo puede ejecutar "${action}" sobre su propio ticket asignado (${ticket.id} no coincide con su sesión/dispatch).`,
+        reason: `Worker "${actor.actor}" can only run "${action}" on its own assigned ticket (${ticket.id} does not match its session/dispatch).`,
       };
     }
     if (
@@ -108,13 +108,13 @@ export function canActorPerformAction(
     ) {
       return {
         allowed: false,
-        reason: `Un worker solo puede modificar el Plan de ${ticket.id} en estado "planning" o "in-progress" (estado actual: "${ticket.status}").`,
+        reason: `A worker can only change the Plan of ${ticket.id} in status "planning" or "in-progress" (current status: "${ticket.status}").`,
       };
     }
     if (action === 'report' && ticket.status !== 'in-progress') {
       return {
         allowed: false,
-        reason: `Un worker solo puede escribir el Report de ${ticket.id} en estado "in-progress" (estado actual: "${ticket.status}").`,
+        reason: `A worker can only write the Report of ${ticket.id} in status "in-progress" (current status: "${ticket.status}").`,
       };
     }
   }
@@ -126,18 +126,18 @@ export type TransitionEvaluation =
   | { allowed: false; reason: string; spec?: TransitionSpec };
 
 export interface TransitionEvaluationOptions {
-  /** Mapa de tickets del backlog para verificar dependencias en `ready`/`planning`. */
+  /** Map of backlog tickets to check dependencies in `ready`/`planning`. */
   ticketsById?: ReadonlyMap<TicketId, TicketFrontmatter>;
-  /** Motivo proporcionado para la transición (si se evalúa antes de ejecutar). */
+  /** Reason given for the transition (if evaluated before running it). */
   reason?: string;
-  /** Número de PR proporcionado o ya presente en el ticket. */
+  /** PR number given or already present on the ticket. */
   pr?: number | null;
-  /** Si se deben ignorar comprobaciones de parámetros aún no introducidos (p. ej. modal en plugin). */
+  /** Whether to skip checks of parameters not yet introduced (e.g. a plugin modal). */
   ignoreInputRequirements?: boolean;
 }
 
 /**
- * Evalúa si `actor` puede mover `ticket` al estado `to`, devolviendo el motivo exacto si se rechaza.
+ * Evaluates whether `actor` can move `ticket` to status `to`, returning the exact reason if rejected.
  */
 export function evaluateTransition(
   ticket: TicketFrontmatter,
@@ -148,7 +148,7 @@ export function evaluateTransition(
   if (ticket.status === to) {
     return {
       allowed: false,
-      reason: `El ticket ${ticket.id} ya se encuentra en estado "${to}".`,
+      reason: `Ticket ${ticket.id} is already in status "${to}".`,
     };
   }
 
@@ -156,7 +156,7 @@ export function evaluateTransition(
   if (!spec) {
     return {
       allowed: false,
-      reason: `Transición no permitida por la máquina de estados: "${ticket.status}" → "${to}".`,
+      reason: `Transition not allowed by the state machine: "${ticket.status}" → "${to}".`,
     };
   }
 
@@ -164,7 +164,7 @@ export function evaluateTransition(
     return {
       allowed: false,
       spec,
-      reason: `El rol "${actor.role}" (${actor.actor}) no puede mover un ticket de "${ticket.status}" a "${to}". Roles permitidos: ${spec.allowedRoles.join(', ')}.`,
+      reason: `Role "${actor.role}" (${actor.actor}) cannot move a ticket from "${ticket.status}" to "${to}". Allowed roles: ${spec.allowedRoles.join(', ')}.`,
     };
   }
 
@@ -172,7 +172,7 @@ export function evaluateTransition(
     return {
       allowed: false,
       spec,
-      reason: `El worker "${actor.actor}" solo puede mover su propio ticket asignado (${ticket.id} no está asignado a su sesión ni dispatch).`,
+      reason: `Worker "${actor.actor}" can only move its own assigned ticket (${ticket.id} is not assigned to its session or dispatch).`,
     };
   }
 
@@ -180,7 +180,7 @@ export function evaluateTransition(
     return {
       allowed: false,
       spec,
-      reason: `Los tickets de tamaño "${ticket.size}" no pueden pasar de "${ticket.status}" a "${to}" (tamaños permitidos: ${spec.allowedSizes.join(', ')}).`,
+      reason: `Tickets of size "${ticket.size}" cannot move from "${ticket.status}" to "${to}" (allowed sizes: ${spec.allowedSizes.join(', ')}).`,
     };
   }
 
@@ -189,7 +189,7 @@ export function evaluateTransition(
     for (const depId of ticket.deps) {
       const dep = options.ticketsById.get(depId);
       if (!dep) {
-        pendingDeps.push(`${depId} (no existe)`);
+        pendingDeps.push(`${depId} (does not exist)`);
       } else if (dep.status !== 'done') {
         pendingDeps.push(`${depId} (${dep.status})`);
       }
@@ -198,7 +198,7 @@ export function evaluateTransition(
       return {
         allowed: false,
         spec,
-        reason: `No se puede pasar ${ticket.id} a "${to}" porque tiene dependencias sin terminar: ${pendingDeps.join(', ')}.`,
+        reason: `Cannot move ${ticket.id} to "${to}" because it has unfinished dependencies: ${pendingDeps.join(', ')}.`,
       };
     }
   }
@@ -208,7 +208,7 @@ export function evaluateTransition(
       return {
         allowed: false,
         spec,
-        reason: `La transición "${ticket.status}" → "${to}" requiere indicar un motivo (--reason).`,
+        reason: `The transition "${ticket.status}" → "${to}" requires a reason (--reason).`,
       };
     }
     const effectivePr = options.pr ?? ticket.pr;
@@ -216,7 +216,7 @@ export function evaluateTransition(
       return {
         allowed: false,
         spec,
-        reason: `La transición "${ticket.status}" → "${to}" requiere indicar un número de PR válido (--pr).`,
+        reason: `The transition "${ticket.status}" → "${to}" requires a valid PR number (--pr).`,
       };
     }
   }
@@ -232,9 +232,9 @@ export interface AllowedTransitionOption {
 }
 
 /**
- * Consulta pensada para el panel Kanban: devuelve todas las transiciones posibles
- * desde el estado actual del ticket indicando cuáles puede hacer este actor y por qué motivo
- * están desactivadas las demás.
+ * Query meant for the Kanban panel: returns all possible transitions
+ * from the current ticket status, saying which this actor can do and why the others are disabled.
+ * are disabled.
  */
 export function getAllowedTransitions(
   ticket: TicketFrontmatter,

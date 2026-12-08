@@ -2,20 +2,20 @@ import { evaluateTicketCriticality } from './tdd.ts';
 import type { BacklogConfig, TicketFrontmatter, TicketId, TicketSize } from './types.ts';
 
 /**
- * Definition of Ready (§4.5), configurada en la sección `dor` de `loomwork.yaml`. Funciones
- * puras: el servicio la aplica en cada entrada a `ready` y `check` la usa para avisar.
- * Los límites WIP (§4.6) están en `wip.ts`.
+ * Definition of Ready (§4.5), configured in the `dor` section of `loomwork.yaml`. Pure
+ * functions: the service applies it on every entry to `ready` and `check` uses it to warn.
+ * The WIP limits (§4.6) are in `wip.ts`.
  */
 
 export interface DorConfig {
-  /** Claves normalizadas de los encabezados H3 que la Spec debe tener, no vacíos. */
+  /** Normalized keys of the H3 headings the Spec must have, non-empty. */
   requiredSections: string[];
   /**
-   * "Done when" tiene al menos una casilla `AC<n>` y sus ids no se repiten. Las demás casillas
-   * (red commit, checks en verde, PR con changeset) son pasos de proceso y se admiten.
+   * "Done when" has at least one `AC<n>` checkbox and its ids are not repeated. The other checkboxes
+   * (red commit, green checks, PR with changeset) are process steps and are accepted.
    */
   requireAcceptanceIds: boolean;
-  /** Un `bug` nombra en "Done when" la prueba de regresión que se escribirá. */
+  /** A `bug` names in "Done when" the regression test that will be written. */
   bugNeedsRegressionTest: boolean;
 }
 
@@ -25,7 +25,7 @@ export const DEFAULT_DOR_CONFIG: Readonly<DorConfig> = Object.freeze({
   bugNeedsRegressionTest: true,
 });
 
-/** Tamaños admitidos en `ready`: un XL se divide antes. */
+/** Sizes allowed in `ready`: an XL is split first. */
 export const READY_SIZES: readonly TicketSize[] = ['S', 'M', 'L'];
 
 const DONE_WHEN_KEY = 'done-when';
@@ -40,7 +40,7 @@ export function resolveDorConfig(config: Pick<BacklogConfig, 'dor'>): DorConfig 
 }
 
 /**
- * Clave de un encabezado de la Spec: minúsculas, sin puntuación y con guiones
+ * Key of a Spec heading: lowercase, without punctuation and with hyphens
  * (`### Done when:` → `done-when`).
  */
 export function normalizeSpecHeading(heading: string): string {
@@ -52,8 +52,8 @@ export function normalizeSpecHeading(heading: string): string {
 }
 
 /**
- * Subsecciones H3 de la Spec, por clave normalizada y con su contenido recortado. Un H1/H2
- * cierra la subsección en curso; los encabezados dentro de bloques de código se ignoran.
+ * H3 subsections of the Spec, by normalized key and with trimmed content. An H1/H2
+ * closes the current subsection; headings inside code blocks are ignored.
  */
 export function parseSpecSubsections(spec: string): Map<string, string> {
   const sections = new Map<string, string>();
@@ -94,7 +94,7 @@ export function parseSpecSubsections(spec: string): Map<string, string> {
 }
 
 /**
- * Busca la subsección `key`: coincidencia exacta o por palabras iniciales
+ * Looks up the subsection `key`: exact match or by leading words
  * (`context` encuentra `### Context to read`).
  */
 function findSubsection(sections: ReadonlyMap<string, string>, key: string): string | undefined {
@@ -114,10 +114,10 @@ const CHECKBOX_REGEX = /^\s*[-*+]\s+\[[ xX]\]\s*(.*)$/;
 const ACCEPTANCE_ID_REGEX = /^AC\d+\b/;
 const REGRESSION_TEST_REGEX = /regression|regresi[oó]n/i;
 
-/** Regla `acceptance-ids`: al menos un criterio `AC<n>` y sin ids repetidos. */
+/** Rule `acceptance-ids`: at least one `AC<n>` criterion and no repeated ids. */
 function checkAcceptanceIds(checkboxes: readonly string[]): DorRuleResult {
   if (checkboxes.length === 0) {
-    // Sin casillas ya falla `done-when`; no se repite el mismo problema.
+    // Without checkboxes `done-when` already fails; the same problem is not repeated.
     return { id: 'acceptance-ids', ok: true, message: 'No "Done when" items yet (see done-when).' };
   }
   const ids = checkboxes
@@ -189,8 +189,8 @@ function formatCriticalReason(
 }
 
 /**
- * Evalúa todas las reglas de la Definition of Ready para `ticket` con la Spec `spec`.
- * Devuelve cada regla, cumplida o no, en orden estable; `ready` es su conjunción.
+ * Evaluates all Definition of Ready rules for `ticket` with the Spec `spec`.
+ * Returns each rule, met or not, in stable order; `ready` is their conjunction.
  */
 export function evaluateDefinitionOfReady(
   ticket: Pick<TicketFrontmatter, 'id' | 'type' | 'size' | 'deps' | 'role'> &
@@ -312,7 +312,7 @@ export function evaluateDefinitionOfReady(
   };
 }
 
-/** Mensaje de rechazo con todas las reglas incumplidas. */
+/** Rejection message listing all unmet rules. */
 export function formatDorFailure(report: DorReport): string {
   const failed = report.rules.filter((r) => !r.ok);
   return `${report.ticketId} does not meet the Definition of Ready (${failed.length} rule(s) failed):\n${failed

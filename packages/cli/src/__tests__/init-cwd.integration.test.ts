@@ -39,8 +39,8 @@ function lw(args: string[], env: NodeJS.ProcessEnv, cwd: string) {
   return execFileAsync(process.execPath, [LW_SCRIPT, ...args], { cwd, env: clean });
 }
 
-describe('`pnpm lw` actúa sobre el repositorio desde el que se llama', () => {
-  it('con INIT_CWD apuntando a un repo temporal, init y create actúan allí y no en el cwd del proceso', async () => {
+describe('`pnpm lw` acts on the repository it is called from', () => {
+  it('with INIT_CWD pointing to a temporary repo, init and create act there and not in the process cwd', async () => {
     const repo = await makeRepo();
     const elsewhere = await fs.mkdtemp(path.join(os.tmpdir(), 'lw-elsewhere-'));
     tempDirs.push(elsewhere);
@@ -59,7 +59,7 @@ describe('`pnpm lw` actúa sobre el repositorio desde el que se llama', () => {
     expect(existsSync(path.join(repo, '.loomwork', 'tickets', 'LW-0001.md'))).toBe(true);
   });
 
-  it('sin INIT_CWD usa process.cwd()', async () => {
+  it('without INIT_CWD uses process.cwd()', async () => {
     const repo = await makeRepo();
     const env = { INIT_CWD: undefined, BACKLOG_DISABLE_SYNC: '1', BACKLOG_DISABLE_PUSH: '1' };
     const clean = { ...process.env, ...env } as NodeJS.ProcessEnv;

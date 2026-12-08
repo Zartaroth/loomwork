@@ -39,7 +39,7 @@ const FRONTMATTER_REGEX = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n([\s\S]*))?$/;
 const ENGLISH_STATUS_SET = new Set<string>(TICKET_STATUSES);
 
 /**
- * Mapa de identificadores de estado v1 (español) a v2 (inglés).
+ * Map of v1 (Spanish) status identifiers to v2 (English). The keys are data on disk and must stay Spanish.
  */
 export const V1_TO_V2_STATUS_MAP: Readonly<Record<string, TicketStatus>> = {
   propuesta: 'proposed',
@@ -62,7 +62,7 @@ export function mapV1StatusToEnglish(rawStatus: string, context: string): Ticket
   }
   throw new BacklogError(
     'INVALID_TICKET',
-    `Estado desconocido "${rawStatus}" en ${context} durante la migración a v2.`,
+    `Unknown status "${rawStatus}" in ${context} during the migration to v2.`,
   );
 }
 
@@ -98,7 +98,7 @@ export function migrateV1TicketContent(rawContent: string, relativePath: string)
   if (!match) {
     throw new BacklogError(
       'INVALID_TICKET',
-      `El fichero ${relativePath} no contiene un frontmatter YAML delimitado por "---".`,
+      `The file ${relativePath} does not contain a YAML frontmatter delimited by "---".`,
     );
   }
   const rawYaml = match[1] ?? '';
@@ -111,12 +111,12 @@ export function migrateV1TicketContent(rawContent: string, relativePath: string)
     const detail = error instanceof Error ? error.message : String(error);
     throw new BacklogError(
       'INVALID_TICKET',
-      `YAML inválido en el frontmatter de ${relativePath}: ${detail}`,
+      `Invalid YAML in the frontmatter of ${relativePath}: ${detail}`,
     );
   }
 
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    throw new BacklogError('INVALID_TICKET', `Frontmatter inválido en ${relativePath}.`);
+    throw new BacklogError('INVALID_TICKET', `Invalid frontmatter in ${relativePath}.`);
   }
 
   const record = parsed as Record<string, unknown>;
@@ -148,11 +148,11 @@ export function migrateV1TicketContent(rawContent: string, relativePath: string)
   const validated = TicketFrontmatterV2Schema.safeParse(candidateFrontmatter);
   if (!validated.success) {
     const detail = validated.error.issues
-      .map((issue) => `${issue.path.join('.') || 'raíz'}: ${issue.message}`)
+      .map((issue) => `${issue.path.join('.') || 'root'}: ${issue.message}`)
       .join('; ');
     throw new BacklogError(
       'INVALID_TICKET',
-      `Ticket inválido tras migrar ${relativePath}: ${detail}`,
+      `Invalid ticket after migrating ${relativePath}: ${detail}`,
     );
   }
 
@@ -171,7 +171,7 @@ export function migrateV1TicketContent(rawContent: string, relativePath: string)
 export const migration0002EnglishStates: BacklogMigration = {
   id: '0002-english-states',
   description:
-    'Migrar estados a inglés (planning/plan-review, schemaVersion 2 y etiquetas por idioma)',
+    'Migrate states to English (planning/plan-review, schemaVersion 2 and labels per language)',
 
   async run(ctx: MigrationContext): Promise<MigrationResult> {
     const { mainWorktreeDir } = ctx;
@@ -194,12 +194,12 @@ export const migration0002EnglishStates: BacklogMigration = {
       const detail = error instanceof Error ? error.message : String(error);
       throw new BacklogError(
         'INVALID_CONFIG',
-        `YAML inválido en ${LOOMWORK_CONFIG_FILE}: ${detail}`,
+        `Invalid YAML in ${LOOMWORK_CONFIG_FILE}: ${detail}`,
       );
     }
 
     if (!parsedRaw || typeof parsedRaw !== 'object' || Array.isArray(parsedRaw)) {
-      throw new BacklogError('INVALID_CONFIG', `Formato inválido en ${LOOMWORK_CONFIG_FILE}.`);
+      throw new BacklogError('INVALID_CONFIG', `Invalid format in ${LOOMWORK_CONFIG_FILE}.`);
     }
 
     const rawRecord = parsedRaw as Record<string, unknown>;
@@ -213,11 +213,11 @@ export const migration0002EnglishStates: BacklogMigration = {
     const v1Validation = BacklogConfigV1Schema.safeParse(parsedRaw);
     if (!v1Validation.success) {
       const detail = v1Validation.error.issues
-        .map((issue) => `${issue.path.join('.') || 'raíz'}: ${issue.message}`)
+        .map((issue) => `${issue.path.join('.') || 'root'}: ${issue.message}`)
         .join('; ');
       throw new BacklogError(
         'INVALID_CONFIG',
-        `Configuración v1 inválida en ${LOOMWORK_CONFIG_FILE}: ${detail}`,
+        `Invalid v1 configuration in ${LOOMWORK_CONFIG_FILE}: ${detail}`,
       );
     }
 
@@ -250,11 +250,11 @@ export const migration0002EnglishStates: BacklogMigration = {
     const pushSkipReason = resolvePushSkipReason(ctx, hasOrigin);
 
     const plan: string[] = [
-      `Actualizar ${LOOMWORK_CONFIG_FILE} de schemaVersion 1 a ${V2_SCHEMA_VERSION} con los 10 estados en inglés y etiquetas en "${resolvedStatusLang}"`,
-      `Migrar ${ticketChanges.length} ticket(s) a estados en inglés marcando las entradas de historial previas con rules: v1`,
+      `Update ${LOOMWORK_CONFIG_FILE} from schemaVersion 1 to ${V2_SCHEMA_VERSION} with the 10 English states and labels in "${resolvedStatusLang}"`,
+      `Migrate ${ticketChanges.length} ticket(s) to English states, marking previous history entries with rules: v1`,
       pushSkipReason
-        ? `Omitir push de "${LOOMWORK_BRANCH}" (${pushSkipReason})`
-        : `Hacer push de "${LOOMWORK_BRANCH}" a origin`,
+        ? `Skip push of "${LOOMWORK_BRANCH}" (${pushSkipReason})`
+        : `Push "${LOOMWORK_BRANCH}" to origin`,
     ];
 
     if (ctx.dryRun) {
@@ -279,7 +279,7 @@ export const migration0002EnglishStates: BacklogMigration = {
           ...ticketChanges.map((change) => change.relativePath),
         ];
         await runMigrationGit(loomworkDir, ['add', '--', ...pathsToStage]);
-        const msg = formatBacklogCommitMessage('migrar estados a inglés (schemaVersion 2)');
+        const msg = formatBacklogCommitMessage('migrate states to English (schemaVersion 2)');
         await runMigrationGit(loomworkDir, ['commit', '-m', msg]);
         commitSha = (await runMigrationGit(loomworkDir, ['rev-parse', 'HEAD'])).trim();
       },

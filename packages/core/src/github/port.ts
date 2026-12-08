@@ -1,5 +1,5 @@
 /**
- * Colores permitidos por la API GraphQL de GitHub Projects v2 para opciones de selección única.
+ * Colors allowed by the GitHub Projects v2 GraphQL API for single-select options.
  */
 export type ProjectOptionColor =
   'GRAY' | 'BLUE' | 'GREEN' | 'YELLOW' | 'ORANGE' | 'RED' | 'PINK' | 'PURPLE';
@@ -117,7 +117,7 @@ export interface GitHubPullRequest {
 }
 
 /**
- * Puerto de integración con GitHub (REST + GraphQL Projects v2) para la sincronización de solo lectura.
+ * GitHub integration port (REST + GraphQL Projects v2) for read-only sync.
  */
 export interface GitHubPort {
   getRepositoryNodeId(owner: string, repo: string): Promise<string>;

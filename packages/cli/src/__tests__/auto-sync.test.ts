@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { isBackgroundSyncDisabled, triggerBackgroundSync } from '../auto-sync.ts';
 
 describe('auto-sync en segundo plano', () => {
-  it('auto-sync respeta BACKLOG_DISABLE_SYNC y lanza sync --quiet desacoplado cuando está habilitado', () => {
+  it('auto-sync honors BACKLOG_DISABLE_SYNC and starts sync --quiet detached when enabled', () => {
     expect(isBackgroundSyncDisabled({ BACKLOG_DISABLE_SYNC: '1' })).toBe(true);
     expect(isBackgroundSyncDisabled({ BACKLOG_DISABLE_SYNC: 'true' })).toBe(true);
     expect(isBackgroundSyncDisabled({ VITEST: 'true' })).toBe(true);

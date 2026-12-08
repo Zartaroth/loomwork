@@ -27,7 +27,7 @@ export async function fetchRepositoryNodeId(
     { owner, repo },
   );
   if (!data.repository) {
-    throw new BacklogError('GITHUB_ERROR', `No se encontró el repositorio ${owner}/${repo}.`);
+    throw new BacklogError('GITHUB_ERROR', `Repository ${owner}/${repo} not found.`);
   }
   return data.repository.id;
 }
@@ -69,7 +69,7 @@ export async function findUserProjectByTitleGql(
     );
 
     if (!data.user) {
-      throw new BacklogError('GITHUB_ERROR', `No se encontró el usuario "${owner}" en GitHub.`);
+      throw new BacklogError('GITHUB_ERROR', `User "${owner}" not found on GitHub.`);
     }
 
     for (const node of data.user.projectsV2.nodes) {
@@ -101,7 +101,7 @@ export async function createUserProjectGql(
     { owner },
   );
   if (!ownerData.user) {
-    throw new BacklogError('GITHUB_ERROR', `No se encontró el usuario "${owner}" en GitHub.`);
+    throw new BacklogError('GITHUB_ERROR', `User "${owner}" not found on GitHub.`);
   }
 
   const created = await client.requestGraphql<{
@@ -196,7 +196,7 @@ export async function createProjectFieldGql(
 
   const mapped = mapGraphQlField(res.createProjectV2Field.projectV2Field);
   if (!mapped) {
-    throw new BacklogError('GITHUB_ERROR', `No se pudo crear el campo "${input.name}".`);
+    throw new BacklogError('GITHUB_ERROR', `Could not create field "${input.name}".`);
   }
   return mapped;
 }
@@ -240,7 +240,7 @@ export async function updateProjectSingleSelectFieldGql(
 
   const mapped = mapGraphQlField(res.updateProjectV2Field.projectV2Field);
   if (!mapped) {
-    throw new BacklogError('GITHUB_ERROR', `No se pudo actualizar el campo "${input.name}".`);
+    throw new BacklogError('GITHUB_ERROR', `Could not update field "${input.name}".`);
   }
   return mapped;
 }

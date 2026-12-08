@@ -44,8 +44,8 @@ afterEach(async () => {
   await Promise.all(tempDirs.splice(0).map((d) => fs.rm(d, { recursive: true, force: true })));
 });
 
-describe('init con valores neutros y opciones', () => {
-  it('sin opciones usa la carpeta del repositorio y los valores por defecto', async () => {
+describe('init with neutral values and options', () => {
+  it('without options uses the repository folder and the defaults', async () => {
     const service = await makeRepo('loomwork');
     await service.init();
     const config = await service.getConfig();
@@ -54,7 +54,7 @@ describe('init con valores neutros y opciones', () => {
     expect(config.phases.map((p) => [p.id, p.name])).toEqual([[0, 'Backlog']]);
   });
 
-  it('las opciones --name, --prefix, --areas y --phases mandan', async () => {
+  it('the --name, --prefix, --areas and --phases options take precedence', async () => {
     const service = await makeRepo('loomwork');
     await service.init({
       name: 'Otro',
@@ -68,7 +68,7 @@ describe('init con valores neutros y opciones', () => {
     expect(config.phases).toEqual([{ id: 1, name: 'Uno', description: 'd' }]);
   });
 
-  it('crea con el prefijo configurado y rechaza áreas o fases ajenas a su configuración', async () => {
+  it('creates with the configured prefix and rejects areas or phases outside its configuration', async () => {
     const service = await makeRepo('loomwork');
     await service.init({ prefix: 'LW', areas: ['core', 'github'] });
     const created = await service.create({ title: 'Primero', type: 'feature', area: ['github'] });
@@ -80,7 +80,7 @@ describe('init con valores neutros y opciones', () => {
     await expect(badArea).rejects.toThrowError(/api/);
     await expect(
       service.create({ title: 'x', type: 'feature', area: ['core'], phase: 4 }),
-    ).rejects.toThrowError(/fase/i);
+    ).rejects.toThrowError(/phase/i);
     await expect(service.show('FIV-0001')).rejects.toThrowError(/LW/);
   });
 });

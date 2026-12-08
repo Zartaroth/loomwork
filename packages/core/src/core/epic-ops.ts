@@ -39,7 +39,7 @@ export function assertValidEpicId(id: string): asserts id is EpicId {
   if (!EPIC_ID_REGEX.test(id)) {
     throw new BacklogError(
       'VALIDATION_ERROR',
-      `Identificador de épica inválido "${id}". Debe tener el formato EPIC-<nn> (p. ej. EPIC-01).`,
+      `Invalid epic id "${id}". It must have the format EPIC-<nn> (e.g. EPIC-01).`,
     );
   }
 }
@@ -48,13 +48,13 @@ function assertValidEpicPhase(phase: TicketPhase | undefined, config: BacklogCon
   if (phase !== undefined && phase !== null && !config.phases.some((p) => p.id === phase)) {
     throw new BacklogError(
       'VALIDATION_ERROR',
-      `La fase ${phase} no existe en la configuración (fases: ${config.phases.map((p) => p.id).join(', ')}).`,
+      `Phase ${phase} does not exist in the configuration (phases: ${config.phases.map((p) => p.id).join(', ')}).`,
     );
   }
 }
 
 /**
- * Calcula el progreso de una épica: tickets en `done` sobre tickets no `discarded`.
+ * Computes the progress of an epic: tickets in `done` over tickets not `discarded`.
  */
 export function computeEpicProgress(
   epicId: EpicId,
@@ -93,7 +93,7 @@ export async function executeCreateEpic(
   assertCanManageEpics(ctx.actor);
   const title = input.title.trim();
   if (title.length === 0) {
-    throw new BacklogError('VALIDATION_ERROR', 'El título de la épica no puede estar vacío.');
+    throw new BacklogError('VALIDATION_ERROR', 'The epic title cannot be empty.');
   }
   assertValidEpicPhase(input.phase, ctx.config);
 
@@ -119,7 +119,7 @@ export async function executeCreateEpic(
   return saveAndCommitEpicOp(
     ctx.backlogDir,
     epic,
-    `${id} crear épica "${title}" [${ctx.actor.actor}]`,
+    `${id} create epic "${title}" [${ctx.actor.actor}]`,
     commitAndPush,
   );
 }
@@ -136,7 +136,7 @@ export async function executeEditEpic(
   if (patch.title !== undefined) {
     const title = patch.title.trim();
     if (title.length === 0) {
-      throw new BacklogError('VALIDATION_ERROR', 'El título de la épica no puede estar vacío.');
+      throw new BacklogError('VALIDATION_ERROR', 'The epic title cannot be empty.');
     }
     fm.title = title;
   }
@@ -164,7 +164,7 @@ export async function executeEditEpic(
   return saveAndCommitEpicOp(
     ctx.backlogDir,
     { frontmatter: fm, body },
-    `${fm.id} editar épica [${ctx.actor.actor}]`,
+    `${fm.id} edit epic [${ctx.actor.actor}]`,
     commitAndPush,
   );
 }
@@ -179,7 +179,7 @@ export async function executeCloseEpic(
   if (epic.frontmatter.status !== 'open') {
     throw new BacklogError(
       'INVALID_TRANSITION',
-      `Solo se puede cerrar una épica en estado "open" (${id} está en "${epic.frontmatter.status}").`,
+      `Only an epic in status "open" can be closed (${id} is in "${epic.frontmatter.status}").`,
     );
   }
 
@@ -189,7 +189,7 @@ export async function executeCloseEpic(
   if (blocking.length > 0) {
     throw new BacklogError(
       'INVALID_TRANSITION',
-      `No se puede cerrar la épica ${id} mientras tenga tickets sin terminar o descartar: ${blocking.map((t) => `${t.id} (${t.status})`).join(', ')}.`,
+      `Cannot close epic ${id} while it has tickets not done or discarded: ${blocking.map((t) => `${t.id} (${t.status})`).join(', ')}.`,
     );
   }
 
@@ -208,7 +208,7 @@ export async function executeCloseEpic(
   return saveAndCommitEpicOp(
     ctx.backlogDir,
     updated,
-    `${id} cerrar épica [${ctx.actor.actor}]`,
+    `${id} close epic [${ctx.actor.actor}]`,
     commitAndPush,
   );
 }
@@ -223,20 +223,17 @@ export async function executeDiscardEpic(
   const id = epic.frontmatter.id;
   const trimmedReason = reason.trim();
   if (trimmedReason.length === 0) {
-    throw new BacklogError(
-      'VALIDATION_ERROR',
-      'Descartar una épica requiere indicar un motivo (--reason).',
-    );
+    throw new BacklogError('VALIDATION_ERROR', 'Discarding an epic requires a reason (--reason).');
   }
   if (epic.frontmatter.status === 'discarded') {
-    throw new BacklogError('INVALID_TRANSITION', `La épica ${id} ya está descartada.`);
+    throw new BacklogError('INVALID_TRANSITION', `Epic ${id} is already discarded.`);
   }
 
   const blocking = [...ctx.byId.values()].filter((t) => t.epic === id && t.status !== 'discarded');
   if (blocking.length > 0) {
     throw new BacklogError(
       'INVALID_TRANSITION',
-      `No se puede descartar la épica ${id} mientras tenga tickets no descartados: ${blocking.map((t) => `${t.id} (${t.status})`).join(', ')}.`,
+      `Cannot discard epic ${id} while it has tickets not discarded: ${blocking.map((t) => `${t.id} (${t.status})`).join(', ')}.`,
     );
   }
 
@@ -263,7 +260,7 @@ export async function executeDiscardEpic(
   return saveAndCommitEpicOp(
     ctx.backlogDir,
     updated,
-    `${id} descartar épica [${ctx.actor.actor}]`,
+    `${id} discard epic [${ctx.actor.actor}]`,
     commitAndPush,
   );
 }
@@ -277,7 +274,7 @@ export async function executeReopenEpic(
   assertCanManageEpics(ctx.actor);
   const id = epic.frontmatter.id;
   if (epic.frontmatter.status === 'open') {
-    throw new BacklogError('INVALID_TRANSITION', `La épica ${id} ya está abierta ("open").`);
+    throw new BacklogError('INVALID_TRANSITION', `Epic ${id} is already open ("open").`);
   }
 
   const from = epic.frontmatter.status;
@@ -304,7 +301,7 @@ export async function executeReopenEpic(
   return saveAndCommitEpicOp(
     ctx.backlogDir,
     updated,
-    `${id} reabrir épica [${ctx.actor.actor}]`,
+    `${id} reopen epic [${ctx.actor.actor}]`,
     commitAndPush,
   );
 }

@@ -1,6 +1,6 @@
 /**
- * Spec mínima que cumple la Definition of Ready por defecto (LW-0007), para las pruebas que
- * pasan tickets a `ready` sin ejercitar la DoR.
+ * Minimal spec that meets the default Definition of Ready (LW-0007), for the tests that
+ * move tickets to `ready` without exercising the DoR.
  */
 export const READY_SPEC = [
   '### Objective',

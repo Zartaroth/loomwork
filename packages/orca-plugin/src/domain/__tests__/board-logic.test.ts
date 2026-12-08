@@ -106,11 +106,11 @@ describe('filterTickets', () => {
     ),
   ];
 
-  it('devuelve todos los tickets con los filtros por defecto', () => {
+  it('returns all tickets with the default filters', () => {
     expect(filterTickets(tickets, DEFAULT_FILTERS)).toHaveLength(3);
   });
 
-  it('filtra por fase, rol, área, tipo y prioridad', () => {
+  it('filters by phase, role, area, type and priority', () => {
     expect(
       filterTickets(tickets, {
         ...DEFAULT_FILTERS,
@@ -123,7 +123,7 @@ describe('filterTickets', () => {
     ).toEqual(['FIV-0002']);
   });
 
-  it('permite omitir el filtro de fase con includePhase: false', () => {
+  it('allows skipping the phase filter with includePhase: false', () => {
     expect(
       filterTickets(
         tickets,
@@ -133,7 +133,7 @@ describe('filterTickets', () => {
     ).toEqual(['FIV-0002']);
   });
 
-  it('filtra por texto en id, título, rama y cuerpo', () => {
+  it('filters by text in id, title, branch and body', () => {
     expect(
       filterTickets(tickets, { ...DEFAULT_FILTERS, search: 'customers' }).map(
         (t) => t.frontmatter.id,
@@ -148,7 +148,7 @@ describe('filterTickets', () => {
 });
 
 describe('groupTicketsByStatus', () => {
-  it('agrupa en las 10 columnas y ordena por prioridad y luego por ID', () => {
+  it('groups into the 10 columns and sorts by priority, then by ID', () => {
     const tickets = [
       makeCard({ id: 'FIV-0004', status: 'backlog', priority: 'baja' }),
       makeCard({ id: 'FIV-0002', status: 'backlog', priority: 'alta' }),
@@ -183,7 +183,7 @@ describe('groupTicketsByStatus', () => {
 });
 
 describe('computePhaseSummaries', () => {
-  it('calcula conteos y porcentaje de progreso excluyendo propuestas y descartados', () => {
+  it('computes counts and progress percentage excluding proposals and discarded tickets', () => {
     const tickets = [
       makeCard({ id: 'FIV-0001', phase: 0, status: 'done' }),
       makeCard({ id: 'FIV-0002', phase: 0, status: 'in-progress' }),
@@ -207,7 +207,7 @@ describe('computePhaseSummaries', () => {
 });
 
 describe('computePendingDeps and checklist helpers', () => {
-  it('detecta dependencias hechas, pendientes y ausentes', () => {
+  it('detects done, pending and missing dependencies', () => {
     const a = makeCard({ id: 'FIV-0001', status: 'done' }).frontmatter;
     const b = makeCard({ id: 'FIV-0002', status: 'in-progress' }).frontmatter;
     const c = makeCard({ id: 'FIV-0003', deps: ['FIV-0001', 'FIV-0002', 'FIV-0099'] }).frontmatter;
@@ -226,7 +226,7 @@ describe('computePendingDeps and checklist helpers', () => {
     ]);
   });
 
-  it('extrae y alterna elementos de checklist Markdown', () => {
+  it('extracts and toggles Markdown checklist items', () => {
     const body = '## Hecho cuando\n- [ ] Lint en verde\n- [x] Tests en verde\n';
     expect(extractChecklistStats(body)).toEqual({
       total: 2,
@@ -241,7 +241,7 @@ describe('computePendingDeps and checklist helpers', () => {
     );
   });
 
-  it('mantiene las constantes del panel sincronizadas con @loomwork/core', () => {
+  it('keeps the panel constants in sync with @loomwork/core', () => {
     expect(DEFAULT_PANEL_ROLES).toEqual(['builder', 'solver', 'runner', 'orchestrator', 'owner']);
     expect(PANEL_PROPOSE_TYPES).toEqual([...PROPOSE_TYPES]);
     expect(PANEL_TICKET_PRIORITIES).toEqual([...TICKET_PRIORITIES]);
@@ -251,7 +251,7 @@ describe('computePendingDeps and checklist helpers', () => {
 });
 
 describe('view mode and compact list helpers', () => {
-  it('elige lista por debajo del umbral en el panel y kanban siempre en el editor', () => {
+  it('chooses the list below the threshold in the panel and always the kanban in the editor', () => {
     expect(resolveViewMode('panel', 420)).toBe('list');
     expect(resolveViewMode('panel', COMPACT_VIEW_BREAKPOINT_PX - 1)).toBe('list');
     expect(resolveViewMode('panel', COMPACT_VIEW_BREAKPOINT_PX)).toBe('kanban');
@@ -260,14 +260,14 @@ describe('view mode and compact list helpers', () => {
     expect(resolveViewMode('editor', 1600)).toBe('kanban');
   });
 
-  it('pliega discarded por defecto y respeta overrides guardados', () => {
+  it('collapses discarded by default and respects saved overrides', () => {
     expect(isListGroupCollapsed('discarded', {})).toBe(true);
     expect(isListGroupCollapsed('in-progress', {})).toBe(false);
     expect(isListGroupCollapsed('discarded', { discarded: false })).toBe(false);
     expect(isListGroupCollapsed('done', { done: true })).toBe(true);
   });
 
-  it('cuenta solo los filtros desplegables activos para el botón plegado', () => {
+  it('counts only the active dropdown filters for the collapse button', () => {
     expect(countActiveDropdownFilters(DEFAULT_FILTERS)).toBe(0);
     expect(
       countActiveDropdownFilters({

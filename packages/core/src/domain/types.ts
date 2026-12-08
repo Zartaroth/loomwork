@@ -12,19 +12,19 @@ export {
 } from './tdd-types.ts';
 
 /**
- * Tipos permitidos para un ticket en el frontmatter YAML (§2.2).
+ * Types allowed for a ticket in the YAML frontmatter (§2.2).
  */
 export const TICKET_TYPES = ['feature', 'bug', 'fix', 'chore', 'docs', 'spike'] as const;
 export type TicketType = (typeof TICKET_TYPES)[number];
 
 /**
- * Tipos permitidos al proponer un ticket desde `propose` (§5, sin `spike`).
+ * Types allowed when proposing a ticket with `propose` (§5, without `spike`).
  */
 export const PROPOSE_TYPES = ['feature', 'bug', 'fix', 'chore', 'docs'] as const;
 export type ProposeType = (typeof PROPOSE_TYPES)[number];
 
 /**
- * Área de un ticket: kebab-case en minúsculas, declarada en `fields.areas` de `loomwork.yaml`.
+ * Area of a ticket: lowercase kebab-case, declared in `fields.areas` of `loomwork.yaml`.
  */
 export type TicketArea = string;
 
@@ -47,52 +47,52 @@ export {
 } from './legacy-types.ts';
 
 /**
- * Tiers de worker por defecto en el roster (`orchestrator` y `owner` no son tiers de worker).
+ * Default worker tiers in the roster (`orchestrator` and `owner` are not worker tiers).
  */
 export const DEFAULT_ROSTER_TIERS = ['builder', 'solver', 'runner'] as const;
 
 /**
- * Claves de roster por defecto en `loomwork.yaml`.
+ * Default roster keys in `loomwork.yaml`.
  */
 export const ROSTER_ROLES = ['orchestrator', 'builder', 'solver', 'runner'] as const;
 export type RosterRole = string;
 
 /**
- * Rol asignable a un ticket: cualquier clave del roster o `owner`.
+ * Role that can be assigned to a ticket: any roster key or `owner`.
  */
 export type TicketRole = string;
 
 /**
- * Actores que pueden quedar registrados en `created.by`, `history[].by` y entradas de `## Log`.
+ * Actors that can be recorded in `created.by`, `history[].by` and `## Log` entries.
  */
 export type ActorName = 'owner' | 'orchestrator' | 'system' | `worker:${string}`;
 
 /**
- * Roles de autorización reconocidos por la matriz de permisos (§4.4).
+ * Authorization roles recognized by the permission matrix (§4.4).
  */
 export const ACTOR_ROLES = ['owner', 'orchestrator', 'worker', 'system'] as const;
 export type ActorRole = (typeof ACTOR_ROLES)[number];
 
 /**
- * Regla que decidió la identidad del actor llamante.
+ * Rule that decided the identity of the calling actor.
  */
 export type ActorResolutionRule =
   'worktree' | 'orca-worker' | 'env' | 'orca-session' | 'main-checkout' | 'override' | 'system';
 
 /**
- * Tamaños estimados de un ticket.
+ * Estimated sizes of a ticket.
  */
 export const TICKET_SIZES = ['S', 'M', 'L', 'XL'] as const;
 export type TicketSize = (typeof TICKET_SIZES)[number];
 
 /**
- * Niveles de prioridad.
+ * Priority levels.
  */
 export const TICKET_PRIORITIES = ['alta', 'media', 'baja'] as const;
 export type TicketPriority = (typeof TICKET_PRIORITIES)[number];
 
 /**
- * Los 10 estados del flujo del backlog (§4.3).
+ * The 10 statuses of the backlog flow (§4.3).
  */
 export const TICKET_STATUSES = [
   'proposed',
@@ -113,8 +113,9 @@ export function isTicketStatus(value: unknown): value is TicketStatus {
 }
 
 /**
- * Estados heredados en español (esquema v1 y `.backlog/backlog.yaml`).
+ * Legacy Spanish statuses (schema v1 and `.backlog/backlog.yaml`).
  */
+// Spanish status keys as stored in v1 backlogs on disk. They must match that data, so they are not translated.
 export const LEGACY_SPANISH_STATUSES = [
   'propuesta',
   'backlog',
@@ -128,7 +129,7 @@ export const LEGACY_SPANISH_STATUSES = [
 export type LegacySpanishStatus = (typeof LEGACY_SPANISH_STATUSES)[number];
 
 /**
- * Acciones registradas en el historial de un ticket.
+ * Actions recorded in the history of a ticket.
  */
 export const HISTORY_ACTIONS = [
   'create',
@@ -149,13 +150,13 @@ export const HISTORY_ACTIONS = [
 export type HistoryAction = (typeof HISTORY_ACTIONS)[number];
 
 /**
- * Nombres canónicos de las cuatro secciones del cuerpo de un ticket.
+ * Canonical names of the four sections of a ticket body.
  */
 export const TICKET_SECTION_NAMES = ['spec', 'plan', 'log', 'report'] as const;
 export type TicketSectionName = (typeof TICKET_SECTION_NAMES)[number];
 
 /**
- * Contenido estructurado de las cuatro secciones de un ticket.
+ * Structured content of the four sections of a ticket.
  */
 export interface TicketSections {
   spec: string;
@@ -165,7 +166,7 @@ export interface TicketSections {
 }
 
 /**
- * Tarea individual dentro de la sección `## Plan`.
+ * Single task inside the `## Plan` section.
  */
 export interface PlanTask {
   id: string;
@@ -175,7 +176,7 @@ export interface PlanTask {
 }
 
 /**
- * Entrada individual dentro de la sección `## Log`.
+ * Single entry inside the `## Log` section.
  */
 export interface LogEntry {
   at: string;
@@ -184,34 +185,34 @@ export interface LogEntry {
 }
 
 /**
- * Versión de reglas con la que se registró una entrada heredada del historial.
+ * Rules version with which a legacy history entry was recorded.
  */
 export type HistoryRuleVersion = 'v1';
 
 /**
- * Identificador de ticket con formato `<PREFIJO>-NNNN`; el prefijo es `project.ticketPrefix`.
+ * Ticket identifier in the format `<PREFIX>-NNNN`; the prefix is `project.ticketPrefix`.
  */
 export type TicketId = `${string}-${string}`;
 
 /**
- * Estados posibles de una épica.
+ * Possible epic statuses.
  */
 export const EPIC_STATUSES = ['open', 'closed', 'discarded'] as const;
 export type EpicStatus = (typeof EPIC_STATUSES)[number];
 
 /**
- * Identificador de épica con formato `EPIC-<nn>` (2 dígitos mínimo, creciendo si hace falta).
+ * Epic identifier in the format `EPIC-<nn>` (at least 2 digits, growing when needed).
  */
 export type EpicId = `EPIC-${string}`;
 
 /**
- * Acciones registradas en el historial de una épica.
+ * Actions recorded in the history of an epic.
  */
 export const EPIC_HISTORY_ACTIONS = ['create', 'edit', 'close', 'discard', 'reopen'] as const;
 export type EpicHistoryAction = (typeof EPIC_HISTORY_ACTIONS)[number];
 
 /**
- * Entrada individual del historial de una épica.
+ * Single history entry of an epic.
  */
 export interface EpicHistoryEntry {
   at: string;
@@ -223,7 +224,7 @@ export interface EpicHistoryEntry {
 }
 
 /**
- * Frontmatter completo de un fichero `epics/EPIC-<nn>.md`.
+ * Full frontmatter of an `epics/EPIC-<nn>.md` file.
  */
 export interface EpicFrontmatter {
   id: EpicId;
@@ -236,7 +237,7 @@ export interface EpicFrontmatter {
 }
 
 /**
- * Épica completa: frontmatter validado y cuerpo Markdown libre (objetivo y alcance).
+ * Full epic: validated frontmatter and free Markdown body (objective and scope).
  */
 export interface Epic {
   frontmatter: EpicFrontmatter;
@@ -244,12 +245,12 @@ export interface Epic {
 }
 
 /**
- * Id de fase (entero no negativo declarado en `phases` de `loomwork.yaml`) o `null`.
+ * Phase id (non-negative integer declared in `phases` of `loomwork.yaml`) or `null`.
  */
 export type TicketPhase = number | null;
 
 /**
- * Asignación actual de un ticket a un worker de Orca.
+ * Current assignment of a ticket to an Orca worker.
  */
 export interface TicketAssignee {
   dispatch: string | null;
@@ -258,7 +259,7 @@ export interface TicketAssignee {
 }
 
 /**
- * Metadatos de sincronización con GitHub Projects (BK-2).
+ * GitHub Projects sync metadata (BK-2).
  */
 export interface TicketGithubRef {
   issue: number;
@@ -266,7 +267,7 @@ export interface TicketGithubRef {
 }
 
 /**
- * Registro de creación de un ticket.
+ * Record of the creation of a ticket.
  */
 export interface TicketCreated {
   at: string;
@@ -274,13 +275,13 @@ export interface TicketCreated {
 }
 
 /**
- * Entrada individual del historial inmutable de un ticket: una acción conocida
- * con sus campos tipados o una acción escrita por un Loomwork más nuevo.
+ * Single entry of the immutable history of a ticket: a known action
+ * with its typed fields, or an action written by a newer Loomwork.
  */
 export type HistoryEntry = KnownHistoryEntry | ForeignHistoryEntry;
 
 /**
- * Entrada de historial con una acción conocida y sus campos tipados.
+ * History entry with a known action and its typed fields.
  */
 export interface KnownHistoryEntry {
   at: string;
@@ -291,7 +292,7 @@ export interface KnownHistoryEntry {
   reason?: string;
   pr?: number;
   rules?: HistoryRuleVersion;
-  /** `true` cuando el Owner forzó la transición por encima de un límite (p. ej. WIP). */
+  /** `true` when the Owner forced the transition over a limit (e.g. WIP). */
   forced?: true;
 }
 
@@ -319,7 +320,7 @@ export interface TicketFrontmatter {
 }
 
 /**
- * Ticket completo: frontmatter validado, cuerpo Markdown canónico y sus cuatro secciones.
+ * Full ticket: validated frontmatter, canonical Markdown body and its four sections.
  */
 export interface Ticket {
   frontmatter: TicketFrontmatter;
@@ -328,7 +329,7 @@ export interface Ticket {
 }
 
 /**
- * Identidad resuelta del actor que invoca una operación.
+ * Resolved identity of the actor that invokes an operation.
  */
 export interface ActorContext {
   role: ActorRole;
@@ -345,7 +346,7 @@ export interface ActorContext {
 }
 
 /**
- * Definición de fase en `loomwork.yaml`.
+ * Phase definition in `loomwork.yaml`.
  */
 export interface PhaseConfig {
   id: number;
@@ -354,7 +355,7 @@ export interface PhaseConfig {
 }
 
 /**
- * Definición de estado en `loomwork.yaml`.
+ * Status definition in `loomwork.yaml`.
  */
 export interface StatusConfig {
   id: TicketStatus;
@@ -363,7 +364,7 @@ export interface StatusConfig {
 }
 
 /**
- * Definición de estado en `loomwork.yaml` v1 / `backlog.yaml`.
+ * Status definition in `loomwork.yaml` v1 / `backlog.yaml`.
  */
 export interface LegacyStatusConfig {
   id: LegacySpanishStatus;
@@ -372,7 +373,7 @@ export interface LegacyStatusConfig {
 }
 
 /**
- * Entrada individual del roster en `loomwork.yaml`.
+ * Single roster entry in `loomwork.yaml`.
  */
 export interface RosterEntry {
   tool: string;
@@ -381,12 +382,12 @@ export interface RosterEntry {
 }
 
 /**
- * Asignación de herramienta y modelo para cada clave del roster (`orchestrator` y tiers de worker).
+ * Tool and model assignment for each roster key (`orchestrator` and worker tiers).
  */
 export type RosterConfig = Record<RosterRole, RosterEntry>;
 
 /**
- * Configuración global en `.loomwork/loomwork.yaml` (esquema v4).
+ * Global configuration in `.loomwork/loomwork.yaml` (schema v4).
  */
 export interface BacklogConfig {
   schemaVersion: 4;
@@ -420,7 +421,7 @@ export interface BacklogConfig {
 }
 
 /**
- * Sección `dor` de `loomwork.yaml` (§4.5): cada clave es opcional y toma su valor por defecto.
+ * `dor` section of `loomwork.yaml` (§4.5): each key is optional and takes its default value.
  */
 export interface DorConfigInput {
   requiredSections?: string[];
@@ -429,7 +430,7 @@ export interface DorConfigInput {
 }
 
 /**
- * Sección `wip` de `loomwork.yaml` (§4.6): cada clave es opcional y toma su valor por defecto.
+ * `wip` section of `loomwork.yaml` (§4.6): each key is optional and takes its default value.
  */
 export interface WipConfigInput {
   maxActive?: number;

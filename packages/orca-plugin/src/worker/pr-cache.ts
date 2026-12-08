@@ -35,13 +35,13 @@ function mapGhToBadge(raw: GhPrViewResponse): { state: PrBadgeState; label: stri
     return { state: 'approved', label: 'Aprobado' };
   }
   if (review === 'REVIEW_REQUIRED') {
-    return { state: 'review', label: 'En revisión' };
+    return { state: 'review', label: 'In review' };
   }
   return { state: 'open', label: 'Abierto' };
 }
 
 /**
- * Resuelve la URL HTTPS del repositorio GitHub a partir de `backlog.yaml` o `git remote get-url origin`.
+ * Resolves the HTTPS URL of the GitHub repository from `backlog.yaml` or `git remote get-url origin`.
  */
 export async function resolveGithubRepoUrl(
   config: BacklogConfig | null,
@@ -75,7 +75,7 @@ export async function resolveGithubRepoUrl(
 }
 
 /**
- * Caché asíncrona y no bloqueante del estado de los PR consultado con `gh pr view`.
+ * Asynchronous, non-blocking cache of the PR state queried with `gh pr view`.
  */
 export class PrStatusCache {
   private readonly cache = new Map<number, PrStatusInfo>();
@@ -92,7 +92,12 @@ export class PrStatusCache {
       if (stored && typeof stored === 'object' && !Array.isArray(stored)) {
         for (const [key, value] of Object.entries(stored)) {
           const num = Number(key);
-          if (!Number.isInteger(num) || !value || typeof value !== 'object' || Array.isArray(value)) {
+          if (
+            !Number.isInteger(num) ||
+            !value ||
+            typeof value !== 'object' ||
+            Array.isArray(value)
+          ) {
             continue;
           }
           const rec = value as Record<string, JsonValue>;
@@ -113,7 +118,7 @@ export class PrStatusCache {
         }
       }
     } catch {
-      // Ignorar fallo de lectura de storage
+      // Ignore storage read failure
     }
   }
 
@@ -130,7 +135,7 @@ export class PrStatusCache {
   }
 
   /**
-   * Programa la actualización en segundo plano sin bloquear el snapshot del panel.
+   * Schedules the update in the background without blocking the panel snapshot.
    */
   scheduleRefresh(
     prNumbers: readonly number[],
@@ -189,7 +194,7 @@ export class PrStatusCache {
           this.cache.set(pr, info);
           updates[pr] = info;
         } catch {
-          // Si `gh` no está autenticado, no hay red o el PR es de otro repo, conservamos caché o null.
+          // If `gh` is not authenticated, there is no network or the PR belongs to another repo, keep the cache or null.
         } finally {
           this.inFlight.delete(pr);
         }
@@ -210,7 +215,7 @@ export class PrStatusCache {
         }
         await storage.set(PR_CACHE_STORAGE_KEY, serialized);
       } catch {
-        // Ignorar fallo de persistencia en caché
+        // Ignore cache persistence failure
       }
       onUpdated(updates);
     }

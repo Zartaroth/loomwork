@@ -7,14 +7,14 @@ import type {
 } from './types.ts';
 
 /**
- * Límites WIP (§4.6), configurados en la sección `wip` de `loomwork.yaml`. Funciones puras:
- * el servicio los aplica en `start` (`ready → planning`); el tablero y `check` los cuentan.
+ * WIP limits (§4.6), configured in the `wip` section of `loomwork.yaml`. Pure functions:
+ * the service applies them on `start` (`ready → planning`); the board and `check` count them.
  */
 
 export interface WipConfig {
-  /** Máximo de tickets activos (planning, plan-review, in-progress) en todo el backlog. */
+  /** Maximum active tickets (planning, plan-review, in-progress) across the whole backlog. */
   maxActive: number;
-  /** Máximo de tickets activos por asignado (dispatch, sesión, worktree o actor). */
+  /** Maximum active tickets per assignee (dispatch, session, worktree or actor). */
   maxActivePerActor: number;
 }
 
@@ -23,7 +23,7 @@ export const DEFAULT_WIP_CONFIG: Readonly<WipConfig> = Object.freeze({
   maxActivePerActor: 2,
 });
 
-/** Estados que cuentan para el WIP. */
+/** Statuses that count towards WIP. */
 export const WIP_ACTIVE_STATUSES: readonly TicketStatus[] = [
   'planning',
   'plan-review',
@@ -39,8 +39,8 @@ export function resolveWipConfig(config: Pick<BacklogConfig, 'wip'>): WipConfig 
 }
 
 /**
- * Clave de asignado de un ticket para el límite por actor: su dispatch, sesión o worktree;
- * si no tiene asignado, el actor que lo pasó a `planning` por última vez.
+ * Assignee key of a ticket for the per-actor limit: its dispatch, session or worktree;
+ * if it has no assignee, the actor that last moved it to `planning`.
  */
 export function wipActorKey(
   ticket: Pick<TicketFrontmatter, 'assignee' | 'history'>,
@@ -61,9 +61,9 @@ export function wipActorKey(
 export interface WipViolation {
   scope: 'total' | 'actor';
   limit: number;
-  /** Clave de asignado (solo para `actor`). */
+  /** Assignee key (only for `actor`). */
   actorKey?: string;
-  /** Tickets activos que ocupan el límite. */
+  /** Active tickets that take up the limit. */
   active: TicketId[];
 }
 
@@ -75,7 +75,7 @@ function activeTickets<T extends Pick<TicketFrontmatter, 'id' | 'status'>>(
 }
 
 /**
- * Límites que `start` de `ticket` por `actor` superaría. Lista vacía si cabe.
+ * Limits that `start` of `ticket` by `actor` would exceed. Empty list if it fits.
  */
 export function evaluateWipForStart(
   ticket: TicketFrontmatter,
@@ -114,12 +114,12 @@ export interface WipSummary {
   maxActive: number;
   maxActivePerActor: number;
   perActor: Array<{ actorKey: string; tickets: TicketId[] }>;
-  /** Límites superados ahora mismo (por un `--force` o por un cambio de configuración). */
+  /** Limits exceeded right now (by a `--force` or by a configuration change). */
   over: WipViolation[];
 }
 
 /**
- * Contadores WIP actuales del backlog, para el tablero y `check`.
+ * Current WIP counters of the backlog, for the board and `check`.
  */
 export function summarizeWip(
   tickets: Iterable<TicketFrontmatter>,
