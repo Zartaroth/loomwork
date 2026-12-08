@@ -1,13 +1,13 @@
-import type { TicketId, TicketStatus } from '../../vendor/backlog-core.d.mts';
+import type { TicketId, TicketStatus } from '../../../vendor/backlog-core.d.mts';
 import {
   filterTickets,
   groupTicketsByStatus,
   KANBAN_STATUS_ORDER,
   resolveViewMode,
-} from '../domain/board-logic.ts';
-import type { PanelUiState } from '../protocol.ts';
-import { applyDragStylesOnDom, clearDragStylesOnDom } from './actions.ts';
-import { getVisibleTicketOrder, type PanelAppState } from './state.ts';
+} from '../../domain/index.ts';
+import type { PanelUiState } from '../../protocol.ts';
+import { applyDragStylesOnDom, clearDragStylesOnDom } from '../actions.ts';
+import { getVisibleTicketOrder, type PanelAppState } from '../state.ts';
 
 export function bindDragAndKeyboardEvents(
   root: HTMLElement,

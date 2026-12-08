@@ -1,5 +1,5 @@
 import type { TicketId, TicketStatus } from '../../vendor/backlog-core.d.mts';
-import { resolveViewMode } from '../domain/board-logic.ts';
+import { resolveViewMode } from '../domain/index.ts';
 import type {
   AgentUpdatedEvent,
   BacklogSnapshot,
@@ -9,14 +9,16 @@ import type {
   SelectTicketResponse,
   TicketSelectedEvent,
 } from '../protocol.ts';
-import type { OrcaFrameApi } from '../types/orca-api.ts';
+import type { OrcaFrameApi } from '../types/index.ts';
 import type { WorkerMutationResponse } from '../worker.ts';
-import { renderBoardHtml } from './board-view.ts';
-import { getColumnDropEvaluation } from './card-view.ts';
-import { renderDetailDrawerHtml } from './detail-drawer.ts';
-import { bindPanelEvents } from './events.ts';
-import { renderModalHtml } from './modals.ts';
-import { renderProposalsTrayHtml } from './proposals-tray.ts';
+import { bindPanelEvents } from './events/index.ts';
+import {
+  getColumnDropEvaluation,
+  renderBoardHtml,
+  renderDetailDrawerHtml,
+  renderModalHtml,
+  renderProposalsTrayHtml,
+} from './views/index.ts';
 import {
   applyAgentUpdateToSnapshot,
   applyPrUpdateToSnapshot,

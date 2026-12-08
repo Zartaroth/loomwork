@@ -1,19 +1,19 @@
-import type { PhaseConfig, TicketPhase } from '../../vendor/backlog-core.d.mts';
+import type { PhaseConfig, TicketPhase } from '../../../vendor/backlog-core.d.mts';
 import {
   getConfiguredPanelRoles,
   PANEL_PROPOSE_TYPES,
   PANEL_TICKET_PRIORITIES,
   PANEL_TICKET_SIZES,
   PANEL_TICKET_TYPES,
-} from '../domain/constants.ts';
+} from '../../domain/index.ts';
 import {
   escapeHtmlText,
   formatRoleLabel,
   formatRoleTooltip,
   getColumnLabel,
   PRIORITY_LABELS,
-} from './icons.ts';
-import { findTicketCard, type PanelAppState } from './state.ts';
+} from '../icons.ts';
+import { findTicketCard, type PanelAppState } from '../state.ts';
 
 const DEFAULT_SPEC_TEMPLATE = `## Objective
 Describe in 2-4 lines what must exist or work when finished.

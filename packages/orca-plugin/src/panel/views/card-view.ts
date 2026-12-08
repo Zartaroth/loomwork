@@ -2,16 +2,16 @@ import type {
   AllowedTransitionOption,
   BacklogConfig,
   TicketStatus,
-} from '../../vendor/backlog-core.d.mts';
-import type { TicketCardDto } from '../protocol.ts';
+} from '../../../vendor/backlog-core.d.mts';
+import type { TicketCardDto } from '../../protocol.ts';
 import {
   escapeHtmlText,
   formatRoleLabel,
   formatRoleTooltip,
   PRIORITY_LABELS,
   renderRoleIconSvg,
-} from './icons.ts';
-import type { PanelAppState } from './state.ts';
+} from '../icons.ts';
+import type { PanelAppState } from '../state.ts';
 
 export function getColumnDropEvaluation(
   draggedCard: TicketCardDto,

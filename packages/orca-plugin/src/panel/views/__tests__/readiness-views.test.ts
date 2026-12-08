@@ -6,13 +6,12 @@ import {
   summarizeWip,
   type TicketFrontmatter,
   type TicketId,
-} from '../../../vendor/backlog-core.mjs';
-import type { BacklogSnapshot, TicketCardDto } from '../../protocol.ts';
-import { applyDorToTransitions } from '../../worker/snapshot.ts';
-import { OWNER_ACTOR } from '../../worker/identity.ts';
+} from '../../../../vendor/backlog-core.mjs';
+import type { BacklogSnapshot, TicketCardDto } from '../../../protocol.ts';
+import { applyDorToTransitions, OWNER_ACTOR } from '../../../worker/index.ts';
 import { renderBoardHtml } from '../board-view.ts';
 import { renderDetailDrawerHtml } from '../detail-drawer.ts';
-import { createInitialPanelState } from '../state.ts';
+import { createInitialPanelState } from '../../state.ts';
 
 const CONFIG = buildBacklogConfig({ name: 'loomwork', prefix: 'LW', areas: ['core'] });
 

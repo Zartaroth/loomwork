@@ -4,8 +4,8 @@ import {
   formatRoleTooltip,
   formatShortDate,
   PRIORITY_LABELS,
-} from './icons.ts';
-import type { PanelAppState } from './state.ts';
+} from '../icons.ts';
+import type { PanelAppState } from '../state.ts';
 
 export function renderProposalsTrayHtml(state: PanelAppState): string {
   if (!state.proposalsOpen || !state.snapshot) {

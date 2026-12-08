@@ -1,12 +1,12 @@
-import type { TicketStatus } from '../../vendor/backlog-core.d.mts';
+import type { TicketStatus } from '../../../vendor/backlog-core.d.mts';
 import {
   isListGroupCollapsed,
   KANBAN_STATUS_ORDER,
   type filterTickets,
-} from '../domain/board-logic.ts';
+} from '../../domain/index.ts';
 import { renderCompactListRow } from './card-view.ts';
-import { escapeHtmlText, getColumnLabel, renderChevronIconSvg, STATUS_META } from './icons.ts';
-import type { PanelAppState } from './state.ts';
+import { escapeHtmlText, getColumnLabel, renderChevronIconSvg, STATUS_META } from '../icons.ts';
+import type { PanelAppState } from '../state.ts';
 
 export function renderCompactListHtml(
   state: PanelAppState,

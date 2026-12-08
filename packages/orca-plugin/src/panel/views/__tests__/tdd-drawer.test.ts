@@ -4,12 +4,12 @@ import {
   getAllowedTransitions,
   summarizeWip,
   type TicketFrontmatter,
-} from '../../../vendor/backlog-core.mjs';
-import type { BacklogSnapshot, TicketCardDto } from '../../protocol.ts';
-import { OWNER_ACTOR } from '../../worker/identity.ts';
+} from '../../../../vendor/backlog-core.mjs';
+import type { BacklogSnapshot, TicketCardDto } from '../../../protocol.ts';
+import { OWNER_ACTOR } from '../../../worker/index.ts';
 import { renderKanbanCard } from '../card-view.ts';
 import { renderDetailDrawerHtml } from '../detail-drawer.ts';
-import { createInitialPanelState } from '../state.ts';
+import { createInitialPanelState } from '../../state.ts';
 
 const CONFIG = buildBacklogConfig({ name: 'loomwork', prefix: 'LW', areas: ['core'] });
 

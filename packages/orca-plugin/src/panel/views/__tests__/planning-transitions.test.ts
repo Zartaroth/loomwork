@@ -5,13 +5,13 @@ import {
   type ActorContext,
   type TicketFrontmatter,
   type TicketStatus,
-} from '../../../vendor/backlog-core.mjs';
-import { KANBAN_STATUS_ORDER } from '../../domain/board-logic.ts';
-import type { BacklogSnapshot, TicketCardDto } from '../../protocol.ts';
+} from '../../../../vendor/backlog-core.mjs';
+import { KANBAN_STATUS_ORDER } from '../../../domain/index.ts';
+import type { BacklogSnapshot, TicketCardDto } from '../../../protocol.ts';
 import { renderBoardHtml } from '../board-view.ts';
 import { getColumnDropEvaluation } from '../card-view.ts';
 import { renderDetailDrawerHtml } from '../detail-drawer.ts';
-import { createInitialPanelState } from '../state.ts';
+import { createInitialPanelState } from '../../state.ts';
 
 const TITULAR_ACTOR: ActorContext = {
   role: 'owner',
