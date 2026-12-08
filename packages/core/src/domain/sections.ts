@@ -208,7 +208,7 @@ export interface PlanParseResult {
 }
 
 /**
- * Parsea y valida las tareas `- [ ] T1 ...` / `- [x] T2 ...` de `## Plan`.
+ * Parses and validates the tasks `- [ ] T1 ...` / `- [x] T2 ...` of `## Plan`.
  */
 export function parsePlanTasks(planMarkdown: string): PlanParseResult {
   const lines = planMarkdown.replace(/\r\n/g, '\n').split('\n');
@@ -279,7 +279,7 @@ export function parsePlanTasks(planMarkdown: string): PlanParseResult {
 }
 
 /**
- * Marca o desmarca la tarea `taskId` (`T1`, `T2`, ...) dentro de `## Plan`.
+ * Checks or unchecks the task `taskId` (`T1`, `T2`, ...) inside `## Plan`.
  */
 export function setPlanTaskState(planMarkdown: string, taskId: string, done: boolean): string {
   const normalizedId = taskId.trim();

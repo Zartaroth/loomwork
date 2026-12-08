@@ -194,24 +194,24 @@ export type HistoryRuleVersion = 'v1';
 export type TicketId = `${string}-${string}`;
 
 /**
- * Estados posibles de una épica.
+ * Possible epic statuses.
  */
 export const EPIC_STATUSES = ['open', 'closed', 'discarded'] as const;
 export type EpicStatus = (typeof EPIC_STATUSES)[number];
 
 /**
- * Identificador de épica con formato `EPIC-<nn>` (2 dígitos mínimo, creciendo si hace falta).
+ * Epic identifier in the format `EPIC-<nn>` (at least 2 digits, growing when needed).
  */
 export type EpicId = `EPIC-${string}`;
 
 /**
- * Acciones registradas en el historial de una épica.
+ * Actions recorded in the history of an epic.
  */
 export const EPIC_HISTORY_ACTIONS = ['create', 'edit', 'close', 'discard', 'reopen'] as const;
 export type EpicHistoryAction = (typeof EPIC_HISTORY_ACTIONS)[number];
 
 /**
- * Entrada individual del historial de una épica.
+ * Single history entry of an epic.
  */
 export interface EpicHistoryEntry {
   at: string;
@@ -258,7 +258,7 @@ export interface TicketAssignee {
 }
 
 /**
- * Metadatos de sincronización con GitHub Projects (BK-2).
+ * GitHub Projects sync metadata (BK-2).
  */
 export interface TicketGithubRef {
   issue: number;

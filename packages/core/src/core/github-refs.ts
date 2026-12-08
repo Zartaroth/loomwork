@@ -20,7 +20,7 @@ export type CommitAndPushFn = (
 ) => Promise<{ commitSha: string | null; pushStarted: boolean; retriedPendingPush: boolean }>;
 
 /**
- * Construye el contexto de actor `system` para transiciones y commits automáticos de sincronización.
+ * Builds the `system` actor context for automatic transitions and sync commits.
  */
 export function createSystemActorContext(
   reason = 'Automatic sync with GitHub Projects',

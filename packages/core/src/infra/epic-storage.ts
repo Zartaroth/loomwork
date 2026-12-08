@@ -18,7 +18,7 @@ export function epicAbsolutePath(backlogDir: string, id: EpicId): string {
 }
 
 /**
- * Lee una épica individual por su identificador `EPIC-<nn>`.
+ * Reads a single epic by its `EPIC-<nn>` identifier.
  */
 export async function readEpic(backlogDir: string, id: EpicId): Promise<Epic> {
   if (!EPIC_ID_REGEX.test(id)) {
@@ -44,7 +44,7 @@ export async function readEpic(backlogDir: string, id: EpicId): Promise<Epic> {
 }
 
 /**
- * Escribe una épica en `.loomwork/epics/EPIC-<nn>.md`.
+ * Writes an epic to `.loomwork/epics/EPIC-<nn>.md`.
  */
 export async function writeEpic(backlogDir: string, epic: Epic): Promise<void> {
   const epicsDir = path.join(backlogDir, EPICS_DIR);
@@ -78,7 +78,7 @@ export async function listEpicFiles(backlogDir: string): Promise<RawTicketEntry[
 }
 
 /**
- * Lee y valida todas las épicas del backlog.
+ * Reads and validates all epics of the backlog.
  */
 export async function readAllEpics(backlogDir: string): Promise<Epic[]> {
   const entries = await listEpicFiles(backlogDir);

@@ -54,7 +54,7 @@ function assertValidEpicPhase(phase: TicketPhase | undefined, config: BacklogCon
 }
 
 /**
- * Calcula el progreso de una épica: tickets en `done` sobre tickets no `discarded`.
+ * Computes the progress of an epic: tickets in `done` over tickets not `discarded`.
  */
 export function computeEpicProgress(
   epicId: EpicId,

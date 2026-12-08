@@ -16,7 +16,7 @@ export interface LockOptions {
 }
 
 export interface SyncLockOptions {
-  /** Caducidad de un bloqueo huérfano de sincronización (ms). */
+  /** Expiry of an orphaned sync lock (ms). */
   staleMs?: number;
   /** Máximo de pasadas extra por peticiones coalescidas para evitar bucles infinitos. */
   maxExtraPasses?: number;
@@ -167,7 +167,7 @@ export async function withBacklogLock<T>(
 }
 
 /**
- * Serializa sincronizaciones contra GitHub mediante `.backlog/.sync.lock` (`O_EXCL` + caducidad).
+ * Serializes syncs against GitHub through `.backlog/.sync.lock` (`O_EXCL` + expiry).
  * Si el bloqueo está tomado, registra `.backlog/.sync-requested` para coalescencia y sale sin hacer nada.
  * Quien posee el bloqueo comprueba `.sync-requested` antes de soltarlo y ejecuta una pasada extra
  * acotada por `maxExtraPasses` (evitando bucles infinitos).

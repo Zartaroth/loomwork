@@ -11,7 +11,7 @@ const FRONTMATTER_BODY_REGEX = /^---\r?\n[\s\S]*?\r?\n---(?:\r?\n([\s\S]*))?$/;
 
 /**
  * Valida la presencia y orden de las cuatro secciones canónicas, los ids del Plan,
- * el formato de las entradas de Log y emite aviso si un ticket `done` tiene tareas abiertas.
+ * the format of Log entries, and warns if a `done` ticket has open tasks.
  */
 export function validateTicketSectionsAndContent(
   ticket: Ticket,

@@ -34,7 +34,7 @@ function normalizeEpicHistoryEntry(entry: EpicHistoryEntry): EpicHistoryEntry {
 }
 
 /**
- * Reconstruye el frontmatter de una épica con orden fijo de claves para serialización determinista.
+ * Rebuilds the frontmatter of an epic with a fixed key order for deterministic serialization.
  */
 export function canonicalizeEpicFrontmatter(fm: EpicFrontmatter): EpicFrontmatter {
   const ordered: EpicFrontmatter = {
@@ -50,7 +50,7 @@ export function canonicalizeEpicFrontmatter(fm: EpicFrontmatter): EpicFrontmatte
 }
 
 /**
- * Parsea y valida un fichero de épica (`epics/EPIC-<nn>.md`).
+ * Parses and validates an epic file (`epics/EPIC-<nn>.md`).
  */
 export function parseEpic(rawContent: string, sourceLabel = 'epic'): Epic {
   const normalized = rawContent.replace(/\r\n/g, '\n');
@@ -91,7 +91,7 @@ export function parseEpic(rawContent: string, sourceLabel = 'epic'): Epic {
 }
 
 /**
- * Serializa una épica de forma estable y determinista.
+ * Serializes an epic in a stable, deterministic way.
  */
 export function serializeEpic(epic: Epic): string {
   const canonical = canonicalizeEpicFrontmatter(epic.frontmatter);

@@ -20,7 +20,7 @@ export function indexMilestonesByPhase(
 }
 
 /**
- * Regex del título de un issue sincronizado: `[<PREFIJO>-NNNN] …`, con el prefijo del backlog.
+ * Regex for the title of a synced issue: `[<PREFIX>-NNNN] …`, using the backlog prefix.
  */
 export function ticketTitleRegexFor(prefix: string): RegExp {
   return new RegExp(`^\\[(${prefix}-\\d{4,})\\]`);

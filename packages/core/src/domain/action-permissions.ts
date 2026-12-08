@@ -173,7 +173,7 @@ export const ACTION_PERMISSIONS: Readonly<Record<BacklogAction, ActionPermission
     action: 'task',
     allowedRoles: ['owner', 'orchestrator', 'worker'],
     workerRequiresOwnTicket: true,
-    description: 'Marcar o desmarcar una tarea del Plan',
+    description: 'Check or uncheck a task of the Plan',
   },
   log: {
     action: 'log',

@@ -340,7 +340,7 @@ async function runSingleSyncPass(
 }
 
 /**
- * Ejecuta la sincronización acotada entre el backlog local y GitHub Projects.
+ * Runs the scoped sync between the local backlog and GitHub Projects.
  * En modo real adquiere `.backlog/.sync.lock` y coalescea peticiones concurrentes vía `.sync-requested`.
  */
 export async function runGithubSync(
