@@ -1,31 +1,69 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import {
+  LOOMWORK_CONFIG_FILE,
   canActorPerformAction,
   evaluateDefinitionOfReady,
   getAllowedTransitions,
   readAllEpics,
   readAllTickets,
   readBacklogConfig,
+  resolveBacklogLocations,
   resolveStatusLanguage,
   runBacklogCheck,
   summarizeWip,
+  type ActorContext,
   type AllowedTransitionOption,
+  type BacklogConfig,
+  type BacklogService,
   type DorReport,
+  type Epic,
+  type Ticket,
   type TicketFrontmatter,
   type TicketId,
-} from '../../vendor/backlog-core.mjs';
-import {
-  resolveTicketLinks,
-  resolveTicketLiveAgent,
-  type TrackedAgentRecord,
-} from '../domain/agent-status.ts';
-import type { BacklogSnapshot, PendingDepInfo, TicketCardDto } from '@loomwork/board-ui';
-import type { OrcaWorkerApi, WorkspaceListItem } from '../types/orca-api.ts';
-import { OWNER_ACTOR } from './identity.ts';
-import type { ResolvedBacklogLocation } from './location.ts';
-import { resolveGithubRepoUrl, type PrStatusCache } from './pr-cache.ts';
+} from '@loomwork/core';
+import type {
+  BacklogSnapshot,
+  LiveAgentInfo,
+  PendingDepInfo,
+  PrStatusInfo,
+  TicketCardDto,
+  TicketLinks,
+} from '../protocol/index.ts';
+import { resolveGithubRepoUrl } from './github-url.ts';
 
-// Local helper so the worker has no runtime import outside vendor/ (bundled in LW-0012).
-function computePendingDeps(
+export interface SnapshotLocation {
+  backlogDir: string | null;
+  mainWorktreeDir: string | null;
+  source: 'setting' | 'workspace' | 'none';
+  errorMessage?: string;
+}
+
+export interface SnapshotCardEnricher {
+  resolveLiveAgent?: (ticket: TicketFrontmatter) => LiveAgentInfo | null;
+  resolvePrStatus?: (prNumber: number) => PrStatusInfo | null;
+  resolveLinks?: (
+    ticket: TicketFrontmatter,
+    liveAgent: LiveAgentInfo | null,
+    prStatus: PrStatusInfo | null,
+    githubRepoUrl: string | null,
+  ) => TicketLinks;
+  resolveGithubRepoUrl?: (
+    config: BacklogConfig | null,
+    mainWorktreeDir: string | null,
+  ) => Promise<string | null>;
+  onLoaded?: (context: { prNumbers: readonly number[]; mainWorktreeDir: string | null }) => void;
+}
+
+export interface CreateBacklogSnapshotOptions {
+  service?: BacklogService;
+  cwd?: string;
+  location?: SnapshotLocation;
+  actor?: ActorContext;
+  enricher?: SnapshotCardEnricher;
+}
+
+export function computePendingDeps(
   ticket: TicketFrontmatter,
   ticketsById: ReadonlyMap<TicketId, TicketFrontmatter>,
 ): { depsInfo: PendingDepInfo[]; pendingCount: number } {
@@ -47,7 +85,7 @@ function computePendingDeps(
 
 /**
  * The core rejects with `DOR_FAILED` every entry to `ready` that does not meet the Definition of
- * Ready: the panel disables that column, with the unmet rules as the reason.
+ * Ready: the board disables that column, with the unmet rules as the reason.
  */
 export function applyDorToTransitions(
   transitions: readonly AllowedTransitionOption[],
@@ -65,17 +103,99 @@ export function applyDorToTransitions(
   );
 }
 
-export async function createBacklogSnapshot(options: {
-  orca: OrcaWorkerApi;
-  located: ResolvedBacklogLocation;
-  agentRecords: readonly TrackedAgentRecord[];
-  workspaces: readonly WorkspaceListItem[];
-  prCache: PrStatusCache;
-  onGithubUrlResolved: (url: string | null) => void;
-}): Promise<BacklogSnapshot> {
-  const { orca, located, agentRecords, workspaces, prCache, onGithubUrlResolved } = options;
+async function resolveLocation(options: CreateBacklogSnapshotOptions): Promise<SnapshotLocation> {
+  if (options.location) {
+    return options.location;
+  }
+  if (!options.cwd) {
+    return { backlogDir: null, mainWorktreeDir: null, source: 'workspace' };
+  }
+  try {
+    const loc = await resolveBacklogLocations(options.cwd);
+    if (existsSync(path.join(loc.backlogDir, LOOMWORK_CONFIG_FILE))) {
+      return {
+        backlogDir: loc.backlogDir,
+        mainWorktreeDir: loc.mainWorktreeDir,
+        source: 'workspace',
+      };
+    }
+    return { backlogDir: null, mainWorktreeDir: null, source: 'none' };
+  } catch (error) {
+    return {
+      backlogDir: null,
+      mainWorktreeDir: null,
+      source: 'none',
+      errorMessage: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
 
-  if (!located.backlogDir) {
+async function loadBacklogData(
+  backlogDir: string | null,
+  service?: BacklogService,
+): Promise<{
+  config: BacklogConfig;
+  rawTickets: Ticket[];
+  rawEpics: Epic[];
+  checkIssuesCount: number;
+}> {
+  if (backlogDir) {
+    const [config, rawTickets, rawEpics, checkResult] = await Promise.all([
+      readBacklogConfig(backlogDir),
+      readAllTickets(backlogDir),
+      readAllEpics(backlogDir),
+      runBacklogCheck(backlogDir).catch(() => ({ ok: true, issues: [] })),
+    ]);
+    return {
+      config,
+      rawTickets,
+      rawEpics,
+      checkIssuesCount: checkResult.issues.length,
+    };
+  }
+  if (!service) {
+    throw new Error('Either location.backlogDir or service is required to build a snapshot.');
+  }
+  const [config, rawTickets, epicEntries, checkResult] = await Promise.all([
+    service.getConfig(),
+    service.listTicketsFull(),
+    service.listEpics(),
+    service.check().catch(() => ({ ok: true, issues: [] })),
+  ]);
+  return {
+    config,
+    rawTickets,
+    rawEpics: epicEntries.map((entry) => entry.epic),
+    checkIssuesCount: checkResult.issues.length,
+  };
+}
+
+function buildDefaultLinks(
+  fm: TicketFrontmatter,
+  githubRepoUrl: string | null,
+  cachedPrUrl: string | null,
+): TicketLinks {
+  const prUrl =
+    cachedPrUrl ??
+    (fm.pr && githubRepoUrl ? `${githubRepoUrl.replace(/\/$/, '')}/pull/${fm.pr}` : null);
+  return {
+    prUrl,
+    worktreeWorkspaceId: null,
+    workerTerminalId: null,
+  };
+}
+
+export async function createBacklogSnapshot(
+  options: CreateBacklogSnapshotOptions,
+): Promise<BacklogSnapshot> {
+  const located = await resolveLocation(options);
+  const actor = options.actor ?? (options.service ? await options.service.whoami() : undefined);
+
+  if (!actor) {
+    throw new Error('Either actor or service is required to build a backlog snapshot.');
+  }
+
+  if (!located.backlogDir && !options.service) {
     return {
       status: located.errorMessage ? 'error' : 'not-initialized',
       backlogDir: null,
@@ -83,7 +203,7 @@ export async function createBacklogSnapshot(options: {
       source: located.source,
       language: 'en',
       errorMessage: located.errorMessage,
-      actor: OWNER_ACTOR,
+      actor,
       config: null,
       tickets: [],
       checkIssuesCount: 0,
@@ -92,15 +212,13 @@ export async function createBacklogSnapshot(options: {
   }
 
   try {
-    const [config, rawTickets, rawEpics, checkResult] = await Promise.all([
-      readBacklogConfig(located.backlogDir),
-      readAllTickets(located.backlogDir),
-      readAllEpics(located.backlogDir),
-      runBacklogCheck(located.backlogDir).catch(() => ({ ok: true, issues: [] })),
-    ]);
+    const { config, rawTickets, rawEpics, checkIssuesCount } = await loadBacklogData(
+      located.backlogDir,
+      options.service,
+    );
 
-    const githubRepoUrl = await resolveGithubRepoUrl(config, located.mainWorktreeDir);
-    onGithubUrlResolved(githubRepoUrl);
+    const resolveRepoUrl = options.enricher?.resolveGithubRepoUrl ?? resolveGithubRepoUrl;
+    const githubRepoUrl = await resolveRepoUrl(config, located.mainWorktreeDir);
 
     const ticketsById = new Map<TicketId, TicketFrontmatter>(
       rawTickets.map((t) => [t.frontmatter.id, t.frontmatter]),
@@ -115,19 +233,15 @@ export async function createBacklogSnapshot(options: {
       }
       const dor = evaluateDefinitionOfReady(fm, entry.sections.spec, config, ticketsById);
       const allowedTransitions = applyDorToTransitions(
-        getAllowedTransitions(fm, OWNER_ACTOR, ticketsById),
+        getAllowedTransitions(fm, actor, ticketsById),
         dor,
       );
       const { depsInfo, pendingCount } = computePendingDeps(fm, ticketsById);
-      const liveAgent = resolveTicketLiveAgent(fm, agentRecords, workspaces);
-      const prStatus = fm.pr ? prCache.getCached(fm.pr) : null;
-      const links = resolveTicketLinks(
-        fm,
-        liveAgent,
-        workspaces,
-        githubRepoUrl,
-        prStatus?.url ?? null,
-      );
+      const liveAgent = options.enricher?.resolveLiveAgent?.(fm) ?? null;
+      const prStatus = fm.pr ? (options.enricher?.resolvePrStatus?.(fm.pr) ?? null) : null;
+      const links = options.enricher?.resolveLinks
+        ? options.enricher.resolveLinks(fm, liveAgent, prStatus, githubRepoUrl)
+        : buildDefaultLinks(fm, githubRepoUrl, prStatus?.url ?? null);
 
       return {
         frontmatter: fm,
@@ -140,17 +254,18 @@ export async function createBacklogSnapshot(options: {
         prStatus,
         links,
         permissions: {
-          edit: canActorPerformAction('edit', OWNER_ACTOR, fm).allowed,
-          comment: canActorPerformAction('log', OWNER_ACTOR, fm).allowed,
-          approve: canActorPerformAction('approve', OWNER_ACTOR, fm).allowed,
-          reject: canActorPerformAction('reject', OWNER_ACTOR, fm).allowed,
+          edit: canActorPerformAction('edit', actor, fm).allowed,
+          comment: canActorPerformAction('log', actor, fm).allowed,
+          approve: canActorPerformAction('approve', actor, fm).allowed,
+          reject: canActorPerformAction('reject', actor, fm).allowed,
         },
         dor,
       };
     });
 
-    prCache.scheduleRefresh(prNumbers, located.mainWorktreeDir, orca.storage, (updates) => {
-      orca.panels.post('backlog.prUpdated', { prStates: updates });
+    options.enricher?.onLoaded?.({
+      prNumbers,
+      mainWorktreeDir: located.mainWorktreeDir,
     });
 
     return {
@@ -159,7 +274,7 @@ export async function createBacklogSnapshot(options: {
       mainWorktreeDir: located.mainWorktreeDir,
       source: located.source,
       language: resolveStatusLanguage(config.project.language),
-      actor: OWNER_ACTOR,
+      actor,
       config,
       epics: rawEpics.map((e) => ({
         id: e.frontmatter.id,
@@ -167,7 +282,7 @@ export async function createBacklogSnapshot(options: {
         status: e.frontmatter.status,
       })),
       tickets: cards,
-      checkIssuesCount: checkResult.issues.length,
+      checkIssuesCount,
       wip: summarizeWip(
         rawTickets.map((t) => t.frontmatter),
         config,
@@ -183,7 +298,7 @@ export async function createBacklogSnapshot(options: {
       source: located.source,
       language: 'en',
       errorMessage: message,
-      actor: OWNER_ACTOR,
+      actor,
       config: null,
       tickets: [],
       checkIssuesCount: 0,
