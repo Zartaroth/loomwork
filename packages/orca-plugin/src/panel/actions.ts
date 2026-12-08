@@ -17,6 +17,7 @@ import type {
 } from '../protocol.ts';
 import type { PanelAppState } from './state.ts';
 import { findTicketCard } from './state.ts';
+import { getPanelStrings } from './i18n/index.ts';
 
 export function parsePhaseInput(raw: string): TicketPhase {
   if (raw === 'null' || raw === '') {
@@ -103,6 +104,7 @@ export function applyDragStylesOnDom(root: HTMLElement, state: PanelAppState): v
   if (!draggedCard) {
     return;
   }
+  const t = getPanelStrings(state.snapshot?.language);
   const cols = root.querySelectorAll<HTMLElement>('[data-status-col]');
   for (const col of cols) {
     const status = col.dataset.statusCol as TicketStatus | undefined;
@@ -122,17 +124,17 @@ export function applyDragStylesOnDom(root: HTMLElement, state: PanelAppState): v
     const allowed = Boolean(match?.allowed);
     const reason = match
       ? (match.reason ?? match.spec.description)
-      : `Transition not allowed by the state machine: "${draggedCard.frontmatter.status}" → "${status}".`;
+      : `${t.drag.transitionNotAllowedPrefix} "${draggedCard.frontmatter.status}" → "${status}".`;
 
     const hintEl = document.createElement('div');
     if (allowed) {
       col.classList.add('drop-allowed');
       hintEl.className = 'drop-hint drop-hint-ok';
       hintEl.textContent = match?.spec.requiresReason
-        ? 'Drop (will ask for a reason)'
+        ? t.drag.dropAskReason
         : match?.spec.requiresPr
-          ? 'Drop (will ask for a PR)'
-          : 'Drop here';
+          ? t.drag.dropAskPr
+          : t.drag.dropHere;
     } else {
       col.classList.add('drop-disabled');
       hintEl.className = 'drop-hint drop-hint-no';

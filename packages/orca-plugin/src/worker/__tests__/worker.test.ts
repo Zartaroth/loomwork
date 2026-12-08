@@ -335,4 +335,38 @@ describe('worker activation and handlers', () => {
       panelVisible: true,
     });
   });
+
+  it('resolves snapshot.language via resolveStatusLanguage (es-PE -> es, unknown -> en)', async () => {
+    process.env.BACKLOG_DISABLE_PUSH = '1';
+    process.env.BACKLOG_DISABLE_SYNC = '1';
+
+    const { repoDir } = await createTempBacklogRepo();
+    const svc = new BacklogService({
+      cwd: repoDir,
+      disablePush: true,
+      actorOverride: {
+        role: 'owner',
+        tier: null,
+        actor: 'owner',
+        ownedTicketId: null,
+        rule: 'override',
+        worktree: null,
+        sessionId: null,
+        dispatchId: null,
+        terminalHandle: null,
+        orcaAgent: null,
+        reason: 'Language test',
+      },
+    });
+
+    await svc.configSet('project.language', 'es-PE');
+    const mock = createMockOrcaWorker(repoDir);
+    await activate(mock.orca);
+    const esSnapshot = await mock.request<BacklogSnapshot>('backlog.snapshot');
+    expect(esSnapshot.language).toBe('es');
+
+    await svc.configSet('project.language', 'tlh');
+    const unknownSnapshot = await mock.request<BacklogSnapshot>('backlog.refresh');
+    expect(unknownSnapshot.language).toBe('en');
+  });
 });

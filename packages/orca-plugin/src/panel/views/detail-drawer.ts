@@ -11,11 +11,11 @@ import {
   formatRoleTooltip,
   formatShortDate,
   getColumnLabel,
-  PRIORITY_LABELS,
   renderRoleIconSvg,
   STATUS_META,
   transitionButtonLabel,
 } from '../icons.ts';
+import { getPanelStrings } from '../i18n/index.ts';
 import { isCardCritical } from './card-view.ts';
 import { buildHistoryTimeline, renderDorWarning, renderTddSection } from './drawer-sections.ts';
 import type { PanelAppState } from '../state.ts';
@@ -30,17 +30,21 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
     return '';
   }
   const viewMode = resolveViewMode(state.surface, state.viewportWidth);
+  const language = state.snapshot?.language;
+  const t = getPanelStrings(language);
 
   const fm = card.frontmatter;
   const config = state.snapshot?.config;
   const statusMeta = STATUS_META[fm.status];
-  const statusLabel = getColumnLabel(fm.status, config);
+  const statusLabel = getColumnLabel(fm.status, config, language);
   const sections = resolveCardSections(card);
   const specChecklist = extractChecklistStats(sections.spec);
   const planStats = extractChecklistStats(sections.plan);
   const logEntries = parseLogTimelineEntries(sections.log);
-  const historyTimeline = buildHistoryTimeline(card);
-  const byId = new Map(state.snapshot?.tickets.map((t) => [t.frontmatter.id, t]) ?? []);
+  const historyTimeline = buildHistoryTimeline(card, language);
+  const byId = new Map(
+    state.snapshot?.tickets.map((ticket) => [ticket.frontmatter.id, ticket]) ?? [],
+  );
 
   const allowedActionsHtml = card.allowedTransitions
     .filter((tr) => tr.allowed)
@@ -58,7 +62,7 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
         data-requires-reason="${tr.spec.requiresReason ? '1' : '0'}"
         data-requires-pr="${tr.spec.requiresPr ? '1' : '0'}"
         title="${escapeHtmlText(tr.spec.description)}"
-      >${escapeHtmlText(transitionButtonLabel(fm.status, tr.to, config))}</button>`;
+      >${escapeHtmlText(transitionButtonLabel(fm.status, tr.to, config, language))}</button>`;
     })
     .join('');
 
@@ -67,8 +71,8 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
     .map(
       (tr) => `
       <div class="blocked-transition-row" title="${escapeHtmlText(tr.reason ?? '')}">
-        <span class="blocked-target">→ ${escapeHtmlText(getColumnLabel(tr.to, config))}</span>
-        <span class="blocked-reason">${escapeHtmlText(tr.reason ?? 'Not allowed')}</span>
+        <span class="blocked-target">→ ${escapeHtmlText(getColumnLabel(tr.to, config, language))}</span>
+        <span class="blocked-reason">${escapeHtmlText(tr.reason ?? t.drawer.notAllowed)}</span>
       </div>`,
     )
     .join('');
@@ -79,7 +83,9 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
           .map((depId) => {
             const dep = byId.get(depId);
             const done = dep?.frontmatter.status === 'done';
-            const statusText = dep ? getColumnLabel(dep.frontmatter.status, config) : 'Not found';
+            const statusText = dep
+              ? getColumnLabel(dep.frontmatter.status, config, language)
+              : t.common.notFound;
             return `<button type="button" class="dep-chip${done ? ' is-done' : ' is-pending'}" data-open-ticket="${escapeHtmlText(depId)}">
               <span>${done ? '✓' : '⏳'}</span>
               <span>${escapeHtmlText(depId)}</span>
@@ -87,7 +93,7 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
             </button>`;
           })
           .join('')
-      : '<span class="muted-text">None</span>';
+      : `<span class="muted-text">${escapeHtmlText(t.common.none)}</span>`;
 
   const linksHtml = `
     <div class="drawer-links">
@@ -95,25 +101,25 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
         type="button"
         class="btn btn-secondary btn-xs"
         data-open-pr="${escapeHtmlText(card.links.prUrl ?? '')}"
-        ${card.links.prUrl ? '' : 'disabled title="No linked PR"'}
+        ${card.links.prUrl ? '' : `disabled title="${escapeHtmlText(t.drawer.noLinkedPrTitle)}"`}
       >
-        ${fm.pr ? `Open PR #${fm.pr}` : 'No PR'}
+        ${fm.pr ? `${escapeHtmlText(t.drawer.openPrPrefix)}${fm.pr}` : escapeHtmlText(t.drawer.noPr)}
       </button>
       <button
         type="button"
         class="btn btn-secondary btn-xs"
         data-open-worktree="${escapeHtmlText(card.links.worktreeWorkspaceId ?? '')}"
-        ${card.links.worktreeWorkspaceId ? '' : 'disabled title="No active Orca worktree for this branch"'}
+        ${card.links.worktreeWorkspaceId ? '' : `disabled title="${escapeHtmlText(t.drawer.noWorktreeTitle)}"`}
       >
-        Abrir worktree
+        ${escapeHtmlText(t.drawer.openWorktree)}
       </button>
       <button
         type="button"
         class="btn btn-secondary btn-xs"
         data-focus-chat="${escapeHtmlText(card.links.workerTerminalId ?? '')}"
-        ${card.links.workerTerminalId ? '' : 'disabled title="No active worker terminal in Orca"'}
+        ${card.links.workerTerminalId ? '' : `disabled title="${escapeHtmlText(t.drawer.noWorkerChatTitle)}"`}
       >
-        Chat del worker
+        ${escapeHtmlText(t.drawer.workerChat)}
       </button>
     </div>
   `;
@@ -128,14 +134,14 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
             <div class="timeline-content">
               <div class="timeline-head">
                 <strong>${escapeHtmlText(entry.by)}</strong>
-                ${entry.at ? `<time>${escapeHtmlText(formatShortDate(entry.at))}</time>` : ''}
+                ${entry.at ? `<time>${escapeHtmlText(formatShortDate(entry.at, language))}</time>` : ''}
               </div>
               <p class="timeline-detail">${escapeHtmlText(entry.text)}</p>
             </div>
           </div>`,
           )
           .join('')
-      : '<p class="muted-text">No log entries yet.</p>';
+      : `<p class="muted-text">${escapeHtmlText(t.drawer.emptyLog)}</p>`;
 
   const historyHtml =
     historyTimeline.length > 0
@@ -148,7 +154,7 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
               <div class="timeline-head">
                 <strong>${escapeHtmlText(entry.by)}</strong>
                 <span>${escapeHtmlText(entry.title)}</span>
-                <time>${escapeHtmlText(formatShortDate(entry.at))}</time>
+                <time>${escapeHtmlText(formatShortDate(entry.at, language))}</time>
               </div>
               ${
                 entry.detail ? `<p class="timeline-detail">${escapeHtmlText(entry.detail)}</p>` : ''
@@ -157,10 +163,14 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
           </div>`,
           )
           .join('')
-      : '<p class="muted-text">No entries recorded yet.</p>';
+      : `<p class="muted-text">${escapeHtmlText(t.drawer.emptyHistory)}</p>`;
+
+  const liveAgentLabel = card.liveAgent
+    ? (t.agentStates[card.liveAgent.state] ?? card.liveAgent.label)
+    : '';
 
   return `
-    <aside class="side-drawer" role="dialog" aria-label="Ticket detail ${escapeHtmlText(fm.id)}">
+    <aside class="side-drawer" role="dialog" aria-label="${escapeHtmlText(`${t.drawer.ticketDetailAria} ${fm.id}`)}">
       <div class="drawer-header">
         <div class="drawer-header-top">
           <div class="drawer-badges">
@@ -168,23 +178,23 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
             <span class="status-badge tone-${statusMeta.tone}">${escapeHtmlText(statusLabel)}</span>
             ${
               isCardCritical(card, config)
-                ? '<span class="chip chip-critical" title="Critical ticket: requires a separate tester (solver → red → builder)">Critical</span>'
+                ? `<span class="chip chip-critical" title="${escapeHtmlText(t.common.criticalTooltip)}">${escapeHtmlText(t.common.critical)}</span>`
                 : ''
             }
             ${
               card.liveAgent
-                ? `<span class="live-agent-pill tone-${card.liveAgent.tone}"><span class="live-dot ${card.liveAgent.pulse ? 'is-pulsing' : ''}"></span><span>${escapeHtmlText(card.liveAgent.label)}</span></span>`
+                ? `<span class="live-agent-pill tone-${card.liveAgent.tone}"><span class="live-dot ${card.liveAgent.pulse ? 'is-pulsing' : ''}"></span><span>${escapeHtmlText(liveAgentLabel)}</span></span>`
                 : ''
             }
           </div>
           <div class="drawer-header-actions">
             ${
               state.surface === 'panel'
-                ? `<button type="button" id="btn-back-to-list" class="btn btn-secondary btn-xs">${viewMode === 'list' ? '← Back to list' : '← Back'}</button>`
+                ? `<button type="button" id="btn-back-to-list" class="btn btn-secondary btn-xs">${escapeHtmlText(viewMode === 'list' ? t.drawer.backToList : t.drawer.back)}</button>`
                 : ''
             }
-            <button type="button" id="btn-edit-ticket" class="btn btn-ghost btn-xs">Editar</button>
-            <button type="button" id="btn-close-drawer" class="btn btn-ghost btn-icon" aria-label="Cerrar detalle">×</button>
+            <button type="button" id="btn-edit-ticket" class="btn btn-ghost btn-xs">${escapeHtmlText(t.drawer.edit)}</button>
+            <button type="button" id="btn-close-drawer" class="btn btn-ghost btn-icon" aria-label="${escapeHtmlText(t.drawer.closeDetailAria)}">×</button>
           </div>
         </div>
         <h2 class="drawer-title">${escapeHtmlText(fm.title)}</h2>
@@ -192,11 +202,11 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
 
       <div class="drawer-body">
         ${linksHtml}
-        ${renderDorWarning(card)}
+        ${renderDorWarning(card, language)}
 
         <div class="drawer-section">
-          <div class="section-label">Acciones permitidas (owner)</div>
-          <div class="action-buttons">${allowedActionsHtml || '<span class="muted-text">No outgoing transitions available</span>'}</div>
+          <div class="section-label">${escapeHtmlText(t.drawer.allowedActionsTitle)}</div>
+          <div class="action-buttons">${allowedActionsHtml || `<span class="muted-text">${escapeHtmlText(t.drawer.noTransitions)}</span>`}</div>
           ${
             blockedTransitionsHtml
               ? `<div class="blocked-transitions">${blockedTransitionsHtml}</div>`
@@ -205,8 +215,8 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
         </div>
 
         <div class="meta-grid">
-          <div><span class="meta-k">Phase</span><span class="meta-v">${fm.phase === null ? 'No phase' : `Phase ${fm.phase}`}</span></div>
-          <div><span class="meta-k">Epic</span><span class="meta-v">${
+          <div><span class="meta-k">${escapeHtmlText(t.common.phase)}</span><span class="meta-v">${fm.phase === null ? escapeHtmlText(t.common.noPhase) : `${escapeHtmlText(t.common.phase)} ${fm.phase}`}</span></div>
+          <div><span class="meta-k">${escapeHtmlText(t.drawer.fieldEpic)}</span><span class="meta-v">${
             fm.epic
               ? (() => {
                   const epicInfo = state.snapshot?.epics?.find((e) => e.id === fm.epic);
@@ -214,28 +224,28 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
                 })()
               : '—'
           }</span></div>
-          <div><span class="meta-k">Rol</span><span class="meta-v inline-v" title="${escapeHtmlText(formatRoleTooltip(fm.role, config))}">${renderRoleIconSvg(fm.role)} ${escapeHtmlText(formatRoleLabel(fm.role))}</span></div>
-          <div><span class="meta-k">Tipo</span><span class="meta-v">${escapeHtmlText(fm.type)}</span></div>
-          <div><span class="meta-k">Size</span><span class="meta-v">${escapeHtmlText(fm.size)}</span></div>
-          <div><span class="meta-k">Prioridad</span><span class="meta-v">${PRIORITY_LABELS[fm.priority]}</span></div>
-          <div><span class="meta-k">Rama</span><span class="meta-v mono">${escapeHtmlText(fm.branch ?? '—')}</span></div>
-          <div><span class="meta-k">Areas</span><span class="meta-v">${escapeHtmlText(fm.area.join(', '))}</span></div>
-          <div><span class="meta-k">Parent</span><span class="meta-v">${fm.parent ? `<button type="button" class="link-inline" data-open-ticket="${escapeHtmlText(fm.parent)}">${escapeHtmlText(fm.parent)}</button>` : '—'}</span></div>
+          <div><span class="meta-k">${escapeHtmlText(t.drawer.fieldRole)}</span><span class="meta-v inline-v" title="${escapeHtmlText(formatRoleTooltip(fm.role, config, language))}">${renderRoleIconSvg(fm.role)} ${escapeHtmlText(formatRoleLabel(fm.role, language))}</span></div>
+          <div><span class="meta-k">${escapeHtmlText(t.drawer.fieldType)}</span><span class="meta-v">${escapeHtmlText(fm.type)}</span></div>
+          <div><span class="meta-k">${escapeHtmlText(t.drawer.fieldSize)}</span><span class="meta-v">${escapeHtmlText(fm.size)}</span></div>
+          <div><span class="meta-k">${escapeHtmlText(t.drawer.fieldPriority)}</span><span class="meta-v">${escapeHtmlText(t.priorities[fm.priority])}</span></div>
+          <div><span class="meta-k">${escapeHtmlText(t.drawer.fieldBranch)}</span><span class="meta-v mono">${escapeHtmlText(fm.branch ?? '—')}</span></div>
+          <div><span class="meta-k">${escapeHtmlText(t.drawer.fieldAreas)}</span><span class="meta-v">${escapeHtmlText(fm.area.join(', '))}</span></div>
+          <div><span class="meta-k">${escapeHtmlText(t.drawer.fieldParent)}</span><span class="meta-v">${fm.parent ? `<button type="button" class="link-inline" data-open-ticket="${escapeHtmlText(fm.parent)}">${escapeHtmlText(fm.parent)}</button>` : '—'}</span></div>
         </div>
 
         <div class="drawer-section">
-          <div class="section-label">Dependencias</div>
+          <div class="section-label">${escapeHtmlText(t.drawer.dependencies)}</div>
           <div class="deps-list">${depsHtml}</div>
         </div>
 
-        ${renderTddSection(card)}
+        ${renderTddSection(card, language)}
 
         <div class="drawer-section" data-section="spec">
           <div class="section-label-row">
-            <span class="section-label">Spec</span>
+            <span class="section-label">${escapeHtmlText(t.drawer.spec)}</span>
             ${
               specChecklist.total > 0
-                ? `<span class="checklist-counter">Done when: ${specChecklist.done}/${specChecklist.total}</span>`
+                ? `<span class="checklist-counter">${escapeHtmlText(t.drawer.doneWhenPrefix)} ${specChecklist.done}/${specChecklist.total}</span>`
                 : ''
             }
           </div>
@@ -245,14 +255,14 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
                 ? renderMarkdownToHtml(sections.spec, {
                     interactiveChecklist: card.permissions.edit,
                   })
-                : '<p class="muted-text">This ticket has no spec yet.</p>'
+                : `<p class="muted-text">${escapeHtmlText(t.drawer.emptySpec)}</p>`
             }
           </div>
         </div>
 
         <div class="drawer-section" data-section="plan">
           <div class="section-label-row">
-            <span class="section-label">Plan</span>
+            <span class="section-label">${escapeHtmlText(t.drawer.plan)}</span>
             ${
               planStats.total > 0
                 ? `<span class="checklist-counter">${planStats.done}/${planStats.total}</span>`
@@ -263,39 +273,39 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
             ${
               sections.plan.trim().length > 0
                 ? renderMarkdownToHtml(sections.plan, { interactiveChecklist: false })
-                : '<p class="muted-text">No plan recorded yet.</p>'
+                : `<p class="muted-text">${escapeHtmlText(t.drawer.emptyPlan)}</p>`
             }
           </div>
         </div>
 
         <div class="drawer-section" data-section="log">
-          <div class="section-label">Log (${logEntries.length})</div>
+          <div class="section-label">${escapeHtmlText(t.drawer.log)} (${logEntries.length})</div>
           <div class="timeline">${logTimelineHtml}</div>
           <form id="comment-form" class="comment-form">
             <input
               id="comment-input"
               type="text"
               class="input"
-              placeholder="Add a log entry as owner…"
+              placeholder="${escapeHtmlText(t.drawer.logInputPlaceholder)}"
               required
             />
-            <button type="submit" class="btn btn-primary btn-sm">Registrar</button>
+            <button type="submit" class="btn btn-primary btn-sm">${escapeHtmlText(t.drawer.logSubmit)}</button>
           </form>
         </div>
 
         <div class="drawer-section" data-section="report">
-          <div class="section-label">Report</div>
+          <div class="section-label">${escapeHtmlText(t.drawer.report)}</div>
           <div class="markdown-body" data-report-markdown="1">
             ${
               sections.report.trim().length > 0
                 ? renderMarkdownToHtml(sections.report, { interactiveChecklist: false })
-                : '<p class="muted-text">No report yet.</p>'
+                : `<p class="muted-text">${escapeHtmlText(t.drawer.emptyReport)}</p>`
             }
           </div>
         </div>
 
         <div class="drawer-section" data-section="history">
-          <div class="section-label">Historial (${historyTimeline.length})</div>
+          <div class="section-label">${escapeHtmlText(t.drawer.history)} (${historyTimeline.length})</div>
           <div class="timeline">${historyHtml}</div>
         </div>
       </div>

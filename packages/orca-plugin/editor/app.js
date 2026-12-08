@@ -485,6 +485,513 @@
     return ids;
   }
 
+  // src/panel/i18n/en.ts
+  var en = {
+    common: {
+      role: "Role",
+      effort: "effort",
+      ownerHuman: "owner (human)",
+      phase: "Phase",
+      noPhase: "No phase",
+      allPhases: "All phases",
+      allPhasesShort: "All",
+      phaseShortPrefix: "P",
+      none: "None",
+      notFound: "Not found",
+      noTickets: "No tickets",
+      cancel: "Cancel",
+      confirm: "Confirm",
+      critical: "Critical",
+      criticalTooltip: "Critical ticket: requires a separate tester (solver \u2192 red \u2192 builder)",
+      depShort: "dep.",
+      depsPendingTitle: "Dependencies not finished yet",
+      depsDoneTitle: "All dependencies are done",
+      moveToPrefix: "Move to",
+      rolePrefix: "Role:"
+    },
+    statuses: {
+      proposed: "Proposals",
+      backlog: "Backlog",
+      ready: "Ready",
+      planning: "Planning",
+      "plan-review": "Plan review",
+      "in-progress": "In progress",
+      blocked: "Blocked",
+      "in-review": "In review",
+      done: "Done",
+      discarded: "Discarded"
+    },
+    priorities: {
+      alta: "High",
+      media: "Medium",
+      baja: "Low"
+    },
+    transitions: {
+      proposedToBacklog: "Approve",
+      proposedToDiscarded: "Reject",
+      backlogToReady: "Mark ready",
+      readyToBacklog: "Return to backlog",
+      readyToPlanning: "Start",
+      planningToPlanReview: "Send plan to review",
+      planningToInProgress: "Start execution",
+      planReviewToInProgress: "Approve plan",
+      planReviewToPlanning: "Reject plan",
+      unassign: "Unassign",
+      inProgressToBlocked: "Block",
+      blockedToInProgress: "Resume",
+      inProgressToInReview: "Send to review",
+      inReviewToInProgress: "Request changes",
+      markDone: "Mark done",
+      discardedToBacklog: "Reopen",
+      discard: "Discard"
+    },
+    prStates: {
+      open: "Open",
+      draft: "Draft",
+      review: "In review",
+      changes_requested: "Changes",
+      approved: "Approved",
+      merged: "Merged",
+      closed: "Closed"
+    },
+    agentStates: {
+      working: "Working",
+      waiting: "Waiting",
+      blocked: "Blocked",
+      done: "Done"
+    },
+    toolbar: {
+      roleFilterAria: "Filter by role",
+      roleAll: "Role: All",
+      areaFilterAria: "Filter by area",
+      areaAll: "Area: All",
+      typeFilterAria: "Filter by type",
+      typeAll: "Type: All",
+      priorityFilterAria: "Filter by priority",
+      priorityAll: "Priority: All",
+      searchPlaceholderCompact: "Search tickets\u2026",
+      searchPlaceholderFull: "Search by ID, title, branch or spec\u2026",
+      searchAria: "Search tickets",
+      filtersButton: "Filters",
+      toggleFiltersTitle: "Show or hide filters",
+      clearFilters: "Clear",
+      clearFiltersTitle: "Clear filters",
+      shortcutsTitle: "Keyboard shortcuts",
+      shortcutNew: "new",
+      shortcutNavigate: "navigate",
+      shortcutOpen: "open",
+      phasesAria: "Project phases",
+      completedSuffix: "% completed"
+    },
+    board: {
+      brandTitle: "Backlog",
+      manualPath: "Manual path",
+      warningsTitle: "Problems detected by backlog check",
+      warningsSuffix: "warnings",
+      proposals: "Proposals",
+      newTicket: "+ New",
+      openBoardTitle: "Open in a large view (tab)",
+      openBoardAria: "Open in a large view",
+      openBoardLabel: "Open in large view",
+      refreshTitle: "Refresh backlog",
+      refreshAria: "Refresh",
+      loadErrorHeading: "The backlog could not be loaded",
+      notInitializedHeading: "Backlog not initialized",
+      notInitializedBody: "Open a workspace with an initialized .backlog/ (pnpm backlog init) or set a path in Settings \u2192 Fivold Backlog \u2192 backlogPath.",
+      retry: "Retry",
+      dragRejected: "Drag rejected",
+      operationRejected: "Operation rejected",
+      dismissBannerAria: "Dismiss notice",
+      noFilterMatches: "No ticket matches the current filters.",
+      resetFilters: "Reset filters",
+      collapsedColAriaPrefix: "Column",
+      collapsedColAriaSuffix: "(collapsed)",
+      expandColTitlePrefix: "Expand column",
+      collapseColTitle: "Collapse column",
+      collapseCol: "Collapse"
+    },
+    drag: {
+      alreadyInColumn: "The ticket is already in this column.",
+      transitionNotAllowedPrefix: "Transition not allowed by the state machine:",
+      transitionNotAllowedCore: "Transition not allowed by the core.",
+      dropAskReason: "Drop (will ask for a reason)",
+      dropAskPr: "Drop (will ask for a PR)",
+      dropHere: "Drop here"
+    },
+    card: {
+      priorityTitlePrefix: "Priority",
+      dorWarnTitle: "Fails the Definition of Ready:",
+      wipOverPrefix: "WIP over the limit:",
+      wipActiveHintPrefix: "Active tickets (planning, plan-review, in-progress). Max",
+      wipActiveHintSuffix: "per actor."
+    },
+    drawer: {
+      ticketDetailAria: "Ticket detail",
+      backToList: "\u2190 Back to list",
+      back: "\u2190 Back",
+      edit: "Edit",
+      closeDetailAria: "Close detail",
+      allowedActionsTitle: "Allowed actions (owner)",
+      noTransitions: "No outgoing transitions available",
+      notAllowed: "Not allowed",
+      openPrPrefix: "Open PR #",
+      noPr: "No PR",
+      noLinkedPrTitle: "No linked PR",
+      openWorktree: "Open worktree",
+      noWorktreeTitle: "No active Orca worktree for this branch",
+      workerChat: "Worker chat",
+      noWorkerChatTitle: "No active worker terminal in Orca",
+      fieldEpic: "Epic",
+      fieldRole: "Role",
+      fieldType: "Type",
+      fieldSize: "Size",
+      fieldPriority: "Priority",
+      fieldBranch: "Branch",
+      fieldAreas: "Areas",
+      fieldParent: "Parent",
+      dependencies: "Dependencies",
+      spec: "Spec",
+      doneWhenPrefix: "Done when:",
+      emptySpec: "This ticket has no spec yet.",
+      plan: "Plan",
+      emptyPlan: "No plan recorded yet.",
+      log: "Log",
+      emptyLog: "No log entries yet.",
+      logInputPlaceholder: "Add a log entry as owner\u2026",
+      logSubmit: "Record",
+      report: "Report",
+      emptyReport: "No report yet.",
+      history: "History",
+      emptyHistory: "No entries recorded yet.",
+      dorFails: "Fails the Definition of Ready",
+      tddTitle: "Test contract (TDD)",
+      tddVerifyOk: "\u2713 verify ok",
+      tddVerifyFlagged: "\u2717 verify flagged",
+      tddVerifyPending: "verify pending",
+      tddRedCommit: "Red commit",
+      tddContractTests: "Contract tests",
+      tddNoTests: "No test files recorded.",
+      tddUnlocked: "unlocked"
+    },
+    historyActions: {
+      createPrefix: "created the ticket in",
+      propose: "proposed the ticket",
+      movePrefix: "moved",
+      approve: "approved the proposal",
+      reject: "rejected the proposal",
+      assign: "assigned the worker",
+      edit: "edited the spec/ticket",
+      plan: "updated the plan",
+      task: "updated a plan task",
+      log: "added a log entry",
+      report: "updated the report",
+      red: "recorded the red commit",
+      verify: "verified the test contract",
+      unlockTest: "unlocked a contract test"
+    },
+    modals: {
+      confirmTransitionAria: "Confirm transition",
+      requiredReason: "Required reason",
+      reasonPlaceholder: "Explain the reason for this transition\u2026",
+      prNumber: "PR number",
+      prPlaceholder: "e.g. 26",
+      branchOptional: "Branch (optional)",
+      newTicketAria: "New ticket",
+      editPrefix: "Edit",
+      createHeading: "Create ticket in backlog",
+      title: "Title",
+      titlePlaceholder: "Short, clear ticket title",
+      depsLabel: "Dependencies (IDs separated by commas)",
+      specLabel: "Spec (Markdown)",
+      createSubmit: "Create ticket",
+      saveSubmit: "Save changes",
+      convertAria: "Convert proposal into a subticket",
+      convertHeadingPrefix: "Convert",
+      convertHeadingSuffix: "into subticket",
+      parentLabel: "Parent ticket (parent)",
+      markReadyPrefix: "Mark directly as",
+      markReadyStatus: "Ready",
+      markReadySuffix: "after approving",
+      convertSubmit: "Approve and convert",
+      defaultSpecTemplate: "## Objective\nDescribe in 2-4 lines what must exist or work when finished.\n\n## Context to read\n- \n\n## Changes\n1. \n\n## Done when\n- [ ] Lint, typecheck and tests green\n- [ ] PR opened against develop\n"
+    },
+    proposals: {
+      trayAria: "Proposals tray",
+      trayTitle: "Proposals tray",
+      closeTrayAria: "Close tray",
+      traySubtitle: "Review ideas or debt detected by workers: approve, reject with a reason, or convert into a subticket.",
+      fromPrefix: "from",
+      suggestedRole: "Suggested role:",
+      approve: "Approve",
+      convert: "Convert to subticket",
+      reject: "Reject",
+      viewSpec: "View spec",
+      emptyTitle: "No proposals are waiting for review.",
+      emptyHintBefore: "When a worker runs",
+      emptyHintAfter: "proposals will appear here."
+    },
+    errors: {
+      operationFailed: "The operation could not be completed.",
+      openBoardFailed: "Could not open the board in a tab."
+    }
+  };
+
+  // src/panel/i18n/es.ts
+  var es = {
+    common: {
+      role: "Rol",
+      effort: "esfuerzo",
+      ownerHuman: "owner (humano)",
+      phase: "Fase",
+      noPhase: "Sin fase",
+      allPhases: "Todas las fases",
+      allPhasesShort: "Todas",
+      phaseShortPrefix: "F",
+      none: "Ninguna",
+      notFound: "No encontrado",
+      noTickets: "Sin tickets",
+      cancel: "Cancelar",
+      confirm: "Confirmar",
+      critical: "Cr\xEDtico",
+      criticalTooltip: "Ticket cr\xEDtico: requiere tester separado (solver \u2192 red \u2192 builder)",
+      depShort: "dep.",
+      depsPendingTitle: "Dependencias a\xFAn sin terminar",
+      depsDoneTitle: "Todas las dependencias est\xE1n hechas",
+      moveToPrefix: "Mover a",
+      rolePrefix: "Rol:"
+    },
+    statuses: {
+      proposed: "Propuestas",
+      backlog: "Backlog",
+      ready: "Listo",
+      planning: "Planificando",
+      "plan-review": "Revisi\xF3n del plan",
+      "in-progress": "En curso",
+      blocked: "Bloqueado",
+      "in-review": "En revisi\xF3n",
+      done: "Hecho",
+      discarded: "Descartado"
+    },
+    priorities: {
+      alta: "Alta",
+      media: "Media",
+      baja: "Baja"
+    },
+    transitions: {
+      proposedToBacklog: "Aprobar",
+      proposedToDiscarded: "Rechazar",
+      backlogToReady: "Marcar listo",
+      readyToBacklog: "Devolver a backlog",
+      readyToPlanning: "Iniciar",
+      planningToPlanReview: "Enviar plan a revisi\xF3n",
+      planningToInProgress: "Iniciar ejecuci\xF3n",
+      planReviewToInProgress: "Aprobar plan",
+      planReviewToPlanning: "Rechazar plan",
+      unassign: "Desasignar",
+      inProgressToBlocked: "Bloquear",
+      blockedToInProgress: "Reanudar",
+      inProgressToInReview: "Enviar a revisi\xF3n",
+      inReviewToInProgress: "Pedir cambios",
+      markDone: "Marcar hecho",
+      discardedToBacklog: "Reabrir",
+      discard: "Descartar"
+    },
+    prStates: {
+      open: "Abierto",
+      draft: "Borrador",
+      review: "En revisi\xF3n",
+      changes_requested: "Cambios",
+      approved: "Validado",
+      merged: "Fusionado",
+      closed: "Cerrado"
+    },
+    agentStates: {
+      working: "Trabajando",
+      waiting: "Esperando",
+      blocked: "Bloqueado",
+      done: "Hecho"
+    },
+    toolbar: {
+      roleFilterAria: "Filtrar por rol",
+      roleAll: "Rol: Todos",
+      areaFilterAria: "Filtrar por \xE1rea",
+      areaAll: "\xC1rea: Todas",
+      typeFilterAria: "Filtrar por tipo",
+      typeAll: "Tipo: Todos",
+      priorityFilterAria: "Filtrar por prioridad",
+      priorityAll: "Prioridad: Todas",
+      searchPlaceholderCompact: "Buscar tickets\u2026",
+      searchPlaceholderFull: "Buscar por ID, t\xEDtulo, rama o spec\u2026",
+      searchAria: "Buscar tickets",
+      filtersButton: "Filtros",
+      toggleFiltersTitle: "Mostrar u ocultar filtros",
+      clearFilters: "Limpiar",
+      clearFiltersTitle: "Limpiar filtros",
+      shortcutsTitle: "Atajos de teclado",
+      shortcutNew: "nuevo",
+      shortcutNavigate: "navegar",
+      shortcutOpen: "abrir",
+      phasesAria: "Fases del proyecto",
+      completedSuffix: "% completado"
+    },
+    board: {
+      brandTitle: "Backlog",
+      manualPath: "Ruta manual",
+      warningsTitle: "Problemas detectados por backlog check",
+      warningsSuffix: "avisos",
+      proposals: "Propuestas",
+      newTicket: "+ Nuevo",
+      openBoardTitle: "Abrir en vista grande (pesta\xF1a)",
+      openBoardAria: "Abrir en vista grande",
+      openBoardLabel: "Abrir en grande",
+      refreshTitle: "Actualizar backlog",
+      refreshAria: "Actualizar",
+      loadErrorHeading: "No se pudo cargar el backlog",
+      notInitializedHeading: "Backlog sin inicializar",
+      notInitializedBody: "Abre un workspace con .backlog/ inicializado (pnpm backlog init) o configura una ruta en Settings \u2192 Fivold Backlog \u2192 backlogPath.",
+      retry: "Reintentar",
+      dragRejected: "Arrastre denegado",
+      operationRejected: "Operaci\xF3n denegada",
+      dismissBannerAria: "Cerrar aviso",
+      noFilterMatches: "Ning\xFAn ticket coincide con los filtros actuales.",
+      resetFilters: "Restablecer filtros",
+      collapsedColAriaPrefix: "Columna",
+      collapsedColAriaSuffix: "(plegada)",
+      expandColTitlePrefix: "Expandir columna",
+      collapseColTitle: "Plegar columna",
+      collapseCol: "Plegar"
+    },
+    drag: {
+      alreadyInColumn: "El ticket ya est\xE1 en esta columna.",
+      transitionNotAllowedPrefix: "Transici\xF3n no permitida por la m\xE1quina de estados:",
+      transitionNotAllowedCore: "Transici\xF3n no permitida por el core.",
+      dropAskReason: "Soltar (pedir\xE1 motivo)",
+      dropAskPr: "Soltar (pedir\xE1 PR)",
+      dropHere: "Soltar aqu\xED"
+    },
+    card: {
+      priorityTitlePrefix: "Prioridad",
+      dorWarnTitle: "Incumple la Definition of Ready:",
+      wipOverPrefix: "WIP por encima del l\xEDmite:",
+      wipActiveHintPrefix: "Tickets activos (planning, plan-review, in-progress). M\xE1ximo",
+      wipActiveHintSuffix: "por actor."
+    },
+    drawer: {
+      ticketDetailAria: "Detalle del ticket",
+      backToList: "\u2190 Volver a la lista",
+      back: "\u2190 Volver",
+      edit: "Editar",
+      closeDetailAria: "Cerrar detalle",
+      allowedActionsTitle: "Acciones permitidas (owner)",
+      noTransitions: "No hay transiciones salientes disponibles",
+      notAllowed: "No permitido",
+      openPrPrefix: "Abrir PR #",
+      noPr: "Sin PR",
+      noLinkedPrTitle: "Sin PR vinculado",
+      openWorktree: "Abrir worktree",
+      noWorktreeTitle: "Sin worktree activo en Orca para esta rama",
+      workerChat: "Chat del worker",
+      noWorkerChatTitle: "Sin terminal activa de worker en Orca",
+      fieldEpic: "\xC9pica",
+      fieldRole: "Rol",
+      fieldType: "Tipo",
+      fieldSize: "Tama\xF1o",
+      fieldPriority: "Prioridad",
+      fieldBranch: "Rama",
+      fieldAreas: "\xC1reas",
+      fieldParent: "Padre",
+      dependencies: "Dependencias",
+      spec: "Spec",
+      doneWhenPrefix: "Hecho cuando:",
+      emptySpec: "Este ticket a\xFAn no tiene spec.",
+      plan: "Plan",
+      emptyPlan: "A\xFAn no hay plan.",
+      log: "Log",
+      emptyLog: "A\xFAn no hay entradas en el log.",
+      logInputPlaceholder: "A\xF1ade una entrada al log como owner\u2026",
+      logSubmit: "Registrar",
+      report: "Reporte",
+      emptyReport: "A\xFAn no hay reporte.",
+      history: "Historial",
+      emptyHistory: "Sin entradas todav\xEDa.",
+      dorFails: "Incumple la Definition of Ready",
+      tddTitle: "Contrato de tests (TDD)",
+      tddVerifyOk: "\u2713 verify ok",
+      tddVerifyFlagged: "\u2717 verify marcado",
+      tddVerifyPending: "verify pendiente",
+      tddRedCommit: "Commit red",
+      tddContractTests: "Tests de contrato",
+      tddNoTests: "Sin archivos de test.",
+      tddUnlocked: "liberado"
+    },
+    historyActions: {
+      createPrefix: "cre\xF3 el ticket en",
+      propose: "propuso el ticket",
+      movePrefix: "movi\xF3",
+      approve: "aprob\xF3 la propuesta",
+      reject: "rechaz\xF3 la propuesta",
+      assign: "asign\xF3 el worker",
+      edit: "edit\xF3 la spec/ticket",
+      plan: "actualiz\xF3 el plan",
+      task: "actualiz\xF3 una tarea del plan",
+      log: "a\xF1adi\xF3 una entrada al log",
+      report: "actualiz\xF3 el reporte",
+      red: "registr\xF3 el commit red",
+      verify: "verific\xF3 el contrato de tests",
+      unlockTest: "desbloque\xF3 un test de contrato"
+    },
+    modals: {
+      confirmTransitionAria: "Confirmar transici\xF3n",
+      requiredReason: "Motivo obligatorio",
+      reasonPlaceholder: "Explica el motivo de esta transici\xF3n\u2026",
+      prNumber: "N\xFAmero de PR",
+      prPlaceholder: "Ej. 26",
+      branchOptional: "Rama (opcional)",
+      newTicketAria: "Nuevo ticket",
+      editPrefix: "Editar",
+      createHeading: "Crear ticket en backlog",
+      title: "T\xEDtulo",
+      titlePlaceholder: "T\xEDtulo corto y claro del ticket",
+      depsLabel: "Dependencias (IDs separados por coma)",
+      specLabel: "Spec (Markdown)",
+      createSubmit: "Crear ticket",
+      saveSubmit: "Guardar cambios",
+      convertAria: "Convertir propuesta en subticket",
+      convertHeadingPrefix: "Convertir",
+      convertHeadingSuffix: "en subticket",
+      parentLabel: "Ticket padre (parent)",
+      markReadyPrefix: "Marcar directamente como",
+      markReadyStatus: "Listo",
+      markReadySuffix: "tras aprobar",
+      convertSubmit: "Aprobar y convertir",
+      defaultSpecTemplate: "## Objetivo\nDescribe en 2-4 l\xEDneas qu\xE9 debe existir o funcionar al terminar.\n\n## Contexto a leer\n- \n\n## Cambios\n1. \n\n## Hecho cuando\n- [ ] Lint, typecheck y tests en verde\n- [ ] PR abierto contra develop\n"
+    },
+    proposals: {
+      trayAria: "Bandeja de propuestas",
+      trayTitle: "Bandeja de propuestas",
+      closeTrayAria: "Cerrar bandeja",
+      traySubtitle: "Revisa ideas o deuda detectada por los workers: aprueba, rechaza con motivo o convierte en subticket.",
+      fromPrefix: "de",
+      suggestedRole: "Rol sugerido:",
+      approve: "Aprobar",
+      convert: "Convertir en subticket",
+      reject: "Rechazar",
+      viewSpec: "Ver spec",
+      emptyTitle: "No hay propuestas pendientes de revisi\xF3n.",
+      emptyHintBefore: "Cuando un worker ejecute",
+      emptyHintAfter: "aparecer\xE1n aqu\xED."
+    },
+    errors: {
+      operationFailed: "No se pudo completar la operaci\xF3n.",
+      openBoardFailed: "No se pudo abrir el tablero en una pesta\xF1a."
+    }
+  };
+
+  // src/panel/i18n/index.ts
+  function getPanelStrings(language) {
+    return language === "es" ? es : en;
+  }
+
   // src/panel/actions.ts
   function parsePhaseInput(raw) {
     if (raw === "null" || raw === "") {
@@ -551,6 +1058,7 @@
     if (!draggedCard) {
       return;
     }
+    const t = getPanelStrings(state.snapshot?.language);
     const cols = root.querySelectorAll("[data-status-col]");
     for (const col of cols) {
       const status = col.dataset.statusCol;
@@ -566,12 +1074,12 @@
       }
       const match = draggedCard.allowedTransitions.find((item) => item.to === status);
       const allowed = Boolean(match?.allowed);
-      const reason = match ? match.reason ?? match.spec.description : `Transition not allowed by the state machine: "${draggedCard.frontmatter.status}" \u2192 "${status}".`;
+      const reason = match ? match.reason ?? match.spec.description : `${t.drag.transitionNotAllowedPrefix} "${draggedCard.frontmatter.status}" \u2192 "${status}".`;
       const hintEl = document.createElement("div");
       if (allowed) {
         col.classList.add("drop-allowed");
         hintEl.className = "drop-hint drop-hint-ok";
-        hintEl.textContent = match?.spec.requiresReason ? "Drop (will ask for a reason)" : match?.spec.requiresPr ? "Drop (will ask for a PR)" : "Drop here";
+        hintEl.textContent = match?.spec.requiresReason ? t.drag.dropAskReason : match?.spec.requiresPr ? t.drag.dropAskPr : t.drag.dropHere;
       } else {
         col.classList.add("drop-disabled");
         hintEl.className = "drop-hint drop-hint-no";
@@ -825,7 +1333,7 @@
       if (target.closest("#btn-open-board")) {
         void orcaApi.plugin.request("backlog.openBoard").then((res) => {
           if (!res.ok) {
-            state.errorBanner = res.error ?? "Could not open the board in a tab.";
+            state.errorBanner = res.error ?? getPanelStrings(state.snapshot?.language).errors.openBoardFailed;
             render();
           }
         }).catch((error) => {
@@ -1037,73 +1545,76 @@
 
   // src/panel/icons.ts
   var STATUS_META = {
-    proposed: { label: "Proposals", shortLabel: "Prop.", tone: "violet" },
-    backlog: { label: "Backlog", shortLabel: "Backlog", tone: "neutral" },
-    ready: { label: "Ready", shortLabel: "Ready", tone: "blue" },
-    planning: { label: "Planning", shortLabel: "Plan.", tone: "blue" },
-    "plan-review": { label: "Plan review", shortLabel: "P.Rev.", tone: "amber" },
-    "in-progress": { label: "In progress", shortLabel: "Prog.", tone: "accent" },
-    blocked: { label: "Blocked", shortLabel: "Block.", tone: "danger" },
-    "in-review": { label: "In review", shortLabel: "Review", tone: "amber" },
-    done: { label: "Done", shortLabel: "Done", tone: "success" },
-    discarded: { label: "Discarded", shortLabel: "Disc.", tone: "muted" }
+    proposed: { tone: "violet" },
+    backlog: { tone: "neutral" },
+    ready: { tone: "blue" },
+    planning: { tone: "blue" },
+    "plan-review": { tone: "amber" },
+    "in-progress": { tone: "accent" },
+    blocked: { tone: "danger" },
+    "in-review": { tone: "amber" },
+    done: { tone: "success" },
+    discarded: { tone: "muted" }
   };
-  function getColumnLabel(status, config) {
+  function getColumnLabel(status, config, language) {
     const configured = config?.statuses?.find((item) => item.id === status)?.column?.trim();
     if (configured) {
       return configured;
     }
-    return STATUS_META[status].label;
+    return getPanelStrings(language).statuses[status];
   }
-  var TRANSITION_ACTION_LABELS = {
-    "proposed->backlog": "Aprobar",
-    "proposed->discarded": "Rechazar",
-    "backlog->ready": "Mark ready",
-    "ready->backlog": "Devolver a backlog",
-    "ready->planning": "Iniciar",
-    "planning->plan-review": "Send plan to review",
-    "planning->in-progress": "Start execution",
-    "plan-review->in-progress": "Aprobar plan",
-    "plan-review->planning": "Rechazar plan",
-    "planning->ready": "Desasignar",
-    "plan-review->ready": "Desasignar",
-    "in-progress->ready": "Desasignar",
-    "blocked->ready": "Desasignar",
-    "in-progress->blocked": "Bloquear",
-    "blocked->in-progress": "Reanudar",
-    "in-progress->in-review": "Send to review",
-    "in-review->in-progress": "Pedir cambios",
-    "in-review->done": "Mark done",
-    "in-progress->done": "Mark done",
-    "discarded->backlog": "Reabrir"
+  var TRANSITION_KEY_BY_EDGE = {
+    "proposed->backlog": "proposedToBacklog",
+    "proposed->discarded": "proposedToDiscarded",
+    "backlog->ready": "backlogToReady",
+    "ready->backlog": "readyToBacklog",
+    "ready->planning": "readyToPlanning",
+    "planning->plan-review": "planningToPlanReview",
+    "planning->in-progress": "planningToInProgress",
+    "plan-review->in-progress": "planReviewToInProgress",
+    "plan-review->planning": "planReviewToPlanning",
+    "planning->ready": "unassign",
+    "plan-review->ready": "unassign",
+    "in-progress->ready": "unassign",
+    "blocked->ready": "unassign",
+    "in-progress->blocked": "inProgressToBlocked",
+    "blocked->in-progress": "blockedToInProgress",
+    "in-progress->in-review": "inProgressToInReview",
+    "in-review->in-progress": "inReviewToInProgress",
+    "in-review->done": "markDone",
+    "in-progress->done": "markDone",
+    "discarded->backlog": "discardedToBacklog"
   };
-  function transitionButtonLabel(from, to, config) {
+  function transitionButtonLabel(from, to, config, language) {
+    const t = getPanelStrings(language);
     if (to === "discarded" && from !== "proposed") {
-      return "Descartar";
+      return t.transitions.discard;
     }
-    return TRANSITION_ACTION_LABELS[`${from}->${to}`] ?? `Move to ${getColumnLabel(to, config)}`;
+    const key = TRANSITION_KEY_BY_EDGE[`${from}->${to}`];
+    if (key) {
+      return t.transitions[key];
+    }
+    return `${t.common.moveToPrefix} ${getColumnLabel(to, config, language)}`;
   }
-  var PRIORITY_LABELS = {
-    alta: "Alta",
-    media: "Media",
-    baja: "Baja"
-  };
-  function formatRoleLabel(role) {
-    if (!role) return "Role";
+  function formatRoleLabel(role, language) {
+    if (!role) return getPanelStrings(language).common.role;
     return role.split("-").map((part) => part.length > 0 ? part[0].toUpperCase() + part.slice(1) : part).join(" ");
   }
-  function formatRoleTooltip(role, config) {
+  function formatRoleTooltip(role, config, language) {
+    const t = getPanelStrings(language);
     if (role === "owner") {
-      return "Role: owner (human)";
+      return `${t.common.rolePrefix} ${t.common.ownerHuman}`;
     }
     const entry = config?.roster?.[role];
     if (!entry) {
-      return `Role: ${role}`;
+      return `${t.common.rolePrefix} ${role}`;
     }
-    const details = [entry.tool, entry.model, entry.effort ? `effort: ${entry.effort}` : null].filter(
-      Boolean
-    );
-    return details.length > 0 ? `Role: ${role} (${details.join(" \xB7 ")})` : `Role: ${role}`;
+    const details = [
+      entry.tool,
+      entry.model,
+      entry.effort ? `${t.common.effort}: ${entry.effort}` : null
+    ].filter(Boolean);
+    return details.length > 0 ? `${t.common.rolePrefix} ${role} (${details.join(" \xB7 ")})` : `${t.common.rolePrefix} ${role}`;
   }
   function renderRoleIconSvg(role) {
     switch (role) {
@@ -1133,12 +1644,12 @@
   function escapeHtmlText(value) {
     return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
   }
-  function formatShortDate(iso) {
+  function formatShortDate(iso, language) {
     const date = new Date(iso);
     if (Number.isNaN(date.getTime())) {
       return iso;
     }
-    return new Intl.DateTimeFormat("es-ES", {
+    return new Intl.DateTimeFormat(language === "es" ? "es-ES" : "en-US", {
       day: "2-digit",
       month: "short",
       hour: "2-digit",
@@ -1152,38 +1663,41 @@
     return f.role !== "all" || f.area !== "all" || f.type !== "all" || f.priority !== "all" || f.search.trim().length > 0;
   }
   function renderFilterSelectsHtml(state) {
+    const language = state.snapshot?.language;
+    const t = getPanelStrings(language);
     const f = state.filters;
     const roles = getConfiguredPanelRoles(state.snapshot?.config);
     const roleOpts = roles.map(
-      (r) => `<option value="${escapeHtmlText(r)}"${f.role === r ? " selected" : ""}>${escapeHtmlText(formatRoleLabel(r))}</option>`
+      (r) => `<option value="${escapeHtmlText(r)}"${f.role === r ? " selected" : ""}>${escapeHtmlText(formatRoleLabel(r, language))}</option>`
     ).join("");
     const areaOpts = (state.snapshot?.config?.fields.areas ?? []).map((a) => `<option value="${a}"${f.area === a ? " selected" : ""}>${a}</option>`).join("");
     const typeOpts = PANEL_TICKET_TYPES.map(
-      (t) => `<option value="${t}"${f.type === t ? " selected" : ""}>${t}</option>`
+      (type) => `<option value="${type}"${f.type === type ? " selected" : ""}>${type}</option>`
     ).join("");
     const prioOpts = PANEL_TICKET_PRIORITIES.map(
-      (p) => `<option value="${p}"${f.priority === p ? " selected" : ""}>${PRIORITY_LABELS[p]}</option>`
+      (p) => `<option value="${p}"${f.priority === p ? " selected" : ""}>${escapeHtmlText(t.priorities[p])}</option>`
     ).join("");
     return `
-    <select id="filter-role" class="select" aria-label="Filter by role">
-      <option value="all">Rol: Todos</option>
+    <select id="filter-role" class="select" aria-label="${escapeHtmlText(t.toolbar.roleFilterAria)}">
+      <option value="all">${escapeHtmlText(t.toolbar.roleAll)}</option>
       ${roleOpts}
     </select>
-    <select id="filter-area" class="select" aria-label="Filter by area">
-      <option value="all">Area: All</option>
+    <select id="filter-area" class="select" aria-label="${escapeHtmlText(t.toolbar.areaFilterAria)}">
+      <option value="all">${escapeHtmlText(t.toolbar.areaAll)}</option>
       ${areaOpts}
     </select>
-    <select id="filter-type" class="select" aria-label="Filter by type">
-      <option value="all">Tipo: Todos</option>
+    <select id="filter-type" class="select" aria-label="${escapeHtmlText(t.toolbar.typeFilterAria)}">
+      <option value="all">${escapeHtmlText(t.toolbar.typeAll)}</option>
       ${typeOpts}
     </select>
-    <select id="filter-priority" class="select" aria-label="Filter by priority">
-      <option value="all">Prioridad: Todas</option>
+    <select id="filter-priority" class="select" aria-label="${escapeHtmlText(t.toolbar.priorityFilterAria)}">
+      <option value="all">${escapeHtmlText(t.toolbar.priorityAll)}</option>
       ${prioOpts}
     </select>
   `;
   }
   function renderSearchInputHtml(state, compact) {
+    const t = getPanelStrings(state.snapshot?.language);
     return `
     <div class="search-wrap">
       <input
@@ -1191,14 +1705,15 @@
         type="search"
         class="input search-input"
         value="${escapeHtmlText(state.filters.search)}"
-        placeholder="${compact ? "Search tickets\u2026" : "Search by ID, title, branch or spec\u2026"}"
-        aria-label="Buscar tickets"
+        placeholder="${escapeHtmlText(compact ? t.toolbar.searchPlaceholderCompact : t.toolbar.searchPlaceholderFull)}"
+        aria-label="${escapeHtmlText(t.toolbar.searchAria)}"
       />
       <kbd class="kbd-hint">/</kbd>
     </div>
   `;
   }
   function renderFiltersBar(state, viewMode) {
+    const t = getPanelStrings(state.snapshot?.language);
     const activeAny = hasAnyFilter(state);
     const selectsHtml = renderFilterSelectsHtml(state);
     if (viewMode === "list") {
@@ -1212,13 +1727,13 @@
             id="btn-toggle-filters"
             class="btn btn-secondary btn-sm btn-filters-toggle${state.compactFiltersOpen ? " is-active" : ""}"
             aria-expanded="${state.compactFiltersOpen ? "true" : "false"}"
-            title="Mostrar u ocultar filtros"
+            title="${escapeHtmlText(t.toolbar.toggleFiltersTitle)}"
           >
             ${renderFilterIconSvg()}
-            <span>Filtros</span>
+            <span>${escapeHtmlText(t.toolbar.filtersButton)}</span>
             ${activeDropdowns > 0 ? `<span class="count-pill is-accent">${activeDropdowns}</span>` : ""}
           </button>
-          ${activeAny ? '<button type="button" id="btn-clear-filters" class="btn btn-ghost btn-sm" title="Limpiar filtros">Limpiar</button>' : ""}
+          ${activeAny ? `<button type="button" id="btn-clear-filters" class="btn btn-ghost btn-sm" title="${escapeHtmlText(t.toolbar.clearFiltersTitle)}">${escapeHtmlText(t.toolbar.clearFilters)}</button>` : ""}
         </div>
         ${state.compactFiltersOpen ? `<div class="compact-filters-drawer">${selectsHtml}</div>` : ""}
       </div>
@@ -1228,11 +1743,11 @@
     <div class="filters-bar">
       ${renderSearchInputHtml(state, false)}
       ${selectsHtml}
-      ${activeAny ? '<button type="button" id="btn-clear-filters" class="btn btn-ghost btn-sm">Limpiar</button>' : ""}
-      <div class="shortcuts-legend" title="Keyboard shortcuts">
-        <span><kbd>n</kbd> nuevo</span>
-        <span><kbd>j</kbd>/<kbd>k</kbd> navegar</span>
-        <span><kbd>\u21B5</kbd> abrir</span>
+      ${activeAny ? `<button type="button" id="btn-clear-filters" class="btn btn-ghost btn-sm">${escapeHtmlText(t.toolbar.clearFilters)}</button>` : ""}
+      <div class="shortcuts-legend" title="${escapeHtmlText(t.toolbar.shortcutsTitle)}">
+        <span><kbd>n</kbd> ${escapeHtmlText(t.toolbar.shortcutNew)}</span>
+        <span><kbd>j</kbd>/<kbd>k</kbd> ${escapeHtmlText(t.toolbar.shortcutNavigate)}</span>
+        <span><kbd>\u21B5</kbd> ${escapeHtmlText(t.toolbar.shortcutOpen)}</span>
       </div>
     </div>
   `;
@@ -1242,40 +1757,58 @@
     if (!snapshot || !snapshot.config) {
       return "";
     }
+    const language = snapshot.language;
+    const t = getPanelStrings(language);
     const filteredWithoutPhase = filterTickets(snapshot.tickets, state.filters, {
       includePhase: false
     });
     const summaries = computePhaseSummaries(filteredWithoutPhase, snapshot.config.phases);
     const activeSummary = summaries.find((item) => item.phase === state.filters.phase) ?? summaries[0];
+    const phaseById = new Map(snapshot.config.phases.map((p) => [p.id, p]));
+    const formatPhaseLabels = (phase) => {
+      if (phase === "all") {
+        return { label: t.common.allPhases, shortLabel: t.common.allPhasesShort };
+      }
+      if (phase === null) {
+        return { label: t.common.noPhase, shortLabel: t.common.noPhase };
+      }
+      const cfgPhase = phaseById.get(phase);
+      return {
+        label: `${t.common.phase} ${phase}${cfgPhase ? ` \xB7 ${cfgPhase.name}` : ""}`,
+        shortLabel: `${t.common.phaseShortPrefix}${phase}`
+      };
+    };
     const tabsHtml = summaries.map((summary) => {
       const isActive = summary.phase === state.filters.phase;
       const phaseValue = summary.phase === "all" ? "all" : summary.phase === null ? "null" : String(summary.phase);
+      const labels = formatPhaseLabels(summary.phase);
       return `
         <button
           type="button"
           class="phase-tab${isActive ? " is-active" : ""}"
           data-phase-select="${phaseValue}"
-          title="${escapeHtmlText(summary.label)}"
+          title="${escapeHtmlText(labels.label)}"
         >
-          <span>${escapeHtmlText(summary.shortLabel)}</span>
+          <span>${escapeHtmlText(labels.shortLabel)}</span>
           <span class="phase-count">${summary.doneCount}/${summary.total}</span>
         </button>
       `;
     }).join("");
     const activeCounts = activeSummary?.countsByStatus;
     const breakdownHtml = activeCounts ? ["ready", "planning", "plan-review", "in-progress", "blocked", "in-review", "done"].filter((s) => activeCounts[s] > 0).map(
-      (s) => `<span class="status-pill tone-${STATUS_META[s].tone}">${escapeHtmlText(getColumnLabel(s, snapshot.config))}: ${activeCounts[s]}</span>`
+      (s) => `<span class="status-pill tone-${STATUS_META[s].tone}">${escapeHtmlText(getColumnLabel(s, snapshot.config, language))}: ${activeCounts[s]}</span>`
     ).join("") : "";
+    const activeLabels = activeSummary ? formatPhaseLabels(activeSummary.phase) : null;
     return `
     <div class="phase-strip">
-      <div class="phase-tabs" role="tablist" aria-label="Project phases">
+      <div class="phase-tabs" role="tablist" aria-label="${escapeHtmlText(t.toolbar.phasesAria)}">
         ${tabsHtml}
       </div>
-      ${activeSummary ? `
+      ${activeSummary && activeLabels ? `
         <div class="phase-progress-wrap">
           <div class="phase-progress-meta">
-            <span class="phase-progress-label">${escapeHtmlText(activeSummary.label)}</span>
-            <span class="phase-progress-pct">${activeSummary.percent}% completado</span>
+            <span class="phase-progress-label">${escapeHtmlText(activeLabels.label)}</span>
+            <span class="phase-progress-pct">${activeSummary.percent}${escapeHtmlText(t.toolbar.completedSuffix)}</span>
           </div>
           <div class="progress-track" role="progressbar" aria-valuenow="${activeSummary.percent}" aria-valuemin="0" aria-valuemax="100">
             <div class="progress-fill" style="width: ${activeSummary.percent}%"></div>
@@ -1287,22 +1820,23 @@
   }
 
   // src/panel/views/card-view.ts
-  function getColumnDropEvaluation(draggedCard, targetStatus) {
+  function getColumnDropEvaluation(draggedCard, targetStatus, language) {
+    const t = getPanelStrings(language);
     const fromStatus = draggedCard.frontmatter.status;
     if (fromStatus === targetStatus) {
-      return { allowed: false, reason: "The ticket is already in this column." };
+      return { allowed: false, reason: t.drag.alreadyInColumn };
     }
     const match = draggedCard.allowedTransitions.find((item) => item.to === targetStatus);
     if (!match) {
       return {
         allowed: false,
-        reason: `Transition not allowed by the state machine: "${fromStatus}" \u2192 "${targetStatus}".`
+        reason: `${t.drag.transitionNotAllowedPrefix} "${fromStatus}" \u2192 "${targetStatus}".`
       };
     }
     if (!match.allowed) {
       return {
         allowed: false,
-        reason: match.reason ?? "Transition not allowed by the core.",
+        reason: match.reason ?? t.drag.transitionNotAllowedCore,
         spec: match.spec
       };
     }
@@ -1313,13 +1847,17 @@
     };
   }
   function buildTicketBadges(card, state) {
+    const language = state.snapshot?.language;
+    const t = getPanelStrings(language);
     const fm = card.frontmatter;
-    const liveDot = card.liveAgent ? `<span class="live-agent-pill tone-${card.liveAgent.tone}" title="${escapeHtmlText(`${card.liveAgent.title ?? formatRoleLabel(fm.role)}: ${card.liveAgent.label}`)}"><span class="live-dot ${card.liveAgent.pulse ? "is-pulsing" : ""}"></span><span>${escapeHtmlText(card.liveAgent.label)}</span></span>` : "";
-    const criticalBadge = isCardCritical(card, state.snapshot?.config) ? `<span class="chip chip-critical" title="Critical ticket: requires a separate tester (solver \u2192 red \u2192 builder)">Critical</span>` : "";
+    const agentLabel = card.liveAgent ? t.agentStates[card.liveAgent.state] ?? card.liveAgent.label : "";
+    const liveDot = card.liveAgent ? `<span class="live-agent-pill tone-${card.liveAgent.tone}" title="${escapeHtmlText(`${card.liveAgent.title ?? formatRoleLabel(fm.role, language)}: ${agentLabel}`)}"><span class="live-dot ${card.liveAgent.pulse ? "is-pulsing" : ""}"></span><span>${escapeHtmlText(agentLabel)}</span></span>` : "";
+    const criticalBadge = isCardCritical(card, state.snapshot?.config) ? `<span class="chip chip-critical" title="${escapeHtmlText(t.common.criticalTooltip)}">${escapeHtmlText(t.common.critical)}</span>` : "";
     const epicSummary = fm.epic ? state.snapshot?.epics?.find((e) => e.id === fm.epic) : void 0;
     const epicBadge = fm.epic ? `<span class="chip chip-epic" title="${escapeHtmlText(epicSummary ? `${fm.epic}: ${epicSummary.title}` : fm.epic)}">${escapeHtmlText(fm.epic)}</span>` : "";
-    const prBadge = fm.pr ? `<span class="chip chip-pr pr-${card.prStatus?.state ?? "open"}" title="PR #${fm.pr}${card.prStatus ? ` (${card.prStatus.label})` : ""}">#${fm.pr}${card.prStatus ? ` \xB7 ${escapeHtmlText(card.prStatus.label)}` : ""}</span>` : "";
-    const depsBadge = card.pendingDepsCount > 0 ? `<span class="chip chip-deps-pending" title="Dependencies not finished yet">${card.pendingDepsCount} dep.</span>` : fm.deps.length > 0 ? `<span class="chip chip-deps-ok" title="All dependencies are done">${fm.deps.length} dep. \u2713</span>` : "";
+    const prLabel = card.prStatus ? t.prStates[card.prStatus.state] ?? card.prStatus.label : "";
+    const prBadge = fm.pr ? `<span class="chip chip-pr pr-${card.prStatus?.state ?? "open"}" title="PR #${fm.pr}${card.prStatus ? ` (${escapeHtmlText(prLabel)})` : ""}">#${fm.pr}${card.prStatus ? ` \xB7 ${escapeHtmlText(prLabel)}` : ""}</span>` : "";
+    const depsBadge = card.pendingDepsCount > 0 ? `<span class="chip chip-deps-pending" title="${escapeHtmlText(t.common.depsPendingTitle)}">${card.pendingDepsCount} ${escapeHtmlText(t.common.depShort)}</span>` : fm.deps.length > 0 ? `<span class="chip chip-deps-ok" title="${escapeHtmlText(t.common.depsDoneTitle)}">${fm.deps.length} ${escapeHtmlText(t.common.depShort)} \u2713</span>` : "";
     const areasHtml = fm.area.map((area) => `<span class="chip chip-area">${escapeHtmlText(area)}</span>`).join("");
     return {
       liveDot,
@@ -1328,7 +1866,7 @@
       prBadge,
       depsBadge,
       areasHtml,
-      dorBadge: renderDorBadge(card)
+      dorBadge: renderDorBadge(card, language)
     };
   }
   function isCardCritical(card, config) {
@@ -1351,20 +1889,24 @@
     }
     return card.dor.rules.filter((r) => !r.ok).map((r) => `${r.id}: ${r.message}`);
   }
-  function renderDorBadge(card) {
+  function renderDorBadge(card, language) {
     const failing = failingDorRules(card);
     if (failing.length === 0) {
       return "";
     }
-    return `<span class="chip chip-dor-warn" title="${escapeHtmlText(`Fails the Definition of Ready:
+    const t = getPanelStrings(language);
+    return `<span class="chip chip-dor-warn" title="${escapeHtmlText(`${t.card.dorWarnTitle}
 ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
   }
-  function renderWipBadge(wip) {
+  function renderWipBadge(wip, language) {
+    const t = getPanelStrings(language);
     const over = wip.over.length > 0;
-    const title = over ? `WIP over the limit: ${wip.over.map((v) => `${v.actorKey ?? "total"} ${v.active.length}/${v.limit}`).join(", ")}` : `Active tickets (planning, plan-review, in-progress). Max ${wip.maxActivePerActor} per actor.`;
+    const title = over ? `${t.card.wipOverPrefix} ${wip.over.map((v) => `${v.actorKey ?? "total"} ${v.active.length}/${v.limit}`).join(", ")}` : `${t.card.wipActiveHintPrefix} ${wip.maxActivePerActor} ${t.card.wipActiveHintSuffix}`;
     return `<span class="wip-badge${over ? " is-over" : ""}" title="${escapeHtmlText(title)}">WIP ${wip.active}/${wip.maxActive}</span>`;
   }
   function renderKanbanCard(card, state) {
+    const language = state.snapshot?.language;
+    const t = getPanelStrings(language);
     const fm = card.frontmatter;
     const isFocused = state.focusedTicketId === fm.id;
     const isSelected = state.selectedTicketId === fm.id;
@@ -1388,15 +1930,15 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       <div class="card-top">
         <div class="card-id-group">
           <span class="card-id">${escapeHtmlText(fm.id)}</span>
-          <span class="prio-dot prio-${fm.priority}" title="Prioridad ${PRIORITY_LABELS[fm.priority]}"></span>
+          <span class="prio-dot prio-${fm.priority}" title="${escapeHtmlText(`${t.card.priorityTitlePrefix} ${t.priorities[fm.priority]}`)}"></span>
         </div>
         ${liveDot}
       </div>
       <h3 class="card-title">${escapeHtmlText(fm.title)}</h3>
       <div class="card-meta">
-        <span class="chip chip-agent" title="${escapeHtmlText(formatRoleTooltip(fm.role, state.snapshot?.config))}">
+        <span class="chip chip-agent" title="${escapeHtmlText(formatRoleTooltip(fm.role, state.snapshot?.config, language))}">
           ${renderRoleIconSvg(fm.role)}
-          <span>${escapeHtmlText(formatRoleLabel(fm.role))}</span>
+          <span>${escapeHtmlText(formatRoleLabel(fm.role, language))}</span>
         </span>
         <span class="chip chip-size">${escapeHtmlText(fm.size)}</span>
         ${criticalBadge}
@@ -1410,6 +1952,8 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
   `;
   }
   function renderCompactListRow(card, state) {
+    const language = state.snapshot?.language;
+    const t = getPanelStrings(language);
     const fm = card.frontmatter;
     const isFocused = state.focusedTicketId === fm.id;
     const isSelected = state.selectedTicketId === fm.id;
@@ -1431,15 +1975,15 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       aria-label="${escapeHtmlText(`${fm.id} ${fm.title}`)}"
     >
       <div class="list-row-line1">
-        <span class="prio-dot prio-${fm.priority}" title="Prioridad ${PRIORITY_LABELS[fm.priority]}"></span>
+        <span class="prio-dot prio-${fm.priority}" title="${escapeHtmlText(`${t.card.priorityTitlePrefix} ${t.priorities[fm.priority]}`)}"></span>
         <span class="card-id">${escapeHtmlText(fm.id)}</span>
         <span class="list-row-title">${escapeHtmlText(fm.title)}</span>
         ${liveDot}
       </div>
       <div class="list-row-line2">
-        <span class="chip chip-agent" title="${escapeHtmlText(formatRoleTooltip(fm.role, state.snapshot?.config))}">
+        <span class="chip chip-agent" title="${escapeHtmlText(formatRoleTooltip(fm.role, state.snapshot?.config, language))}">
           ${renderRoleIconSvg(fm.role)}
-          <span>${escapeHtmlText(formatRoleLabel(fm.role))}</span>
+          <span>${escapeHtmlText(formatRoleLabel(fm.role, language))}</span>
         </span>
         <span class="chip chip-size">${escapeHtmlText(fm.size)}</span>
         ${criticalBadge}
@@ -1454,12 +1998,14 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
 
   // src/panel/views/list-view.ts
   function renderCompactListHtml(state, grouped) {
+    const language = state.snapshot?.language;
+    const t = getPanelStrings(language);
     const groupsHtml = KANBAN_STATUS_ORDER.map((status) => {
       const meta = STATUS_META[status];
-      const colLabel = getColumnLabel(status, state.snapshot?.config);
+      const colLabel = getColumnLabel(status, state.snapshot?.config, language);
       const items = grouped[status];
       const isCollapsed = isListGroupCollapsed(status, state.collapsedListGroups);
-      const rowsHtml = !isCollapsed ? items.length > 0 ? `<div class="list-group-rows">${items.map((card) => renderCompactListRow(card, state)).join("")}</div>` : '<div class="list-group-empty">No tickets</div>' : "";
+      const rowsHtml = !isCollapsed ? items.length > 0 ? `<div class="list-group-rows">${items.map((card) => renderCompactListRow(card, state)).join("")}</div>` : `<div class="list-group-empty">${escapeHtmlText(t.common.noTickets)}</div>` : "";
       return `
       <section
         class="list-group${isCollapsed ? " is-collapsed" : ""}"
@@ -1490,26 +2036,28 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
   function renderBoardHtml(state) {
     const viewMode = resolveViewMode(state.surface, state.viewportWidth);
     const snapshot = state.snapshot;
+    const language = snapshot?.language;
+    const t = getPanelStrings(language);
     const proposalsCount = snapshot?.tickets.filter((item) => item.frontmatter.status === "proposed").length ?? 0;
     const openBoardBtn = state.surface === "panel" ? `<button
           type="button"
           id="btn-open-board"
           class="btn btn-secondary btn-sm btn-open-board"
-          title="Open in a large view (tab)"
-          aria-label="Open in a large view"
+          title="${escapeHtmlText(t.board.openBoardTitle)}"
+          aria-label="${escapeHtmlText(t.board.openBoardAria)}"
           ${snapshot?.status !== "ready" ? "disabled" : ""}
         >
           ${renderExpandIconSvg()}
-          <span class="btn-open-board-label">Abrir en grande</span>
+          <span class="btn-open-board-label">${escapeHtmlText(t.board.openBoardLabel)}</span>
         </button>` : "";
     const headerHtml = `
     <header class="topbar">
       <div class="topbar-left">
         <div class="brand">
-          <span class="brand-title">Backlog</span>
-          ${snapshot?.status === "ready" ? `<span class="repo-badge" title="${escapeHtmlText(snapshot.backlogDir ?? "")}">${snapshot.source === "setting" ? "Ruta manual" : escapeHtmlText(snapshot.config?.project.name ?? "backlog")}</span>` : ""}
-          ${snapshot?.status === "ready" && snapshot.wip ? renderWipBadge(snapshot.wip) : ""}
-          ${snapshot && snapshot.checkIssuesCount > 0 ? `<span class="badge-warn" title="Problems detected by backlog check">${snapshot.checkIssuesCount} warnings</span>` : ""}
+          <span class="brand-title">${escapeHtmlText(t.board.brandTitle)}</span>
+          ${snapshot?.status === "ready" ? `<span class="repo-badge" title="${escapeHtmlText(snapshot.backlogDir ?? "")}">${snapshot.source === "setting" ? escapeHtmlText(t.board.manualPath) : escapeHtmlText(snapshot.config?.project.name ?? "backlog")}</span>` : ""}
+          ${snapshot?.status === "ready" && snapshot.wip ? renderWipBadge(snapshot.wip, language) : ""}
+          ${snapshot && snapshot.checkIssuesCount > 0 ? `<span class="badge-warn" title="${escapeHtmlText(t.board.warningsTitle)}">${snapshot.checkIssuesCount} ${escapeHtmlText(t.board.warningsSuffix)}</span>` : ""}
         </div>
       </div>
       <div class="topbar-actions">
@@ -1518,14 +2066,14 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
           id="btn-proposals"
           class="btn btn-secondary btn-sm${state.proposalsOpen ? " is-active" : ""}"
         >
-          <span>Propuestas</span>
+          <span>${escapeHtmlText(t.board.proposals)}</span>
           <span class="count-pill${proposalsCount > 0 ? " is-accent" : ""}">${proposalsCount}</span>
         </button>
         <button type="button" id="btn-new-ticket" class="btn btn-primary btn-sm" ${snapshot?.status !== "ready" ? "disabled" : ""}>
-          + Nuevo
+          ${escapeHtmlText(t.board.newTicket)}
         </button>
         ${openBoardBtn}
-        <button type="button" id="btn-refresh" class="btn btn-ghost btn-icon" title="Actualizar backlog" aria-label="Actualizar">
+        <button type="button" id="btn-refresh" class="btn btn-ghost btn-icon" title="${escapeHtmlText(t.board.refreshTitle)}" aria-label="${escapeHtmlText(t.board.refreshAria)}">
           \u21BB
         </button>
       </div>
@@ -1552,10 +2100,10 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       ${headerHtml}
       <section class="empty-screen">
         <div class="empty-card">
-          <h2>${isError ? "The backlog could not be loaded" : "Backlog not initialized"}</h2>
-          <p>${escapeHtmlText(snapshot?.errorMessage ?? "Open a workspace with an initialized .backlog/ (pnpm backlog init) or set a path in Settings \u2192 Fivold Backlog \u2192 backlogPath.")}</p>
+          <h2>${escapeHtmlText(isError ? t.board.loadErrorHeading : t.board.notInitializedHeading)}</h2>
+          <p>${escapeHtmlText(snapshot?.errorMessage ?? t.board.notInitializedBody)}</p>
           <div class="empty-actions">
-            <button type="button" id="btn-retry-load" class="btn btn-primary btn-sm">Reintentar</button>
+            <button type="button" id="btn-retry-load" class="btn btn-primary btn-sm">${escapeHtmlText(t.board.retry)}</button>
           </div>
         </div>
       </section>
@@ -1567,22 +2115,22 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
     const bannersHtml = [
       state.rejectedDrag ? `<div class="banner banner-danger" role="alert">
           <div class="banner-body">
-            <strong>Arrastre rechazado (${escapeHtmlText(state.rejectedDrag.ticketId)}: ${escapeHtmlText(getColumnLabel(state.rejectedDrag.from, snapshot.config))} \u2192 ${escapeHtmlText(getColumnLabel(state.rejectedDrag.to, snapshot.config))})</strong>
+            <strong>${escapeHtmlText(t.board.dragRejected)} (${escapeHtmlText(state.rejectedDrag.ticketId)}: ${escapeHtmlText(getColumnLabel(state.rejectedDrag.from, snapshot.config, language))} \u2192 ${escapeHtmlText(getColumnLabel(state.rejectedDrag.to, snapshot.config, language))})</strong>
             <span>${escapeHtmlText(state.rejectedDrag.reason)}</span>
           </div>
-          <button type="button" class="btn-close-banner" data-dismiss-banner="drag" aria-label="Cerrar aviso">\xD7</button>
+          <button type="button" class="btn-close-banner" data-dismiss-banner="drag" aria-label="${escapeHtmlText(t.board.dismissBannerAria)}">\xD7</button>
         </div>` : "",
       state.errorBanner ? `<div class="banner banner-danger" role="alert">
           <div class="banner-body">
-            <strong>Operation rejected</strong>
+            <strong>${escapeHtmlText(t.board.operationRejected)}</strong>
             <span>${escapeHtmlText(state.errorBanner)}</span>
           </div>
-          <button type="button" class="btn-close-banner" data-dismiss-banner="error" aria-label="Cerrar aviso">\xD7</button>
+          <button type="button" class="btn-close-banner" data-dismiss-banner="error" aria-label="${escapeHtmlText(t.board.dismissBannerAria)}">\xD7</button>
         </div>` : ""
     ].join("");
     const noMatches = snapshot.tickets.length > 0 && filtered.length === 0 ? `<div class="empty-filtered">
-          <p>No ticket matches the current filters.</p>
-          <button type="button" id="btn-reset-empty" class="btn btn-secondary btn-sm">Restablecer filtros</button>
+          <p>${escapeHtmlText(t.board.noFilterMatches)}</p>
+          <button type="button" id="btn-reset-empty" class="btn btn-secondary btn-sm">${escapeHtmlText(t.board.resetFilters)}</button>
         </div>` : "";
     if (viewMode === "list") {
       return `
@@ -1596,19 +2144,19 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
     }
     const columnsHtml = KANBAN_STATUS_ORDER.map((status) => {
       const meta = STATUS_META[status];
-      const colLabel = getColumnLabel(status, snapshot.config);
+      const colLabel = getColumnLabel(status, snapshot.config, language);
       const items = grouped[status];
       const isCollapsed = status === "discarded" && !state.discardedExpanded;
       let dropClass = "";
       let dropOverlay = "";
       if (draggedCard) {
-        const evalRes = getColumnDropEvaluation(draggedCard, status);
+        const evalRes = getColumnDropEvaluation(draggedCard, status, language);
         if (draggedCard.frontmatter.status === status) {
           dropClass = "drop-origin";
         } else if (evalRes.allowed) {
           dropClass = state.dragOverColumn === status ? "drop-allowed is-over" : "drop-allowed";
-          const hint = evalRes.spec?.requiresReason ? "Drop (will ask for a reason)" : evalRes.spec?.requiresPr ? "Drop (will ask for a PR)" : "Drop here";
-          dropOverlay = `<div class="drop-hint drop-hint-ok">${hint}</div>`;
+          const hint = evalRes.spec?.requiresReason ? t.drag.dropAskReason : evalRes.spec?.requiresPr ? t.drag.dropAskPr : t.drag.dropHere;
+          dropOverlay = `<div class="drop-hint drop-hint-ok">${escapeHtmlText(hint)}</div>`;
         } else {
           dropClass = state.dragOverColumn === status ? "drop-disabled is-over" : "drop-disabled";
           dropOverlay = `<div class="drop-hint drop-hint-no" title="${escapeHtmlText(evalRes.reason)}">${escapeHtmlText(evalRes.reason)}</div>`;
@@ -1619,13 +2167,13 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
         <section
           class="kanban-col is-collapsed ${dropClass}"
           data-status-col="${status}"
-          aria-label="Columna ${escapeHtmlText(colLabel)} (plegada)"
+          aria-label="${escapeHtmlText(`${t.board.collapsedColAriaPrefix} ${colLabel} ${t.board.collapsedColAriaSuffix}`)}"
         >
           <button
             type="button"
             id="btn-toggle-discarded"
             class="collapsed-rail"
-            title="Expandir columna ${escapeHtmlText(colLabel)} (${items.length})"
+            title="${escapeHtmlText(`${t.board.expandColTitlePrefix} ${colLabel} (${items.length})`)}"
           >
             <span class="col-count">${items.length}</span>
             <span class="collapsed-title">${escapeHtmlText(colLabel)}</span>
@@ -1633,7 +2181,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
         </section>
       `;
       }
-      const cardsHtml = items.length > 0 ? items.map((card) => renderKanbanCard(card, state)).join("") : '<div class="col-empty">No tickets</div>';
+      const cardsHtml = items.length > 0 ? items.map((card) => renderKanbanCard(card, state)).join("") : `<div class="col-empty">${escapeHtmlText(t.common.noTickets)}</div>`;
       return `
       <section class="kanban-col ${dropClass}" data-status-col="${status}" aria-label="${escapeHtmlText(colLabel)}">
         <div class="col-header">
@@ -1643,7 +2191,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
           </div>
           <div class="col-header-right">
             <span class="col-count">${items.length}</span>
-            ${status === "discarded" ? '<button type="button" id="btn-toggle-discarded" class="btn btn-ghost btn-xs" title="Plegar columna">Plegar</button>' : ""}
+            ${status === "discarded" ? `<button type="button" id="btn-toggle-discarded" class="btn btn-ghost btn-xs" title="${escapeHtmlText(t.board.collapseColTitle)}">${escapeHtmlText(t.board.collapseCol)}</button>` : ""}
           </div>
         </div>
         ${dropOverlay}
@@ -1666,80 +2214,84 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
   }
 
   // src/panel/views/drawer-sections.ts
-  function renderDorWarning(card) {
+  function renderDorWarning(card, language) {
     const failing = failingDorRules(card);
     if (failing.length === 0) {
       return "";
     }
+    const t = getPanelStrings(language);
     return `
     <div class="drawer-section dor-warning" role="status">
-      <div class="section-label"><span class="chip chip-dor-warn">\u26A0 DoR</span> Fails the Definition of Ready</div>
+      <div class="section-label"><span class="chip chip-dor-warn">\u26A0 DoR</span> ${escapeHtmlText(t.drawer.dorFails)}</div>
       <ul class="dor-rules">${failing.map((rule) => `<li>${escapeHtmlText(rule)}</li>`).join("")}</ul>
     </div>`;
   }
-  function renderTddSection(card) {
+  function renderTddSection(card, language) {
     const tdd = card.frontmatter.tdd;
     if (!tdd) {
       return "";
     }
+    const t = getPanelStrings(language);
     const unlocksByFile = new Map((tdd.unlocks ?? []).map((u) => [u.file, u]));
-    const verifiedBadge = tdd.verified ? `<span class="tdd-badge tone-${tdd.verified.ok ? "success" : "danger"}">${tdd.verified.ok ? "\u2713 verify ok" : "\u2717 verify flagged"} \xB7 ${escapeHtmlText(formatShortDate(tdd.verified.at))}${tdd.verified.commit ? ` (${escapeHtmlText(tdd.verified.commit.slice(0, 7))})` : ""}</span>` : `<span class="tdd-badge tone-neutral">verify pending</span>`;
+    const verifiedBadge = tdd.verified ? `<span class="tdd-badge tone-${tdd.verified.ok ? "success" : "danger"}">${escapeHtmlText(tdd.verified.ok ? t.drawer.tddVerifyOk : t.drawer.tddVerifyFlagged)} \xB7 ${escapeHtmlText(formatShortDate(tdd.verified.at, language))}${tdd.verified.commit ? ` (${escapeHtmlText(tdd.verified.commit.slice(0, 7))})` : ""}</span>` : `<span class="tdd-badge tone-neutral">${escapeHtmlText(t.drawer.tddVerifyPending)}</span>`;
     const testsHtml = tdd.tests.length > 0 ? `<ul class="tdd-tests-list">${tdd.tests.map((file) => {
       const unlock = unlocksByFile.get(file);
-      return `<li><code class="mono">${escapeHtmlText(file)}</code>${unlock ? ` <span class="tdd-unlocked">unlocked (${escapeHtmlText(unlock.reason)})</span>` : ""}</li>`;
-    }).join("")}</ul>` : '<span class="muted-text">No test files recorded.</span>';
+      return `<li><code class="mono">${escapeHtmlText(file)}</code>${unlock ? ` <span class="tdd-unlocked">${escapeHtmlText(t.drawer.tddUnlocked)} (${escapeHtmlText(unlock.reason)})</span>` : ""}</li>`;
+    }).join("")}</ul>` : `<span class="muted-text">${escapeHtmlText(t.drawer.tddNoTests)}</span>`;
     const redSha = typeof tdd.red === "string" ? tdd.red : tdd.red.sha;
     const redAuthor = typeof tdd.red === "string" ? "" : ` \xB7 ${escapeHtmlText(tdd.red.by)}${tdd.red.dispatch ? ` (${escapeHtmlText(tdd.red.dispatch)})` : ""}`;
     return `
     <div class="drawer-section tdd-section" data-section="tdd">
       <div class="section-label-row">
-        <span class="section-label">Contrato de tests (TDD)</span>
+        <span class="section-label">${escapeHtmlText(t.drawer.tddTitle)}</span>
         ${verifiedBadge}
       </div>
       <div class="tdd-card">
         <div class="tdd-meta-row">
-          <span class="meta-k">Red commit</span>
+          <span class="meta-k">${escapeHtmlText(t.drawer.tddRedCommit)}</span>
           <span><code class="mono" title="${escapeHtmlText(redSha)}">${escapeHtmlText(redSha.slice(0, 7))}</code>${redAuthor ? `<span class="muted-text">${redAuthor}</span>` : ""}</span>
         </div>
         <div class="tdd-tests-block">
-          <span class="meta-k">Contract tests (${tdd.tests.length})</span>
+          <span class="meta-k">${escapeHtmlText(t.drawer.tddContractTests)} (${tdd.tests.length})</span>
           ${testsHtml}
         </div>
       </div>
     </div>`;
   }
-  function buildHistoryTimeline(card) {
+  function buildHistoryTimeline(card, language) {
+    const t = getPanelStrings(language);
+    const ha = t.historyActions;
     const entries = [];
     for (const h of card.frontmatter.history) {
       let title = h.action;
       if (h.action === "create") {
-        title = `created the ticket in ${h.to ?? "backlog"}`;
+        title = `${ha.createPrefix} ${h.to ?? "backlog"}`;
       } else if (h.action === "propose") {
-        title = `proposed the ticket`;
+        title = ha.propose;
       } else if (h.action === "move") {
-        title = `moved ${h.from ?? "?"} \u2192 ${h.to ?? "?"}`;
+        title = `${ha.movePrefix} ${h.from ?? "?"} \u2192 ${h.to ?? "?"}`;
       } else if (h.action === "approve") {
-        title = `approved the proposal`;
+        title = ha.approve;
       } else if (h.action === "reject") {
-        title = `rejected the proposal`;
+        title = ha.reject;
       } else if (h.action === "assign") {
-        title = `assigned the worker`;
+        title = ha.assign;
       } else if (h.action === "edit") {
-        title = `edited the spec/ticket`;
+        title = ha.edit;
       } else if (h.action === "plan") {
-        title = `updated the plan`;
+        title = ha.plan;
       } else if (h.action === "task") {
-        title = `updated a plan task`;
+        title = ha.task;
       } else if (h.action === "log") {
-        title = `added a log entry`;
+        title = ha.log;
       } else if (h.action === "report") {
-        title = `updated the report`;
+        title = ha.report;
       } else if (h.action === "red") {
-        title = `recorded the red commit`;
+        title = ha.red;
       } else if (h.action === "verify") {
-        title = `verified the test contract`;
+        title = ha.verify;
       } else if (h.action === "unlock-test") {
-        title = `unlocked a contract test`;
+        title = ha.unlockTest;
       }
       if (h.pr) {
         title += ` (PR #${h.pr})`;
@@ -1766,16 +2318,18 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       return "";
     }
     const viewMode = resolveViewMode(state.surface, state.viewportWidth);
+    const language = state.snapshot?.language;
+    const t = getPanelStrings(language);
     const fm = card.frontmatter;
     const config = state.snapshot?.config;
     const statusMeta = STATUS_META[fm.status];
-    const statusLabel = getColumnLabel(fm.status, config);
+    const statusLabel = getColumnLabel(fm.status, config, language);
     const sections = resolveCardSections(card);
     const specChecklist = extractChecklistStats(sections.spec);
     const planStats = extractChecklistStats(sections.plan);
     const logEntries = parseLogTimelineEntries(sections.log);
-    const historyTimeline = buildHistoryTimeline(card);
-    const byId = new Map(state.snapshot?.tickets.map((t) => [t.frontmatter.id, t]) ?? []);
+    const historyTimeline = buildHistoryTimeline(card, language);
+    const byId = new Map(state.snapshot?.tickets.map((ticket) => [ticket.frontmatter.id, ticket]) ?? []);
     const allowedActionsHtml = card.allowedTransitions.filter((tr) => tr.allowed).map((tr) => {
       const toneClass = tr.to === "discarded" ? "btn-danger-outline" : tr.to === "done" || tr.to === "in-progress" || tr.to === "backlog" ? "btn-primary" : "btn-secondary";
       return `<button
@@ -1785,50 +2339,50 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
         data-requires-reason="${tr.spec.requiresReason ? "1" : "0"}"
         data-requires-pr="${tr.spec.requiresPr ? "1" : "0"}"
         title="${escapeHtmlText(tr.spec.description)}"
-      >${escapeHtmlText(transitionButtonLabel(fm.status, tr.to, config))}</button>`;
+      >${escapeHtmlText(transitionButtonLabel(fm.status, tr.to, config, language))}</button>`;
     }).join("");
     const blockedTransitionsHtml = card.allowedTransitions.filter((tr) => !tr.allowed).map(
       (tr) => `
       <div class="blocked-transition-row" title="${escapeHtmlText(tr.reason ?? "")}">
-        <span class="blocked-target">\u2192 ${escapeHtmlText(getColumnLabel(tr.to, config))}</span>
-        <span class="blocked-reason">${escapeHtmlText(tr.reason ?? "Not allowed")}</span>
+        <span class="blocked-target">\u2192 ${escapeHtmlText(getColumnLabel(tr.to, config, language))}</span>
+        <span class="blocked-reason">${escapeHtmlText(tr.reason ?? t.drawer.notAllowed)}</span>
       </div>`
     ).join("");
     const depsHtml = fm.deps.length > 0 ? fm.deps.map((depId) => {
       const dep = byId.get(depId);
       const done = dep?.frontmatter.status === "done";
-      const statusText = dep ? getColumnLabel(dep.frontmatter.status, config) : "Not found";
+      const statusText = dep ? getColumnLabel(dep.frontmatter.status, config, language) : t.common.notFound;
       return `<button type="button" class="dep-chip${done ? " is-done" : " is-pending"}" data-open-ticket="${escapeHtmlText(depId)}">
               <span>${done ? "\u2713" : "\u23F3"}</span>
               <span>${escapeHtmlText(depId)}</span>
               <span class="dep-status">${escapeHtmlText(statusText)}</span>
             </button>`;
-    }).join("") : '<span class="muted-text">None</span>';
+    }).join("") : `<span class="muted-text">${escapeHtmlText(t.common.none)}</span>`;
     const linksHtml = `
     <div class="drawer-links">
       <button
         type="button"
         class="btn btn-secondary btn-xs"
         data-open-pr="${escapeHtmlText(card.links.prUrl ?? "")}"
-        ${card.links.prUrl ? "" : 'disabled title="No linked PR"'}
+        ${card.links.prUrl ? "" : `disabled title="${escapeHtmlText(t.drawer.noLinkedPrTitle)}"`}
       >
-        ${fm.pr ? `Open PR #${fm.pr}` : "No PR"}
+        ${fm.pr ? `${escapeHtmlText(t.drawer.openPrPrefix)}${fm.pr}` : escapeHtmlText(t.drawer.noPr)}
       </button>
       <button
         type="button"
         class="btn btn-secondary btn-xs"
         data-open-worktree="${escapeHtmlText(card.links.worktreeWorkspaceId ?? "")}"
-        ${card.links.worktreeWorkspaceId ? "" : 'disabled title="No active Orca worktree for this branch"'}
+        ${card.links.worktreeWorkspaceId ? "" : `disabled title="${escapeHtmlText(t.drawer.noWorktreeTitle)}"`}
       >
-        Abrir worktree
+        ${escapeHtmlText(t.drawer.openWorktree)}
       </button>
       <button
         type="button"
         class="btn btn-secondary btn-xs"
         data-focus-chat="${escapeHtmlText(card.links.workerTerminalId ?? "")}"
-        ${card.links.workerTerminalId ? "" : 'disabled title="No active worker terminal in Orca"'}
+        ${card.links.workerTerminalId ? "" : `disabled title="${escapeHtmlText(t.drawer.noWorkerChatTitle)}"`}
       >
-        Chat del worker
+        ${escapeHtmlText(t.drawer.workerChat)}
       </button>
     </div>
   `;
@@ -1839,12 +2393,12 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
             <div class="timeline-content">
               <div class="timeline-head">
                 <strong>${escapeHtmlText(entry.by)}</strong>
-                ${entry.at ? `<time>${escapeHtmlText(formatShortDate(entry.at))}</time>` : ""}
+                ${entry.at ? `<time>${escapeHtmlText(formatShortDate(entry.at, language))}</time>` : ""}
               </div>
               <p class="timeline-detail">${escapeHtmlText(entry.text)}</p>
             </div>
           </div>`
-    ).join("") : '<p class="muted-text">No log entries yet.</p>';
+    ).join("") : `<p class="muted-text">${escapeHtmlText(t.drawer.emptyLog)}</p>`;
     const historyHtml = historyTimeline.length > 0 ? historyTimeline.map(
       (entry) => `
           <div class="timeline-item kind-${entry.kind}">
@@ -1853,26 +2407,27 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
               <div class="timeline-head">
                 <strong>${escapeHtmlText(entry.by)}</strong>
                 <span>${escapeHtmlText(entry.title)}</span>
-                <time>${escapeHtmlText(formatShortDate(entry.at))}</time>
+                <time>${escapeHtmlText(formatShortDate(entry.at, language))}</time>
               </div>
               ${entry.detail ? `<p class="timeline-detail">${escapeHtmlText(entry.detail)}</p>` : ""}
             </div>
           </div>`
-    ).join("") : '<p class="muted-text">No entries recorded yet.</p>';
+    ).join("") : `<p class="muted-text">${escapeHtmlText(t.drawer.emptyHistory)}</p>`;
+    const liveAgentLabel = card.liveAgent ? t.agentStates[card.liveAgent.state] ?? card.liveAgent.label : "";
     return `
-    <aside class="side-drawer" role="dialog" aria-label="Ticket detail ${escapeHtmlText(fm.id)}">
+    <aside class="side-drawer" role="dialog" aria-label="${escapeHtmlText(`${t.drawer.ticketDetailAria} ${fm.id}`)}">
       <div class="drawer-header">
         <div class="drawer-header-top">
           <div class="drawer-badges">
             <span class="card-id">${escapeHtmlText(fm.id)}</span>
             <span class="status-badge tone-${statusMeta.tone}">${escapeHtmlText(statusLabel)}</span>
-            ${isCardCritical(card, config) ? '<span class="chip chip-critical" title="Critical ticket: requires a separate tester (solver \u2192 red \u2192 builder)">Critical</span>' : ""}
-            ${card.liveAgent ? `<span class="live-agent-pill tone-${card.liveAgent.tone}"><span class="live-dot ${card.liveAgent.pulse ? "is-pulsing" : ""}"></span><span>${escapeHtmlText(card.liveAgent.label)}</span></span>` : ""}
+            ${isCardCritical(card, config) ? `<span class="chip chip-critical" title="${escapeHtmlText(t.common.criticalTooltip)}">${escapeHtmlText(t.common.critical)}</span>` : ""}
+            ${card.liveAgent ? `<span class="live-agent-pill tone-${card.liveAgent.tone}"><span class="live-dot ${card.liveAgent.pulse ? "is-pulsing" : ""}"></span><span>${escapeHtmlText(liveAgentLabel)}</span></span>` : ""}
           </div>
           <div class="drawer-header-actions">
-            ${state.surface === "panel" ? `<button type="button" id="btn-back-to-list" class="btn btn-secondary btn-xs">${viewMode === "list" ? "\u2190 Back to list" : "\u2190 Back"}</button>` : ""}
-            <button type="button" id="btn-edit-ticket" class="btn btn-ghost btn-xs">Editar</button>
-            <button type="button" id="btn-close-drawer" class="btn btn-ghost btn-icon" aria-label="Cerrar detalle">\xD7</button>
+            ${state.surface === "panel" ? `<button type="button" id="btn-back-to-list" class="btn btn-secondary btn-xs">${escapeHtmlText(viewMode === "list" ? t.drawer.backToList : t.drawer.back)}</button>` : ""}
+            <button type="button" id="btn-edit-ticket" class="btn btn-ghost btn-xs">${escapeHtmlText(t.drawer.edit)}</button>
+            <button type="button" id="btn-close-drawer" class="btn btn-ghost btn-icon" aria-label="${escapeHtmlText(t.drawer.closeDetailAria)}">\xD7</button>
           </div>
         </div>
         <h2 class="drawer-title">${escapeHtmlText(fm.title)}</h2>
@@ -1880,82 +2435,82 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
 
       <div class="drawer-body">
         ${linksHtml}
-        ${renderDorWarning(card)}
+        ${renderDorWarning(card, language)}
 
         <div class="drawer-section">
-          <div class="section-label">Acciones permitidas (owner)</div>
-          <div class="action-buttons">${allowedActionsHtml || '<span class="muted-text">No outgoing transitions available</span>'}</div>
+          <div class="section-label">${escapeHtmlText(t.drawer.allowedActionsTitle)}</div>
+          <div class="action-buttons">${allowedActionsHtml || `<span class="muted-text">${escapeHtmlText(t.drawer.noTransitions)}</span>`}</div>
           ${blockedTransitionsHtml ? `<div class="blocked-transitions">${blockedTransitionsHtml}</div>` : ""}
         </div>
 
         <div class="meta-grid">
-          <div><span class="meta-k">Phase</span><span class="meta-v">${fm.phase === null ? "No phase" : `Phase ${fm.phase}`}</span></div>
-          <div><span class="meta-k">Epic</span><span class="meta-v">${fm.epic ? (() => {
+          <div><span class="meta-k">${escapeHtmlText(t.common.phase)}</span><span class="meta-v">${fm.phase === null ? escapeHtmlText(t.common.noPhase) : `${escapeHtmlText(t.common.phase)} ${fm.phase}`}</span></div>
+          <div><span class="meta-k">${escapeHtmlText(t.drawer.fieldEpic)}</span><span class="meta-v">${fm.epic ? (() => {
       const epicInfo = state.snapshot?.epics?.find((e) => e.id === fm.epic);
       return `<span class="mono">${escapeHtmlText(fm.epic)}</span>${epicInfo ? ` \xB7 ${escapeHtmlText(epicInfo.title)}` : ""}`;
     })() : "\u2014"}</span></div>
-          <div><span class="meta-k">Rol</span><span class="meta-v inline-v" title="${escapeHtmlText(formatRoleTooltip(fm.role, config))}">${renderRoleIconSvg(fm.role)} ${escapeHtmlText(formatRoleLabel(fm.role))}</span></div>
-          <div><span class="meta-k">Tipo</span><span class="meta-v">${escapeHtmlText(fm.type)}</span></div>
-          <div><span class="meta-k">Size</span><span class="meta-v">${escapeHtmlText(fm.size)}</span></div>
-          <div><span class="meta-k">Prioridad</span><span class="meta-v">${PRIORITY_LABELS[fm.priority]}</span></div>
-          <div><span class="meta-k">Rama</span><span class="meta-v mono">${escapeHtmlText(fm.branch ?? "\u2014")}</span></div>
-          <div><span class="meta-k">Areas</span><span class="meta-v">${escapeHtmlText(fm.area.join(", "))}</span></div>
-          <div><span class="meta-k">Parent</span><span class="meta-v">${fm.parent ? `<button type="button" class="link-inline" data-open-ticket="${escapeHtmlText(fm.parent)}">${escapeHtmlText(fm.parent)}</button>` : "\u2014"}</span></div>
+          <div><span class="meta-k">${escapeHtmlText(t.drawer.fieldRole)}</span><span class="meta-v inline-v" title="${escapeHtmlText(formatRoleTooltip(fm.role, config, language))}">${renderRoleIconSvg(fm.role)} ${escapeHtmlText(formatRoleLabel(fm.role, language))}</span></div>
+          <div><span class="meta-k">${escapeHtmlText(t.drawer.fieldType)}</span><span class="meta-v">${escapeHtmlText(fm.type)}</span></div>
+          <div><span class="meta-k">${escapeHtmlText(t.drawer.fieldSize)}</span><span class="meta-v">${escapeHtmlText(fm.size)}</span></div>
+          <div><span class="meta-k">${escapeHtmlText(t.drawer.fieldPriority)}</span><span class="meta-v">${escapeHtmlText(t.priorities[fm.priority])}</span></div>
+          <div><span class="meta-k">${escapeHtmlText(t.drawer.fieldBranch)}</span><span class="meta-v mono">${escapeHtmlText(fm.branch ?? "\u2014")}</span></div>
+          <div><span class="meta-k">${escapeHtmlText(t.drawer.fieldAreas)}</span><span class="meta-v">${escapeHtmlText(fm.area.join(", "))}</span></div>
+          <div><span class="meta-k">${escapeHtmlText(t.drawer.fieldParent)}</span><span class="meta-v">${fm.parent ? `<button type="button" class="link-inline" data-open-ticket="${escapeHtmlText(fm.parent)}">${escapeHtmlText(fm.parent)}</button>` : "\u2014"}</span></div>
         </div>
 
         <div class="drawer-section">
-          <div class="section-label">Dependencias</div>
+          <div class="section-label">${escapeHtmlText(t.drawer.dependencies)}</div>
           <div class="deps-list">${depsHtml}</div>
         </div>
 
-        ${renderTddSection(card)}
+        ${renderTddSection(card, language)}
 
         <div class="drawer-section" data-section="spec">
           <div class="section-label-row">
-            <span class="section-label">Spec</span>
-            ${specChecklist.total > 0 ? `<span class="checklist-counter">Done when: ${specChecklist.done}/${specChecklist.total}</span>` : ""}
+            <span class="section-label">${escapeHtmlText(t.drawer.spec)}</span>
+            ${specChecklist.total > 0 ? `<span class="checklist-counter">${escapeHtmlText(t.drawer.doneWhenPrefix)} ${specChecklist.done}/${specChecklist.total}</span>` : ""}
           </div>
           <div class="markdown-body" data-spec-markdown="1">
             ${sections.spec.trim().length > 0 ? renderMarkdownToHtml(sections.spec, {
       interactiveChecklist: card.permissions.edit
-    }) : '<p class="muted-text">This ticket has no spec yet.</p>'}
+    }) : `<p class="muted-text">${escapeHtmlText(t.drawer.emptySpec)}</p>`}
           </div>
         </div>
 
         <div class="drawer-section" data-section="plan">
           <div class="section-label-row">
-            <span class="section-label">Plan</span>
+            <span class="section-label">${escapeHtmlText(t.drawer.plan)}</span>
             ${planStats.total > 0 ? `<span class="checklist-counter">${planStats.done}/${planStats.total}</span>` : ""}
           </div>
           <div class="markdown-body" data-plan-markdown="1">
-            ${sections.plan.trim().length > 0 ? renderMarkdownToHtml(sections.plan, { interactiveChecklist: false }) : '<p class="muted-text">No plan recorded yet.</p>'}
+            ${sections.plan.trim().length > 0 ? renderMarkdownToHtml(sections.plan, { interactiveChecklist: false }) : `<p class="muted-text">${escapeHtmlText(t.drawer.emptyPlan)}</p>`}
           </div>
         </div>
 
         <div class="drawer-section" data-section="log">
-          <div class="section-label">Log (${logEntries.length})</div>
+          <div class="section-label">${escapeHtmlText(t.drawer.log)} (${logEntries.length})</div>
           <div class="timeline">${logTimelineHtml}</div>
           <form id="comment-form" class="comment-form">
             <input
               id="comment-input"
               type="text"
               class="input"
-              placeholder="Add a log entry as owner\u2026"
+              placeholder="${escapeHtmlText(t.drawer.logInputPlaceholder)}"
               required
             />
-            <button type="submit" class="btn btn-primary btn-sm">Registrar</button>
+            <button type="submit" class="btn btn-primary btn-sm">${escapeHtmlText(t.drawer.logSubmit)}</button>
           </form>
         </div>
 
         <div class="drawer-section" data-section="report">
-          <div class="section-label">Report</div>
+          <div class="section-label">${escapeHtmlText(t.drawer.report)}</div>
           <div class="markdown-body" data-report-markdown="1">
-            ${sections.report.trim().length > 0 ? renderMarkdownToHtml(sections.report, { interactiveChecklist: false }) : '<p class="muted-text">No report yet.</p>'}
+            ${sections.report.trim().length > 0 ? renderMarkdownToHtml(sections.report, { interactiveChecklist: false }) : `<p class="muted-text">${escapeHtmlText(t.drawer.emptyReport)}</p>`}
           </div>
         </div>
 
         <div class="drawer-section" data-section="history">
-          <div class="section-label">Historial (${historyTimeline.length})</div>
+          <div class="section-label">${escapeHtmlText(t.drawer.history)} (${historyTimeline.length})</div>
           <div class="timeline">${historyHtml}</div>
         </div>
       </div>
@@ -1964,24 +2519,14 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
   }
 
   // src/panel/views/modals.ts
-  var DEFAULT_SPEC_TEMPLATE = `## Objective
-Describe in 2-4 lines what must exist or work when finished.
-
-## Context to read
-- 
-
-## Changes
-1. 
-
-## Done when
-- [ ] Lint, typecheck and tests green
-- [ ] PR opened against develop
-`;
-  function renderPhaseOptions(selected, phases) {
-    const opts = [`<option value="null"${selected === null ? " selected" : ""}>No phase</option>`];
+  function renderPhaseOptions(selected, phases, language) {
+    const t = getPanelStrings(language);
+    const opts = [
+      `<option value="null"${selected === null ? " selected" : ""}>${escapeHtmlText(t.common.noPhase)}</option>`
+    ];
     for (const phase of phases) {
       opts.push(
-        `<option value="${phase.id}"${selected === phase.id ? " selected" : ""}>Phase ${phase.id} \xB7 ${escapeHtmlText(phase.name)}</option>`
+        `<option value="${phase.id}"${selected === phase.id ? " selected" : ""}>${escapeHtmlText(t.common.phase)} ${phase.id} \xB7 ${escapeHtmlText(phase.name)}</option>`
       );
     }
     return opts.join("");
@@ -2000,6 +2545,8 @@ Describe in 2-4 lines what must exist or work when finished.
     if (modal.kind === "none") {
       return "";
     }
+    const language = state.snapshot?.language;
+    const t = getPanelStrings(language);
     const phases = state.snapshot?.config?.phases ?? [];
     const areas = state.snapshot?.config?.fields.areas ?? [];
     const roles = getConfiguredPanelRoles(state.snapshot?.config);
@@ -2008,27 +2555,27 @@ Describe in 2-4 lines what must exist or work when finished.
     if (modal.kind === "transition") {
       return `
       <div class="modal-backdrop" data-modal-backdrop="1">
-        <div class="modal-card" role="dialog" aria-label="Confirm transition">
+        <div class="modal-card" role="dialog" aria-label="${escapeHtmlText(t.modals.confirmTransitionAria)}">
           <div class="modal-header">
-            <h3>${escapeHtmlText(modal.ticketId)}: ${escapeHtmlText(getColumnLabel(modal.from, state.snapshot?.config))} \u2192 ${escapeHtmlText(getColumnLabel(modal.to, state.snapshot?.config))}</h3>
+            <h3>${escapeHtmlText(modal.ticketId)}: ${escapeHtmlText(getColumnLabel(modal.from, state.snapshot?.config, language))} \u2192 ${escapeHtmlText(getColumnLabel(modal.to, state.snapshot?.config, language))}</h3>
             <button type="button" class="btn btn-ghost btn-icon" data-close-modal="1">\xD7</button>
           </div>
           <form id="modal-transition-form" class="modal-form">
             ${modal.requiresReason ? `<label class="field">
-                    <span>Motivo obligatorio</span>
-                    <textarea name="reason" class="textarea" rows="3" required placeholder="Explain the reason for this transition\u2026"></textarea>
+                    <span>${escapeHtmlText(t.modals.requiredReason)}</span>
+                    <textarea name="reason" class="textarea" rows="3" required placeholder="${escapeHtmlText(t.modals.reasonPlaceholder)}"></textarea>
                   </label>` : ""}
             ${modal.requiresPr ? `<label class="field">
-                    <span>PR number</span>
-                    <input name="pr" type="number" min="1" class="input" required value="${modal.defaultPr ?? ""}" placeholder="Ej. 26" />
+                    <span>${escapeHtmlText(t.modals.prNumber)}</span>
+                    <input name="pr" type="number" min="1" class="input" required value="${modal.defaultPr ?? ""}" placeholder="${escapeHtmlText(t.modals.prPlaceholder)}" />
                   </label>
                   <label class="field">
-                    <span>Rama (opcional)</span>
+                    <span>${escapeHtmlText(t.modals.branchOptional)}</span>
                     <input name="branch" type="text" class="input" value="${escapeHtmlText(modal.defaultBranch ?? "")}" placeholder="feature/..." />
                   </label>` : ""}
             <div class="modal-footer">
-              <button type="button" class="btn btn-secondary btn-sm" data-close-modal="1">Cancelar</button>
-              <button type="submit" class="btn btn-primary btn-sm">Confirmar</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-close-modal="1">${escapeHtmlText(t.common.cancel)}</button>
+              <button type="submit" class="btn btn-primary btn-sm">${escapeHtmlText(t.common.confirm)}</button>
             </div>
           </form>
         </div>
@@ -2041,67 +2588,67 @@ Describe in 2-4 lines what must exist or work when finished.
       const defaultPhase = fm?.phase !== void 0 ? fm.phase : typeof state.filters.phase === "number" ? state.filters.phase : phases[0]?.id ?? null;
       return `
       <div class="modal-backdrop" data-modal-backdrop="1">
-        <div class="modal-card modal-lg" role="dialog" aria-label="${modal.kind === "create" ? "New ticket" : `Edit ${fm?.id ?? ""}`}">
+        <div class="modal-card modal-lg" role="dialog" aria-label="${escapeHtmlText(modal.kind === "create" ? t.modals.newTicketAria : `${t.modals.editPrefix} ${fm?.id ?? ""}`)}">
           <div class="modal-header">
-            <h3>${modal.kind === "create" ? "Create ticket in backlog" : `Edit ${escapeHtmlText(fm?.id ?? "")}`}</h3>
+            <h3>${escapeHtmlText(modal.kind === "create" ? t.modals.createHeading : `${t.modals.editPrefix} ${fm?.id ?? ""}`)}</h3>
             <button type="button" class="btn btn-ghost btn-icon" data-close-modal="1">\xD7</button>
           </div>
           <form id="modal-ticket-form" data-mode="${modal.kind}" data-ticket-id="${escapeHtmlText(fm?.id ?? "")}" class="modal-form">
             <label class="field">
-              <span>Title</span>
-              <input name="title" type="text" class="input" required value="${escapeHtmlText(fm?.title ?? "")}" placeholder="Short, clear ticket title" />
+              <span>${escapeHtmlText(t.modals.title)}</span>
+              <input name="title" type="text" class="input" required value="${escapeHtmlText(fm?.title ?? "")}" placeholder="${escapeHtmlText(t.modals.titlePlaceholder)}" />
             </label>
             <div class="form-grid-3">
               <label class="field">
-                <span>Tipo</span>
+                <span>${escapeHtmlText(t.drawer.fieldType)}</span>
                 <select name="type" class="select">
-                  ${PANEL_TICKET_TYPES.map((t) => `<option value="${t}"${(fm?.type ?? "feature") === t ? " selected" : ""}>${t}</option>`).join("")}
+                  ${PANEL_TICKET_TYPES.map((type) => `<option value="${type}"${(fm?.type ?? "feature") === type ? " selected" : ""}>${type}</option>`).join("")}
                 </select>
               </label>
               <label class="field">
-                <span>Fase</span>
+                <span>${escapeHtmlText(t.common.phase)}</span>
                 <select name="phase" class="select">
-                  ${renderPhaseOptions(defaultPhase, phases)}
+                  ${renderPhaseOptions(defaultPhase, phases, language)}
                 </select>
               </label>
               <label class="field">
-                <span>Rol</span>
+                <span>${escapeHtmlText(t.drawer.fieldRole)}</span>
                 <select name="role" class="select">
-                  ${roles.map((r) => `<option value="${escapeHtmlText(r)}" title="${escapeHtmlText(formatRoleTooltip(r, state.snapshot?.config))}"${(fm?.role ?? defaultRole) === r ? " selected" : ""}>${escapeHtmlText(formatRoleLabel(r))}</option>`).join("")}
+                  ${roles.map((r) => `<option value="${escapeHtmlText(r)}" title="${escapeHtmlText(formatRoleTooltip(r, state.snapshot?.config, language))}"${(fm?.role ?? defaultRole) === r ? " selected" : ""}>${escapeHtmlText(formatRoleLabel(r, language))}</option>`).join("")}
                 </select>
               </label>
               <label class="field">
-                <span>Size</span>
+                <span>${escapeHtmlText(t.drawer.fieldSize)}</span>
                 <select name="size" class="select">
                   ${PANEL_TICKET_SIZES.map((s) => `<option value="${s}"${(fm?.size ?? "M") === s ? " selected" : ""}>${s}</option>`).join("")}
                 </select>
               </label>
               <label class="field">
-                <span>Prioridad</span>
+                <span>${escapeHtmlText(t.drawer.fieldPriority)}</span>
                 <select name="priority" class="select">
-                  ${PANEL_TICKET_PRIORITIES.map((p) => `<option value="${p}"${(fm?.priority ?? "media") === p ? " selected" : ""}>${PRIORITY_LABELS[p]}</option>`).join("")}
+                  ${PANEL_TICKET_PRIORITIES.map((p) => `<option value="${p}"${(fm?.priority ?? "media") === p ? " selected" : ""}>${escapeHtmlText(t.priorities[p])}</option>`).join("")}
                 </select>
               </label>
               <label class="field">
-                <span>Rama (opcional)</span>
+                <span>${escapeHtmlText(t.modals.branchOptional)}</span>
                 <input name="branch" type="text" class="input" value="${escapeHtmlText(fm?.branch ?? "")}" placeholder="feature/..." />
               </label>
             </div>
             <div class="field">
-              <span>Areas</span>
+              <span>${escapeHtmlText(t.drawer.fieldAreas)}</span>
               <div class="area-checks">${renderAreaCheckboxes(fm?.area ?? [], areas)}</div>
             </div>
             <label class="field">
-              <span>Dependencies (IDs separated by commas)</span>
+              <span>${escapeHtmlText(t.modals.depsLabel)}</span>
               <input name="deps" type="text" class="input" value="${escapeHtmlText((fm?.deps ?? []).join(", "))}" placeholder="${prefix}-0001, ${prefix}-0002" />
             </label>
             <label class="field">
-              <span>Spec (Markdown)</span>
-              <textarea name="body" class="textarea mono-textarea" rows="8">${escapeHtmlText(existing ? existing.sections?.spec ?? existing.body : DEFAULT_SPEC_TEMPLATE)}</textarea>
+              <span>${escapeHtmlText(t.modals.specLabel)}</span>
+              <textarea name="body" class="textarea mono-textarea" rows="8">${escapeHtmlText(existing ? existing.sections?.spec ?? existing.body : t.modals.defaultSpecTemplate)}</textarea>
             </label>
             <div class="modal-footer">
-              <button type="button" class="btn btn-secondary btn-sm" data-close-modal="1">Cancelar</button>
-              <button type="submit" class="btn btn-primary btn-sm">${modal.kind === "create" ? "Create ticket" : "Save changes"}</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-close-modal="1">${escapeHtmlText(t.common.cancel)}</button>
+              <button type="submit" class="btn btn-primary btn-sm">${escapeHtmlText(modal.kind === "create" ? t.modals.createSubmit : t.modals.saveSubmit)}</button>
             </div>
           </form>
         </div>
@@ -2116,59 +2663,59 @@ Describe in 2-4 lines what must exist or work when finished.
       const fm = card.frontmatter;
       return `
       <div class="modal-backdrop" data-modal-backdrop="1">
-        <div class="modal-card" role="dialog" aria-label="Convert proposal into a subticket">
+        <div class="modal-card" role="dialog" aria-label="${escapeHtmlText(t.modals.convertAria)}">
           <div class="modal-header">
-            <h3>Convertir ${escapeHtmlText(fm.id)} en subticket</h3>
+            <h3>${escapeHtmlText(`${t.modals.convertHeadingPrefix} ${fm.id} ${t.modals.convertHeadingSuffix}`)}</h3>
             <button type="button" class="btn btn-ghost btn-icon" data-close-modal="1">\xD7</button>
           </div>
           <form id="modal-convert-form" data-ticket-id="${escapeHtmlText(fm.id)}" class="modal-form">
             <label class="field">
-              <span>Ticket padre (parent)</span>
+              <span>${escapeHtmlText(t.modals.parentLabel)}</span>
               <input name="parent" type="text" class="input" value="${escapeHtmlText(fm.parent ?? "")}" placeholder="${prefix}-0003" />
             </label>
             <div class="form-grid-3">
               <label class="field">
-                <span>Tipo</span>
+                <span>${escapeHtmlText(t.drawer.fieldType)}</span>
                 <select name="type" class="select">
-                  ${PANEL_PROPOSE_TYPES.map((t) => `<option value="${t}"${fm.type === t ? " selected" : ""}>${t}</option>`).join("")}
+                  ${PANEL_PROPOSE_TYPES.map((type) => `<option value="${type}"${fm.type === type ? " selected" : ""}>${type}</option>`).join("")}
                 </select>
               </label>
               <label class="field">
-                <span>Fase</span>
+                <span>${escapeHtmlText(t.common.phase)}</span>
                 <select name="phase" class="select">
-                  ${renderPhaseOptions(fm.phase, phases)}
+                  ${renderPhaseOptions(fm.phase, phases, language)}
                 </select>
               </label>
               <label class="field">
-                <span>Rol</span>
+                <span>${escapeHtmlText(t.drawer.fieldRole)}</span>
                 <select name="role" class="select">
-                  ${roles.map((r) => `<option value="${escapeHtmlText(r)}" title="${escapeHtmlText(formatRoleTooltip(r, state.snapshot?.config))}"${fm.role === r ? " selected" : ""}>${escapeHtmlText(formatRoleLabel(r))}</option>`).join("")}
+                  ${roles.map((r) => `<option value="${escapeHtmlText(r)}" title="${escapeHtmlText(formatRoleTooltip(r, state.snapshot?.config, language))}"${fm.role === r ? " selected" : ""}>${escapeHtmlText(formatRoleLabel(r, language))}</option>`).join("")}
                 </select>
               </label>
               <label class="field">
-                <span>Size</span>
+                <span>${escapeHtmlText(t.drawer.fieldSize)}</span>
                 <select name="size" class="select">
                   ${PANEL_TICKET_SIZES.map((s) => `<option value="${s}"${fm.size === s ? " selected" : ""}>${s}</option>`).join("")}
                 </select>
               </label>
               <label class="field">
-                <span>Prioridad</span>
+                <span>${escapeHtmlText(t.drawer.fieldPriority)}</span>
                 <select name="priority" class="select">
-                  ${PANEL_TICKET_PRIORITIES.map((p) => `<option value="${p}"${fm.priority === p ? " selected" : ""}>${PRIORITY_LABELS[p]}</option>`).join("")}
+                  ${PANEL_TICKET_PRIORITIES.map((p) => `<option value="${p}"${fm.priority === p ? " selected" : ""}>${escapeHtmlText(t.priorities[p])}</option>`).join("")}
                 </select>
               </label>
             </div>
             <div class="field">
-              <span>Areas</span>
+              <span>${escapeHtmlText(t.drawer.fieldAreas)}</span>
               <div class="area-checks">${renderAreaCheckboxes(fm.area, areas)}</div>
             </div>
             <label class="area-check">
               <input type="checkbox" name="markReady" />
-              <span>Marcar directamente como <strong>Listo</strong> tras aprobar</span>
+              <span>${escapeHtmlText(t.modals.markReadyPrefix)} <strong>${escapeHtmlText(t.modals.markReadyStatus)}</strong> ${escapeHtmlText(t.modals.markReadySuffix)}</span>
             </label>
             <div class="modal-footer">
-              <button type="button" class="btn btn-secondary btn-sm" data-close-modal="1">Cancelar</button>
-              <button type="submit" class="btn btn-primary btn-sm">Aprobar y convertir</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-close-modal="1">${escapeHtmlText(t.common.cancel)}</button>
+              <button type="submit" class="btn btn-primary btn-sm">${escapeHtmlText(t.modals.convertSubmit)}</button>
             </div>
           </form>
         </div>
@@ -2183,6 +2730,8 @@ Describe in 2-4 lines what must exist or work when finished.
     if (!state.proposalsOpen || !state.snapshot) {
       return "";
     }
+    const language = state.snapshot.language;
+    const t = getPanelStrings(language);
     const proposals = state.snapshot.tickets.filter((item) => item.frontmatter.status === "proposed");
     const itemsHtml = proposals.length > 0 ? proposals.map((card) => {
       const fm = card.frontmatter;
@@ -2194,41 +2743,41 @@ Describe in 2-4 lines what must exist or work when finished.
                 <div class="proposal-ids">
                   <span class="card-id">${escapeHtmlText(fm.id)}</span>
                   <span class="chip">${escapeHtmlText(fm.type)}</span>
-                  <span class="chip">${PRIORITY_LABELS[fm.priority]}</span>
-                  ${fm.parent ? `<button type="button" class="link-inline" data-open-ticket="${escapeHtmlText(fm.parent)}">from ${escapeHtmlText(fm.parent)}</button>` : ""}
+                  <span class="chip">${escapeHtmlText(t.priorities[fm.priority])}</span>
+                  ${fm.parent ? `<button type="button" class="link-inline" data-open-ticket="${escapeHtmlText(fm.parent)}">${escapeHtmlText(`${t.proposals.fromPrefix} ${fm.parent}`)}</button>` : ""}
                 </div>
-                <span class="muted-text">${escapeHtmlText(fm.created.by)} \xB7 ${escapeHtmlText(formatShortDate(fm.created.at))}</span>
+                <span class="muted-text">${escapeHtmlText(fm.created.by)} \xB7 ${escapeHtmlText(formatShortDate(fm.created.at, language))}</span>
               </div>
               <h3 class="proposal-title">${escapeHtmlText(fm.title)}</h3>
               <div class="proposal-meta">
-                <span title="${escapeHtmlText(formatRoleTooltip(fm.role, state.snapshot?.config))}">Rol sugerido: <strong>${escapeHtmlText(formatRoleLabel(fm.role))}</strong></span>
-                <span>Areas: ${escapeHtmlText(fm.area.join(", "))}</span>
-                <span>Size: ${escapeHtmlText(fm.size)}</span>
+                <span title="${escapeHtmlText(formatRoleTooltip(fm.role, state.snapshot?.config, language))}">${escapeHtmlText(t.proposals.suggestedRole)} <strong>${escapeHtmlText(formatRoleLabel(fm.role, language))}</strong></span>
+                <span>${escapeHtmlText(t.drawer.fieldAreas)}: ${escapeHtmlText(fm.area.join(", "))}</span>
+                <span>${escapeHtmlText(t.drawer.fieldSize)}: ${escapeHtmlText(fm.size)}</span>
               </div>
               ${excerpt ? `<p class="proposal-excerpt">${escapeHtmlText(excerpt)}${specText.length > 180 ? "\u2026" : ""}</p>` : ""}
               <div class="proposal-actions">
-                <button type="button" class="btn btn-primary btn-xs" data-proposal-approve="${escapeHtmlText(fm.id)}">Aprobar</button>
-                <button type="button" class="btn btn-secondary btn-xs" data-proposal-convert="${escapeHtmlText(fm.id)}">Convertir en subticket</button>
-                <button type="button" class="btn btn-danger-outline btn-xs" data-proposal-reject="${escapeHtmlText(fm.id)}">Rechazar</button>
-                <button type="button" class="btn btn-ghost btn-xs" data-open-ticket="${escapeHtmlText(fm.id)}">Ver spec</button>
+                <button type="button" class="btn btn-primary btn-xs" data-proposal-approve="${escapeHtmlText(fm.id)}">${escapeHtmlText(t.proposals.approve)}</button>
+                <button type="button" class="btn btn-secondary btn-xs" data-proposal-convert="${escapeHtmlText(fm.id)}">${escapeHtmlText(t.proposals.convert)}</button>
+                <button type="button" class="btn btn-danger-outline btn-xs" data-proposal-reject="${escapeHtmlText(fm.id)}">${escapeHtmlText(t.proposals.reject)}</button>
+                <button type="button" class="btn btn-ghost btn-xs" data-open-ticket="${escapeHtmlText(fm.id)}">${escapeHtmlText(t.proposals.viewSpec)}</button>
               </div>
             </article>
           `;
     }).join("") : `<div class="empty-proposals">
-          <p>No proposals are waiting for review.</p>
-          <span class="muted-text">When a worker runs <code>pnpm backlog propose</code>, proposals will appear here.</span>
+          <p>${escapeHtmlText(t.proposals.emptyTitle)}</p>
+          <span class="muted-text">${escapeHtmlText(t.proposals.emptyHintBefore)} <code>pnpm backlog propose</code>, ${escapeHtmlText(t.proposals.emptyHintAfter)}</span>
         </div>`;
     return `
-    <aside class="side-drawer proposals-drawer" role="dialog" aria-label="Proposals tray">
+    <aside class="side-drawer proposals-drawer" role="dialog" aria-label="${escapeHtmlText(t.proposals.trayAria)}">
       <div class="drawer-header">
         <div class="drawer-header-top">
           <div class="drawer-badges">
-            <h2 class="drawer-title">Bandeja de propuestas</h2>
+            <h2 class="drawer-title">${escapeHtmlText(t.proposals.trayTitle)}</h2>
             <span class="count-pill${proposals.length > 0 ? " is-accent" : ""}">${proposals.length}</span>
           </div>
-          <button type="button" id="btn-close-proposals" class="btn btn-ghost btn-icon" aria-label="Cerrar bandeja">\xD7</button>
+          <button type="button" id="btn-close-proposals" class="btn btn-ghost btn-icon" aria-label="${escapeHtmlText(t.proposals.closeTrayAria)}">\xD7</button>
         </div>
-        <p class="drawer-subtitle">Review ideas or debt detected by workers: approve, reject with a reason, or convert into a subticket.</p>
+        <p class="drawer-subtitle">${escapeHtmlText(t.proposals.traySubtitle)}</p>
       </div>
       <div class="drawer-body">
         ${itemsHtml}
@@ -2362,7 +2911,7 @@ Describe in 2-4 lines what must exist or work when finished.
       try {
         const res = await orca2.plugin.request(method, payload);
         if (!res.ok) {
-          state.errorBanner = res.errorMessage ?? "The operation could not be completed.";
+          state.errorBanner = res.errorMessage ?? getPanelStrings(state.snapshot?.language).errors.operationFailed;
           render();
           return false;
         }
@@ -2388,7 +2937,7 @@ Describe in 2-4 lines what must exist or work when finished.
       if (!card) {
         return;
       }
-      const evalRes = getColumnDropEvaluation(card, to);
+      const evalRes = getColumnDropEvaluation(card, to, state.snapshot?.language);
       if (!evalRes.allowed) {
         state.rejectedDrag = {
           ticketId,
