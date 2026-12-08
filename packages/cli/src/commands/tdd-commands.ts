@@ -1,14 +1,13 @@
 import type { Command } from 'commander';
 import type { BacklogService } from '@loomwork/core';
-import { parseTicketId } from './cli-parsers.ts';
-import { addJsonOption, isJsonMode } from './cli-parsers.ts';
 import {
   formatMutationResult,
   formatTestRunResult,
   formatVerifyResult,
   printJson,
   writeStdout,
-} from './formatters.ts';
+} from '../format/index.ts';
+import { addJsonOption, isJsonMode, parseTicketId } from '../lib/index.ts';
 
 export function registerTddCommands(
   program: Command,

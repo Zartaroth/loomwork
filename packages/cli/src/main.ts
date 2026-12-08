@@ -3,8 +3,8 @@ import { fileURLToPath } from 'node:url';
 import { Command } from 'commander';
 import { ZodError } from 'zod';
 import { BacklogError, BacklogService, FetchGitHubAdapter, type GitHubPort } from '@loomwork/core';
-import { addJsonOption, registerCommands } from './commands.ts';
-import { printJson, writeStderr } from './formatters.ts';
+import { addJsonOption, registerCommands } from './commands/index.ts';
+import { printJson, writeStderr } from './format/index.ts';
 import { configureGroupedHelp } from './help.ts';
 
 declare const __LOOMWORK_VERSION__: string | undefined;

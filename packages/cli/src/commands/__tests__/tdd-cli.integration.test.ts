@@ -8,7 +8,7 @@ import { promisify } from 'node:util';
 import { afterEach, describe, expect, it } from 'vitest';
 
 const execFileAsync = promisify(execFile);
-const CLI_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const CLI_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const BIN_PATH = path.join(CLI_ROOT, 'dist/loomwork.mjs');
 
 const tempRoots: string[] = [];

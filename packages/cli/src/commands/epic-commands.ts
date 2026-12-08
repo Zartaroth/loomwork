@@ -1,14 +1,14 @@
 import type { Command } from 'commander';
 import type { BacklogService, EpicMutationResult } from '@loomwork/core';
 import { EpicStatusSchema } from '@loomwork/core';
-import { addJsonOption, isJsonMode, parseEpicId, parsePhase, readBodyFile } from './cli-parsers.ts';
 import {
   formatEpicDetail,
   formatEpicMutationResult,
   formatEpicRow,
   printJson,
   writeStdout,
-} from './formatters.ts';
+} from '../format/index.ts';
+import { addJsonOption, isJsonMode, parseEpicId, parsePhase, readBodyFile } from '../lib/index.ts';
 
 function emitEpicMutation(
   result: EpicMutationResult,

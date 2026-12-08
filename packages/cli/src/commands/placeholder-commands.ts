@@ -1,5 +1,5 @@
 import type { Command } from 'commander';
-import { writeStdout } from './formatters.ts';
+import { writeStdout } from '../format/index.ts';
 
 export function registerPlaceholderCommands(program: Command): void {
   program

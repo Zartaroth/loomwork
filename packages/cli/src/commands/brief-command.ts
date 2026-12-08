@@ -1,7 +1,7 @@
 import type { Command } from 'commander';
 import type { BacklogService, EpicId, Ticket, TicketId, TicketType } from '@loomwork/core';
-import { addJsonOption, isJsonMode, parseTicketId } from './cli-parsers.ts';
-import { printJson, writeStdout } from './formatters.ts';
+import { printJson, writeStdout } from '../format/index.ts';
+import { addJsonOption, isJsonMode, parseTicketId } from '../lib/index.ts';
 
 export const WORKER_BRIEF_RULES = [
   'Run `loomwork` (or `pnpm lw` in this repo) from your own worktree; check identity with `loomwork whoami`.',

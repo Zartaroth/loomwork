@@ -1,7 +1,7 @@
 import type { Command } from 'commander';
 import type { BacklogService, MutationImportResult } from '@loomwork/core';
-import { addJsonOption, isJsonMode, parsePositiveInt, parseTicketId } from './cli-parsers.ts';
-import { printJson, writeStdout } from './formatters.ts';
+import { printJson, writeStdout } from '../format/index.ts';
+import { addJsonOption, isJsonMode, parsePositiveInt, parseTicketId } from '../lib/index.ts';
 
 function formatMutationImportSummary(result: MutationImportResult): string {
   const lines = [

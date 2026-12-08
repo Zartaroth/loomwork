@@ -25,7 +25,7 @@ function resolveCliEntryPath(): string {
     return currentFile;
   }
   const targetExt = ext === '.js' ? '.js' : '.ts';
-  return path.resolve(path.dirname(currentFile), `main${targetExt}`);
+  return path.resolve(path.dirname(currentFile), `../main${targetExt}`);
 }
 
 function filterSafeExecArgv(execArgv: readonly string[]): string[] {

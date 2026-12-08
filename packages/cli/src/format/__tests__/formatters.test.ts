@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildBacklogConfig, buildBoardSummary } from '@loomwork/core';
-import { formatBoard } from '../formatters.ts';
+import { formatBoard } from '../index.ts';
 
 describe('formatBoard column labels', () => {
   it('renders Spanish and English column labels from config', () => {

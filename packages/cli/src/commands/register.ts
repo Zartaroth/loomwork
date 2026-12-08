@@ -1,17 +1,18 @@
 import type { Command } from 'commander';
 import type { BacklogService, GitHubPort } from '@loomwork/core';
+import { triggerBackgroundSync } from '../lib/index.ts';
 import { registerAsCommand, type RunAsInnerFn } from './as-command.ts';
-import { triggerBackgroundSync } from './auto-sync.ts';
 import { registerBriefCommand } from './brief-command.ts';
 import { registerConfigCommands } from './config-commands.ts';
 import { registerEpicCommands } from './epic-commands.ts';
-import { registerMutationCommands } from './mutation-commands.ts';
 import { registerMutationImportCommand } from './mutation-import-command.ts';
 import { registerPlaceholderCommands } from './placeholder-commands.ts';
 import { registerQueryCommands } from './query-commands.ts';
 import { registerTddCommands } from './tdd-commands.ts';
+import { registerTicketMutationCommands } from './ticket-mutation-commands.ts';
+import { registerTicketWorkflowCommands } from './ticket-workflow-commands.ts';
 
-export { addJsonOption, isJsonMode } from './cli-parsers.ts';
+export { addJsonOption, isJsonMode } from '../lib/index.ts';
 
 export interface RegisterCommandsOptions {
   githubFactory?: () => GitHubPort;
@@ -33,7 +34,8 @@ export function registerCommands(
   registerQueryCommands(program, getService, getGitHub, callerCwd);
   registerBriefCommand(program, getService);
   registerConfigCommands(program, getService, onAfterWrite);
-  registerMutationCommands(program, getService, callerCwd, onAfterWrite);
+  registerTicketMutationCommands(program, getService, callerCwd, onAfterWrite);
+  registerTicketWorkflowCommands(program, getService, callerCwd, onAfterWrite);
   registerTddCommands(program, getService, onAfterWrite);
   registerMutationImportCommand(program, getService, onAfterWrite);
   registerEpicCommands(program, getService, callerCwd, onAfterWrite);

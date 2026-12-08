@@ -5,8 +5,8 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, describe, expect, it } from 'vitest';
 import { BacklogService, type ActorContext } from '@loomwork/core';
-import { READY_SPEC } from '../../../core/src/test-support/ready-spec.ts';
-import { runCli } from '../main.ts';
+import { READY_SPEC } from '../../../../core/src/test-support/ready-spec.ts';
+import { runCli } from '../../main.ts';
 
 const execFileAsync = promisify(execFile);
 const tempRoots: string[] = [];

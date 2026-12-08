@@ -10,8 +10,8 @@ import {
   writeBacklogConfig,
   type ActorContext,
 } from '@loomwork/core';
-import { READY_SPEC } from '../../../core/src/test-support/ready-spec.ts';
-import { runCli } from '../main.ts';
+import { READY_SPEC } from '../../../../core/src/test-support/ready-spec.ts';
+import { runCli } from '../../main.ts';
 
 const execFileAsync = promisify(execFile);
 const tempRoots: string[] = [];
@@ -168,7 +168,7 @@ describe('CLI critical marks and --critical flags (LW-0025)', () => {
 
     const helpRes = await execFileAsync(
       process.execPath,
-      [path.resolve(import.meta.dirname, '../../dist/loomwork.mjs'), '--help'],
+      [path.resolve(import.meta.dirname, '../../../dist/loomwork.mjs'), '--help'],
       { encoding: 'utf8' },
     );
     const testsSection = helpRes.stdout.split('Tests:')[1]?.split('Epics:')[0] ?? '';

@@ -6,9 +6,9 @@ import { promisify } from 'node:util';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { ActorContext } from '@loomwork/core';
 import { BacklogService } from '@loomwork/core';
-import { FakeGitHubPort } from '../../../core/src/github/__tests__/fake-github-port.ts';
-import { FIVOLD_INIT_OPTIONS } from '../../../core/src/test-support/fivold.ts';
-import { runCli } from '../main.ts';
+import { FakeGitHubPort } from '../../../../core/src/github/__tests__/fake-github-port.ts';
+import { FIVOLD_INIT_OPTIONS } from '../../../../core/src/test-support/fivold.ts';
+import { runCli } from '../../main.ts';
 
 const execFileAsync = promisify(execFile);
 const tempRoots: string[] = [];

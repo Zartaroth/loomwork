@@ -1,7 +1,7 @@
 import type { Command } from 'commander';
 import { BacklogError, type BacklogService } from '@loomwork/core';
-import { addJsonOption, isJsonMode } from './cli-parsers.ts';
-import { printJson, writeStdout } from './formatters.ts';
+import { printJson, writeStdout } from '../format/index.ts';
+import { addJsonOption, isJsonMode } from '../lib/index.ts';
 
 export function registerConfigCommands(
   program: Command,

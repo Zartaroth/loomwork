@@ -8,16 +8,6 @@ import {
   runGithubSyncInit,
 } from '@loomwork/core';
 import {
-  addJsonOption,
-  isJsonMode,
-  parseArea,
-  parseEpicId,
-  parsePhase,
-  parseTicketId,
-  readPhasesFile,
-  readRosterFile,
-} from './cli-parsers.ts';
-import {
   formatBoard,
   formatCheck,
   formatDorReport,
@@ -30,7 +20,17 @@ import {
   formatWhoami,
   printJson,
   writeStdout,
-} from './formatters.ts';
+} from '../format/index.ts';
+import {
+  addJsonOption,
+  isJsonMode,
+  parseArea,
+  parseEpicId,
+  parsePhase,
+  parseTicketId,
+  readPhasesFile,
+  readRosterFile,
+} from '../lib/index.ts';
 
 export function registerQueryCommands(
   program: Command,

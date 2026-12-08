@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildBacklogConfig, buildBoardSummary, parseTicket } from '@loomwork/core';
-import { formatBoard, formatTicketDetail } from '../formatters.ts';
+import { formatBoard, formatTicketDetail } from '../index.ts';
 
 const TICKET = `---
 id: DM-0001
