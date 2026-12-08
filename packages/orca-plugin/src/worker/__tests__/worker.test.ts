@@ -285,11 +285,11 @@ describe('worker activation and handlers', () => {
     });
     expect(backlogGitStatus.trim()).toBe('');
 
-    // Comando de paleta openBoard también abre el editor
+    // The openBoard palette command also opens the editor
     await mock.runCommand('openBoard');
     expect(mock.editorOpens).toHaveLength(2);
 
-    // Persistencia y fusión de collapsedListGroups y filters en storage (sin guardar selección)
+    // Persistence and merge of collapsedListGroups and filters in storage (selection not saved)
     await mock.request('backlog.setUiState', {
       collapsedListGroups: { done: true },
       filters: { phase: 0, role: 'builder', area: 'all', type: 'all', priority: 'all', search: '' },
@@ -306,7 +306,7 @@ describe('worker activation and handlers', () => {
     expect(savedUiState.filters?.role).toBe('builder');
     expect(savedUiState.selectedTicketId).toBeUndefined();
 
-    // Selección desde editor sin panel visible -> panelVisible: false, efímera (no se persiste)
+    // Selection from the editor without a visible panel -> panelVisible: false, ephemeral (not persisted)
     const noPanelRes = await mock.request<{
       ok: boolean;
       selectedTicketId: string | null;
@@ -316,7 +316,7 @@ describe('worker activation and handlers', () => {
     const afterSelectUiState = await mock.request<Record<string, unknown>>('backlog.getUiState');
     expect(afterSelectUiState.selectedTicketId).toBeUndefined();
 
-    // Selección desde editor con panel visible respondiendo panelAck -> panelVisible: true
+    // Selection from the editor with a visible panel answering panelAck -> panelVisible: true
     const ackPromise = mock.request<{
       ok: boolean;
       selectedTicketId: string | null;

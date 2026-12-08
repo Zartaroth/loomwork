@@ -369,7 +369,7 @@ export function formatSyncResult(result: SyncResult): string {
         ? `#${result.projectNumber ?? '?'} (${result.projectId})`
         : 'not initialized (run sync --init)'
     }`,
-    `Summary: done=${result.transitionedToDone.length} | created=${result.createdIssues.length} | updated=${result.updatedIssues.length} | closed=${result.closedIssues.length} | reabiertos=${result.reopenedIssues.length} | items+=${result.addedProjectItems.length} | campos=${result.updatedProjectItems.length} | refs=${result.savedTicketRefs.length} | sin cambios=${result.unchangedCount} | propuestas omitidas=${result.skippedProposals.length}`,
+    `Summary: done=${result.transitionedToDone.length} | created=${result.createdIssues.length} | updated=${result.updatedIssues.length} | closed=${result.closedIssues.length} | reopened=${result.reopenedIssues.length} | items+=${result.addedProjectItems.length} | fields=${result.updatedProjectItems.length} | refs=${result.savedTicketRefs.length} | unchanged=${result.unchangedCount} | skipped proposals=${result.skippedProposals.length}`,
   ];
 
   if (result.commitSha) {

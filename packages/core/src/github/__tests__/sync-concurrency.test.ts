@@ -251,7 +251,7 @@ describe('Mutual exclusion (.sync.lock), coalescing (.sync-requested) and issue 
     expect(secondInit.createdFiles).toEqual([]);
     expect(secondInit.commitSha).toBeNull();
 
-    // Recuperación de .sync.lock caducado + límite de maxExtraPasses sin bucle infinito
+    // Recovery from an expired .sync.lock + maxExtraPasses limit without an infinite loop
     await fs.writeFile(
       path.join(backlogDir, '.sync.lock'),
       JSON.stringify({

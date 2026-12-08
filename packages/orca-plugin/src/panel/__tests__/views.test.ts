@@ -134,7 +134,7 @@ describe('adaptive views rendering', () => {
     expect(html).toContain('Working');
     expect(html).toContain('#42 · Abierto');
     expect(html).toContain('1 dep.');
-    // Descartado está plegado por defecto, así que FIV-0002 no se pinta hasta expandir
+    // Discarded is collapsed by default, so FIV-0002 is not rendered until expanded
     expect(html).not.toContain('Ticket descartado de ejemplo');
 
     state.compactFiltersOpen = true;
@@ -171,7 +171,7 @@ describe('adaptive views rendering', () => {
     expect(drawerHtml).toContain('id="btn-back-to-list"');
     expect(drawerHtml).toContain('Back to list');
 
-    // En el editor, el drawer no se abre salvo respaldo explícito
+    // In the editor, the drawer does not open unless explicitly requested
     const editorState = createInitialPanelState({ surface: 'editor', viewportWidth: 1600 });
     editorState.loading = false;
     editorState.snapshot = sampleSnapshot();
@@ -222,7 +222,7 @@ describe('adaptive views rendering', () => {
 
     const html = renderBoardHtml(state);
     expect(html).toContain('class="compact-list"');
-    // El grupo en-curso está plegado desde storage, así que su fila no se muestra
+    // The in-progress group is collapsed from storage, so its row is not shown
     expect(html).not.toContain('Implementar vistas adaptables del plugin');
   });
 

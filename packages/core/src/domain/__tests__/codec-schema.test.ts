@@ -87,7 +87,7 @@ describe('Zod schema of tickets and backlog.yaml', () => {
   it('rejects ids without the <PREFIX>-NNNN format, negative phases and the type "falta"', () => {
     const base = makeValidTicket().frontmatter;
     expect(TicketFrontmatterSchema.safeParse({ ...base, id: 'FIV-7' }).success).toBe(false);
-    // Que la fase exista en el backlog lo comprueba `check` contra su configuración, no el esquema.
+    // Whether the phase exists in the backlog is checked by `check` against its configuration, not by the schema.
     expect(TicketFrontmatterSchema.safeParse({ ...base, phase: 6 }).success).toBe(true);
     expect(TicketFrontmatterSchema.safeParse({ ...base, phase: -1 }).success).toBe(false);
     expect(TicketFrontmatterSchema.safeParse({ ...base, type: 'falta' }).success).toBe(false);

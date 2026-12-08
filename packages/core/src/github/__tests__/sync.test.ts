@@ -405,7 +405,7 @@ describe('GitHub Projects sync with a GitHubPort double', () => {
     const fakeGh = new FakeGitHubPort();
     await runGithubSyncInit(service, fakeGh);
 
-    // Añadir rol personalizado `reviewer` al roster de loomwork.yaml y ejecutar sync --init
+    // Add a custom `reviewer` role to the loomwork.yaml roster and run sync --init
     const cfgPath = path.join(mainDir, '.loomwork', 'loomwork.yaml');
     const cfgRaw = await fs.readFile(cfgPath, 'utf8');
     await fs.writeFile(
