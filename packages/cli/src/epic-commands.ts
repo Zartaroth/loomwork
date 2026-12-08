@@ -37,9 +37,9 @@ export function registerEpicCommands(
       .command('create')
       .description('Create a new epic in status open')
       .requiredOption('--title <title>', 'Epic title')
-      .option('--phase <N>', 'Id de fase asociada (opcional)')
-      .option('--sdd <enlace>', 'Enlace SDD (p. ej. docs/sdd/04-backlog-model.md#41-hierarchy)')
-      .option('--body-file <fichero>', 'Fichero Markdown con objetivo y alcance'),
+      .option('--phase <N>', 'Associated phase id (optional)')
+      .option('--sdd <link>', 'Enlace SDD (p. ej. docs/sdd/04-backlog-model.md#41-hierarchy)')
+      .option('--body-file <file>', 'Markdown file with objective and scope'),
   ).action(async (opts: Record<string, string | undefined>, cmd: Command) => {
     const body = await readBodyFile(opts.bodyFile, callerCwd);
     const result = await getService().createEpic({
@@ -56,8 +56,8 @@ export function registerEpicCommands(
       .command('edit <epic>')
       .description('Edit the title, phase, SDD link or body of an epic')
       .option('--title <title>', 'New title')
-      .option('--phase <N>', 'Nueva fase (id de fase o "null"/"none")')
-      .option('--sdd <enlace>', 'Nuevo enlace SDD (o "none"/"null")')
+      .option('--phase <N>', 'New phase (phase id or "null"/"none")')
+      .option('--sdd <link>', 'New SDD link (or "none"/"null")')
       .option('--body-file <file>', 'Markdown file with the new description'),
   ).action(async (rawId: string, opts: Record<string, string | undefined>, cmd: Command) => {
     const body = await readBodyFile(opts.bodyFile, callerCwd);
@@ -80,7 +80,7 @@ export function registerEpicCommands(
     epic
       .command('list')
       .description('List the epics of the backlog with their progress')
-      .option('--status <estado>', 'Filtrar por estado (open|closed|discarded)'),
+      .option('--status <status>', 'Filter by status (open|closed|discarded)'),
   ).action(async (opts: { status?: string }, cmd: Command) => {
     const epics = await getService().listEpics({
       status: opts.status !== undefined ? EpicStatusSchema.parse(opts.status) : undefined,
@@ -122,7 +122,7 @@ export function registerEpicCommands(
     epic
       .command('discard <epic>')
       .description('Discard an epic (requires no tickets that are not discarded)')
-      .requiredOption('--reason <motivo>', 'Motivo del descarte'),
+      .requiredOption('--reason <reason>', 'Reason for discarding'),
   ).action(async (rawId: string, opts: { reason: string }, cmd: Command) => {
     const result = await getService().discardEpic(parseEpicId(rawId), opts.reason);
     emitEpicMutation(result, 'epic discarded', cmd, onAfterWrite);
@@ -132,7 +132,7 @@ export function registerEpicCommands(
     epic
       .command('reopen <epic>')
       .description('Reopen a closed or discarded epic (→ open)')
-      .option('--reason <motivo>', 'Motivo opcional'),
+      .option('--reason <reason>', 'Optional reason'),
   ).action(async (rawId: string, opts: { reason?: string }, cmd: Command) => {
     const result = await getService().reopenEpic(parseEpicId(rawId), opts.reason);
     emitEpicMutation(result, 'epic reopened', cmd, onAfterWrite);

@@ -56,7 +56,7 @@ const OPUS_ACTOR: ActorContext = {
 };
 
 describe('CLI sync integration', () => {
-  it('CLI sync --init, sync --dry-run, sync y disparo de auto-sync tras mutaciones', async () => {
+  it('CLI sync --init, sync --dry-run, sync and auto-sync trigger after mutations', async () => {
     const { mainDir } = await createTempGitWorkspace();
     const svc = new BacklogService({
       cwd: mainDir,
@@ -119,7 +119,7 @@ describe('CLI sync integration', () => {
       ]);
       expect(afterWriteCalls).toBe(1);
 
-      // sync --init --json (el origin del test no es de GitHub: owner/repo explícitos)
+      // sync --init --json (the test origin is not GitHub: explicit owner/repo)
       const initOut = JSON.parse(
         await runWithCapture([
           'node',

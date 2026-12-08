@@ -48,7 +48,7 @@ function filterSafeExecArgv(execArgv: readonly string[]): string[] {
 }
 
 /**
- * Lanza `backlog sync --quiet` en segundo plano (desacoplado) tras una operación de escritura.
+ * Starts `backlog sync --quiet` in the background (detached) after a write operation.
  */
 export function triggerBackgroundSync(options: {
   cwd: string;

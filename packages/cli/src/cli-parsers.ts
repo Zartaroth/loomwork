@@ -29,7 +29,7 @@ async function configOf(getService: ServiceGetter): Promise<BacklogConfig> {
 }
 
 /**
- * Valida un id contra el prefijo configurado en `backlog.yaml` del backlog actual.
+ * Validates an id against the prefix configured in `backlog.yaml` of the current backlog.
  */
 export async function parseTicketId(raw: string, getService: ServiceGetter): Promise<TicketId> {
   const prefix = (await configOf(getService)).project.ticketPrefix;
@@ -59,8 +59,8 @@ export function parseNullableEpicId(raw: string): EpicId | null {
 }
 
 /**
- * Una fase es un entero no negativo o `null`; que exista en la configuración lo comprueba el
- * servicio al escribir, y `check` en todo el backlog.
+ * A phase is a non-negative integer or `null`; the service checks that it exists in the configuration
+ * when writing, and `check` over the whole backlog.
  */
 export function parsePhase(raw: string): TicketPhase {
   if (raw === 'null' || raw === 'none') {
@@ -107,7 +107,7 @@ export async function parseDeps(raw: string, getService: ServiceGetter): Promise
 }
 
 /**
- * Lee `--phases <file.yaml>`: una lista de `{ id, name, description }` (o `{ phases: [...] }`).
+ * Reads `--phases <file.yaml>`: a list of `{ id, name, description }` (or `{ phases: [...] }`).
  */
 export async function readPhasesFile(
   filePath: string,
@@ -121,7 +121,7 @@ export async function readPhasesFile(
     const detail = error instanceof Error ? error.message : String(error);
     throw new BacklogError(
       'VALIDATION_ERROR',
-      `No se pudo leer el fichero de fases "${resolved}": ${detail}`,
+      `Could not read the phases file "${resolved}": ${detail}`,
     );
   }
   let parsed: unknown;
@@ -147,7 +147,7 @@ export async function readPhasesFile(
 }
 
 /**
- * Lee `--roster <file.yaml>`: `{ orchestrator, builder, solver, runner }` en raíz o envuelto bajo `roster:`.
+ * Reads `--roster <file.yaml>`: `{ orchestrator, builder, solver, runner }` at the root or wrapped under `roster:`.
  */
 export async function readRosterFile(filePath: string, callerCwd: string): Promise<RosterConfig> {
   const resolved = path.resolve(callerCwd, filePath);
@@ -158,7 +158,7 @@ export async function readRosterFile(filePath: string, callerCwd: string): Promi
     const detail = error instanceof Error ? error.message : String(error);
     throw new BacklogError(
       'VALIDATION_ERROR',
-      `No se pudo leer el fichero de roster "${resolved}": ${detail}`,
+      `Could not read the roster file "${resolved}": ${detail}`,
     );
   }
   let parsed: unknown;
@@ -192,7 +192,7 @@ export function parsePositiveInt(raw: string, fieldName: string): number {
   if (!Number.isInteger(num) || num <= 0) {
     throw new BacklogError(
       'VALIDATION_ERROR',
-      `El campo "${fieldName}" debe ser un entero positivo (recibido "${raw}").`,
+      `The field "${fieldName}" must be a positive integer (received "${raw}").`,
     );
   }
   return num;
@@ -212,13 +212,13 @@ export async function readBodyFile(
     const detail = error instanceof Error ? error.message : String(error);
     throw new BacklogError(
       'VALIDATION_ERROR',
-      `No se pudo leer el fichero de spec "${resolved}": ${detail}`,
+      `Could not read the spec file "${resolved}": ${detail}`,
     );
   }
 }
 
 export function addJsonOption(command: Command): Command {
-  return command.option('--json', 'Emitir salida en formato JSON');
+  return command.option('--json', 'Print output in JSON format');
 }
 
 export function isJsonMode(command: Command): boolean {

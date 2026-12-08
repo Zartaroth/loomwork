@@ -44,20 +44,17 @@ export function registerQueryCommands(
       .description(
         'Create the loomwork orphan branch, the .loomwork/ worktree and the loomwork.yaml v2 configuration',
       )
-      .option('--name <nombre>', 'Nombre del proyecto (por defecto, la carpeta del repositorio)')
-      .option(
-        '--prefix <PREFIJO>',
-        'Prefijo de los ids de ticket, p. ej. LW (por defecto, derivado del nombre)',
-      )
-      .option('--language <idioma>', 'Etiqueta de idioma BCP 47 (por defecto en)')
+      .option('--name <name>', 'Project name (default: the repository folder)')
+      .option('--prefix <PREFIJO>', 'Ticket id prefix, e.g. LW (default: derived from the name)')
+      .option('--language <language>', 'BCP 47 language tag (default en)')
       .option('--areas <areas>', 'Allowed areas separated by commas (default core,docs,repo)')
       .option(
-        '--phases <fichero.yaml>',
-        'Fichero YAML con la lista de fases { id, name, description } (por defecto, solo 0 · Backlog)',
+        '--phases <file.yaml>',
+        'YAML file with the list of phases { id, name, description } (default: only 0 · Backlog)',
       )
       .option(
-        '--roster <fichero.yaml>',
-        'Fichero YAML con el roster { orchestrator, builder, solver, runner }',
+        '--roster <file.yaml>',
+        'YAML file with the roster { orchestrator, builder, solver, runner }',
       ),
   ).action(async (opts: Record<string, string | undefined>, cmd: Command) => {
     const res = await getService().init({
@@ -81,9 +78,9 @@ export function registerQueryCommands(
   addJsonOption(
     program
       .command('migrate')
-      .description('Migra el almacenamiento y el esquema del backlog de forma idempotente')
-      .option('--dry-run', 'Muestra el plan y el diff sin escribir cambios')
-      .option('--language <idioma>', 'Idioma del proyecto BCP 47 al migrar (por defecto en)'),
+      .description('Migrate the backlog storage and schema idempotently')
+      .option('--dry-run', 'Show the plan and the diff without writing changes')
+      .option('--language <language>', 'Project BCP 47 language when migrating (default en)'),
   ).action(async (opts: { dryRun?: boolean; language?: string }, cmd: Command) => {
     const res = await getService().migrate({
       dryRun: Boolean(opts.dryRun),
@@ -112,11 +109,11 @@ export function registerQueryCommands(
   addJsonOption(
     program
       .command('list')
-      .description('Lista los tickets del backlog con filtros opcionales')
+      .description('List the backlog tickets with optional filters')
       .option('--epic <epic>', 'Filter by epic (EPIC-<nn>)')
-      .option('--phase <N>', 'Filtrar por fase (id de fase o null)')
-      .option('--status <estado>', 'Filtrar por estado')
-      .option('--role <rol>', 'Filtrar por rol')
+      .option('--phase <N>', 'Filter by phase (phase id or null)')
+      .option('--status <status>', 'Filter by status')
+      .option('--role <role>', 'Filter by role')
       .option('--area <area>', 'Filter by area')
       .option('--mine', 'Mostrar solo mis tickets'),
   ).action(async (opts: Record<string, unknown>, cmd: Command) => {
@@ -133,7 +130,7 @@ export function registerQueryCommands(
       return;
     }
     if (tickets.length === 0) {
-      writeStdout('No hay tickets que coincidan con el filtro.');
+      writeStdout('No tickets match the filter.');
       return;
     }
     for (const ticket of tickets) {
@@ -142,7 +139,7 @@ export function registerQueryCommands(
   });
 
   addJsonOption(
-    program.command('show <id>').description('Muestra el ticket completo con su spec e historial'),
+    program.command('show <id>').description('Show the full ticket with its spec and history'),
   ).action(async (rawId: string, _opts, cmd: Command) => {
     const service = getService();
     const id = await parseTicketId(rawId, getService);
@@ -160,7 +157,7 @@ export function registerQueryCommands(
       });
       return;
     }
-    writeStdout(formatTicketDetail(ticket, epicSummary, criticality));
+    writeStdout(formatTicketDetail(ticket, epicSummary, criticality, config.project.language));
   });
 
   addJsonOption(
@@ -177,7 +174,7 @@ export function registerQueryCommands(
   });
 
   addJsonOption(
-    program.command('check').description('Valida esquema, dependencias, ciclos e historial'),
+    program.command('check').description('Validate schema, dependencies, cycles and history'),
   ).action(async (_opts, cmd: Command) => {
     const result = await getService().check();
     if (isJsonMode(cmd)) {
@@ -193,8 +190,8 @@ export function registerQueryCommands(
   addJsonOption(
     program
       .command('board')
-      .description('Muestra el resumen por columnas en la terminal')
-      .option('--phase <N>', 'Filtrar por fase (id de fase o null)'),
+      .description('Show the column summary in the terminal')
+      .option('--phase <N>', 'Filter by phase (phase id or null)'),
   ).action(async (opts: { phase?: string }, cmd: Command) => {
     const summary = await getService().board(
       opts.phase !== undefined ? parsePhase(opts.phase) : undefined,
@@ -203,21 +200,18 @@ export function registerQueryCommands(
       printJson({ ok: true, board: summary });
       return;
     }
-    writeStdout(formatBoard(summary));
+    writeStdout(formatBoard(summary, (await getService().getConfig()).project.language));
   });
 
   addJsonOption(
     program
       .command('sync')
-      .description('Sincroniza el backlog con GitHub Projects (espejo de solo lectura)')
+      .description('Sync the backlog with GitHub Projects (read-only mirror)')
       .option('--dry-run', 'Simulate the sync without writing to GitHub or the backlog')
-      .option(
-        '--init',
-        'Inicializa de forma idempotente el Project v2, campos, etiquetas y milestones',
-      )
+      .option('--init', 'Initialize the Project v2, fields, labels and milestones idempotently')
       .option('--quiet', 'Suppress standard output if the sync finishes without errors')
-      .option('--owner <owner>', 'Propietario del repositorio/Project en GitHub')
-      .option('--repo <repo>', 'Nombre del repositorio en GitHub'),
+      .option('--owner <owner>', 'Owner of the repository/Project on GitHub')
+      .option('--repo <repo>', 'Repository name on GitHub'),
   ).action(
     async (
       opts: {
