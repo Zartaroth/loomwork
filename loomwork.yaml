@@ -117,3 +117,17 @@ github:
 orca: {}
 tdd:
   baseBranch: develop
+  checks:
+    core:
+      - pnpm --filter @loomwork/core run lint
+      - pnpm --filter @loomwork/core run typecheck
+    cli:
+      - pnpm --filter loomwork run lint
+      - pnpm --filter loomwork run typecheck
+      - pnpm --filter loomwork run bundle:check
+    orca-plugin:
+      - pnpm --filter @loomwork/orca-plugin run lint
+      - pnpm --filter @loomwork/orca-plugin run typecheck
+      - pnpm --filter @loomwork/orca-plugin run bundle:check
+    config:
+      - pnpm --filter @loomwork/config run lint
