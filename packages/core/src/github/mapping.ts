@@ -21,7 +21,7 @@ import type {
 } from './port.ts';
 
 export const NO_PHASE_OPTION = 'Sin fase';
-
+// Spanish on purpose: GitHub Project field and option names (incl. NO_PHASE_OPTION); renaming creates new remote fields/options.
 export const PROJECT_FIELD_NAMES = {
   estado: 'Estado',
   fase: 'Fase',
@@ -101,7 +101,7 @@ function resolveConfiguredRoles(config: BacklogConfig): string[] {
   return keys;
 }
 
-/** Título del GitHub Project: `github.projectTitle` o `<project.name> · Backlog`. */
+/** GitHub Project title: `github.projectTitle` or `<project.name> · Backlog`. */
 export function resolveGithubProjectTitle(config: BacklogConfig): string {
   return config.github.projectTitle ?? `${config.project.name} · Backlog`;
 }
@@ -169,7 +169,7 @@ export function buildExpectedRepoLabels(config: BacklogConfig): GitHubLabel[] {
     labels.push({
       name: `tipo:${type}`,
       color: TYPE_LABEL_COLORS[type],
-      description: `Tipo de ticket: ${type}`,
+      description: `Ticket type: ${type}`,
     });
   }
 
@@ -185,7 +185,7 @@ export function buildExpectedRepoLabels(config: BacklogConfig): GitHubLabel[] {
     labels.push({
       name: `role:${role}`,
       color: ROLE_LABEL_COLORS[role] ?? '6e7781',
-      description: `Rol asignado: ${role}`,
+      description: `Assigned role: ${role}`,
     });
   }
 
@@ -245,7 +245,7 @@ export function buildExpectedProjectFieldSpecs(config: BacklogConfig): ProjectFi
     (role) => ({
       name: role,
       color: ROLE_OPTION_COLORS[role] ?? 'GRAY',
-      description: `Rol ${role}`,
+      description: `Role ${role}`,
     }),
   );
 

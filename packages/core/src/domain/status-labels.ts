@@ -58,7 +58,7 @@ const STATUS_LABELS_EN: Record<TicketStatus, StatusTranslation> = {
 const STATUS_LABELS_ES: Record<TicketStatus, StatusTranslation> = {
   proposed: {
     column: 'Propuestas',
-    description: 'Un worker la ha pedido; espera aprobación de opus o del titular.',
+    description: 'Pedida por un worker; espera aprobación del Orchestrator o del Owner.',
   },
   backlog: {
     column: 'Backlog',
@@ -74,7 +74,7 @@ const STATUS_LABELS_ES: Record<TicketStatus, StatusTranslation> = {
   },
   'plan-review': {
     column: 'Revisión del plan',
-    description: 'Tamaño L: el plan espera la aprobación del coordinador.',
+    description: 'Tamaño L: el plan espera la aprobación del Orchestrator.',
   },
   'in-progress': {
     column: 'En curso',
@@ -90,7 +90,7 @@ const STATUS_LABELS_ES: Record<TicketStatus, StatusTranslation> = {
   },
   done: {
     column: 'Hecho',
-    description: 'PR fusionado o trabajo cerrado por el titular.',
+    description: 'PR fusionado o trabajo cerrado por el Owner.',
   },
   discarded: {
     column: 'Descartado',
@@ -104,8 +104,8 @@ const STATUS_LABELS: Record<SupportedStatusLanguage, Record<TicketStatus, Status
 };
 
 /**
- * Resuelve la etiqueta de idioma del proyecto a un idioma soportado (`en` o `es`),
- * usando `en` como respaldo para cualquier idioma no soportado.
+ * Resolves the project language tag to a supported language (`en` or `es`),
+ * using `en` as the fallback for any unsupported language.
  */
 export function resolveStatusLanguage(language?: string | null): SupportedStatusLanguage {
   if (!language) {
@@ -116,8 +116,8 @@ export function resolveStatusLanguage(language?: string | null): SupportedStatus
 }
 
 /**
- * Genera la lista canónica de los 10 estados con etiqueta `column` y descripción
- * en el idioma del proyecto (`en` por defecto).
+ * Builds the canonical list of the 10 statuses with a `column` label and description
+ * in the project language (`en` by default).
  */
 export function buildDefaultStatuses(language?: string | null): StatusConfig[] {
   const resolved = resolveStatusLanguage(language);
@@ -130,8 +130,8 @@ export function buildDefaultStatuses(language?: string | null): StatusConfig[] {
 }
 
 /**
- * Devuelve la etiqueta de columna de un estado a partir de `loomwork.yaml`
- * o del idioma del proyecto (`en` como respaldo).
+ * Returns the column label of a status from `loomwork.yaml`
+ * or from the project language (`en` as the fallback).
  */
 export function getStatusColumnLabel(
   status: TicketStatus,

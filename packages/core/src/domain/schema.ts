@@ -119,7 +119,7 @@ export const ActorNameSchema = z
   .string()
   .regex(
     ACTOR_NAME_REGEX,
-    'El actor debe ser owner, orchestrator, system o worker:<tier> (en kebab-case).',
+    'The actor must be owner, orchestrator, system or worker:<tier> (in kebab-case).',
   )
   .transform((value) => value as ActorName);
 
@@ -143,9 +143,9 @@ export const KnownHistoryEntrySchema = z.object({
 });
 
 /**
- * Entrada con una acción que esta versión no conoce (escrita por un Loomwork
- * más nuevo). Solo se validan `at`, `by` y el formato de `action`; los demás
- * campos se conservan intactos.
+ * Entry with an action this version does not know (written by a newer
+ * Loomwork). Only `at`, `by` and the format of `action` are validated; the other
+ * fields are kept intact.
  */
 export const ForeignHistoryEntrySchema = z
   .looseObject({
@@ -161,8 +161,8 @@ export const ForeignHistoryEntrySchema = z
   .transform((entry) => entry as ForeignHistoryEntry);
 
 /**
- * Entrada del historial: las acciones conocidas validan sus campos tipados; las
- * desconocidas con formato válido se aceptan sin tocar (compatibilidad hacia
+ * History entry: known actions validate their typed fields; the
+ * unknown ones with a valid format are accepted untouched (forward compatibility
  * delante, LW-0030).
  */
 export const HistoryEntrySchema = z.unknown().transform((value, ctx): HistoryEntry => {
@@ -216,12 +216,12 @@ export function isValidRepoRelativePath(value: string): boolean {
 }
 
 export const RepoRelativePathSchema = z.string().trim().refine(isValidRepoRelativePath, {
-  message: 'La ruta debe ser relativa al repositorio (sin "/", "./" ni "..").',
+  message: 'The path must be relative to the repository (no "/", "./" or "..").',
 });
 
 export const GitShaSchema = z
   .string()
-  .regex(GIT_SHA_REGEX, 'El SHA del commit debe ser hexadecimal (7-64 caracteres).');
+  .regex(GIT_SHA_REGEX, 'The commit SHA must be hexadecimal (7-64 characters).');
 
 export const TicketTddRedRecordSchema = z.object({
   sha: GitShaSchema,
@@ -236,7 +236,7 @@ export const TicketTddVerifiedSchema = z.object({
   ok: z.boolean(),
   commit: z
     .string()
-    .regex(GIT_SHA_REGEX, 'El SHA del commit verificado debe ser hexadecimal (7-64 caracteres).')
+    .regex(GIT_SHA_REGEX, 'The verified commit SHA must be hexadecimal (7-64 characters).')
     .optional(),
 });
 
@@ -274,16 +274,16 @@ export const TicketFrontmatterSchema = z.object({
   github: TicketGithubRefSchema.nullable(),
   tdd: TicketTddSchema.optional(),
   created: TicketCreatedSchema,
-  history: z.array(HistoryEntrySchema).min(1, 'El historial debe contener al menos una entrada.'),
+  history: z.array(HistoryEntrySchema).min(1, 'The history must contain at least one entry.'),
 });
 
 export const RosterSchema = z
   .record(TicketRoleSchema, RosterEntrySchema)
   .refine((roster) => 'orchestrator' in roster, {
-    message: 'El roster debe definir el rol "orchestrator".',
+    message: 'The roster must define the role "orchestrator".',
   })
   .refine((roster) => !('owner' in roster) && !('system' in roster) && !('worker' in roster), {
-    message: 'El roster no puede usar las claves reservadas "owner", "system" ni "worker".',
+    message: 'The roster cannot use the reserved keys "owner", "system" or "worker".',
   });
 
 const FieldsConfigSchema = z.object({
@@ -309,7 +309,7 @@ const SpecHeadingKeySchema = z
   );
 
 /**
- * Sección `dor` (§4.5). Todas las claves son opcionales: las ausentes toman su valor por defecto.
+ * `dor` section (§4.5). All keys are optional: missing ones take their default value.
  */
 export const DorConfigSchema = z.strictObject({
   requiredSections: z.array(SpecHeadingKeySchema).optional(),
@@ -318,7 +318,7 @@ export const DorConfigSchema = z.strictObject({
 });
 
 /**
- * Sección `wip` (§4.6). Todas las claves son opcionales: las ausentes toman su valor por defecto.
+ * `wip` section (§4.6). All keys are optional: missing ones take their default value.
  */
 export const WipConfigSchema = z.strictObject({
   maxActive: z.number().int().positive().optional(),
@@ -344,7 +344,7 @@ const TddPolicyMapSchema = z.strictObject({
 });
 
 /**
- * Sección `tdd` (§9.3 y §9.5). Todas las claves son opcionales: las ausentes toman su valor por defecto.
+ * `tdd` section (§9.3 and §9.5). All keys are optional: missing ones take their default value.
  */
 export const TddConfigSchema = z.strictObject({
   testFilePatterns: z.array(z.string().trim().min(1)).optional(),

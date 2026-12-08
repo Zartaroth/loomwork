@@ -67,8 +67,8 @@ afterEach(async () => {
   await Promise.all(tempDirs.splice(0).map((dir) => fs.rm(dir, { recursive: true, force: true })));
 });
 
-describe('Exclusión mutua (.sync.lock), coalescencia (.sync-requested) y adopción de issues', () => {
-  it('dos syncs concurrentes contra FakeGitHubPort crean un solo issue por ticket', async () => {
+describe('Mutual exclusion (.sync.lock), coalescing (.sync-requested) and issue adoption', () => {
+  it('two concurrent syncs against FakeGitHubPort create a single issue per ticket', async () => {
     const { mainDir, service } = await createInitializedRepo();
     const baseFake = new FakeGitHubPort();
     await runGithubSyncInit(service, baseFake);
@@ -120,7 +120,7 @@ describe('Exclusión mutua (.sync.lock), coalescencia (.sync-requested) y adopci
     expect(existsSync(path.join(mainDir, '.loomwork', '.sync-requested'))).toBe(false);
   });
 
-  it('una petición durante un sync produce exactamente una pasada extra y recoge tickets nuevos', async () => {
+  it('a request during a sync produces exactly one extra pass and picks up new tickets', async () => {
     const { mainDir, service } = await createInitializedRepo();
     const fakeGh = new FakeGitHubPort();
     await runGithubSyncInit(service, fakeGh);
@@ -170,7 +170,7 @@ describe('Exclusión mutua (.sync.lock), coalescencia (.sync-requested) y adopci
     expect(existsSync(path.join(mainDir, '.loomwork', '.sync-requested'))).toBe(false);
   });
 
-  it('adopta un issue [FIV-NNNN] existente (abierto o cerrado) cuando el ticket no tiene github guardado', async () => {
+  it('adopts an existing [FIV-NNNN] issue (open or closed) when the ticket has no saved github data', async () => {
     const { service } = await createInitializedRepo();
     const fakeGh = new FakeGitHubPort();
     await runGithubSyncInit(service, fakeGh);
@@ -224,7 +224,7 @@ describe('Exclusión mutua (.sync.lock), coalescencia (.sync-requested) y adopci
     expect(fakeGh.issues.get(43)?.stateReason).toBe('reopened');
   });
 
-  it('init añade de forma idempotente .sync.lock y .sync-requested a una .gitignore existente y caduca bloqueos huérfanos', async () => {
+  it('init idempotently adds .sync.lock and .sync-requested to an existing .gitignore and expires orphaned locks', async () => {
     const { mainDir, service } = await createInitializedRepo();
     const backlogDir = path.join(mainDir, '.loomwork');
     const gitignorePath = path.join(backlogDir, '.gitignore');
@@ -283,7 +283,7 @@ describe('Exclusión mutua (.sync.lock), coalescencia (.sync-requested) y adopci
     expect(existsSync(path.join(backlogDir, '.sync-requested'))).toBe(false);
   });
 
-  it('--dry-run no crea ni espera .sync.lock ni escribe .sync-requested aunque haya un bloqueo activo', async () => {
+  it('--dry-run neither creates nor waits for .sync.lock nor writes .sync-requested even if an active lock exists', async () => {
     const { mainDir, service } = await createInitializedRepo();
     const fakeGh = new FakeGitHubPort();
     await runGithubSyncInit(service, fakeGh);

@@ -3,7 +3,7 @@ import type { ActorContext, TicketFrontmatter } from '../domain/types.ts';
 import type { ListTicketsFilter } from './service-types.ts';
 
 /**
- * Aplica los filtros de `list`. `actor` solo hace falta con `filter.mine`.
+ * Applies the `list` filters. `actor` is only needed with `filter.mine`.
  */
 export function filterTickets(
   tickets: readonly TicketFrontmatter[],

@@ -1,8 +1,8 @@
 import type { BacklogInitOptions } from '../core/init-config.ts';
 
 /**
- * Vocabulario de Fivold (prefijo, áreas y fases) para las pruebas que ejercitan un backlog
- * con la configuración histórica. El núcleo ya no lo conoce: se declara en `backlog.yaml`.
+ * Fivold vocabulary (prefix, areas and phases) for the tests that exercise a backlog
+ * with the historical configuration. The core no longer knows it: it is declared in `backlog.yaml`.
  */
 export const FIVOLD_INIT_OPTIONS = {
   name: 'fivold-platform',

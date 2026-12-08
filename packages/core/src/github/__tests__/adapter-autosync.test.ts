@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FetchGitHubAdapter } from '../github-adapter.ts';
 
 describe('FetchGitHubAdapter', () => {
-  it('envía headers Bearer sin exponer el token en errores y filtra PRs en listIssues', async () => {
+  it('sends Bearer headers without exposing the token in errors and filters PRs in listIssues', async () => {
     const secretToken = 'gho_super_secret_token_do_not_leak';
     const requests: Array<{ url: string; auth: string | null }> = [];
 

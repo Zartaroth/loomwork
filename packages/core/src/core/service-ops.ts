@@ -98,8 +98,8 @@ interface TicketIdReservation {
 }
 
 /**
- * Lee el id provisional del siguiente ticket sin escribir `next-id`: solo se consume en
- * `commitNewTicket`, cuando el ticket ya está validado (LW-0026).
+ * Reads the provisional id of the next ticket without writing `next-id`: it is only consumed in
+ * `commitNewTicket`, once the ticket is validated (LW-0026).
  */
 async function reserveTicketId(ctx: LockedBacklogContext): Promise<TicketIdReservation> {
   const number = await readNextIdNumber(ctx.backlogDir);
@@ -118,9 +118,9 @@ async function readFileOrNull(filePath: string): Promise<string | null> {
 }
 
 /**
- * Valida el ticket nuevo completo (esquema y configuración) y, solo entonces, escribe el ticket
- * y `next-id` en un mismo commit. Si la escritura o el commit fallan, deja `next-id`, el
- * ticket y el índice como estaban, de modo que el id no se quema.
+ * Validates the whole new ticket (schema and configuration) and only then writes the ticket
+ * and `next-id` in a single commit. If the write or the commit fails, it leaves `next-id`, the
+ * ticket and the index as they were, so the id is not burned.
  */
 async function commitNewTicket(
   ctx: LockedBacklogContext,
@@ -152,9 +152,9 @@ async function commitNewTicket(
 }
 
 /**
- * Rechaza el ticket nuevo si su fichero ya existe: `next-id` apunta a un ticket existente
- * (edición manual, merge malo, backup restaurado). No se avanza `next-id` solo: el contador
- * está mal y el Owner debe revisarlo (LW-0028).
+ * Rejects the new ticket if its file already exists: `next-id` points to an existing ticket
+ * (manual edit, bad merge, restored backup). `next-id` is not advanced on its own: the counter
+ * is wrong and the Owner must review it (LW-0028).
  */
 async function assertTicketFileIsFree(backlogDir: string, ticketPath: string): Promise<void> {
   if ((await readFileOrNull(path.join(backlogDir, ticketPath))) === null) {
@@ -175,7 +175,7 @@ async function rollbackNewTicket(
   try {
     await unstagePaths(backlogDir, [ticketPath, NEXT_ID_PATH]);
   } catch {
-    // Sin HEAD o índice inaccesible: no hay nada que retirar del índice.
+    // No HEAD or inaccessible index: there is nothing to remove from the index.
   }
   await fs.rm(path.join(backlogDir, ticketPath), { force: true });
   if (previousNextId === null) {
@@ -243,7 +243,7 @@ export async function executeProposeTicket(
     ctx,
     reservation,
     ticket,
-    `${reservation.id} proponer desde ${input.parent} [${ctx.actor.actor}]`,
+    `${reservation.id} propose from ${input.parent} [${ctx.actor.actor}]`,
     commitAndPush,
   );
 }
@@ -357,9 +357,9 @@ export async function executeMoveTicket(
 }
 
 /**
- * Definition of Ready (§4.5) en toda entrada a `ready`. Solo se evalúa si el actor puede hacer
- * la transición: así un permiso denegado conserva su error, y la DoR lista todas las reglas
- * incumplidas (dependencias incluidas) antes de la comprobación de dependencias de la máquina.
+ * Definition of Ready (§4.5) on every entry to `ready`. It is only evaluated if the actor can make
+ * the transition: this way a denied permission keeps its error, and the DoR lists all the rules
+ * unmet (dependencies included) before the state machine's dependency check.
  */
 function assertDefinitionOfReady(ticket: Ticket, ctx: LockedBacklogContext): void {
   const permission = evaluateTransition(ticket.frontmatter, 'ready', ctx.actor, {
@@ -375,8 +375,8 @@ function assertDefinitionOfReady(ticket: Ticket, ctx: LockedBacklogContext): voi
     ctx.byId,
   );
   const failed = report.rules.filter((r) => !r.ok);
-  // Solo dependencias pendientes en una transición que ya las exige: se conserva el
-  // DEPENDENCY_NOT_MET de la máquina de estados.
+  // Pending dependencies only on a transition that already requires them: the
+  // DEPENDENCY_NOT_MET of the state machine is kept.
   const onlyDeps = failed.length === 1 && failed[0]?.id === 'deps';
   if (failed.length > 0 && !(onlyDeps && permission.spec.requiresDepsDone)) {
     throw new BacklogError('DOR_FAILED', formatDorFailure(report), {
@@ -387,8 +387,8 @@ function assertDefinitionOfReady(ticket: Ticket, ctx: LockedBacklogContext): voi
 }
 
 /**
- * Límites WIP (§4.6) en `ready → planning`. Devuelve el motivo a registrar si el Owner los
- * fuerza, o `false` si caben.
+ * WIP limits (§4.6) on `ready → planning`. Returns the reason to record if the Owner
+ * forces them, or `false` if they fit.
  */
 function assertWipLimits(
   ticket: Ticket,

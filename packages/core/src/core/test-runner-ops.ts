@@ -51,9 +51,9 @@ export interface RunTicketTestsInput {
 }
 
 /**
- * Ejecuta `test <id> [--all]` fuera del bloqueo del backlog: resuelve `{base}` y los
- * ficheros cambiados, omite si no hay cambios (salvo `--all`), guarda el log completo en
- * `.loomwork/runs/<ticket>/<n>.log` y devuelve el resultado compacto.
+ * Runs `test <id> [--all]` outside the backlog lock: resolves `{base}` and the
+ * changed files, skips if there are no changes (unless `--all`), stores the full log in
+ * `.loomwork/runs/<ticket>/<n>.log` and returns the compact result.
  */
 export async function executeTicketTestsRun(input: RunTicketTestsInput): Promise<TestRunResult> {
   const { baseRef, mergeBaseSha } = await resolveBaseAndMergeBase(
@@ -145,10 +145,10 @@ export interface RunVerifyEvidenceInput {
 }
 
 /**
- * Ejecuta una vez cada comando de `verify` en orden (§9.5):
- * 1) tests del contrato (`relatedCommand` con `tdd.tests`),
+ * Runs each `verify` command once, in order (§9.5):
+ * 1) contract tests (`relatedCommand` with `tdd.tests`),
  * 2) tests afectados (`testCommand`),
- * 3) checks declarados para las áreas del ticket.
+ * 3) checks declared for the areas of the ticket.
  */
 export async function executeVerifyEvidenceRuns(
   input: RunVerifyEvidenceInput,

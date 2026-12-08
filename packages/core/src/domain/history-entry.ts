@@ -1,25 +1,25 @@
 import { HISTORY_ACTIONS, type ActorName, type HistoryAction, type HistoryEntry } from './types.ts';
 
 /**
- * Compatibilidad hacia delante del historial (LW-0030): acciones que esta
- * versión de Loomwork no conoce porque las escribió una versión más nueva.
+ * Forward compatibility of the history (LW-0030): actions that this
+ * Loomwork version does not know because a newer version wrote them.
  */
 
 /**
- * Formato de cualquier acción de historial, conocida o no (§4.2).
+ * Format of any history action, known or not (§4.2).
  */
 export const HISTORY_ACTION_FORMAT_REGEX = /^[a-z][a-z-]*$/;
 
 /**
- * Acción que esta versión de Loomwork no conoce: la escribió una versión más
- * nueva (p. ej. un worker que prueba un comando desde su rama). Es un `string`
- * marcado para que el compilador obligue a distinguirla de las conocidas.
+ * Action this Loomwork version does not know: written by a newer
+ * version (e.g. a worker that tries a command from its branch). It is a `string`
+ * branded so the compiler forces it to be told apart from the known ones.
  */
 export type ForeignHistoryAction = string & { readonly __foreignHistoryAction: true };
 
 /**
- * Entrada de historial con una acción desconocida. Se conserva tal cual
- * (campos extra y orden de claves incluidos) para no perder nada al reescribir.
+ * History entry with an unknown action. It is kept as is
+ * (extra fields and key order included) so nothing is lost when rewriting.
  */
 export interface ForeignHistoryEntry {
   at: string;

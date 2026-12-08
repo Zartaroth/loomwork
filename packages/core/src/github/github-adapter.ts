@@ -60,7 +60,7 @@ function mapRestIssue(raw: RawRestIssue): GitHubIssue {
 }
 
 /**
- * Adaptador real de GitHub mediante `fetch` sobre la API REST y GraphQL v2.
+ * Real GitHub adapter using `fetch` over the REST and GraphQL v2 API.
  */
 export class FetchGitHubAdapter implements GitHubPort {
   private readonly client: GitHubHttpClient;
@@ -97,7 +97,7 @@ export class FetchGitHubAdapter implements GitHubPort {
       description: label.description,
     });
     if (!created) {
-      throw new BacklogError('GITHUB_ERROR', `No se pudo crear la etiqueta "${label.name}".`);
+      throw new BacklogError('GITHUB_ERROR', `Could not create the label "${label.name}".`);
     }
     return {
       name: created.name,
@@ -120,7 +120,7 @@ export class FetchGitHubAdapter implements GitHubPort {
       },
     );
     if (!updated) {
-      throw new BacklogError('GITHUB_ERROR', `No se pudo actualizar la etiqueta "${label.name}".`);
+      throw new BacklogError('GITHUB_ERROR', `Could not update the label "${label.name}".`);
     }
     return {
       name: updated.name,
@@ -160,7 +160,7 @@ export class FetchGitHubAdapter implements GitHubPort {
       state: 'open',
     });
     if (!created) {
-      throw new BacklogError('GITHUB_ERROR', `No se pudo crear el milestone "${input.title}".`);
+      throw new BacklogError('GITHUB_ERROR', `Could not create the milestone "${input.title}".`);
     }
     return {
       number: created.number,
@@ -187,10 +187,7 @@ export class FetchGitHubAdapter implements GitHubPort {
       patch,
     );
     if (!updated) {
-      throw new BacklogError(
-        'GITHUB_ERROR',
-        `No se pudo actualizar el milestone #${milestoneNumber}.`,
-      );
+      throw new BacklogError('GITHUB_ERROR', `Could not update the milestone #${milestoneNumber}.`);
     }
     return {
       number: updated.number,
@@ -261,7 +258,7 @@ export class FetchGitHubAdapter implements GitHubPort {
       },
     );
     if (!created) {
-      throw new BacklogError('GITHUB_ERROR', `No se pudo crear el issue "${input.title}".`);
+      throw new BacklogError('GITHUB_ERROR', `Could not create the issue "${input.title}".`);
     }
     return mapRestIssue(created);
   }
@@ -286,7 +283,7 @@ export class FetchGitHubAdapter implements GitHubPort {
       payload,
     );
     if (!updated) {
-      throw new BacklogError('GITHUB_ERROR', `No se pudo actualizar el issue #${issueNumber}.`);
+      throw new BacklogError('GITHUB_ERROR', `Could not update the issue #${issueNumber}.`);
     }
     return mapRestIssue(updated);
   }

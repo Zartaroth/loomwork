@@ -101,7 +101,7 @@ export interface MoveTicketOptions {
   reason?: string;
   pr?: number;
   branch?: string;
-  /** Solo el Owner: pasa por encima del límite WIP en `start` y queda en el historial. */
+  /** Owner only: overrides the WIP limit in `start` and is recorded in the history. */
   force?: boolean;
 }
 
@@ -238,7 +238,7 @@ export interface EpicMutationResult {
 }
 
 /**
- * Contexto que recibe cada operación de escritura, ya dentro del bloqueo del backlog.
+ * Context received by each write operation, already inside the backlog lock.
  */
 export interface LockedBacklogContext {
   backlogDir: string;

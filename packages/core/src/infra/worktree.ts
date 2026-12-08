@@ -21,16 +21,16 @@ export interface WorktreeEntry {
 }
 
 export interface BacklogLocations {
-  /** Raíz del checkout principal del repositorio (el primero de `git worktree list`). */
+  /** Root of the main checkout of the repository (the first one from `git worktree list`). */
   mainWorktreeDir: string;
-  /** Ruta absoluta del directorio `.backlog/` en el checkout principal. */
+  /** Absolute path of the `.backlog/` directory in the main checkout. */
   backlogDir: string;
-  /** Ruta absoluta de la raíz del worktree actual desde donde se invocó. */
+  /** Absolute path of the root of the current worktree, where it was invoked from. */
   currentWorktreeDir: string;
 }
 
 /**
- * Parsea la salida de `git worktree list --porcelain`.
+ * Parses the output of `git worktree list --porcelain`.
  */
 export function parseWorktreeListPorcelain(output: string): WorktreeEntry[] {
   const entries: WorktreeEntry[] = [];
@@ -68,7 +68,7 @@ export function parseWorktreeListPorcelain(output: string): WorktreeEntry[] {
 }
 
 /**
- * Lista los worktrees de git a partir de `cwd`.
+ * Lists the git worktrees starting from `cwd`.
  */
 export async function listGitWorktrees(cwd: string): Promise<WorktreeEntry[]> {
   try {
@@ -81,13 +81,13 @@ export async function listGitWorktrees(cwd: string): Promise<WorktreeEntry[]> {
     const detail = error instanceof Error ? error.message : String(error);
     throw new BacklogError(
       'WORKTREE_NOT_FOUND',
-      `No se pudo localizar el repositorio git desde "${cwd}": ${detail}`,
+      `Could not find the git repository from "${cwd}": ${detail}`,
     );
   }
 }
 
 /**
- * Localiza el worktree principal y el directorio `.backlog/` desde cualquier worktree o subcarpeta.
+ * Locates the main worktree and the `.backlog/` directory from any worktree or subfolder.
  */
 export async function resolveBacklogLocations(cwd: string): Promise<BacklogLocations> {
   const resolvedCwd = path.resolve(cwd);
@@ -102,7 +102,7 @@ export async function resolveBacklogLocations(cwd: string): Promise<BacklogLocat
     const detail = error instanceof Error ? error.message : String(error);
     throw new BacklogError(
       'WORKTREE_NOT_FOUND',
-      `La ruta "${resolvedCwd}" no pertenece a un repositorio git: ${detail}`,
+      `The path "${resolvedCwd}" does not belong to a git repository: ${detail}`,
     );
   }
 
@@ -131,8 +131,8 @@ export async function resolveBacklogLocations(cwd: string): Promise<BacklogLocat
 }
 
 /**
- * Verifica que `.loomwork/` existe y está inicializado.
- * Si detecta un almacenamiento antiguo `.backlog/backlog.yaml`, indica ejecutar `migrate`.
+ * Checks that `.loomwork/` exists and is initialized.
+ * If it detects an old `.backlog/backlog.yaml` storage, it says to run `migrate`.
  */
 export function assertBacklogInitialized(backlogDir: string, mainWorktreeDir?: string): void {
   const configPath = path.join(backlogDir, LOOMWORK_CONFIG_FILE);

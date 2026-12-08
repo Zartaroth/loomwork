@@ -3,8 +3,8 @@ import type { BacklogConfig, TicketFrontmatter } from '../domain/types.ts';
 import type { CheckIssue } from './check.ts';
 
 /**
- * Valida la coherencia del campo `tdd` de un ticket y avisa si un ticket `in-review`
- * con política `required` no tiene commit `red` registrado (§9.3).
+ * Validates the consistency of the `tdd` field of a ticket and warns if an `in-review` ticket
+ * with `required` policy has no recorded `red` commit (§9.3).
  */
 export function validateTicketTdd(
   fm: TicketFrontmatter,

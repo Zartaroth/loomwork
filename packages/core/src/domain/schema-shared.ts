@@ -28,7 +28,7 @@ export const EpicHistoryActionSchema = z.enum(EPIC_HISTORY_ACTIONS);
 
 export const TicketIdSchema = z
   .string()
-  .regex(TICKET_ID_REGEX, 'El identificador debe tener el formato <PREFIJO>-NNNN (p. ej. LW-0007).')
+  .regex(TICKET_ID_REGEX, 'The identifier must have the format <PREFIX>-NNNN (e.g. LW-0007).')
   .transform((value) => value as TicketId);
 
 export const TicketPrefixSchema = z
@@ -84,13 +84,13 @@ export const LanguageSchema = z
 export const PlainObjectSchema = z
   .record(z.string(), z.unknown())
   .refine((value) => !Array.isArray(value), {
-    message: 'Debe ser un objeto YAML.',
+    message: 'Must be a YAML object.',
   });
 
 export const RosterEntrySchema = z
   .object({
     tool: z
-      .string({ error: 'El campo "tool" es obligatorio en cada entrada del roster.' })
+      .string({ error: 'The "tool" field is required in every roster entry.' })
       .trim()
       .min(1, 'The "tool" field cannot be empty.'),
     model: z.string().trim().min(1).optional(),
@@ -100,9 +100,9 @@ export const RosterEntrySchema = z
 
 export const PhasesArraySchema = z
   .array(PhaseConfigSchema)
-  .min(1, 'Debe declararse al menos una fase.')
+  .min(1, 'At least one phase must be declared.')
   .refine((phases) => new Set(phases.map((p) => p.id)).size === phases.length, {
-    message: 'Los ids de fase no pueden repetirse.',
+    message: 'Phase ids cannot be repeated.',
   });
 
 export const StatusesArraySchema = z.array(

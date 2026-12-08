@@ -2,8 +2,8 @@ import type { TransitionSpec } from './state-machine.ts';
 import type { TicketStatus } from './types.ts';
 
 /**
- * Tabla de transiciones de esquema v1 traducida a los identificadores en inglés.
- * Solo se utiliza en `check` para validar entradas del historial migradas con `rules: v1`.
+ * Schema v1 transition table translated to the English identifiers.
+ * Only used by `check` to validate history entries migrated with `rules: v1`.
  */
 export const V1_STATE_TRANSITIONS: readonly TransitionSpec[] = [
   {
@@ -203,7 +203,7 @@ const V1_TRANSITION_INDEX = new Map<string, TransitionSpec>(
 );
 
 /**
- * Busca una transición heredada de esquema v1 (para validar entradas `rules: 'v1'`).
+ * Looks up a legacy schema v1 transition (to validate `rules: 'v1'` entries).
  */
 export function findV1TransitionSpec(
   from: TicketStatus,

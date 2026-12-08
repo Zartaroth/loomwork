@@ -39,7 +39,7 @@ const FRONTMATTER_REGEX = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n([\s\S]*))?$/;
 const ENGLISH_STATUS_SET = new Set<string>(TICKET_STATUSES);
 
 /**
- * Mapa de identificadores de estado v1 (español) a v2 (inglés).
+ * Map of v1 (Spanish) status identifiers to v2 (English). The keys are data on disk and must stay Spanish.
  */
 export const V1_TO_V2_STATUS_MAP: Readonly<Record<string, TicketStatus>> = {
   propuesta: 'proposed',
@@ -98,7 +98,7 @@ export function migrateV1TicketContent(rawContent: string, relativePath: string)
   if (!match) {
     throw new BacklogError(
       'INVALID_TICKET',
-      `El fichero ${relativePath} no contiene un frontmatter YAML delimitado por "---".`,
+      `The file ${relativePath} does not contain a YAML frontmatter delimited by "---".`,
     );
   }
   const rawYaml = match[1] ?? '';
@@ -253,8 +253,8 @@ export const migration0002EnglishStates: BacklogMigration = {
       `Update ${LOOMWORK_CONFIG_FILE} from schemaVersion 1 to ${V2_SCHEMA_VERSION} with the 10 English states and labels in "${resolvedStatusLang}"`,
       `Migrate ${ticketChanges.length} ticket(s) to English states, marking previous history entries with rules: v1`,
       pushSkipReason
-        ? `Omitir push de "${LOOMWORK_BRANCH}" (${pushSkipReason})`
-        : `Hacer push de "${LOOMWORK_BRANCH}" a origin`,
+        ? `Skip push of "${LOOMWORK_BRANCH}" (${pushSkipReason})`
+        : `Push "${LOOMWORK_BRANCH}" to origin`,
     ];
 
     if (ctx.dryRun) {

@@ -1,7 +1,7 @@
 import type { ActorRole, TicketSize, TicketStatus } from './types.ts';
 
 /**
- * Definición declarativa de una transición válida en la máquina de estados (§4.3 y §4.4).
+ * Declarative definition of a valid transition in the state machine (§4.3 and §4.4).
  */
 export interface TransitionSpec {
   readonly from: TicketStatus;
@@ -17,8 +17,8 @@ export interface TransitionSpec {
 }
 
 /**
- * Tabla declarativa de todas las transiciones válidas del backlog (esquema v2).
- * Cualquier par `(from, to)` fuera de esta tabla está prohibido.
+ * Declarative table of all valid backlog transitions (schema v2).
+ * Any `(from, to)` pair outside this table is forbidden.
  */
 export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
   {
@@ -30,7 +30,7 @@ export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
     requiresPr: false,
     clearsAssignee: false,
     shortcut: 'approve',
-    description: 'Aprobar propuesta y pasarla al backlog',
+    description: 'Approve proposal and move it to the backlog',
   },
   {
     from: 'proposed',
@@ -41,7 +41,7 @@ export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
     requiresPr: false,
     clearsAssignee: false,
     shortcut: 'reject',
-    description: 'Rechazar propuesta con motivo',
+    description: 'Reject proposal with a reason',
   },
   {
     from: 'backlog',
@@ -51,7 +51,7 @@ export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
     requiresDepsDone: true,
     requiresPr: false,
     clearsAssignee: false,
-    description: 'Preparar ticket para despacho (requiere dependencias hechas)',
+    description: 'Prepare ticket for dispatch (requires its dependencies done)',
   },
   {
     from: 'ready',
@@ -61,7 +61,7 @@ export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
     requiresDepsDone: false,
     requiresPr: false,
     clearsAssignee: false,
-    description: 'Devolver ticket al backlog',
+    description: 'Return ticket to the backlog',
   },
   {
     from: 'ready',
@@ -184,7 +184,7 @@ export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
     requiresPr: false,
     clearsAssignee: false,
     shortcut: 'unblock',
-    description: 'Reanudar ticket bloqueado',
+    description: 'Resume blocked ticket',
   },
   {
     from: 'in-progress',
@@ -250,7 +250,7 @@ export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
     requiresPr: false,
     clearsAssignee: false,
     shortcut: 'discard',
-    description: 'Descartar ticket en ready',
+    description: 'Discard ticket in ready',
   },
   {
     from: 'planning',
@@ -261,7 +261,7 @@ export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
     requiresPr: false,
     clearsAssignee: false,
     shortcut: 'discard',
-    description: 'Descartar ticket en planning',
+    description: 'Discard ticket in planning',
   },
   {
     from: 'plan-review',
@@ -272,7 +272,7 @@ export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
     requiresPr: false,
     clearsAssignee: false,
     shortcut: 'discard',
-    description: 'Descartar ticket en plan-review',
+    description: 'Discard ticket in plan-review',
   },
   {
     from: 'in-progress',
@@ -294,7 +294,7 @@ export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
     requiresPr: false,
     clearsAssignee: false,
     shortcut: 'discard',
-    description: 'Descartar ticket bloqueado',
+    description: 'Discard blocked ticket',
   },
   {
     from: 'in-review',
@@ -325,7 +325,7 @@ const TRANSITION_INDEX = new Map<string, TransitionSpec>(
 );
 
 /**
- * Busca la especificación de transición `(from, to)` vigente (v2). Devuelve `undefined` si no existe.
+ * Looks up the current transition spec `(from, to)` (v2). Returns `undefined` if it does not exist.
  */
 export function findTransitionSpec(
   from: TicketStatus,
@@ -335,7 +335,7 @@ export function findTransitionSpec(
 }
 
 /**
- * Lista todas las transiciones definidas que salen del estado `from`.
+ * Lists all defined transitions leaving the status `from`.
  */
 export function getOutgoingTransitions(from: TicketStatus): readonly TransitionSpec[] {
   return STATE_TRANSITIONS.filter((spec) => spec.from === from);

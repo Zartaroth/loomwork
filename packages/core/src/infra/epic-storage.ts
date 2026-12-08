@@ -54,7 +54,7 @@ export async function writeEpic(backlogDir: string, epic: Epic): Promise<void> {
 }
 
 /**
- * Lista todos los ficheros `.md` dentro de `.loomwork/epics/` ordenados por nombre.
+ * Lists all `.md` files inside `.loomwork/epics/` sorted by name.
  */
 export async function listEpicFiles(backlogDir: string): Promise<RawTicketEntry[]> {
   const epicsDir = path.join(backlogDir, EPICS_DIR);

@@ -60,7 +60,7 @@ async function runGitPatchId(cwd: string, diffInput: string): Promise<string> {
 }
 
 /**
- * Resuelve una referencia o SHA al SHA completo de commit en el worktree de código.
+ * Resolves a reference or SHA to the full commit SHA in the code worktree.
  */
 export async function resolveCodeCommitSha(repoDir: string, ref: string): Promise<string> {
   const out = await runCodeGit(repoDir, ['rev-parse', '--verify', `${ref}^{commit}`]);
@@ -68,7 +68,7 @@ export async function resolveCodeCommitSha(repoDir: string, ref: string): Promis
 }
 
 /**
- * Devuelve el SHA y el timestamp de commit (en ms) de `HEAD` en el worktree de código.
+ * Returns the SHA and commit timestamp (in ms) of `HEAD` in the code worktree.
  */
 export async function getCodeHeadInfo(
   repoDir: string,
@@ -83,7 +83,7 @@ export async function getCodeHeadInfo(
 }
 
 /**
- * Lista los ficheros añadidos o modificados en el commit `sha` (con soporte para commit raíz).
+ * Lists the files added or modified in commit `sha` (with support for a root commit).
  */
 export async function listCommitAddedOrModifiedFiles(
   repoDir: string,
@@ -106,7 +106,7 @@ export async function listCommitAddedOrModifiedFiles(
 }
 
 /**
- * Indica si `ancestorSha` es ancestro de `descendantRef` (por defecto `HEAD`).
+ * Tells whether `ancestorSha` is an ancestor of `descendantRef` (default `HEAD`).
  */
 export async function isCommitAncestor(
   repoDir: string,
@@ -128,7 +128,7 @@ export async function isCommitAncestor(
 }
 
 /**
- * Busca en la historia de `HEAD` un commit cuyo `git patch-id --stable` coincida con `origSha`.
+ * Searches the history of `HEAD` for a commit whose `git patch-id --stable` matches `origSha`.
  */
 export async function findRebasedCommitByPatchId(
   repoDir: string,
@@ -170,7 +170,7 @@ export async function findRebasedCommitByPatchId(
 }
 
 /**
- * Lee el contenido de `relPath` en el commit o ref indicado, o `null` si no existe.
+ * Reads the content of `relPath` at the given commit or ref, or `null` if it does not exist.
  */
 export async function readFileAtCodeCommit(
   repoDir: string,
@@ -190,7 +190,7 @@ export async function readFileAtCodeCommit(
 }
 
 /**
- * Si `oldPath` fue renombrado entre `fromSha` y `toRef`, devuelve la nueva ruta; si no, `null`.
+ * If `oldPath` was renamed between `fromSha` and `toRef`, returns the new path; otherwise `null`.
  */
 export async function findRenamedContractTarget(
   repoDir: string,
@@ -225,8 +225,8 @@ async function tryResolveCommitSha(repoDir: string, ref: string): Promise<string
 }
 
 /**
- * Resuelve la rama base (`tdd.baseBranch`, o `origin/develop` / `origin/main` / `develop` / `main`)
- * y calcula su `git merge-base` con `HEAD`.
+ * Resolves the base branch (`tdd.baseBranch`, or `origin/develop` / `origin/main` / `develop` / `main`)
+ * and computes its `git merge-base` with `HEAD`.
  */
 export async function resolveBaseAndMergeBase(
   repoDir: string,
@@ -241,7 +241,7 @@ export async function resolveBaseAndMergeBase(
     if (!resolved) {
       throw new BacklogError(
         'GIT_ERROR',
-        `La rama base configurada "${trimmed}" no existe en el repositorio.`,
+        `The configured base branch "${trimmed}" does not exist in the repository.`,
       );
     }
     baseRef = trimmed;
@@ -260,7 +260,7 @@ export async function resolveBaseAndMergeBase(
   if (!baseRef || !baseCommitSha) {
     throw new BacklogError(
       'GIT_ERROR',
-      'No se pudo resolver la rama base (probadas: origin/develop, origin/main, develop, main). Configura tdd.baseBranch en loomwork.yaml.',
+      'Could not resolve the base branch (tried: origin/develop, origin/main, develop, main). Set tdd.baseBranch in loomwork.yaml.',
     );
   }
 
@@ -274,8 +274,8 @@ export async function resolveBaseAndMergeBase(
 }
 
 /**
- * Lista los ficheros cambiados (incluidos los cambios en el árbol de trabajo y sin seguimiento,
- * excluyendo los borrados) entre `mergeBaseSha` y el estado actual del worktree.
+ * Lists the changed files (including working tree changes and untracked files,
+ * excluding deleted ones) between `mergeBaseSha` and the current state of the worktree.
  */
 export async function listChangedFilesSinceBase(
   repoDir: string,

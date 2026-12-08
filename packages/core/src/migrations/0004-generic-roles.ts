@@ -119,7 +119,7 @@ function splitYamlAndBody(
   if (!match) {
     throw new BacklogError(
       'INVALID_TICKET',
-      `El fichero ${relativePath} no contiene un frontmatter YAML delimitado por "---".`,
+      `The file ${relativePath} does not contain a YAML frontmatter delimited by "---".`,
     );
   }
   const rawYaml = match[1] ?? '';
@@ -258,11 +258,11 @@ export const migration0004GenericRoles: BacklogMigration = {
       return {
         ...emptyMigrationResult(this.id, this.description),
         plan: [
-          `Actualizar ${LOOMWORK_CONFIG_FILE} de schemaVersion 3 a ${CURRENT_SCHEMA_VERSION} y eliminar fields.agents`,
+          `Update ${LOOMWORK_CONFIG_FILE} from schemaVersion 3 to ${CURRENT_SCHEMA_VERSION} and remove fields.agents`,
           `Migrate ${ticketFiles.length} ticket(s) and ${epicFiles.length} epic(s) to generic roles`,
           pushSkipReason
-            ? `Omitir push de "${LOOMWORK_BRANCH}" (${pushSkipReason})`
-            : `Hacer push de "${LOOMWORK_BRANCH}" a origin`,
+            ? `Skip push of "${LOOMWORK_BRANCH}" (${pushSkipReason})`
+            : `Push "${LOOMWORK_BRANCH}" to origin`,
         ],
         pushSkippedReason: pushSkipReason,
       };
@@ -319,11 +319,11 @@ export const migration0004GenericRoles: BacklogMigration = {
     const pushSkipReason = resolvePushSkipReason(ctx, hasOrigin);
 
     const plan: string[] = [
-      `Actualizar ${LOOMWORK_CONFIG_FILE} de schemaVersion 3 a ${CURRENT_SCHEMA_VERSION} (eliminar fields.agents y usar owner/orchestrator/worker/system)`,
+      `Update ${LOOMWORK_CONFIG_FILE} from schemaVersion 3 to ${CURRENT_SCHEMA_VERSION} (remove fields.agents and use owner/orchestrator/worker/system)`,
       `Migrate ${fileChanges.length} ticket and epic file(s) to role/owner/orchestrator/system/worker:<tier>`,
       pushSkipReason
-        ? `Omitir push de "${LOOMWORK_BRANCH}" (${pushSkipReason})`
-        : `Hacer push de "${LOOMWORK_BRANCH}" a origin`,
+        ? `Skip push of "${LOOMWORK_BRANCH}" (${pushSkipReason})`
+        : `Push "${LOOMWORK_BRANCH}" to origin`,
     ];
 
     if (ctx.dryRun) {

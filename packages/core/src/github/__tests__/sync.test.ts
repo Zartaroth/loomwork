@@ -80,8 +80,8 @@ const AGY_ACTOR: ActorContext = {
   reason: 'test',
 };
 
-describe('Sincronización GitHub Projects con doble de GitHubPort', () => {
-  it('sync --init es idempotente y crea Project v2, campos, etiquetas y milestones guardando ids en backlog.yaml', async () => {
+describe('GitHub Projects sync with a GitHubPort double', () => {
+  it('sync --init is idempotent and creates the Project v2, fields, labels and milestones, storing ids in backlog.yaml', async () => {
     const { service } = await createInitializedRepo();
     const fakeGh = new FakeGitHubPort();
 
@@ -136,7 +136,7 @@ describe('Sincronización GitHub Projects con doble de GitHubPort', () => {
     expect(fakeGh.writeCallCount).toBe(0);
   });
 
-  it('traduce ticket → issue, etiquetas, milestone y campos, omite propuestas y es idempotente', async () => {
+  it('maps ticket → issue, labels, milestone and fields, skips proposals and is idempotent', async () => {
     const { service } = await createInitializedRepo();
     const fakeGh = new FakeGitHubPort();
     await runGithubSyncInit(service, fakeGh);
@@ -242,7 +242,7 @@ describe('Sincronización GitHub Projects con doble de GitHubPort', () => {
     expect((await service.check()).ok).toBe(true);
   });
 
-  it('cierra issues en descartado/hecho (not_planned/completed) y los reabre si vuelven atrás', async () => {
+  it('closes issues in discarded/done (not_planned/completed) and reopens them if they go back', async () => {
     const { service } = await createInitializedRepo();
     const fakeGh = new FakeGitHubPort();
     await runGithubSyncInit(service, fakeGh);
@@ -273,7 +273,7 @@ describe('Sincronización GitHub Projects con doble de GitHubPort', () => {
     expect(issueReopened?.stateReason).toBe('reopened');
   });
 
-  it('transiciona PR fusionado en in-review a done con actor sistema y avisa sin mover si está en in-progress', async () => {
+  it('moves a merged PR in in-review to done with the system actor and warns without moving if it is in in-progress', async () => {
     const { service } = await createInitializedRepo();
     const fakeGh = new FakeGitHubPort();
     await runGithubSyncInit(service, fakeGh);
@@ -346,7 +346,7 @@ describe('Sincronización GitHub Projects con doble de GitHubPort', () => {
     expect((await service.check()).ok).toBe(true);
   });
 
-  it('--dry-run planifica todas las acciones sin escribir ni en GitHub ni en el repositorio', async () => {
+  it('--dry-run plans all actions without writing to GitHub or the repository', async () => {
     const { mainDir, service } = await createInitializedRepo();
     const fakeGh = new FakeGitHubPort();
 
@@ -400,7 +400,7 @@ describe('Sincronización GitHub Projects con doble de GitHubPort', () => {
     expect(await git(path.join(mainDir, '.loomwork'), ['rev-parse', 'HEAD'])).toBe(headAfterInit);
   });
 
-  it('sync --init añade opciones de roles nuevos y sync elimina etiquetas agente:* obsoletas', async () => {
+  it('sync --init adds options for new roles and sync removes obsolete agente:* labels', async () => {
     const { mainDir, service } = await createInitializedRepo();
     const fakeGh = new FakeGitHubPort();
     await runGithubSyncInit(service, fakeGh);

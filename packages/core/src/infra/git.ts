@@ -14,7 +14,7 @@ const COMMIT_PREFIX = 'chore(backlog): ';
 const PUSH_PENDING_FILE = '.push-pending';
 
 /**
- * Formatea un mensaje de commit compatible con `commitlint.config.cjs` (`chore(backlog): ...`, <= 100 chars).
+ * Formats a commit message compatible with `commitlint.config.cjs` (`chore(backlog): ...`, <= 100 chars).
  */
 export function formatBacklogCommitMessage(summary: string): string {
   const singleLine = summary.replace(/\s+/g, ' ').trim();
@@ -27,7 +27,7 @@ export function formatBacklogCommitMessage(summary: string): string {
 }
 
 /**
- * Indica si `relPath` existe en `HEAD` del repositorio del backlog.
+ * Tells whether `relPath` exists in `HEAD` of the backlog repository.
  */
 export async function isPathInHead(backlogDir: string, relPath: string): Promise<boolean> {
   try {
@@ -39,7 +39,7 @@ export async function isPathInHead(backlogDir: string, relPath: string): Promise
 }
 
 /**
- * Retira `paths` del índice, dejándolos como en `HEAD` (no toca el árbol de trabajo).
+ * Removes `paths` from the index, leaving them as in `HEAD` (does not touch the working tree).
  */
 export async function unstagePaths(backlogDir: string, paths: readonly string[]): Promise<void> {
   if (paths.length === 0) {
@@ -99,7 +99,7 @@ async function hasOriginRemote(cwd: string): Promise<boolean> {
 }
 
 /**
- * Adaptador git real sobre la rama huérfana `loomwork` y su worktree `.loomwork/`.
+ * Real git adapter over the `loomwork` orphan branch and its `.loomwork/` worktree.
  */
 export class CliGitAdapter implements GitPort {
   private readonly env: NodeJS.ProcessEnv;
@@ -120,7 +120,7 @@ export class CliGitAdapter implements GitPort {
       if (path.resolve(existing.path) !== path.resolve(backlogDir)) {
         throw new BacklogError(
           'GIT_ERROR',
-          `La rama "${LOOMWORK_BRANCH}" ya tiene un worktree registrado en "${existing.path}" en lugar de "${backlogDir}".`,
+          `The branch "${LOOMWORK_BRANCH}" already has a worktree registered at "${existing.path}" instead of "${backlogDir}".`,
         );
       }
       if (existsSync(backlogDir)) {

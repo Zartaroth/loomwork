@@ -77,14 +77,14 @@ function makeValidTicket(): Ticket {
   };
 }
 
-describe('Esquema Zod de tickets y backlog.yaml', () => {
-  it('valida un frontmatter completo conforme a §2.2', () => {
+describe('Zod schema of tickets and backlog.yaml', () => {
+  it('validates a full frontmatter conforming to §2.2', () => {
     const ticket = makeValidTicket();
     const res = TicketFrontmatterSchema.safeParse(ticket.frontmatter);
     expect(res.success).toBe(true);
   });
 
-  it('rechaza identificadores sin formato <PREFIJO>-NNNN, fases negativas y el tipo "falta"', () => {
+  it('rejects ids without the <PREFIX>-NNNN format, negative phases and the type "falta"', () => {
     const base = makeValidTicket().frontmatter;
     expect(TicketFrontmatterSchema.safeParse({ ...base, id: 'FIV-7' }).success).toBe(false);
     // Que la fase exista en el backlog lo comprueba `check` contra su configuración, no el esquema.
@@ -94,7 +94,7 @@ describe('Esquema Zod de tickets y backlog.yaml', () => {
     expect(TicketFrontmatterSchema.safeParse({ ...base, history: [] }).success).toBe(false);
   });
 
-  it('valida la configuración por defecto de backlog.yaml', () => {
+  it('validates the default backlog.yaml configuration', () => {
     expect(BacklogConfigSchema.safeParse(DEFAULT_BACKLOG_CONFIG).success).toBe(true);
     const serialized = serializeBacklogConfig(DEFAULT_BACKLOG_CONFIG);
     const reparsed = parseBacklogConfig(serialized);
@@ -103,7 +103,7 @@ describe('Esquema Zod de tickets y backlog.yaml', () => {
 });
 
 describe('Codec estable YAML + Markdown', () => {
-  it('serializa de forma determinista con idéntico resultado tras parsear y reserializar', () => {
+  it('serializes deterministically, with identical output after parsing and re-serializing', () => {
     const ticket = makeValidTicket();
     const first = serializeTicket(ticket);
     const parsed = parseTicket(first);
@@ -112,7 +112,7 @@ describe('Codec estable YAML + Markdown', () => {
     expect(parsed).toEqual(ticket);
   });
 
-  it('mantiene un orden fijo de claves independientemente del orden de entrada en YAML', () => {
+  it('keeps a fixed key order regardless of the input order in YAML', () => {
     const scrambled = `---
 comments: []
 status: backlog
@@ -170,7 +170,7 @@ Cuerpo con CRLF\r\n\r\n`;
     expect(serialized).not.toContain('\r\n');
   });
 
-  it('lanza BacklogError si falta el frontmatter YAML', () => {
+  it('throws BacklogError if the YAML frontmatter is missing', () => {
     expect(() => parseTicket('# Solo markdown', 'FIV-0002.md')).toThrowError(BacklogError);
   });
 });

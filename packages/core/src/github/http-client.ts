@@ -18,7 +18,7 @@ export interface GitHubHttpClientOptions {
 }
 
 /**
- * Obtiene el token de GitHub mediante `gh auth token` sin persistirlo en disco ni exponerlo.
+ * Gets the GitHub token through `gh auth token` without persisting or exposing it.
  */
 export async function resolveGhAuthToken(): Promise<string> {
   try {
@@ -40,13 +40,13 @@ export async function resolveGhAuthToken(): Promise<string> {
 
 function formatScopeHint(message: string): string {
   if (/scope|permission|insufficient|forbidden|resource not accessible/i.test(message)) {
-    return `${message} (si falta el permiso de Projects, ejecuta: gh auth refresh -s project)`;
+    return `${message} (if the Projects permission is missing, run: gh auth refresh -s project)`;
   }
   return message;
 }
 
 /**
- * Cliente HTTP ligero sobre `fetch` para la API REST y GraphQL de GitHub.
+ * Lightweight HTTP client over `fetch` for the GitHub REST and GraphQL API.
  */
 export class GitHubHttpClient {
   private readonly tokenProvider: () => Promise<string>;
@@ -109,7 +109,7 @@ export class GitHubHttpClient {
           : `HTTP ${response.status}`;
       throw new BacklogError(
         'GITHUB_ERROR',
-        `Error de GitHub REST (${method} ${pathname}): ${formatScopeHint(apiMessage)}`,
+        `GitHub REST error (${method} ${pathname}): ${formatScopeHint(apiMessage)}`,
       );
     }
 
@@ -163,15 +163,12 @@ export class GitHubHttpClient {
 
     if (!response.ok) {
       const detail = parsed?.errors?.[0]?.message ?? `HTTP ${response.status}`;
-      throw new BacklogError('GITHUB_ERROR', `Error de GitHub GraphQL: ${formatScopeHint(detail)}`);
+      throw new BacklogError('GITHUB_ERROR', `GitHub GraphQL error: ${formatScopeHint(detail)}`);
     }
 
     if (parsed?.errors && parsed.errors.length > 0) {
       const messages = parsed.errors.map((e) => e.message ?? e.type ?? 'Error GraphQL').join('; ');
-      throw new BacklogError(
-        'GITHUB_ERROR',
-        `Error de GitHub GraphQL: ${formatScopeHint(messages)}`,
-      );
+      throw new BacklogError('GITHUB_ERROR', `GitHub GraphQL error: ${formatScopeHint(messages)}`);
     }
 
     if (!parsed?.data) {

@@ -31,8 +31,8 @@ export const REQUIRED_GITIGNORE_ENTRIES = [
 export const GITIGNORE_RELATIVE_PATH = '.gitignore';
 
 /**
- * Asegura que todas las entradas indicadas están presentes en `.loomwork/.gitignore`.
- * Devuelve `true` si creó o modificó el fichero.
+ * Ensures that all the given entries are present in `.loomwork/.gitignore`.
+ * Returns `true` if it created or modified the file.
  */
 export async function ensureGitignoreEntries(
   backlogDir: string,
@@ -70,7 +70,7 @@ export function ticketAbsolutePath(backlogDir: string, id: TicketId): string {
 }
 
 /**
- * Lee y valida `.loomwork/loomwork.yaml`.
+ * Reads and validates `.loomwork/loomwork.yaml`.
  */
 export async function readBacklogConfig(backlogDir: string): Promise<BacklogConfig> {
   const filePath = path.join(backlogDir, CONFIG_FILE);
@@ -92,7 +92,7 @@ export async function readBacklogConfig(backlogDir: string): Promise<BacklogConf
       }
       throw new BacklogError(
         'NOT_INITIALIZED',
-        `No existe "${filePath}". Ejecuta "pnpm lw init" primero.`,
+        `"${filePath}" does not exist. Run "pnpm lw init" first.`,
       );
     }
     throw error;
@@ -100,7 +100,7 @@ export async function readBacklogConfig(backlogDir: string): Promise<BacklogConf
 }
 
 /**
- * Escribe `.backlog/backlog.yaml` con orden estable.
+ * Writes `.backlog/backlog.yaml` with a stable order.
  */
 export async function writeBacklogConfig(backlogDir: string, config: BacklogConfig): Promise<void> {
   const filePath = path.join(backlogDir, CONFIG_FILE);
@@ -108,7 +108,7 @@ export async function writeBacklogConfig(backlogDir: string, config: BacklogConf
 }
 
 /**
- * Lee un ticket individual por su identificador `<PREFIJO>-NNNN`.
+ * Reads a single ticket by its `<PREFIX>-NNNN` identifier.
  */
 export async function readTicket(backlogDir: string, id: TicketId): Promise<Ticket> {
   if (!TICKET_ID_REGEX.test(id)) {
@@ -127,14 +127,14 @@ export async function readTicket(backlogDir: string, id: TicketId): Promise<Tick
     }
     const code = (error as NodeJS.ErrnoException).code;
     if (code === 'ENOENT') {
-      throw new BacklogError('TICKET_NOT_FOUND', `No existe el ticket ${id} en el backlog.`);
+      throw new BacklogError('TICKET_NOT_FOUND', `Ticket ${id} does not exist in the backlog.`);
     }
     throw error;
   }
 }
 
 /**
- * Escribe un ticket en `.backlog/tickets/<PREFIJO>-NNNN.md`.
+ * Writes a ticket to `.backlog/tickets/<PREFIX>-NNNN.md`.
  */
 export async function writeTicket(backlogDir: string, ticket: Ticket): Promise<void> {
   const ticketsDir = path.join(backlogDir, TICKETS_DIR);
@@ -150,7 +150,7 @@ export interface RawTicketEntry {
 }
 
 /**
- * Lista todos los ficheros `.md` dentro de `.backlog/tickets/` ordenados por nombre.
+ * Lists all `.md` files inside `.backlog/tickets/` sorted by name.
  */
 export async function listTicketFiles(backlogDir: string): Promise<RawTicketEntry[]> {
   const ticketsDir = path.join(backlogDir, TICKETS_DIR);
@@ -174,7 +174,7 @@ export async function listTicketFiles(backlogDir: string): Promise<RawTicketEntr
 }
 
 /**
- * Lee y valida todos los tickets del backlog.
+ * Reads and validates all the tickets of the backlog.
  */
 export async function readAllTickets(backlogDir: string): Promise<Ticket[]> {
   const entries = await listTicketFiles(backlogDir);
@@ -182,8 +182,8 @@ export async function readAllTickets(backlogDir: string): Promise<Ticket[]> {
 }
 
 /**
- * Inicializa los ficheros base faltantes dentro de `.backlog/`.
- * Devuelve la lista de rutas relativas que se crearon en esta llamada.
+ * Initializes the missing base files inside `.backlog/`.
+ * Returns the list of relative paths created by this call.
  */
 export async function ensureBaseFiles(
   backlogDir: string,

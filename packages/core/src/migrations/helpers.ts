@@ -70,7 +70,7 @@ export async function isTrackedInGit(cwd: string, relativePath: string): Promise
 }
 
 /**
- * Construye un diff legible entre dos ficheros YAML de configuración.
+ * Builds a readable diff between two YAML configuration files.
  */
 export function buildConfigDiff(
   beforeLabel: string,

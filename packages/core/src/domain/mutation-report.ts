@@ -71,7 +71,7 @@ export function parseStrykerReport(rawJson: string): StrykerReport {
 }
 
 /**
- * Agrupa mutantes con estado `Survived` por fichero y filtra por `minSurvivors`.
+ * Groups mutants with status `Survived` by file and filters by `minSurvivors`.
  */
 export function summarizeSurvivingMutants(
   report: StrykerReport,

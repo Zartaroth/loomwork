@@ -67,8 +67,8 @@ export function updateFenceState(
 }
 
 /**
- * Inspecciona el cuerpo Markdown de un ticket y extrae sus cuatro secciones canónicas.
- * Cualquier texto previo al primer encabezado canónico pertenece a `spec`.
+ * Inspects the Markdown body of a ticket and extracts its four canonical sections.
+ * Any text before the first canonical heading belongs to `spec`.
  */
 export function inspectTicketSections(rawBody: string): SectionInspection {
   const normalized = rawBody.replace(/\r\n/g, '\n');
@@ -162,14 +162,14 @@ export function inspectTicketSections(rawBody: string): SectionInspection {
 }
 
 /**
- * Parsea el cuerpo Markdown de un ticket en sus cuatro secciones (`spec`, `plan`, `log`, `report`).
+ * Parses the Markdown body of a ticket into its four sections (`spec`, `plan`, `log`, `report`).
  */
 export function parseTicketSections(rawBody: string): TicketSections {
   return inspectTicketSections(rawBody).sections;
 }
 
 /**
- * Serializa las cuatro secciones en el orden canónico `## Spec`, `## Plan`, `## Log`, `## Report`.
+ * Serializes the four sections in the canonical order `## Spec`, `## Plan`, `## Log`, `## Report`.
  */
 export function serializeTicketSections(sections: TicketSections): string {
   const blocks = TICKET_SECTION_NAMES.map((name) => {
@@ -181,8 +181,8 @@ export function serializeTicketSections(sections: TicketSections): string {
 }
 
 /**
- * Si el contenido pasado para una sección empieza con su propio encabezado canónico (`## Spec`, etc.)
- * y no introduce otras secciones canónicas, retira ese encabezado redundante.
+ * If the content passed for a section starts with its own canonical heading (`## Spec`, etc.)
+ * and does not introduce other canonical sections, removes that redundant heading.
  */
 export function unwrapLeadingSectionHeading(content: string, section: TicketSectionName): string {
   const normalized = normalizeContent(content);
@@ -330,7 +330,7 @@ export function setPlanTaskState(planMarkdown: string, taskId: string, done: boo
 }
 
 /**
- * Formatea una entrada de `## Log`: `- <ISO timestamp> · <actor> · <text>`.
+ * Formats a `## Log` entry: `- <ISO timestamp> · <actor> · <text>`.
  */
 export function formatLogEntry(
   timestamp: string,
@@ -348,7 +348,7 @@ export function formatLogEntry(
 }
 
 /**
- * Añade una entrada al final de la sección `## Log`.
+ * Appends an entry at the end of the `## Log` section.
  */
 export function appendLogEntry(
   logMarkdown: string,
@@ -367,7 +367,7 @@ export interface LogParseResult {
 }
 
 /**
- * Parsea y valida el formato `- <ISO timestamp> · <actor> · <text>` de `## Log`.
+ * Parses and validates the `- <ISO timestamp> · <actor> · <text>` format of `## Log`.
  */
 export function parseLogEntries(logMarkdown: string): LogParseResult {
   const lines = logMarkdown.replace(/\r\n/g, '\n').split('\n');

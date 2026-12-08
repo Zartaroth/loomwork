@@ -25,7 +25,7 @@ export interface OrcaWorkerDetail {
 }
 
 /**
- * Puerto para consultar trabajadores activos en Orca sin acoplarse al binario.
+ * Port to query active workers in Orca without coupling to the binary.
  */
 export interface OrcaCliPort {
   isAvailable(): boolean;
@@ -112,7 +112,7 @@ export function extractWorktreePath(value: string | null | undefined): string | 
 }
 
 /**
- * Extrae los datos de sesión, terminal, worktree y modelo de `worker-show --full`.
+ * Extracts the session, terminal, worktree and model data from `worker-show --full`.
  */
 export function parseWorkerShowResponse(
   raw: RawWorkerShowResponse,
@@ -170,7 +170,7 @@ export function parseWorkerShowResponse(
 }
 
 /**
- * Adaptador real que invoca el binario indicado por `$ORCA_CLI_COMMAND`.
+ * Real adapter that invokes the binary given by `$ORCA_CLI_COMMAND`.
  */
 export class CliOrcaAdapter implements OrcaCliPort {
   private readonly cliCommand: string | null;

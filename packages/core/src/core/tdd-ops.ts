@@ -158,7 +158,7 @@ export async function ensureRunsGitignored(
     await commitAndPush(
       backlogDir,
       [GITIGNORE_RELATIVE_PATH],
-      `asegurar runs/ en .gitignore [${actorName}]`,
+      `ensure runs/ in .gitignore [${actorName}]`,
     );
   }
 }
@@ -270,7 +270,7 @@ export async function executeUnlockTestTicket(
 }
 
 /**
- * Comprueba la puerta TDD antes de pasar a `in-review` (§9.3).
+ * Checks the TDD gate before moving to `in-review` (§9.3).
  */
 export async function assertTddReviewGate(
   ticket: Ticket,
@@ -292,7 +292,7 @@ export async function assertTddReviewGate(
   }
 
   if (!tdd?.red) {
-    // policy === 'optional' sin red commit: permitido.
+    // policy === 'optional' without a red commit: allowed.
     return;
   }
 

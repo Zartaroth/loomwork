@@ -76,8 +76,8 @@ function makeTicketStub(
   };
 }
 
-describe('Asignación de identificadores y bloqueo concurrente', () => {
-  it('asigna identificadores secuenciales FIV-0001, FIV-0002… dentro del bloqueo', async () => {
+describe('Identifier allocation and concurrent locking', () => {
+  it('assigns sequential identifiers FIV-0001, FIV-0002… inside the lock', async () => {
     const dir = await makeTempDir();
     await fs.writeFile(path.join(dir, 'next-id'), '1\n', 'utf8');
 
@@ -92,7 +92,7 @@ describe('Asignación de identificadores y bloqueo concurrente', () => {
     expect(nextContent.trim()).toBe('4');
   });
 
-  it('serializa dos escrituras concurrentes sin pérdida de actualizaciones', async () => {
+  it('serializes two concurrent writes without losing updates', async () => {
     const dir = await makeTempDir();
     const counterPath = path.join(dir, 'counter.txt');
     await fs.writeFile(counterPath, '0', 'utf8');
@@ -108,7 +108,7 @@ describe('Asignación de identificadores y bloqueo concurrente', () => {
     expect(await fs.readFile(counterPath, 'utf8')).toBe('3');
   });
 
-  it('recupera bloqueos huérfanos caducados y falla con LOCK_TIMEOUT si el bloqueo sigue vigente', async () => {
+  it('recovers expired orphaned locks and fails with LOCK_TIMEOUT if the lock is still valid', async () => {
     const dir = await makeTempDir();
     const lockPath = path.join(dir, '.lock');
     await fs.writeFile(
@@ -149,8 +149,8 @@ describe('Asignación de identificadores y bloqueo concurrente', () => {
   });
 });
 
-describe('Resolución del actor Orca (OrcaActorResolver)', () => {
-  it('deduce owner cuando no hay variables de sesión Orca ni worktree enlazado', async () => {
+describe('Orca actor resolution (OrcaActorResolver)', () => {
+  it('infers owner when there are no Orca session variables and no linked worktree', async () => {
     const resolver = new OrcaActorResolver({ env: {}, orca: new FakeOrcaCli() });
     const actor = await resolver.resolveActor([]);
     expect(actor.role).toBe('owner');
@@ -158,7 +158,7 @@ describe('Resolución del actor Orca (OrcaActorResolver)', () => {
     expect(actor.rule).toBe('main-checkout');
   });
 
-  it('deduce worker por coincidencia con ORCA_TERMINAL_HANDLE en worker-list', async () => {
+  it('infers worker by matching ORCA_TERMINAL_HANDLE in worker-list', async () => {
     const orca = new FakeOrcaCli([
       {
         dispatchId: 'ctx_abc',
@@ -184,7 +184,7 @@ describe('Resolución del actor Orca (OrcaActorResolver)', () => {
     expect(actor.rule).toBe('orca-worker');
   });
 
-  it('deduce worker por assignee.session o worker-show cuando falta ORCA_TERMINAL_HANDLE', async () => {
+  it('infers worker by assignee.session or worker-show when ORCA_TERMINAL_HANDLE is missing', async () => {
     const orca = new FakeOrcaCli(
       [
         {
@@ -220,7 +220,7 @@ describe('Resolución del actor Orca (OrcaActorResolver)', () => {
     expect(actor.ownedTicketId).toBe('FIV-0001');
   });
 
-  it('deduce orchestrator cuando ORCA_AGENT_SESSION_ID está activo pero no es un worker', async () => {
+  it('infers orchestrator when ORCA_AGENT_SESSION_ID is active but is not a worker', async () => {
     const resolver = new OrcaActorResolver({
       env: { ORCA_AGENT_SESSION_ID: 'sess-coordinator' },
       orca: new FakeOrcaCli([]),
@@ -231,7 +231,7 @@ describe('Resolución del actor Orca (OrcaActorResolver)', () => {
     expect(actor.rule).toBe('orca-session');
   });
 
-  it('deduce owner cuando solo hay un ORCA_TERMINAL_HANDLE de terminal normal sin ORCA_AGENT_SESSION_ID', async () => {
+  it('infers owner when there is only an ORCA_TERMINAL_HANDLE from a normal terminal without ORCA_AGENT_SESSION_ID', async () => {
     const resolver = new OrcaActorResolver({
       env: { ORCA_TERMINAL_HANDLE: 'term_titular_123' },
       orca: new FakeOrcaCli([]),
@@ -243,7 +243,7 @@ describe('Resolución del actor Orca (OrcaActorResolver)', () => {
     expect(actor.rule).toBe('main-checkout');
   });
 
-  it('deduce worker cuando solo hay un ORCA_TERMINAL_HANDLE structworker_ sin ORCA_AGENT_SESSION_ID', async () => {
+  it('infers worker when there is only a structworker_ ORCA_TERMINAL_HANDLE without ORCA_AGENT_SESSION_ID', async () => {
     const resolver = new OrcaActorResolver({
       env: { ORCA_TERMINAL_HANDLE: 'structworker_standalone' },
       orca: new FakeOrcaCli([]),
@@ -254,7 +254,7 @@ describe('Resolución del actor Orca (OrcaActorResolver)', () => {
     expect(actor.rule).toBe('orca-worker');
   });
 
-  it('consulta showWorker(dispatchId) cuando matchedWorker.agent no incluye el modelo', async () => {
+  it('queries showWorker(dispatchId) when matchedWorker.agent does not include the model', async () => {
     const orca = new FakeOrcaCli(
       [
         {
@@ -308,7 +308,7 @@ describe('Resolución del actor Orca (OrcaActorResolver)', () => {
     expect(haikuActor.actor).toBe('worker:runner');
   });
 
-  it('parsea la respuesta real de worker-show --full incluyendo worktree', () => {
+  it('parses the real worker-show --full response, including the worktree', () => {
     const parsed = parseWorkerShowResponse(
       {
         ok: true,

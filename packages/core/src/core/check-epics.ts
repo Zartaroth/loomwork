@@ -61,7 +61,7 @@ function validateEpicHistory(fm: EpicFrontmatter): CheckIssue[] {
       ticketId: null,
       epicId: fm.id,
       code: 'INVALID_EPIC_HISTORY',
-      message: `${fm.id}: la entrada inicial del historial (${first.by} @ ${first.at}) no coincide con created (${fm.created.by} @ ${fm.created.at}).`,
+      message: `${fm.id}: the initial history entry (${first.by} @ ${first.at}) does not match created (${fm.created.by} @ ${fm.created.at}).`,
     });
   }
 

@@ -58,7 +58,7 @@ export function parseEpic(rawContent: string, sourceLabel = 'epic'): Epic {
   if (!match) {
     throw new BacklogError(
       'INVALID_EPIC',
-      `El fichero ${sourceLabel} no contiene un frontmatter YAML delimitado por "---".`,
+      `The file ${sourceLabel} does not contain a YAML frontmatter delimited by "---".`,
     );
   }
 

@@ -16,20 +16,20 @@ import {
 } from '../infra/storage-constants.ts';
 
 /**
- * Opciones de `init`. Todo lo que falte se rellena con valores neutros.
+ * Options for `init`. Anything missing is filled with neutral defaults.
  */
 export interface BacklogInitOptions {
-  /** Nombre del proyecto; por defecto, el nombre de la carpeta del repositorio. */
+  /** Project name; defaults to the repository folder name. */
   name?: string;
-  /** Prefijo de los ids de ticket (`^[A-Z][A-Z0-9]{1,9}$`); por defecto, derivado del nombre. */
+  /** Ticket id prefix (`^[A-Z][A-Z0-9]{1,9}$`); defaults to a value derived from the name. */
   prefix?: string;
-  /** Etiqueta de idioma BCP 47 (por defecto `en`). */
+  /** BCP 47 language tag (default `en`). */
   language?: string;
-  /** Áreas permitidas (kebab-case); por defecto `core, docs, repo`. */
+  /** Allowed areas (kebab-case); default `core, docs, repo`. */
   areas?: readonly string[];
-  /** Fases; por defecto una sola, `0 · Backlog`. */
+  /** Phases; by default only one, `0 · Backlog`. */
   phases?: readonly PhaseConfig[];
-  /** Roster de herramientas/modelos por rol; por defecto todos en `manual`. */
+  /** Tool/model roster per role; by default all set to `manual`. */
   roster?: RosterConfig;
 }
 
@@ -51,13 +51,13 @@ function cloneRoster(roster: RosterConfig): RosterConfig {
 export const DEFAULT_AREAS: readonly string[] = ['core', 'docs', 'repo'];
 
 export const DEFAULT_PHASES: readonly PhaseConfig[] = [
-  { id: 0, name: 'Backlog', description: 'Trabajo pendiente de planificar.' },
+  { id: 0, name: 'Backlog', description: 'Work waiting to be planned.' },
 ];
 
 /**
- * Deriva un prefijo de ticket del nombre del proyecto: iniciales de sus palabras
- * (`fivold-platform` → `FP`); si es una sola palabra, su inicial más la de su segunda mitad
- * (`loomwork` → `LW`). Es una sugerencia: `--prefix` la sustituye.
+ * Derives a ticket prefix from the project name: the initials of its words
+ * (`fivold-platform` → `FP`); for a single word, its first letter plus the one from its second half
+ * (`loomwork` → `LW`). It is a suggestion: `--prefix` replaces it.
  */
 export function deriveTicketPrefix(name: string): string {
   const words = name
@@ -81,7 +81,7 @@ export function deriveTicketPrefix(name: string): string {
 }
 
 /**
- * Construye la configuración que escribe `init`, validada con el esquema de `loomwork.yaml` v2.
+ * Builds the configuration that `init` writes, validated against the `loomwork.yaml` v2 schema.
  */
 export function buildBacklogConfig(options: BacklogInitOptions = {}): BacklogConfig {
   const name = options.name?.trim() || 'backlog';
@@ -132,7 +132,7 @@ export function buildBacklogConfig(options: BacklogInitOptions = {}): BacklogCon
 }
 
 /**
- * README escrito en la raíz de la rama huérfana `loomwork`.
+ * README written at the root of the `loomwork` orphan branch.
  */
 export const DEFAULT_BACKLOG_README = `# Branch \`${LOOMWORK_BRANCH}\` — do not edit by hand
 

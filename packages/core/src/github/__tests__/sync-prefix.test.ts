@@ -45,8 +45,8 @@ function issue(number: number, title: string): GitHubIssue {
   };
 }
 
-describe('Adopción de issues por prefijo configurado', () => {
-  it('indexa [LW-0001] cuando el prefijo es LW y ignora el de otros prefijos', () => {
+describe('Issue adoption by configured prefix', () => {
+  it('indexes [LW-0001] when the prefix is LW and ignores other prefixes', () => {
     const map = indexIssuesByTicketId(
       [issue(5, '[LW-0001] Algo'), issue(6, '[FIV-0002] Ajeno'), issue(7, 'sin id')],
       'LW',
@@ -56,8 +56,8 @@ describe('Adopción de issues por prefijo configurado', () => {
   });
 });
 
-describe('Sync completo con prefijo LW', () => {
-  it('adopta un issue [LW-0001] existente en lugar de crear uno nuevo', async () => {
+describe('Full sync with prefix LW', () => {
+  it('adopts an existing [LW-0001] issue instead of creating a new one', async () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), 'backlog-gh-lw-'));
     tempDirs.push(root);
     const dir = path.join(root, 'loomwork');

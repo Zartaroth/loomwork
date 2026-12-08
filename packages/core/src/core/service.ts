@@ -39,7 +39,7 @@ export { createSystemActorContext } from './github-refs.ts';
 export type BacklogServiceOptions = st.BacklogServiceOptions;
 
 /**
- * Núcleo único de lectura y escritura sobre el backlog de tickets (`@loomwork/core`).
+ * Single read and write core over the ticket backlog (`@loomwork/core`).
  */
 export class BacklogService {
   private readonly options: st.BacklogServiceOptions;

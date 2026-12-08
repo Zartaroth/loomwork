@@ -148,8 +148,8 @@ async function runSingleSyncPass(
         kind: 'create-issue',
         summary:
           desired.state === 'closed'
-            ? `Crear issue "${desired.title}" y cerrarlo (${desired.stateReason ?? 'closed'})`
-            : `Crear issue "${desired.title}"`,
+            ? `Create issue "${desired.title}" and close it (${desired.stateReason ?? 'closed'})`
+            : `Create issue "${desired.title}"`,
         ...(existingIssue ? { issueNumber: existingIssue.number } : {}),
       });
     } else {
@@ -248,7 +248,7 @@ async function runSingleSyncPass(
         actions.push({
           ticketId: fm.id,
           kind: 'update-project-fields',
-          summary: `Actualizar campos del Project (${fieldUpdates.map((u) => `${u.fieldName}=${u.displayValue}`).join(', ')})`,
+          summary: `Update Project fields (${fieldUpdates.map((u) => `${u.fieldName}=${u.displayValue}`).join(', ')})`,
           ...(existingIssue ? { issueNumber: existingIssue.number } : {}),
           ...(itemId ? { itemId } : {}),
         });
@@ -297,7 +297,7 @@ async function runSingleSyncPass(
   let commitSha: string | null = null;
   if (!dryRun && pendingRefUpdates.length > 0) {
     const saved = await service
-      .asActor(createSystemActorContext('Guardar referencias de GitHub en tickets'))
+      .asActor(createSystemActorContext('Save GitHub references in tickets'))
       .saveTicketGithubRefs(pendingRefUpdates);
     savedTicketRefs.push(...saved.updatedIds);
     commitSha = saved.commitSha;
@@ -341,7 +341,7 @@ async function runSingleSyncPass(
 
 /**
  * Runs the scoped sync between the local backlog and GitHub Projects.
- * En modo real adquiere `.backlog/.sync.lock` y coalescea peticiones concurrentes vía `.sync-requested`.
+ * In real mode it acquires `.backlog/.sync.lock` and coalesces concurrent requests via `.sync-requested`.
  */
 export async function runGithubSync(
   service: BacklogService,

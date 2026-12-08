@@ -67,8 +67,8 @@ function normalizeKnownHistoryEntry<T extends KnownHistoryEntry | LegacyHistoryE
 }
 
 /**
- * Las entradas con una acción desconocida (escritas por un Loomwork más nuevo)
- * se copian tal cual, con sus campos extra y su orden de claves (LW-0030).
+ * Entries with an unknown action (written by a newer Loomwork)
+ * are copied as they are, with their extra fields and key order (LW-0030).
  */
 function normalizeHistoryEntry(entry: HistoryEntry): HistoryEntry {
   return isForeignHistoryEntry(entry) ? structuredClone(entry) : normalizeKnownHistoryEntry(entry);
@@ -120,8 +120,8 @@ function canonicalizeTdd(tdd: TicketTdd): TicketTdd {
 }
 
 /**
- * Reconstruye el objeto del frontmatter con un orden de claves fijo (§4.2)
- * para garantizar serialización determinista y diffs limpios.
+ * Rebuilds the frontmatter object with a fixed key order (§4.2)
+ * to guarantee deterministic serialization and clean diffs.
  */
 export function canonicalizeFrontmatter(fm: TicketFrontmatter): TicketFrontmatter {
   return {
@@ -149,7 +149,7 @@ export function canonicalizeFrontmatter(fm: TicketFrontmatter): TicketFrontmatte
 }
 
 /**
- * Reconstruye un frontmatter v1–v3 (`agent` y actores heredados) para migraciones.
+ * Rebuilds a v1–v3 frontmatter (`agent` and legacy actors) for migrations.
  */
 export function canonicalizeLegacyFrontmatter(fm: TicketFrontmatterV3): TicketFrontmatterV3 {
   return {
@@ -175,7 +175,7 @@ export function canonicalizeLegacyFrontmatter(fm: TicketFrontmatterV3): TicketFr
 }
 
 /**
- * Normaliza el cuerpo Markdown a saltos LF y una sola nueva línea final.
+ * Normalizes the Markdown body to LF line breaks and a single final newline.
  */
 export function normalizeMarkdownBody(body: string): string {
   const lf = body.replace(/\r\n/g, '\n').replace(/^\n+/, '').replace(/\s+$/, '');
@@ -183,7 +183,7 @@ export function normalizeMarkdownBody(body: string): string {
 }
 
 /**
- * Parsea y valida un fichero de ticket (frontmatter YAML + cuerpo Markdown).
+ * Parses and validates a ticket file (YAML frontmatter + Markdown body).
  */
 export function parseTicket(rawContent: string, sourceLabel = 'ticket'): Ticket {
   const normalized = rawContent.replace(/\r\n/g, '\n');
@@ -191,7 +191,7 @@ export function parseTicket(rawContent: string, sourceLabel = 'ticket'): Ticket 
   if (!match) {
     throw new BacklogError(
       'INVALID_TICKET',
-      `El fichero ${sourceLabel} no contiene un frontmatter YAML delimitado por "---".`,
+      `The file ${sourceLabel} does not contain a YAML frontmatter delimited by "---".`,
     );
   }
 
@@ -228,7 +228,7 @@ export function parseTicket(rawContent: string, sourceLabel = 'ticket'): Ticket 
 export type SerializableTicket = Omit<Ticket, 'sections'> & { sections?: TicketSections };
 
 /**
- * Serializa un ticket de forma estable y determinista.
+ * Serializes a ticket in a stable, deterministic way.
  */
 export function serializeTicket(ticket: SerializableTicket): string {
   const canonical = canonicalizeFrontmatter(ticket.frontmatter);
@@ -290,8 +290,8 @@ function normalizeRoster(roster: RosterConfig): RosterConfig {
 }
 
 /**
- * Parsea y valida `.loomwork/loomwork.yaml` (esquema v2).
- * Si detecta un `schemaVersion` anterior o una configuración heredada con `version`,
+ * Parses and validates `.loomwork/loomwork.yaml` (schema v2).
+ * If it detects an older `schemaVersion` or a legacy configuration with `version`,
  * lanza `MIGRATION_REQUIRED` indicando ejecutar `migrate`.
  */
 export function parseBacklogConfig(rawYaml: string): BacklogConfig {
@@ -312,7 +312,7 @@ export function parseBacklogConfig(rawYaml: string): BacklogConfig {
     ) {
       throw new BacklogError(
         'MIGRATION_REQUIRED',
-        `El backlog usa schemaVersion ${rec.schemaVersion} (actual: ${CURRENT_SCHEMA_VERSION}). Ejecuta "pnpm lw migrate" para actualizarlo.`,
+        `The backlog uses schemaVersion ${rec.schemaVersion} (current: ${CURRENT_SCHEMA_VERSION}). Run "pnpm lw migrate" to update it.`,
       );
     }
     if (rec.schemaVersion === undefined && typeof rec.version === 'number') {
@@ -337,7 +337,7 @@ export function parseBacklogConfig(rawYaml: string): BacklogConfig {
 export const parseLoomworkConfig = parseBacklogConfig;
 
 /**
- * Parsea y valida un fichero heredado `.backlog/backlog.yaml`.
+ * Parses and validates a legacy `.backlog/backlog.yaml` file.
  */
 export function parseLegacyBacklogConfig(rawYaml: string): LegacyBacklogConfig {
   let parsed: unknown;
@@ -360,7 +360,7 @@ export function parseLegacyBacklogConfig(rawYaml: string): LegacyBacklogConfig {
 }
 
 /**
- * Serializa `loomwork.yaml` (v1, v2, v3 o v4) con orden estable de claves.
+ * Serializes `loomwork.yaml` (v1, v2, v3 or v4) with a stable key order.
  */
 export function serializeBacklogConfig(
   config: BacklogConfig | BacklogConfigV3 | BacklogConfigV2 | BacklogConfigV1,

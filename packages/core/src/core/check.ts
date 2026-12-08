@@ -76,7 +76,7 @@ function detectDependencyCycles(ticketsById: ReadonlyMap<TicketId, Ticket>): Che
             issues.push({
               ticketId: id,
               code: 'DEPENDENCY_CYCLE',
-              message: `Ciclo de dependencias detectado: ${cycle.join(' → ')}.`,
+              message: `Dependency cycle detected: ${cycle.join(' → ')}.`,
             });
           }
         } else if (!depState && ticketsById.has(depId)) {
@@ -98,9 +98,9 @@ function detectDependencyCycles(ticketsById: ReadonlyMap<TicketId, Ticket>): Che
 }
 
 /**
- * Ejecuta todas las comprobaciones de integridad sobre `.backlog/`:
- * configuración, `next-id`, esquema de cada ticket, dependencias, ciclos,
- * regla `listo` y coherencia completa del historial.
+ * Runs all integrity checks over `.backlog/`:
+ * configuration, `next-id`, schema of each ticket, dependencies, cycles,
+ * the `ready` rule and full consistency of the history.
  */
 export async function runBacklogCheck(backlogDir: string): Promise<CheckResult> {
   const issues: CheckIssue[] = [];

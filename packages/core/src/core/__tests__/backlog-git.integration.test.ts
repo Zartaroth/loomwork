@@ -85,8 +85,8 @@ const TITULAR_ACTOR: ActorContext = {
   reason: 'integration-test',
 };
 
-describe('Integración Git del backlog contra repositorio temporal', () => {
-  it('ejecuta init idempotente, opera desde otro worktree, registra commits y pasa check', async () => {
+describe('Backlog git integration against a temporary repository', () => {
+  it('runs an idempotent init, operates from another worktree, records commits and passes check', async () => {
     const { mainDir } = await createTempGitWorkspace();
 
     const opusSvc = new BacklogService({
@@ -125,7 +125,7 @@ describe('Integración Git del backlog contra repositorio temporal', () => {
       await git(path.join(mainDir, '.loomwork'), ['check-ignore', 'tablero.fivoldboard']),
     ).toBe('tablero.fivoldboard');
 
-    // Creamos un worktree secundario como los de Orca y operamos desde ahí
+    // Create a secondary worktree like Orca does and operate from there
     const childWorktree = path.join(path.dirname(mainDir), 'wt-feature');
     await git(mainDir, ['worktree', 'add', '-b', 'feature/test-wt', childWorktree, 'develop']);
 
@@ -165,7 +165,7 @@ describe('Integración Git del backlog contra repositorio temporal', () => {
     });
     expect(t2.ticket.frontmatter.id).toBe('FIV-0002');
 
-    // FIV-0002 no puede pasar a ready mientras FIV-0001 no esté done
+    // FIV-0002 cannot move to ready while FIV-0001 is not done
     await expect(opusFromChild.move('FIV-0002', 'ready')).rejects.toThrowError(BacklogError);
 
     // Flujo completo de FIV-0001
@@ -188,7 +188,7 @@ describe('Integración Git del backlog contra repositorio temporal', () => {
     await agyFromChild.review('FIV-0001', 1);
     await titularFromChild.move('FIV-0001', 'done');
 
-    // Ahora FIV-0002 sí puede pasar a ready
+    // Now FIV-0002 can move to ready
     await opusFromChild.move('FIV-0002', 'ready');
 
     const check = await opusFromChild.check();
@@ -202,7 +202,7 @@ describe('Integración Git del backlog contra repositorio temporal', () => {
     expect(logOutput).toContain('chore(backlog): initialize backlog branch and configuration');
   });
 
-  it('serializa operaciones concurrentes en git sin perder commits ni colisionar IDs', async () => {
+  it('serializes concurrent git operations without losing commits or colliding IDs', async () => {
     const { mainDir } = await createTempGitWorkspace();
     const svc = new BacklogService({
       cwd: mainDir,
@@ -235,7 +235,7 @@ describe('Integración Git del backlog contra repositorio temporal', () => {
     expect(check.ticketCount).toBe(5);
   });
 
-  it('reintenta en la siguiente operación si un push en segundo plano falló', async () => {
+  it('retries on the next operation if a background push failed', async () => {
     const { bareDir, mainDir } = await createTempGitWorkspace();
     const svc = new BacklogService({
       cwd: mainDir,
@@ -258,7 +258,7 @@ describe('Integración Git del backlog contra repositorio temporal', () => {
     await new Promise((resolve) => setTimeout(resolve, 250));
     expect(existsSync(path.join(mainDir, '.loomwork', '.push-pending'))).toBe(true);
 
-    // Restauramos origin al repo bare temporal y ejecutamos la siguiente operación
+    // Restore origin to the temporary bare repo and run the next operation
     await git(mainDir, ['remote', 'set-url', 'origin', bareDir]);
     const res2 = await svc.create({
       spec: READY_SPEC,

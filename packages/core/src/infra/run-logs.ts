@@ -12,8 +12,8 @@ export interface WrittenRunLog {
 }
 
 /**
- * Escribe el log completo de una ejecución en `.loomwork/runs/<ticket>/<n>.log`
- * asignando el siguiente entero positivo disponible de forma atómica.
+ * Writes the full log of a run to `.loomwork/runs/<ticket>/<n>.log`
+ * atomically assigning the next available positive integer.
  */
 export async function writeTicketRunLog(
   backlogDir: string,

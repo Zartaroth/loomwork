@@ -4,9 +4,9 @@ import { formatWipViolation, summarizeWip } from '../domain/wip.ts';
 import type { CheckIssue } from './check.ts';
 
 /**
- * Avisos (no errores) de la Definition of Ready y del WIP, para no romper backlogs que ya
- * existían antes de LW-0007: un ticket en `ready` que no cumple la DoR y límites WIP superados.
- * Las dependencias sin terminar ya son un error (`UNMET_READY_DEPENDENCY`) y no se repiten.
+ * Warnings (not errors) about the Definition of Ready and WIP, so backlogs that already
+ * existed before LW-0007 are not broken: a ticket in `ready` that does not meet the DoR, and exceeded WIP limits.
+ * Unfinished dependencies are already an error (`UNMET_READY_DEPENDENCY`) and are not repeated.
  */
 export function readinessWarnings(
   ticketsById: ReadonlyMap<TicketId, Ticket>,

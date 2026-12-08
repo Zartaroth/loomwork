@@ -10,7 +10,7 @@ import type { CheckIssue } from './check.ts';
 const FRONTMATTER_BODY_REGEX = /^---\r?\n[\s\S]*?\r?\n---(?:\r?\n([\s\S]*))?$/;
 
 /**
- * Valida la presencia y orden de las cuatro secciones canónicas, los ids del Plan,
+ * Validates the presence and order of the four canonical sections, the Plan ids,
  * the format of Log entries, and warns if a `done` ticket has open tasks.
  */
 export function validateTicketSectionsAndContent(
@@ -28,7 +28,9 @@ export function validateTicketSectionsAndContent(
   if (!inspection.hasAllCanonicalHeadings) {
     const parts: string[] = [];
     if (inspection.missingHeadings.length > 0) {
-      parts.push(`faltan ${inspection.missingHeadings.map((h) => SECTION_HEADINGS[h]).join(', ')}`);
+      parts.push(
+        `missing ${inspection.missingHeadings.map((h) => SECTION_HEADINGS[h]).join(', ')}`,
+      );
     }
     if (inspection.duplicateHeadings.length > 0) {
       parts.push(

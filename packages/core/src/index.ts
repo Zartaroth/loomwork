@@ -191,6 +191,7 @@ export {
   resolveStatusLanguage,
   type SupportedStatusLanguage,
 } from './domain/status-labels.ts';
+export { getFieldLabels, type FieldLabels } from './domain/field-labels.ts';
 export {
   canonicalizeEpicFrontmatter,
   canonicalizeFrontmatter,

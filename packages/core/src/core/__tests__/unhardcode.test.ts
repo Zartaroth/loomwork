@@ -80,14 +80,14 @@ function ticket(id: string, overrides: Partial<TicketFrontmatter> = {}): Seriali
   };
 }
 
-describe('Un backlog con otro prefijo, áreas y fases valida', () => {
+describe('A backlog with another prefix, areas and phases validates', () => {
   const config = buildBacklogConfig({
     name: 'loomwork',
     prefix: 'LW',
     areas: ['core', 'github', 'board-ui'],
   });
 
-  it('acepta tickets LW-NNNN con áreas propias', async () => {
+  it('accepts LW-NNNN tickets with their own areas', async () => {
     const dir = await makeBacklog(
       config,
       [ticket('LW-0001'), ticket('LW-0002', { area: ['github', 'board-ui'], deps: ['LW-0001'] })],
@@ -98,7 +98,7 @@ describe('Un backlog con otro prefijo, áreas y fases valida', () => {
     expect(res.ok).toBe(true);
   });
 
-  it('rechaza ids de otro prefijo nombrando el prefijo configurado', async () => {
+  it('rejects ids of another prefix, naming the configured prefix', async () => {
     const dir = await makeBacklog(config, [ticket('FIV-0001')], 2);
     const res = await runBacklogCheck(dir);
     expect(res.ok).toBe(false);
@@ -107,21 +107,21 @@ describe('Un backlog con otro prefijo, áreas y fases valida', () => {
     expect(msg).toContain('FIV-0001');
   });
 
-  it('rechaza áreas que no están en fields.areas del propio backlog', async () => {
+  it("rejects areas that are not in the backlog's own fields.areas", async () => {
     const dir = await makeBacklog(config, [ticket('LW-0001', { area: ['api'] })], 2);
     const res = await runBacklogCheck(dir);
     expect(res.ok).toBe(false);
     expect(res.issues.map((i) => i.message).join('\n')).toMatch(/api/);
   });
 
-  it('rechaza fases que no existen en la configuración', async () => {
+  it('rejects phases that do not exist in the configuration', async () => {
     const dir = await makeBacklog(config, [ticket('LW-0001', { phase: 3 })], 2);
     const res = await runBacklogCheck(dir);
     expect(res.ok).toBe(false);
     expect(res.issues.map((i) => i.message).join('\n')).toMatch(/phase/i);
   });
 
-  it('acepta fases de cualquier número declaradas en la configuración', async () => {
+  it('accepts phases with any number declared in the configuration', async () => {
     const custom = buildBacklogConfig({
       name: 'x',
       prefix: 'XY',
@@ -136,8 +136,8 @@ describe('Un backlog con otro prefijo, áreas y fases valida', () => {
   });
 });
 
-describe('Validación de la configuración', () => {
-  it('rechaza prefijos fuera de ^[A-Z][A-Z0-9]{1,9}$', () => {
+describe('Configuration validation', () => {
+  it('rejects prefixes outside ^[A-Z][A-Z0-9]{1,9}$', () => {
     for (const prefix of ['fiv', 'F', '1AB', 'ABCDEFGHIJK', 'A-B']) {
       const raw = serializeBacklogConfig({
         ...buildBacklogConfig({ name: 'x', prefix: 'OK', areas: ['core'] }),
@@ -147,7 +147,7 @@ describe('Validación de la configuración', () => {
     }
   });
 
-  it('rechaza áreas vacías o que no son kebab-case en minúsculas', () => {
+  it('rejects empty areas or areas that are not lowercase kebab-case', () => {
     const base = buildBacklogConfig({ name: 'x', prefix: 'OK', areas: ['core'] });
     for (const areas of [[], ['Core'], ['my_area'], ['two words'], ['-x']]) {
       const raw = serializeBacklogConfig({ ...base, fields: { ...base.fields, areas } });
@@ -156,8 +156,8 @@ describe('Validación de la configuración', () => {
   });
 });
 
-describe('Asignador de identificadores', () => {
-  it('usa el prefijo indicado y rellena a 4 dígitos como mínimo', async () => {
+describe('Identifier allocator', () => {
+  it('uses the given prefix and pads to at least 4 digits', async () => {
     const dir = await makeBacklog(
       buildBacklogConfig({ name: 'x', prefix: 'LW', areas: ['core'] }),
       [],
@@ -168,8 +168,8 @@ describe('Asignador de identificadores', () => {
   });
 });
 
-describe('Backlog real de Fivold (fixture)', () => {
-  it('sigue validando tras convertir backlog.yaml a loomwork.yaml y migrar estados, secciones y roles a v4', async () => {
+describe('Real Fivold backlog (fixture)', () => {
+  it('keeps validating after converting backlog.yaml to loomwork.yaml and migrating states, sections and roles to v4', async () => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'backlog-fivold-'));
     tempDirs.push(dir);
     await fs.cp(FIXTURE_DIR, dir, { recursive: true });
@@ -200,8 +200,8 @@ describe('Backlog real de Fivold (fixture)', () => {
   });
 });
 
-describe('Valores por defecto neutros de init', () => {
-  it('deriva el prefijo del nombre', () => {
+describe('Neutral init defaults', () => {
+  it('derives the prefix from the name', () => {
     expect(deriveTicketPrefix('loomwork')).toBe('LW');
     expect(deriveTicketPrefix('fivold-platform')).toBe('FP');
     expect(deriveTicketPrefix('My Cool App')).toBe('MCA');
@@ -209,7 +209,7 @@ describe('Valores por defecto neutros de init', () => {
     expect(deriveTicketPrefix('123')).toMatch(/^[A-Z][A-Z0-9]{1,9}$/);
   });
 
-  it('sin opciones escribe nombre, prefijo derivado, áreas core/docs/repo y una fase 0 · Backlog', () => {
+  it('without options writes the name, derived prefix, areas core/docs/repo and one phase 0 · Backlog', () => {
     const config = buildBacklogConfig({ name: 'loomwork' });
     expect(config.project).toEqual({ name: 'loomwork', ticketPrefix: 'LW', language: 'en' });
     expect(config.fields.areas).toEqual(['core', 'docs', 'repo']);
@@ -217,7 +217,7 @@ describe('Valores por defecto neutros de init', () => {
     expect(config.phases[0]).toMatchObject({ id: 0, name: 'Backlog' });
   });
 
-  it('las opciones sustituyen a los valores por defecto', () => {
+  it('options replace the defaults', () => {
     const config = buildBacklogConfig({
       name: 'loomwork',
       prefix: 'LOOM',
@@ -229,7 +229,7 @@ describe('Valores por defecto neutros de init', () => {
     expect(config.phases).toEqual([{ id: 2, name: 'Dos', description: 'd' }]);
   });
 
-  it('rechaza un prefijo o áreas inválidos', () => {
+  it('rejects an invalid prefix or areas', () => {
     expect(() => buildBacklogConfig({ name: 'x', prefix: 'lw' })).toThrowError(/prefix/i);
     expect(() => buildBacklogConfig({ name: 'x', areas: [] })).toThrowError();
     expect(() => buildBacklogConfig({ name: 'x', areas: ['Bad_Area'] })).toThrowError();

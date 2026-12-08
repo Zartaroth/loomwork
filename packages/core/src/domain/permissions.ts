@@ -21,7 +21,7 @@ import type {
 export { ACTION_PERMISSIONS, type ActionPermissionSpec, type BacklogAction };
 
 /**
- * Mapea el nombre de actor almacenado en YAML (`history[].by`) al rol de autorización.
+ * Maps the actor name stored in YAML (`history[].by`) to the authorization role.
  */
 export function actorNameToRole(actor: ActorName): ActorRole {
   if (actor === 'owner') {
@@ -37,7 +37,7 @@ export function actorNameToRole(actor: ActorName): ActorRole {
 }
 
 /**
- * Comprueba si un worker es el propietario asignado de un ticket.
+ * Checks whether a worker is the assigned owner of a ticket.
  */
 export function isTicketOwnedByActor(ticket: TicketFrontmatter, actor: ActorContext): boolean {
   if (actor.role !== 'worker') {
@@ -74,7 +74,7 @@ export function isTicketOwnedByActor(ticket: TicketFrontmatter, actor: ActorCont
 export type PermissionCheckResult = { allowed: true } | { allowed: false; reason: string };
 
 /**
- * Evalúa si `actor` puede ejecutar `action` sobre `ticket` (cuando la acción aplica a un ticket).
+ * Evaluates whether `actor` can run `action` on `ticket` (when the action applies to a ticket).
  */
 export function canActorPerformAction(
   action: BacklogAction,
@@ -126,18 +126,18 @@ export type TransitionEvaluation =
   | { allowed: false; reason: string; spec?: TransitionSpec };
 
 export interface TransitionEvaluationOptions {
-  /** Mapa de tickets del backlog para verificar dependencias en `ready`/`planning`. */
+  /** Map of backlog tickets to check dependencies in `ready`/`planning`. */
   ticketsById?: ReadonlyMap<TicketId, TicketFrontmatter>;
-  /** Motivo proporcionado para la transición (si se evalúa antes de ejecutar). */
+  /** Reason given for the transition (if evaluated before running it). */
   reason?: string;
-  /** Número de PR proporcionado o ya presente en el ticket. */
+  /** PR number given or already present on the ticket. */
   pr?: number | null;
-  /** Si se deben ignorar comprobaciones de parámetros aún no introducidos (p. ej. modal en plugin). */
+  /** Whether to skip checks of parameters not yet introduced (e.g. a plugin modal). */
   ignoreInputRequirements?: boolean;
 }
 
 /**
- * Evalúa si `actor` puede mover `ticket` al estado `to`, devolviendo el motivo exacto si se rechaza.
+ * Evaluates whether `actor` can move `ticket` to status `to`, returning the exact reason if rejected.
  */
 export function evaluateTransition(
   ticket: TicketFrontmatter,
@@ -232,9 +232,9 @@ export interface AllowedTransitionOption {
 }
 
 /**
- * Consulta pensada para el panel Kanban: devuelve todas las transiciones posibles
- * desde el estado actual del ticket indicando cuáles puede hacer este actor y por qué motivo
- * están desactivadas las demás.
+ * Query meant for the Kanban panel: returns all possible transitions
+ * from the current ticket status, saying which this actor can do and why the others are disabled.
+ * are disabled.
  */
 export function getAllowedTransitions(
   ticket: TicketFrontmatter,

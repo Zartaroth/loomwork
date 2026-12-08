@@ -9,7 +9,7 @@ const NEXT_ID_FILENAME = 'next-id';
 const EPIC_FILENAME_NUMBER_REGEX = /^EPIC-(\d{2,})\.md$/;
 
 /**
- * Formatea un entero positivo como `<PREFIJO>-NNNN` (relleno a 4 dígitos como mínimo).
+ * Formats a positive integer as `<PREFIX>-NNNN` (padded to at least 4 digits).
  */
 export function formatTicketId(num: number, prefix: string): TicketId {
   if (!Number.isInteger(num) || num < 1) {
@@ -22,7 +22,7 @@ export function formatTicketId(num: number, prefix: string): TicketId {
 }
 
 /**
- * Lee el siguiente número disponible en `.backlog/next-id`.
+ * Reads the next available number from `.backlog/next-id`.
  */
 export async function readNextIdNumber(backlogDir: string): Promise<number> {
   const nextIdPath = path.join(backlogDir, NEXT_ID_FILENAME);
@@ -48,15 +48,15 @@ export async function readNextIdNumber(backlogDir: string): Promise<number> {
 }
 
 /**
- * Escribe `n` como siguiente número disponible en `.backlog/next-id`.
+ * Writes `n` as the next available number in `.backlog/next-id`.
  */
 export async function writeNextIdNumber(backlogDir: string, n: number): Promise<void> {
   await fs.writeFile(path.join(backlogDir, NEXT_ID_FILENAME), `${n}\n`, 'utf8');
 }
 
 /**
- * Asigna el siguiente identificador `<PREFIJO>-NNNN` (`project.ticketPrefix`) y actualiza
- * `.backlog/next-id`. Debe ejecutarse siempre dentro de `withBacklogLock`.
+ * Assigns the next `<PREFIX>-NNNN` identifier (`project.ticketPrefix`) and updates
+ * `.backlog/next-id`. It must always run inside `withBacklogLock`.
  */
 export async function allocateNextTicketId(backlogDir: string, prefix: string): Promise<TicketId> {
   const current = await readNextIdNumber(backlogDir);
@@ -66,7 +66,7 @@ export async function allocateNextTicketId(backlogDir: string, prefix: string): 
 }
 
 /**
- * Formatea un entero positivo como `EPIC-<nn>` (2 dígitos mínimo, creciendo desde 100).
+ * Formats a positive integer as `EPIC-<nn>` (at least 2 digits, growing from 100).
  */
 export function formatEpicId(num: number): EpicId {
   if (!Number.isInteger(num) || num < 1) {
@@ -79,8 +79,8 @@ export function formatEpicId(num: number): EpicId {
 }
 
 /**
- * Asigna el siguiente identificador `EPIC-<nn>` como el mayor número existente + 1.
- * No usa ni modifica `next-id`. Debe ejecutarse siempre dentro de `withBacklogLock`.
+ * Assigns the next `EPIC-<nn>` identifier as the highest existing number + 1.
+ * It neither uses nor changes `next-id`. It must always run inside `withBacklogLock`.
  */
 export async function allocateNextEpicId(backlogDir: string): Promise<EpicId> {
   const files = await listEpicFiles(backlogDir);
@@ -101,7 +101,7 @@ export async function allocateNextEpicId(backlogDir: string): Promise<EpicId> {
         maxNumber = idNum;
       }
     } catch {
-      // Si un fichero está dañado, el número del nombre de fichero sigue reservado.
+      // If a file is damaged, the number in its file name stays reserved.
     }
   }
 

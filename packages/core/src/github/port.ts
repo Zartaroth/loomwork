@@ -1,5 +1,5 @@
 /**
- * Colores permitidos por la API GraphQL de GitHub Projects v2 para opciones de selección única.
+ * Colors allowed by the GitHub Projects v2 GraphQL API for single-select options.
  */
 export type ProjectOptionColor =
   'GRAY' | 'BLUE' | 'GREEN' | 'YELLOW' | 'ORANGE' | 'RED' | 'PINK' | 'PURPLE';

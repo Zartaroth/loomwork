@@ -108,8 +108,8 @@ function mergeSingleSelectOptions(
 }
 
 /**
- * Inicializa de forma idempotente el Project v2, campos, etiquetas y milestones en GitHub
- * y guarda los identificadores resultantes en `.backlog/backlog.yaml`.
+ * Idempotently initializes the Project v2, fields, labels and milestones on GitHub
+ * and stores the resulting identifiers in `.backlog/backlog.yaml`.
  */
 export async function runGithubSyncInit(
   service: BacklogService,

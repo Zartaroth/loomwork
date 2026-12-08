@@ -56,7 +56,7 @@ export function validateHistory(fm: TicketFrontmatter): HistoryValidation {
     issues.push({
       ticketId: fm.id,
       code: 'INVALID_HISTORY',
-      message: `${fm.id}: la entrada inicial del historial (${first.by} @ ${first.at}) no coincide con created (${fm.created.by} @ ${fm.created.at}).`,
+      message: `${fm.id}: the initial history entry (${first.by} @ ${first.at}) does not match created (${fm.created.by} @ ${fm.created.at}).`,
     });
   }
 
@@ -80,8 +80,8 @@ export function validateHistory(fm: TicketFrontmatter): HistoryValidation {
     prevTimestamp = ts;
 
     if (isForeignHistoryEntry(entry)) {
-      // Escrita por un Loomwork más nuevo (LW-0030): se avisa y no se valida.
-      // Si declara un estado destino válido, el estado simulado lo sigue.
+      // Written by a newer Loomwork (LW-0030): warned about and not validated.
+      // If it declares a valid target status, the simulated status follows it.
       warnings.push({
         ticketId: fm.id,
         code: 'UNKNOWN_HISTORY_ACTION',

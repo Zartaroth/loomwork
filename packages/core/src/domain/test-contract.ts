@@ -43,7 +43,7 @@ function isCommentOnlyLine(line: string): boolean {
 }
 
 /**
- * Calcula hunks `(removed, added)` mediante LCS tras recortar prefijo y sufijo comunes.
+ * Computes `(removed, added)` hunks using LCS after trimming the common prefix and suffix.
  */
 function computeDiffHunks(redLines: readonly string[], headLines: readonly string[]): DiffHunk[] {
   let prefix = 0;
@@ -64,7 +64,7 @@ function computeDiffHunks(redLines: readonly string[], headLines: readonly strin
     return [{ removed: [...a], added: [...b] }];
   }
 
-  // Guarda de complejidad para ficheros muy grandes.
+  // Complexity guard for very large files.
   if (a.length * b.length > 2_000_000) {
     return [{ removed: [...a], added: [...b] }];
   }
@@ -143,7 +143,7 @@ const ANY_LITERAL_REGEX =
   /(?:'[^'\n]*'|"[^"\n]*"|`[^`\n]*`|\b\d+(?:\.\d+)?\b|\btrue\b|\bfalse\b|\bnull\b|\bundefined\b)/;
 
 function detectAddedSkipOrFocus(hunks: readonly DiffHunk[]): ContractFinding[] {
-  // Descuenta líneas idénticas que solo cambiaron de posición dentro del fichero.
+  // Discounts identical lines that only moved position within the file.
   const removedCounts = new Map<string, number>();
   for (const hunk of hunks) {
     for (const line of hunk.removed) {
@@ -256,7 +256,7 @@ function detectWeakenedMatchers(hunks: readonly DiffHunk[]): ContractFinding[] {
 }
 
 /**
- * Evalúa las cuatro reglas heurísticas de bloqueo sobre un fichero de test del contrato (§9.2).
+ * Evaluates the four heuristic lock rules over a contract test file (§9.2).
  */
 export function evaluateTestFileContract(input: EvaluateTestFileContractInput): ContractFinding[] {
   if (input.headContent === null) {
@@ -294,7 +294,7 @@ export interface RenderTestContractOptions {
 }
 
 /**
- * Renderiza la subsección `### Test contract` para `## Report`.
+ * Renders the `### Test contract` subsection for `## Report`.
  */
 export function renderTestContractSection(
   results: readonly ContractFileResult[],
@@ -355,7 +355,7 @@ function findReportSubsectionRange(
 }
 
 /**
- * Extrae una subsección `### <título>` completa de `## Report`, o `null` si no existe.
+ * Extracts a full `### <title>` subsection from `## Report`, or `null` if it does not exist.
  */
 export function extractReportSubsection(
   reportMarkdown: string,
@@ -374,7 +374,7 @@ export function extractReportSubsection(
 }
 
 /**
- * Inserta o reemplaza una subsección `### <título>` dentro de `## Report`, conservando el resto del contenido.
+ * Inserts or replaces a `### <title>` subsection inside `## Report`, keeping the rest of the content.
  */
 export function upsertReportSubsection(
   reportMarkdown: string,

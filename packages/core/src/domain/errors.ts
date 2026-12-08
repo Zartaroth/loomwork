@@ -1,5 +1,5 @@
 /**
- * Códigos de error estructurados emitidos por el núcleo del backlog.
+ * Structured error codes emitted by the backlog core.
  */
 export type BacklogErrorCode =
   | 'NOT_INITIALIZED'
@@ -24,8 +24,8 @@ export type BacklogErrorCode =
   | 'NOT_IMPLEMENTED';
 
 /**
- * Error de dominio o infraestructura del núcleo `@loomwork/core`.
- * Incluye un código legible por máquina y un mensaje claro en español.
+ * Domain or infrastructure error of the `@loomwork/core` core.
+ * Includes a machine-readable code and a clear message in English.
  */
 export class BacklogError extends Error {
   readonly code: BacklogErrorCode;

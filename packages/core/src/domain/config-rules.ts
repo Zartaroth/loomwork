@@ -2,21 +2,21 @@ import { BacklogError } from './errors.ts';
 import type { BacklogConfig, TicketFrontmatter } from './types.ts';
 
 /**
- * Expresión regular de los ids de ticket de un backlog concreto (`<PREFIJO>-NNNN`, ≥ 4 dígitos).
+ * Regular expression of the ticket ids of a given backlog (`<PREFIX>-NNNN`, ≥ 4 digits).
  */
 export function ticketIdRegexFor(prefix: string): RegExp {
   return new RegExp(`^${prefix}-\\d{4,}$`);
 }
 
 /**
- * Mensaje (en español) para un id que no pertenece al prefijo configurado.
+ * Message for an id that does not belong to the configured prefix.
  */
 export function invalidTicketIdMessage(id: string, prefix: string): string {
   return `Invalid identifier "${id}": the configured prefix is ${prefix}, use the format ${prefix}-NNNN (e.g. ${prefix}-0007).`;
 }
 
 /**
- * Lanza `VALIDATION_ERROR` si `id` no tiene el prefijo configurado.
+ * Throws `VALIDATION_ERROR` if `id` does not have the configured prefix.
  */
 export function assertTicketIdMatchesPrefix(id: string, prefix: string): void {
   if (!ticketIdRegexFor(prefix).test(id)) {
@@ -25,10 +25,10 @@ export function assertTicketIdMatchesPrefix(id: string, prefix: string): void {
 }
 
 /**
- * Comprueba un ticket contra el vocabulario de su propio backlog: prefijo de los ids
- * (propio, `deps` y `parent`), áreas de `fields.areas`, fase declarada en `phases`
- * y rol presente en `roster` (o `owner`).
- * Devuelve una lista de problemas, vacía si el ticket es coherente.
+ * Checks a ticket against the vocabulary of its own backlog: id prefix
+ * (own, `deps` and `parent`), areas in `fields.areas`, phase declared in `phases`
+ * and role present in `roster` (or `owner`).
+ * Returns a list of problems, empty if the ticket is consistent.
  */
 export function validateTicketAgainstConfig(
   fm: Pick<TicketFrontmatter, 'id' | 'area' | 'phase' | 'deps' | 'parent' | 'role'>,
@@ -73,7 +73,7 @@ export function validateTicketAgainstConfig(
 }
 
 /**
- * Lanza `VALIDATION_ERROR` si el ticket no encaja con la configuración de su backlog.
+ * Throws `VALIDATION_ERROR` if the ticket does not fit the configuration of its backlog.
  */
 export function assertTicketMatchesConfig(
   fm: Parameters<typeof validateTicketAgainstConfig>[0],
