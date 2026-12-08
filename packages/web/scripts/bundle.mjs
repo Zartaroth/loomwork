@@ -2,6 +2,8 @@ import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import esbuild from 'esbuild';
+import prettier from 'prettier';
+import prettierConfig from '@loomwork/config/prettier';
 
 export const WEB_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const GENERATED_PAGE_REL_PATH = 'src/page/page-html.generated.ts';
@@ -64,11 +66,16 @@ export async function buildWebPageBundle(outRoot = WEB_ROOT) {
   mkdirSync(outDir, { recursive: true });
   const tmpFile = path.join(outDir, `.page-html.${process.pid}.tmp.ts`);
 
-  const moduleSource = [
+  const rawModuleSource = [
     '// Generated file — do not edit by hand. Built by packages/web/scripts/bundle.mjs.',
     `export const WEB_BOARD_HTML = ${JSON.stringify(html)};`,
     '',
   ].join('\n');
+
+  const moduleSource = await prettier.format(rawModuleSource, {
+    ...prettierConfig,
+    parser: 'typescript',
+  });
 
   writeFileSync(tmpFile, moduleSource, 'utf8');
   renameSync(tmpFile, outFile);
