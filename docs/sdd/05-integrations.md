@@ -45,15 +45,21 @@ Orca is also the dispatcher in Orca mode: the Orchestrator skill teaches
 
 ## 5.3 Web board (`@loomwork/web`)
 
-`loomwork board` starts a server on `localhost` that serves `board-ui`, the
-same UI as the plugin:
+`loomwork board --web [--port <n>] [--no-open]` starts a server on `localhost`
+that serves `board-ui`, the same UI as the plugin (plain `loomwork board` stays
+the terminal column and WIP summary, and `--web` cannot be combined with
+`--json`):
 
 - Kanban, list, detail with plan and log, proposals and drag-and-drop
   constrained by permissions;
-- the browser acts as **Owner**; the server binds to `127.0.0.1` only and
-  requires a random token in the URL, printed at start, against other local
-  processes and DNS rebinding;
-- live updates through Server-Sent Events from a file watcher on `.loomwork/`.
+- the browser acts as **Owner** via `@loomwork/board-ui/backend`; the server
+  binds to `127.0.0.1` only, rejects requests whose `Host` is not
+  `127.0.0.1:<port>` or `localhost:<port>` (`403`, against DNS rebinding), and
+  requires a random token generated at start (`401` when missing or invalid:
+  query `?token=` on the page and SSE stream, `Authorization: Bearer <token>` or
+  `X-Loomwork-Token` header on `POST /api/<method>` RPC calls);
+- live updates through Server-Sent Events (`GET /api/events`, emitting
+  `backlog.updated`) from a debounced file watcher on `.loomwork/`.
 
 **Roadmap:** a deployable, read-only mode with authentication for teams or
 clients ([08](08-delivery-plan.md#roadmap)).
