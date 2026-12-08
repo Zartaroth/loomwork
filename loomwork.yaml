@@ -108,11 +108,11 @@ github:
   projectNumber: 2
   projectId: PVT_kwHOApFR_M4Bu4h9
   fieldIds:
-    estado: PVTSSF_lAHOApFR_M4Bu4h9zhs659c
-    fase: PVTSSF_lAHOApFR_M4Bu4h9zhs659g
-    agente: PVTSSF_lAHOApFR_M4Bu4h9zhs659k
-    tamano: PVTSSF_lAHOApFR_M4Bu4h9zhs659o
-    prioridad: PVTSSF_lAHOApFR_M4Bu4h9zhs659s
+    state: PVTSSF_lAHOApFR_M4Bu4h9zhs659c
+    phase: PVTSSF_lAHOApFR_M4Bu4h9zhs659g
+    role: PVTSSF_lAHOApFR_M4Bu4h9zhs659k
+    size: PVTSSF_lAHOApFR_M4Bu4h9zhs659o
+    priority: PVTSSF_lAHOApFR_M4Bu4h9zhs659s
     areas: PVTF_lAHOApFR_M4Bu4h9zhs6590
 orca: {}
 tdd:
