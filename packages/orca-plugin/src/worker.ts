@@ -375,7 +375,7 @@ class BacklogWorkerController {
         if (!res.ok) {
           throw new Error(res.error ?? 'Could not open the backlog board.');
         }
-        return `Tablero abierto: ${res.path ?? BOARD_FILE_NAME}`;
+        return `Board opened: ${res.path ?? BOARD_FILE_NAME}`;
       }),
     );
   }

@@ -189,7 +189,7 @@ afterEach(async () => {
 });
 
 describe('worker activation and handlers', () => {
-  it('opera como titular aunque el proceso herede variables de worker y ejecuta ciclo completo', async () => {
+  it('operates as owner even if the process inherits worker variables, and runs the full cycle', async () => {
     process.env.ORCA_AGENT_SESSION_ID = 'inherited-worker-session';
     process.env.ORCA_TERMINAL_HANDLE = 'structworker_inherited';
     process.env.BACKLOG_DISABLE_PUSH = '1';

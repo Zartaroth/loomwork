@@ -5,9 +5,9 @@ import {
 } from '../../vendor/backlog-core.mjs';
 
 /**
- * Identidad explícita del owner para cualquier operación iniciada desde el panel de Orca (§2.3).
- * Evita que el núcleo deduzca el rol como `worker` u `orchestrator` si el proceso del plugin hereda
- * variables de sesión, terminal o rol del entorno desde el que se lanzó Orca.
+ * Explicit owner identity for any operation started from the Orca panel (§2.3).
+ * Prevents the core from inferring the role as `worker` or `orchestrator` when the plugin process inherits
+ * session, terminal or role variables from the environment Orca was launched from.
  */
 export const OWNER_ACTOR: ActorContext = {
   role: 'owner',
@@ -24,7 +24,7 @@ export const OWNER_ACTOR: ActorContext = {
 };
 
 /**
- * Devuelve una copia del entorno sin variables de sesión, terminal o rol de agente.
+ * Returns a copy of the environment without session, terminal or agent role variables.
  */
 export function buildSanitizedPluginEnv(
   sourceEnv: NodeJS.ProcessEnv = process.env,
@@ -38,7 +38,7 @@ export function buildSanitizedPluginEnv(
 }
 
 /**
- * Instancia `BacklogService` fijando explícitamente el actor `owner`.
+ * Creates a `BacklogService` explicitly fixing the actor `owner`.
  */
 export function createOwnerBacklogService(
   options: Omit<BacklogServiceOptions, 'actorOverride'> = {},

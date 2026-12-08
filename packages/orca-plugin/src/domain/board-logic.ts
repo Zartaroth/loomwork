@@ -92,7 +92,7 @@ function createEmptyStatusCounts(): Record<TicketStatus, number> {
 }
 
 /**
- * Filtra tickets por fase, agente, área, tipo, prioridad y texto de búsqueda.
+ * Filters tickets by phase, agent, area, type, priority and search text.
  */
 export function filterTickets(
   tickets: readonly TicketCardDto[],
@@ -132,7 +132,7 @@ export function filterTickets(
 }
 
 /**
- * Ordena tarjetas dentro de una columna: mayor prioridad primero, luego por identificador ascendente.
+ * Sorts cards inside a column: highest priority first, then by ascending identifier.
  */
 export function sortColumnTickets(tickets: readonly TicketCardDto[]): TicketCardDto[] {
   return [...tickets].sort((a, b) => {
@@ -145,7 +145,7 @@ export function sortColumnTickets(tickets: readonly TicketCardDto[]): TicketCard
 }
 
 /**
- * Agrupa tickets por las 10 columnas del flujo Kanban en el orden del SDD (§4.3).
+ * Groups tickets by the 10 columns of the Kanban flow, in the SDD order (§4.3).
  */
 export function groupTicketsByStatus(
   tickets: readonly TicketCardDto[],
@@ -175,9 +175,9 @@ export function groupTicketsByStatus(
 }
 
 /**
- * Calcula resúmenes y progreso por fase (`Todas` y fases configuradas).
- * Excluye `discarded` y `proposed` del denominador de avance cuando se mide progreso real,
- * aunque conserva sus conteos en `countsByStatus`. Si solo hay propuestas/descartados, usa total activo.
+ * Computes summaries and progress per phase (`All` and the configured phases).
+ * Excludes `discarded` and `proposed` from the progress denominator when real progress is measured,
+ * although their counts are kept in `countsByStatus`. If there are only proposals/discarded tickets, it uses the active total.
  */
 export function computePhaseSummaries(
   tickets: readonly TicketCardDto[],
@@ -221,7 +221,7 @@ export function computePhaseSummaries(
       buildSummary(
         `phase-${phase.id}`,
         phase.id,
-        `Fase ${phase.id} · ${phase.name}`,
+        `Phase ${phase.id} · ${phase.name}`,
         `F${phase.id}`,
         subset,
       ),
@@ -230,14 +230,14 @@ export function computePhaseSummaries(
 
   const unassigned = tickets.filter((item) => item.frontmatter.phase === null);
   if (unassigned.length > 0) {
-    summaries.push(buildSummary('phase-null', null, 'Sin fase', 'Sin fase', unassigned));
+    summaries.push(buildSummary('phase-null', null, 'No phase', 'No phase', unassigned));
   }
 
   return summaries;
 }
 
 /**
- * Resuelve el estado actual de las dependencias declaradas de un ticket.
+ * Resolves the current state of the declared dependencies of a ticket.
  */
 export function computePendingDeps(
   ticket: TicketFrontmatter,
@@ -272,7 +272,7 @@ export interface ChecklistStats {
 }
 
 /**
- * Extrae elementos de checklist Markdown (`- [ ] ...` / `- [x] ...`) del cuerpo de la spec.
+ * Extracts Markdown checklist items (`- [ ] ...` / `- [x] ...`) from the spec body.
  */
 export function extractChecklistStats(body: string): ChecklistStats {
   const items: ChecklistItem[] = [];
@@ -296,7 +296,7 @@ export function extractChecklistStats(body: string): ChecklistStats {
 }
 
 /**
- * Alterna el estado marcado/desmarcado del elemento `targetIndex` del checklist Markdown.
+ * Toggles the checked/unchecked state of item `targetIndex` of the Markdown checklist.
  */
 export function toggleMarkdownChecklistItem(body: string, targetIndex: number): string {
   const lines = body.split(/\r?\n/);
@@ -328,7 +328,7 @@ export interface LogTimelineItem {
 const LOG_TIMELINE_REGEX = /^- (\S+) · ([a-z0-9:-]+) · (.+)$/;
 
 /**
- * Extrae las entradas `- <ISO> · <actor> · <texto>` de la sección `## Log`.
+ * Extracts the `- <ISO> · <actor> · <text>` entries from the `## Log` section.
  */
 export function parseLogTimelineEntries(logMarkdown: string): LogTimelineItem[] {
   const entries: LogTimelineItem[] = [];
@@ -348,7 +348,7 @@ export function parseLogTimelineEntries(logMarkdown: string): LogTimelineItem[] 
 }
 
 /**
- * Devuelve las cuatro secciones de un card, usando `card.sections` cuando existe.
+ * Returns the four sections of a card, using `card.sections` when it exists.
  */
 export function resolveCardSections(
   card: Pick<TicketCardDto, 'body' | 'sections'>,

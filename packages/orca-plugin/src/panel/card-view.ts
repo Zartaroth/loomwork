@@ -74,7 +74,7 @@ function buildTicketBadges(
 
   const depsBadge =
     card.pendingDepsCount > 0
-      ? `<span class="chip chip-deps-pending" title="Dependencias pendientes de finalizar">${card.pendingDepsCount} dep.</span>`
+      ? `<span class="chip chip-deps-pending" title="Dependencies not finished yet">${card.pendingDepsCount} dep.</span>`
       : fm.deps.length > 0
         ? `<span class="chip chip-deps-ok" title="All dependencies are done">${fm.deps.length} dep. ✓</span>`
         : '';
@@ -94,7 +94,7 @@ function buildTicketBadges(
   };
 }
 
-/** Determina si la tarjeta corresponde a un ticket crítico según `critical` y `tdd.criticalAreas`. */
+/** Tells whether the card is a critical ticket according to `critical` and `tdd.criticalAreas`. */
 export function isCardCritical(card: TicketCardDto, config?: BacklogConfig | null): boolean {
   const fm = card.frontmatter;
   if (fm.critical === true) {
@@ -110,7 +110,7 @@ export function isCardCritical(card: TicketCardDto, config?: BacklogConfig | nul
   return fm.area.some((area) => criticalAreas.includes(area));
 }
 
-/** Reglas de la Definition of Ready que incumple un ticket en `ready` (vacío si no aplica). */
+/** Definition of Ready rules a ticket in `ready` does not meet (empty if not applicable). */
 export function failingDorRules(card: TicketCardDto): string[] {
   if (card.frontmatter.status !== 'ready' || !card.dor || card.dor.ready) {
     return [];

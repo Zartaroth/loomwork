@@ -21,7 +21,7 @@ export function renderCompactListHtml(
     const rowsHtml = !isCollapsed
       ? items.length > 0
         ? `<div class="list-group-rows">${items.map((card) => renderCompactListRow(card, state)).join('')}</div>`
-        : '<div class="list-group-empty">Sin tickets</div>'
+        : '<div class="list-group-empty">No tickets</div>'
       : '';
 
     return `

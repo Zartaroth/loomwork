@@ -51,34 +51,34 @@ const WORKSPACES: WorkspaceListItem[] = [
 ];
 
 describe('translateAgentState', () => {
-  it('traduce todos los estados de Orca al español y su tono visual', () => {
+  it('maps all Orca states to the board labels and their visual tone', () => {
     expect(translateAgentState('working')).toEqual({
       state: 'working',
-      label: 'Trabajando',
+      label: 'Working',
       tone: 'accent',
       pulse: true,
     });
     expect(translateAgentState('waiting')).toEqual({
       state: 'waiting',
-      label: 'Esperando',
+      label: 'Waiting',
       tone: 'warning',
       pulse: false,
     });
     expect(translateAgentState('blocked')).toEqual({
       state: 'blocked',
-      label: 'Bloqueado',
+      label: 'Blocked',
       tone: 'danger',
       pulse: false,
     });
     expect(translateAgentState('permission')).toEqual({
       state: 'blocked',
-      label: 'Bloqueado',
+      label: 'Blocked',
       tone: 'danger',
       pulse: false,
     });
     expect(translateAgentState('done')).toEqual({
       state: 'done',
-      label: 'Terminado',
+      label: 'Done',
       tone: 'success',
       pulse: false,
     });
@@ -92,7 +92,7 @@ describe('resolveTicketLiveAgent y resolveTicketLinks', () => {
     expect(normalizeBranchRef(null)).toBeNull();
   });
 
-  it('empareja por sessionId con prioridad sobre rama y elige el evento más reciente', () => {
+  it('matches by sessionId with priority over branch and picks the most recent event', () => {
     const ticket = makeTicket();
     const records = [
       agentSummaryToRecord(
@@ -120,7 +120,7 @@ describe('resolveTicketLiveAgent y resolveTicketLinks', () => {
     const live = resolveTicketLiveAgent(ticket, records, WORKSPACES);
     expect(live).toEqual({
       state: 'waiting',
-      label: 'Esperando',
+      label: 'Waiting',
       tone: 'warning',
       pulse: false,
       terminalId: 'term_1',
@@ -145,14 +145,14 @@ describe('resolveTicketLiveAgent y resolveTicketLinks', () => {
     });
   });
 
-  it('usa el estado del workspace cuando no hay registro directo de sesión', () => {
+  it('uses the workspace status when there is no direct session record', () => {
     const ticket = makeTicket({ assignee: null });
     const live = resolveTicketLiveAgent(ticket, [], WORKSPACES);
     expect(live?.state).toBe('working');
     expect(live?.workspaceId).toBe('ws_1');
   });
 
-  it('no muestra estado en vivo para tickets en estado hecho o descartado', () => {
+  it('shows no live status for tickets in done or discarded', () => {
     const records = [
       agentSummaryToRecord(
         {

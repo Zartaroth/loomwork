@@ -154,7 +154,7 @@
         buildSummary(
           `phase-${phase.id}`,
           phase.id,
-          `Fase ${phase.id} \xB7 ${phase.name}`,
+          `Phase ${phase.id} \xB7 ${phase.name}`,
           `F${phase.id}`,
           subset
         )
@@ -162,7 +162,7 @@
     }
     const unassigned = tickets.filter((item) => item.frontmatter.phase === null);
     if (unassigned.length > 0) {
-      summaries.push(buildSummary("phase-null", null, "Sin fase", "Sin fase", unassigned));
+      summaries.push(buildSummary("phase-null", null, "No phase", "No phase", unassigned));
     }
     return summaries;
   }
@@ -283,7 +283,7 @@
   var TRANSITION_ACTION_LABELS = {
     "proposed->backlog": "Aprobar",
     "proposed->discarded": "Rechazar",
-    "backlog->ready": "Marcar listo",
+    "backlog->ready": "Mark ready",
     "ready->backlog": "Devolver a backlog",
     "ready->planning": "Iniciar",
     "planning->plan-review": "Send plan to review",
@@ -306,7 +306,7 @@
     if (to === "discarded" && from !== "proposed") {
       return "Descartar";
     }
-    return TRANSITION_ACTION_LABELS[`${from}->${to}`] ?? `Mover a ${getColumnLabel(to, config)}`;
+    return TRANSITION_ACTION_LABELS[`${from}->${to}`] ?? `Move to ${getColumnLabel(to, config)}`;
   }
   var PRIORITY_LABELS = {
     alta: "Alta",
@@ -319,16 +319,16 @@
   }
   function formatRoleTooltip(role, config) {
     if (role === "owner") {
-      return "Rol: owner (humano)";
+      return "Role: owner (human)";
     }
     const entry = config?.roster?.[role];
     if (!entry) {
-      return `Rol: ${role}`;
+      return `Role: ${role}`;
     }
     const details = [entry.tool, entry.model, entry.effort ? `effort: ${entry.effort}` : null].filter(
       Boolean
     );
-    return details.length > 0 ? `Rol: ${role} (${details.join(" \xB7 ")})` : `Rol: ${role}`;
+    return details.length > 0 ? `Role: ${role} (${details.join(" \xB7 ")})` : `Role: ${role}`;
   }
   function renderRoleIconSvg(role) {
     switch (role) {
@@ -404,7 +404,7 @@
     const epicSummary = fm.epic ? state.snapshot?.epics?.find((e) => e.id === fm.epic) : void 0;
     const epicBadge = fm.epic ? `<span class="chip chip-epic" title="${escapeHtmlText(epicSummary ? `${fm.epic}: ${epicSummary.title}` : fm.epic)}">${escapeHtmlText(fm.epic)}</span>` : "";
     const prBadge = fm.pr ? `<span class="chip chip-pr pr-${card.prStatus?.state ?? "open"}" title="PR #${fm.pr}${card.prStatus ? ` (${card.prStatus.label})` : ""}">#${fm.pr}${card.prStatus ? ` \xB7 ${escapeHtmlText(card.prStatus.label)}` : ""}</span>` : "";
-    const depsBadge = card.pendingDepsCount > 0 ? `<span class="chip chip-deps-pending" title="Dependencias pendientes de finalizar">${card.pendingDepsCount} dep.</span>` : fm.deps.length > 0 ? `<span class="chip chip-deps-ok" title="All dependencies are done">${fm.deps.length} dep. \u2713</span>` : "";
+    const depsBadge = card.pendingDepsCount > 0 ? `<span class="chip chip-deps-pending" title="Dependencies not finished yet">${card.pendingDepsCount} dep.</span>` : fm.deps.length > 0 ? `<span class="chip chip-deps-ok" title="All dependencies are done">${fm.deps.length} dep. \u2713</span>` : "";
     const areasHtml = fm.area.map((area) => `<span class="chip chip-area">${escapeHtmlText(area)}</span>`).join("");
     return {
       liveDot,
@@ -544,7 +544,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       const colLabel = getColumnLabel(status, state.snapshot?.config);
       const items = grouped[status];
       const isCollapsed = isListGroupCollapsed(status, state.collapsedListGroups);
-      const rowsHtml = !isCollapsed ? items.length > 0 ? `<div class="list-group-rows">${items.map((card) => renderCompactListRow(card, state)).join("")}</div>` : '<div class="list-group-empty">Sin tickets</div>' : "";
+      const rowsHtml = !isCollapsed ? items.length > 0 ? `<div class="list-group-rows">${items.map((card) => renderCompactListRow(card, state)).join("")}</div>` : '<div class="list-group-empty">No tickets</div>' : "";
       return `
       <section
         class="list-group${isCollapsed ? " is-collapsed" : ""}"
@@ -748,7 +748,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       ${renderSearchInputHtml(state, false)}
       ${selectsHtml}
       ${activeAny ? '<button type="button" id="btn-clear-filters" class="btn btn-ghost btn-sm">Limpiar</button>' : ""}
-      <div class="shortcuts-legend" title="Atajos de teclado">
+      <div class="shortcuts-legend" title="Keyboard shortcuts">
         <span><kbd>n</kbd> nuevo</span>
         <span><kbd>j</kbd>/<kbd>k</kbd> navegar</span>
         <span><kbd>\u21B5</kbd> abrir</span>
@@ -813,7 +813,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
           id="btn-open-board"
           class="btn btn-secondary btn-sm btn-open-board"
           title="Open in a large view (tab)"
-          aria-label="Abrir en grande"
+          aria-label="Open in a large view"
           ${snapshot?.status !== "ready" ? "disabled" : ""}
         >
           ${renderExpandIconSvg()}
@@ -950,7 +950,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
         </section>
       `;
       }
-      const cardsHtml = items.length > 0 ? items.map((card) => renderKanbanCard(card, state)).join("") : '<div class="col-empty">Sin tickets</div>';
+      const cardsHtml = items.length > 0 ? items.map((card) => renderKanbanCard(card, state)).join("") : '<div class="col-empty">No tickets</div>';
       return `
       <section class="kanban-col ${dropClass}" data-status-col="${status}" aria-label="${escapeHtmlText(colLabel)}">
         <div class="col-header">
@@ -1135,7 +1135,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
     const testsHtml = tdd.tests.length > 0 ? `<ul class="tdd-tests-list">${tdd.tests.map((file) => {
       const unlock = unlocksByFile.get(file);
       return `<li><code class="mono">${escapeHtmlText(file)}</code>${unlock ? ` <span class="tdd-unlocked">unlocked (${escapeHtmlText(unlock.reason)})</span>` : ""}</li>`;
-    }).join("")}</ul>` : '<span class="muted-text">Sin ficheros de test registrados.</span>';
+    }).join("")}</ul>` : '<span class="muted-text">No test files recorded.</span>';
     const redSha = typeof tdd.red === "string" ? tdd.red : tdd.red.sha;
     const redAuthor = typeof tdd.red === "string" ? "" : ` \xB7 ${escapeHtmlText(tdd.red.by)}${tdd.red.dispatch ? ` (${escapeHtmlText(tdd.red.dispatch)})` : ""}`;
     return `
@@ -1237,28 +1237,28 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       (tr) => `
       <div class="blocked-transition-row" title="${escapeHtmlText(tr.reason ?? "")}">
         <span class="blocked-target">\u2192 ${escapeHtmlText(getColumnLabel(tr.to, config))}</span>
-        <span class="blocked-reason">${escapeHtmlText(tr.reason ?? "No permitido")}</span>
+        <span class="blocked-reason">${escapeHtmlText(tr.reason ?? "Not allowed")}</span>
       </div>`
     ).join("");
     const depsHtml = fm.deps.length > 0 ? fm.deps.map((depId) => {
       const dep = byId.get(depId);
       const done = dep?.frontmatter.status === "done";
-      const statusText = dep ? getColumnLabel(dep.frontmatter.status, config) : "No encontrada";
+      const statusText = dep ? getColumnLabel(dep.frontmatter.status, config) : "Not found";
       return `<button type="button" class="dep-chip${done ? " is-done" : " is-pending"}" data-open-ticket="${escapeHtmlText(depId)}">
               <span>${done ? "\u2713" : "\u23F3"}</span>
               <span>${escapeHtmlText(depId)}</span>
               <span class="dep-status">${escapeHtmlText(statusText)}</span>
             </button>`;
-    }).join("") : '<span class="muted-text">Ninguna</span>';
+    }).join("") : '<span class="muted-text">None</span>';
     const linksHtml = `
     <div class="drawer-links">
       <button
         type="button"
         class="btn btn-secondary btn-xs"
         data-open-pr="${escapeHtmlText(card.links.prUrl ?? "")}"
-        ${card.links.prUrl ? "" : 'disabled title="Sin PR enlazado"'}
+        ${card.links.prUrl ? "" : 'disabled title="No linked PR"'}
       >
-        ${fm.pr ? `Abrir PR #${fm.pr}` : "Sin PR"}
+        ${fm.pr ? `Open PR #${fm.pr}` : "No PR"}
       </button>
       <button
         type="button"
@@ -1330,12 +1330,12 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
 
         <div class="drawer-section">
           <div class="section-label">Acciones permitidas (owner)</div>
-          <div class="action-buttons">${allowedActionsHtml || '<span class="muted-text">Sin transiciones salientes disponibles</span>'}</div>
+          <div class="action-buttons">${allowedActionsHtml || '<span class="muted-text">No outgoing transitions available</span>'}</div>
           ${blockedTransitionsHtml ? `<div class="blocked-transitions">${blockedTransitionsHtml}</div>` : ""}
         </div>
 
         <div class="meta-grid">
-          <div><span class="meta-k">Fase</span><span class="meta-v">${fm.phase === null ? "Sin fase" : `Fase ${fm.phase}`}</span></div>
+          <div><span class="meta-k">Phase</span><span class="meta-v">${fm.phase === null ? "No phase" : `Phase ${fm.phase}`}</span></div>
           <div><span class="meta-k">Epic</span><span class="meta-v">${fm.epic ? (() => {
       const epicInfo = state.snapshot?.epics?.find((e) => e.id === fm.epic);
       return `<span class="mono">${escapeHtmlText(fm.epic)}</span>${epicInfo ? ` \xB7 ${escapeHtmlText(epicInfo.title)}` : ""}`;
@@ -1359,7 +1359,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
         <div class="drawer-section" data-section="spec">
           <div class="section-label-row">
             <span class="section-label">Spec</span>
-            ${specChecklist.total > 0 ? `<span class="checklist-counter">Hecho cuando: ${specChecklist.done}/${specChecklist.total}</span>` : ""}
+            ${specChecklist.total > 0 ? `<span class="checklist-counter">Done when: ${specChecklist.done}/${specChecklist.total}</span>` : ""}
           </div>
           <div class="markdown-body" data-spec-markdown="1">
             ${sections.spec.trim().length > 0 ? renderMarkdownToHtml(sections.spec, {
@@ -2027,9 +2027,9 @@ Describe in 2-4 lines what must exist or work when finished.
       const defaultPhase = fm?.phase !== void 0 ? fm.phase : typeof state.filters.phase === "number" ? state.filters.phase : phases[0]?.id ?? null;
       return `
       <div class="modal-backdrop" data-modal-backdrop="1">
-        <div class="modal-card modal-lg" role="dialog" aria-label="${modal.kind === "create" ? "Nuevo ticket" : `Editar ${fm?.id ?? ""}`}">
+        <div class="modal-card modal-lg" role="dialog" aria-label="${modal.kind === "create" ? "New ticket" : `Edit ${fm?.id ?? ""}`}">
           <div class="modal-header">
-            <h3>${modal.kind === "create" ? "Crear ticket en backlog" : `Editar ${escapeHtmlText(fm?.id ?? "")}`}</h3>
+            <h3>${modal.kind === "create" ? "Create ticket in backlog" : `Edit ${escapeHtmlText(fm?.id ?? "")}`}</h3>
             <button type="button" class="btn btn-ghost btn-icon" data-close-modal="1">\xD7</button>
           </div>
           <form id="modal-ticket-form" data-mode="${modal.kind}" data-ticket-id="${escapeHtmlText(fm?.id ?? "")}" class="modal-form">
@@ -2087,7 +2087,7 @@ Describe in 2-4 lines what must exist or work when finished.
             </label>
             <div class="modal-footer">
               <button type="button" class="btn btn-secondary btn-sm" data-close-modal="1">Cancelar</button>
-              <button type="submit" class="btn btn-primary btn-sm">${modal.kind === "create" ? "Crear ticket" : "Guardar cambios"}</button>
+              <button type="submit" class="btn btn-primary btn-sm">${modal.kind === "create" ? "Create ticket" : "Save changes"}</button>
             </div>
           </form>
         </div>
@@ -2181,7 +2181,7 @@ Describe in 2-4 lines what must exist or work when finished.
                   <span class="card-id">${escapeHtmlText(fm.id)}</span>
                   <span class="chip">${escapeHtmlText(fm.type)}</span>
                   <span class="chip">${PRIORITY_LABELS[fm.priority]}</span>
-                  ${fm.parent ? `<button type="button" class="link-inline" data-open-ticket="${escapeHtmlText(fm.parent)}">desde ${escapeHtmlText(fm.parent)}</button>` : ""}
+                  ${fm.parent ? `<button type="button" class="link-inline" data-open-ticket="${escapeHtmlText(fm.parent)}">from ${escapeHtmlText(fm.parent)}</button>` : ""}
                 </div>
                 <span class="muted-text">${escapeHtmlText(fm.created.by)} \xB7 ${escapeHtmlText(formatShortDate(fm.created.at))}</span>
               </div>
@@ -2205,7 +2205,7 @@ Describe in 2-4 lines what must exist or work when finished.
           <span class="muted-text">When a worker runs <code>pnpm backlog propose</code>, proposals will appear here.</span>
         </div>`;
     return `
-    <aside class="side-drawer proposals-drawer" role="dialog" aria-label="Bandeja de propuestas">
+    <aside class="side-drawer proposals-drawer" role="dialog" aria-label="Proposals tray">
       <div class="drawer-header">
         <div class="drawer-header-top">
           <div class="drawer-badges">

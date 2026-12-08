@@ -35,7 +35,7 @@ export function renderProposalsTrayHtml(state: PanelAppState): string {
                   <span class="chip">${PRIORITY_LABELS[fm.priority]}</span>
                   ${
                     fm.parent
-                      ? `<button type="button" class="link-inline" data-open-ticket="${escapeHtmlText(fm.parent)}">desde ${escapeHtmlText(fm.parent)}</button>`
+                      ? `<button type="button" class="link-inline" data-open-ticket="${escapeHtmlText(fm.parent)}">from ${escapeHtmlText(fm.parent)}</button>`
                       : ''
                   }
                 </div>
@@ -64,7 +64,7 @@ export function renderProposalsTrayHtml(state: PanelAppState): string {
         </div>`;
 
   return `
-    <aside class="side-drawer proposals-drawer" role="dialog" aria-label="Bandeja de propuestas">
+    <aside class="side-drawer proposals-drawer" role="dialog" aria-label="Proposals tray">
       <div class="drawer-header">
         <div class="drawer-header-top">
           <div class="drawer-badges">

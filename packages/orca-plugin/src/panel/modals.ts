@@ -113,9 +113,9 @@ export function renderModalHtml(state: PanelAppState): string {
 
     return `
       <div class="modal-backdrop" data-modal-backdrop="1">
-        <div class="modal-card modal-lg" role="dialog" aria-label="${modal.kind === 'create' ? 'Nuevo ticket' : `Editar ${fm?.id ?? ''}`}">
+        <div class="modal-card modal-lg" role="dialog" aria-label="${modal.kind === 'create' ? 'New ticket' : `Edit ${fm?.id ?? ''}`}">
           <div class="modal-header">
-            <h3>${modal.kind === 'create' ? 'Crear ticket en backlog' : `Editar ${escapeHtmlText(fm?.id ?? '')}`}</h3>
+            <h3>${modal.kind === 'create' ? 'Create ticket in backlog' : `Edit ${escapeHtmlText(fm?.id ?? '')}`}</h3>
             <button type="button" class="btn btn-ghost btn-icon" data-close-modal="1">×</button>
           </div>
           <form id="modal-ticket-form" data-mode="${modal.kind}" data-ticket-id="${escapeHtmlText(fm?.id ?? '')}" class="modal-form">
@@ -173,7 +173,7 @@ export function renderModalHtml(state: PanelAppState): string {
             </label>
             <div class="modal-footer">
               <button type="button" class="btn btn-secondary btn-sm" data-close-modal="1">Cancelar</button>
-              <button type="submit" class="btn btn-primary btn-sm">${modal.kind === 'create' ? 'Crear ticket' : 'Guardar cambios'}</button>
+              <button type="submit" class="btn btn-primary btn-sm">${modal.kind === 'create' ? 'Create ticket' : 'Save changes'}</button>
             </div>
           </form>
         </div>

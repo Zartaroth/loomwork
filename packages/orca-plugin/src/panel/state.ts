@@ -149,7 +149,7 @@ export function applyAgentUpdateToSnapshot(
 }
 
 /**
- * Devuelve la lista ordenada de tarjetas visibles para navegación con `j`/`k`.
+ * Returns the ordered list of visible cards for navigation with `j`/`k`.
  */
 export function getVisibleTicketOrder(
   grouped: Record<TicketStatus, TicketCardDto[]>,

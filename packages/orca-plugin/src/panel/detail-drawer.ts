@@ -56,7 +56,7 @@ function renderTddSection(card: TicketCardDto): string {
             }</li>`;
           })
           .join('')}</ul>`
-      : '<span class="muted-text">Sin ficheros de test registrados.</span>';
+      : '<span class="muted-text">No test files recorded.</span>';
 
   const redSha = typeof tdd.red === 'string' ? tdd.red : tdd.red.sha;
   const redAuthor =
@@ -186,7 +186,7 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
       (tr) => `
       <div class="blocked-transition-row" title="${escapeHtmlText(tr.reason ?? '')}">
         <span class="blocked-target">→ ${escapeHtmlText(getColumnLabel(tr.to, config))}</span>
-        <span class="blocked-reason">${escapeHtmlText(tr.reason ?? 'No permitido')}</span>
+        <span class="blocked-reason">${escapeHtmlText(tr.reason ?? 'Not allowed')}</span>
       </div>`,
     )
     .join('');
@@ -197,9 +197,7 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
           .map((depId) => {
             const dep = byId.get(depId);
             const done = dep?.frontmatter.status === 'done';
-            const statusText = dep
-              ? getColumnLabel(dep.frontmatter.status, config)
-              : 'No encontrada';
+            const statusText = dep ? getColumnLabel(dep.frontmatter.status, config) : 'Not found';
             return `<button type="button" class="dep-chip${done ? ' is-done' : ' is-pending'}" data-open-ticket="${escapeHtmlText(depId)}">
               <span>${done ? '✓' : '⏳'}</span>
               <span>${escapeHtmlText(depId)}</span>
@@ -207,7 +205,7 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
             </button>`;
           })
           .join('')
-      : '<span class="muted-text">Ninguna</span>';
+      : '<span class="muted-text">None</span>';
 
   const linksHtml = `
     <div class="drawer-links">
@@ -215,9 +213,9 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
         type="button"
         class="btn btn-secondary btn-xs"
         data-open-pr="${escapeHtmlText(card.links.prUrl ?? '')}"
-        ${card.links.prUrl ? '' : 'disabled title="Sin PR enlazado"'}
+        ${card.links.prUrl ? '' : 'disabled title="No linked PR"'}
       >
-        ${fm.pr ? `Abrir PR #${fm.pr}` : 'Sin PR'}
+        ${fm.pr ? `Open PR #${fm.pr}` : 'No PR'}
       </button>
       <button
         type="button"
@@ -316,7 +314,7 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
 
         <div class="drawer-section">
           <div class="section-label">Acciones permitidas (owner)</div>
-          <div class="action-buttons">${allowedActionsHtml || '<span class="muted-text">Sin transiciones salientes disponibles</span>'}</div>
+          <div class="action-buttons">${allowedActionsHtml || '<span class="muted-text">No outgoing transitions available</span>'}</div>
           ${
             blockedTransitionsHtml
               ? `<div class="blocked-transitions">${blockedTransitionsHtml}</div>`
@@ -325,7 +323,7 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
         </div>
 
         <div class="meta-grid">
-          <div><span class="meta-k">Fase</span><span class="meta-v">${fm.phase === null ? 'Sin fase' : `Fase ${fm.phase}`}</span></div>
+          <div><span class="meta-k">Phase</span><span class="meta-v">${fm.phase === null ? 'No phase' : `Phase ${fm.phase}`}</span></div>
           <div><span class="meta-k">Epic</span><span class="meta-v">${
             fm.epic
               ? (() => {
@@ -355,7 +353,7 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
             <span class="section-label">Spec</span>
             ${
               specChecklist.total > 0
-                ? `<span class="checklist-counter">Hecho cuando: ${specChecklist.done}/${specChecklist.total}</span>`
+                ? `<span class="checklist-counter">Done when: ${specChecklist.done}/${specChecklist.total}</span>`
                 : ''
             }
           </div>

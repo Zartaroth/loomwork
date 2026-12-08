@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { renderMarkdownToHtml } from '../markdown.ts';
 
 describe('renderMarkdownToHtml', () => {
-  it('renderiza encabezados, listas, checklists y bloques de código escapando HTML', () => {
+  it('renders headings, lists, checklists and code blocks escaping HTML', () => {
     const md = [
       '## Objetivo',
       'Construir **tablero** con `<script>alert(1)</script>` y [enlace](https://example.com).',
@@ -26,7 +26,7 @@ describe('renderMarkdownToHtml', () => {
     expect(html).toContain('<pre class="md-code"><code>const x = 1 &lt; 2;</code></pre>');
   });
 
-  it('bloquea enlaces javascript: potencialmente peligrosos', () => {
+  it('blocks potentially dangerous javascript: links', () => {
     const html = renderMarkdownToHtml('[click](javascript:alert(1))');
     expect(html).not.toContain('href=');
     expect(html).toContain('<p>click</p>');

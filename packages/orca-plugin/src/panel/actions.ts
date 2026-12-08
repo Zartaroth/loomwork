@@ -29,7 +29,7 @@ export function parsePhaseInput(raw: string): TicketPhase {
   return null;
 }
 
-/** Regex de ids del backlog: con su prefijo configurado, o con la forma genérica sin config. */
+/** Regex of backlog ids: with their configured prefix, or the generic form without config. */
 function ticketIdRegex(config: BacklogConfig | null): RegExp {
   return new RegExp(`^${config?.project.ticketPrefix ?? '[A-Z][A-Z0-9]{1,9}'}-\\d{4,}$`);
 }

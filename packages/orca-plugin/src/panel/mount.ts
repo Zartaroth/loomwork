@@ -109,7 +109,7 @@ export function mountBacklogUi(options: { surface: PluginSurface; orca: OrcaFram
       };
       await orca.plugin.request('backlog.setUiState', payload);
     } catch {
-      // No bloquear la UI si falla persistencia secundaria
+      // Do not block the UI if secondary persistence fails
     }
   }
 
@@ -119,7 +119,7 @@ export function mountBacklogUi(options: { surface: PluginSurface; orca: OrcaFram
       return;
     }
     documentInitialized = true;
-    // Indicar a Orca que el editor personalizado está listo tras cargar el primer snapshot
+    // Tell Orca that the custom editor is ready after loading the first snapshot
     void orca.document.get().catch(() => undefined);
     orca.document.onDidChange(() => {});
   }

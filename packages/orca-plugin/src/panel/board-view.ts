@@ -136,7 +136,7 @@ function renderFiltersBar(state: PanelAppState, viewMode: BoardViewMode): string
           ? '<button type="button" id="btn-clear-filters" class="btn btn-ghost btn-sm">Limpiar</button>'
           : ''
       }
-      <div class="shortcuts-legend" title="Atajos de teclado">
+      <div class="shortcuts-legend" title="Keyboard shortcuts">
         <span><kbd>n</kbd> nuevo</span>
         <span><kbd>j</kbd>/<kbd>k</kbd> navegar</span>
         <span><kbd>↵</kbd> abrir</span>
@@ -224,7 +224,7 @@ export function renderBoardHtml(state: PanelAppState): string {
           id="btn-open-board"
           class="btn btn-secondary btn-sm btn-open-board"
           title="Open in a large view (tab)"
-          aria-label="Abrir en grande"
+          aria-label="Open in a large view"
           ${snapshot?.status !== 'ready' ? 'disabled' : ''}
         >
           ${renderExpandIconSvg()}
@@ -397,7 +397,7 @@ export function renderBoardHtml(state: PanelAppState): string {
     const cardsHtml =
       items.length > 0
         ? items.map((card) => renderKanbanCard(card, state)).join('')
-        : '<div class="col-empty">Sin tickets</div>';
+        : '<div class="col-empty">No tickets</div>';
 
     return `
       <section class="kanban-col ${dropClass}" data-status-col="${status}" aria-label="${escapeHtmlText(colLabel)}">

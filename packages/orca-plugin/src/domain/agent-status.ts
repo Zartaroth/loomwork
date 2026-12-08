@@ -24,14 +24,14 @@ export interface TrackedAgentRecord {
 }
 
 const STATE_TRANSLATION: Record<LiveAgentState, Omit<TranslatedAgentState, 'state'>> = {
-  working: { label: 'Trabajando', tone: 'accent', pulse: true },
-  waiting: { label: 'Esperando', tone: 'warning', pulse: false },
-  blocked: { label: 'Bloqueado', tone: 'danger', pulse: false },
-  done: { label: 'Terminado', tone: 'success', pulse: false },
+  working: { label: 'Working', tone: 'accent', pulse: true },
+  waiting: { label: 'Waiting', tone: 'warning', pulse: false },
+  blocked: { label: 'Blocked', tone: 'danger', pulse: false },
+  done: { label: 'Done', tone: 'success', pulse: false },
 };
 
 /**
- * Traduce el estado de agente de Orca al modelo visual en español del tablero.
+ * Translates the Orca agent status into the board's visual model.
  */
 export function translateAgentState(
   rawState: 'working' | 'waiting' | 'blocked' | 'done' | 'permission',
@@ -42,7 +42,7 @@ export function translateAgentState(
 }
 
 /**
- * Normaliza un nombre de rama git quitando el prefijo `refs/heads/`.
+ * Normalizes a git branch name by removing the `refs/heads/` prefix.
  */
 export function normalizeBranchRef(branch: string | null | undefined): string | null {
   if (!branch) {
@@ -56,7 +56,7 @@ export function normalizeBranchRef(branch: string | null | undefined): string | 
 }
 
 /**
- * Convierte un resumen de `agents.list` a `TrackedAgentRecord`.
+ * Converts an `agents.list` summary into a `TrackedAgentRecord`.
  */
 export function agentSummaryToRecord(
   agent: OrcaAgentSummary,
@@ -74,7 +74,7 @@ export function agentSummaryToRecord(
 }
 
 /**
- * Convierte un evento `agent.status.changed` a `TrackedAgentRecord`.
+ * Converts an `agent.status.changed` event into a `TrackedAgentRecord`.
  */
 export function agentEventToRecord(event: AgentStatusChangedPayload): TrackedAgentRecord {
   const effectiveState = event.mainAgent?.state ?? event.state;
@@ -105,7 +105,7 @@ function toLiveAgentInfo(record: TrackedAgentRecord): LiveAgentInfo {
 }
 
 /**
- * Resuelve el workspace de Orca asociado a un ticket (por rama coincidente).
+ * Resolves the Orca workspace associated with a ticket (by matching branch).
  */
 export function findMatchingWorkspace(
   ticket: TicketFrontmatter,
@@ -180,7 +180,7 @@ export function resolveTicketLiveAgent(
 }
 
 /**
- * Construye los enlaces rápidos del detalle lateral (PR en GitHub, worktree y terminal/chat del worker).
+ * Builds the quick links of the side detail (GitHub PR, worktree and the worker terminal/chat).
  */
 export function resolveTicketLinks(
   ticket: TicketFrontmatter,
