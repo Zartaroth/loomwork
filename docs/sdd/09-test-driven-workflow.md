@@ -121,9 +121,15 @@ protected by the red commit.
   `tdd.checks` for the ticket's areas (default `{}`). It logs each command to
   `.loomwork/runs/<ticket>/<n>.log`, writes both `### Test contract` and
   `### Evidence` (command, result, duration, log path) into `## Report`, and
-  fails if any contract rule or command fails. `pnpm lw report <id>` replaces
-  only the free text of `## Report`, preserving the `### Test contract` and
-  `### Evidence` subsections owned by `verify`.
+  fails if any contract rule or command fails. When a ticket has no recorded
+  `red` commit, `verify` refuses if its policy is `required`; when its policy is
+  `optional` or `none`, `verify` skips the contract lock check and contract
+  tests, runs `testCommand` and the area checks once, writes
+  `Test contract: no red commit (policy <p>)` under `### Test contract` alongside
+  `### Evidence`, appends a log entry with the result to `## Log`, and leaves
+  the `tdd` frontmatter field absent (`tdd.verified` is not written).
+  `pnpm lw report <id>` replaces only the free text of `## Report`, preserving
+  the `### Test contract` and `### Evidence` subsections owned by `verify`.
 - **Mutation testing, periodically.** Stryker (`pnpm --filter @loomwork/core mutation`
   with `packages/core/stryker.config.json`, scoped to `src/domain/**` and
   `src/core/**`) runs periodically—once per epic or phase, as a runner's ticket,

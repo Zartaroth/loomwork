@@ -7,6 +7,7 @@ import type {
   EpicId,
   EpicStatus,
   ProposeType,
+  TddPolicyValue,
   Ticket,
   TicketArea,
   TicketFrontmatter,
@@ -136,8 +137,9 @@ export interface MutationImportResult {
 export interface VerifyContractResult extends MutationResult {
   ok: boolean;
   contractOk: boolean;
-  redCommit: string;
-  resolvedRedCommit: string;
+  policy?: TddPolicyValue;
+  redCommit: string | null;
+  resolvedRedCommit: string | null;
   rebased: boolean;
   files: ContractFileResult[];
   evidence: VerifyEvidenceEntry[];

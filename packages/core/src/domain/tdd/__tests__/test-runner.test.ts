@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { extractReportSubsection, upsertReportSubsection } from '../report-sections.ts';
+import {
+  extractReportSubsection,
+  renderTestContractSection,
+  upsertReportSubsection,
+} from '../report-sections.ts';
 import {
   buildCompactTestSummaryLine,
   extractTestFailures,
@@ -156,5 +160,13 @@ describe('test runner formatting and evidence', () => {
     const merged = upsertReportSubsection('New free summary.', '### Evidence', extracted!);
     expect(merged).toContain('New free summary.');
     expect(merged).toContain('`pnpm lint` | pass');
+  });
+
+  it('renders Test contract no-red line when noRedPolicy is specified', () => {
+    const noneSection = renderTestContractSection([], { noRedPolicy: 'none' });
+    expect(noneSection).toBe('### Test contract\n\nTest contract: no red commit (policy none)');
+
+    const optSection = renderTestContractSection([], { noRedPolicy: 'optional' });
+    expect(optSection).toBe('### Test contract\n\nTest contract: no red commit (policy optional)');
   });
 });
