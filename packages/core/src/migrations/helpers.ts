@@ -3,8 +3,8 @@ import { existsSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { BacklogError } from '../domain/errors.ts';
-import { REQUIRED_GITIGNORE_ENTRIES } from '../infra/storage.ts';
+import { BacklogError } from '../domain/index.ts';
+import { REQUIRED_GITIGNORE_ENTRIES } from '../infra/index.ts';
 import type { MigrationContext, MigrationResult } from './types.ts';
 
 const execFileAsync = promisify(execFile);

@@ -1,4 +1,4 @@
-import type { LockOptions } from '../infra/lock.ts';
+import type { LockOptions } from '../infra/index.ts';
 
 export interface MigrationContext {
   mainWorktreeDir: string;

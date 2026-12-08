@@ -1,10 +1,14 @@
 import { existsSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { parseEpic, serializeEpic } from '../domain/epic-codec.ts';
-import { BacklogError } from '../domain/errors.ts';
-import { EPIC_ID_REGEX } from '../domain/schema.ts';
-import type { Epic, EpicId } from '../domain/types.ts';
+import {
+  BacklogError,
+  EPIC_ID_REGEX,
+  parseEpic,
+  serializeEpic,
+  type Epic,
+  type EpicId,
+} from '../../domain/index.ts';
 import type { RawTicketEntry } from './storage.ts';
 
 const EPICS_DIR = 'epics';

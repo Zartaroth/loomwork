@@ -1,7 +1,5 @@
 import path from 'node:path';
-import type { LockOptions } from '../infra/lock.ts';
-import { LOOMWORK_DIR } from '../infra/storage-constants.ts';
-import { resolveBacklogLocations } from '../infra/worktree.ts';
+import { LOOMWORK_DIR, resolveBacklogLocations, type LockOptions } from '../infra/index.ts';
 import { migration0001BacklogToLoomwork } from './0001-backlog-to-loomwork.ts';
 import { migration0002EnglishStates } from './0002-english-states.ts';
 import { migration0003TicketSections } from './0003-ticket-sections.ts';

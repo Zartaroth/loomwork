@@ -2,14 +2,16 @@ import { existsSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
+  BacklogError,
+  TICKET_ID_REGEX,
   parseBacklogConfig,
   parseTicket,
   serializeBacklogConfig,
   serializeTicket,
-} from '../domain/codec.ts';
-import { BacklogError } from '../domain/errors.ts';
-import { TICKET_ID_REGEX } from '../domain/schema.ts';
-import type { BacklogConfig, Ticket, TicketId } from '../domain/types.ts';
+  type BacklogConfig,
+  type Ticket,
+  type TicketId,
+} from '../../domain/index.ts';
 
 import { LEGACY_CONFIG_FILE, LOOMWORK_CONFIG_FILE } from './storage-constants.ts';
 

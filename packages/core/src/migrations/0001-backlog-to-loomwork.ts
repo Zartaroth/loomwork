@@ -1,17 +1,17 @@
 import { existsSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { parseLegacyBacklogConfig, serializeBacklogConfig } from '../domain/codec.ts';
-import { BacklogError } from '../domain/errors.ts';
-import { BacklogConfigV1Schema, LanguageSchema } from '../domain/schema.ts';
-import type {
-  BacklogConfigV1,
-  LegacyAgentName,
-  LegacyBacklogConfig,
-  RosterConfig,
-} from '../domain/types.ts';
-import { formatBacklogCommitMessage } from '../infra/git.ts';
-import { withBacklogLock } from '../infra/lock.ts';
+import {
+  BacklogConfigV1Schema,
+  BacklogError,
+  LanguageSchema,
+  parseLegacyBacklogConfig,
+  serializeBacklogConfig,
+  type BacklogConfigV1,
+  type LegacyAgentName,
+  type LegacyBacklogConfig,
+  type RosterConfig,
+} from '../domain/index.ts';
 import {
   LEGACY_BACKLOG_BRANCH,
   LEGACY_BACKLOG_DIR,
@@ -19,8 +19,10 @@ import {
   LOOMWORK_BRANCH,
   LOOMWORK_CONFIG_FILE,
   LOOMWORK_DIR,
-} from '../infra/storage-constants.ts';
-import { listGitWorktrees } from '../infra/worktree.ts';
+  formatBacklogCommitMessage,
+  listGitWorktrees,
+  withBacklogLock,
+} from '../infra/index.ts';
 import {
   buildConfigDiff,
   emptyMigrationResult,

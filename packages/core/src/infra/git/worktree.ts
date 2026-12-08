@@ -2,14 +2,14 @@ import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { BacklogError } from '../domain/errors.ts';
+import { BacklogError } from '../../domain/index.ts';
 import {
   LEGACY_BACKLOG_DIR,
   LEGACY_CONFIG_FILE,
   LOOMWORK_BRANCH,
   LOOMWORK_CONFIG_FILE,
   LOOMWORK_DIR,
-} from './storage-constants.ts';
+} from '../storage/index.ts';
 
 const execFileAsync = promisify(execFile);
 

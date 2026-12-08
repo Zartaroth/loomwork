@@ -14,7 +14,7 @@ const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../
 const LW_SCRIPT = path.join(ROOT_DIR, 'scripts/lw.mjs');
 const FIVOLD_FIXTURE_DIR = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  '../../core/__tests__/fixtures/fivold-backlog',
+  '../../test-support/fixtures/fivold-backlog',
 );
 
 const tempRoots: string[] = [];

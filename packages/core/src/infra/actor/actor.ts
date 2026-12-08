@@ -1,13 +1,14 @@
 import path from 'node:path';
-import { BacklogError } from '../domain/errors.ts';
-import { ROSTER_KEY_REGEX } from '../domain/schema.ts';
-import type {
-  ActorContext,
-  ActorName,
-  ActorRole,
-  RosterConfig,
-  TicketFrontmatter,
-} from '../domain/types.ts';
+import {
+  BacklogError,
+  ROSTER_KEY_REGEX,
+  type ActorContext,
+  type ActorName,
+  type ActorRole,
+  type RosterConfig,
+  type TicketFrontmatter,
+} from '../../domain/index.ts';
+import { resolveBacklogLocations } from '../git/index.ts';
 import {
   CliOrcaAdapter,
   extractWorktreePath,
@@ -17,7 +18,6 @@ import {
   type OrcaWorkerDetail,
   type OrcaWorkerSummary,
 } from './orca-cli.ts';
-import { resolveBacklogLocations } from './worktree.ts';
 
 export {
   CliOrcaAdapter,

@@ -3,28 +3,30 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import {
-  canonicalizeLegacyFrontmatter,
-  serializeBacklogConfig,
-  serializeLegacyTicket,
-} from '../domain/codec.ts';
-import { BacklogError } from '../domain/errors.ts';
-import {
   BacklogConfigV2Schema,
   BacklogConfigV3Schema,
+  BacklogError,
   TicketFrontmatterV2Schema,
-} from '../domain/schema.ts';
-import {
   appendLogEntry,
+  canonicalizeLegacyFrontmatter,
   inspectTicketSections,
   parseTicketSections,
+  serializeBacklogConfig,
+  serializeLegacyTicket,
   serializeTicketSections,
-} from '../domain/sections.ts';
-import type { BacklogConfigV2, BacklogConfigV3, TicketSections } from '../domain/types.ts';
-import { formatBacklogCommitMessage } from '../infra/git.ts';
-import { withBacklogLock } from '../infra/lock.ts';
-import { listTicketFiles } from '../infra/storage.ts';
-import { LOOMWORK_BRANCH, LOOMWORK_CONFIG_FILE, LOOMWORK_DIR } from '../infra/storage-constants.ts';
-import { listGitWorktrees } from '../infra/worktree.ts';
+  type BacklogConfigV2,
+  type BacklogConfigV3,
+  type TicketSections,
+} from '../domain/index.ts';
+import {
+  LOOMWORK_BRANCH,
+  LOOMWORK_CONFIG_FILE,
+  LOOMWORK_DIR,
+  formatBacklogCommitMessage,
+  listGitWorktrees,
+  listTicketFiles,
+  withBacklogLock,
+} from '../infra/index.ts';
 import {
   buildConfigDiff,
   emptyMigrationResult,

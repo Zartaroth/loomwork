@@ -2,8 +2,8 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { BacklogError } from '../../domain/errors.ts';
-import type { TicketFrontmatter } from '../../domain/types.ts';
+import { BacklogError, type TicketFrontmatter } from '../../../domain/index.ts';
+import { allocateNextTicketId, withBacklogLock } from '../../storage/index.ts';
 import {
   OrcaActorResolver,
   parseWorkerShowResponse,
@@ -11,8 +11,6 @@ import {
   type OrcaWorkerDetail,
   type OrcaWorkerSummary,
 } from '../actor.ts';
-import { allocateNextTicketId } from '../id-allocator.ts';
-import { withBacklogLock } from '../lock.ts';
 
 const tempDirs: string[] = [];
 

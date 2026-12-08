@@ -3,29 +3,30 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import {
-  canonicalizeLegacyFrontmatter,
-  normalizeMarkdownBody,
-  serializeBacklogConfig,
-} from '../domain/codec.ts';
-import { BacklogError } from '../domain/errors.ts';
-import {
   BacklogConfigV1Schema,
   BacklogConfigV2Schema,
+  BacklogError,
   LanguageSchema,
-  TicketFrontmatterV2Schema,
-} from '../domain/schema.ts';
-import { buildDefaultStatuses, resolveStatusLanguage } from '../domain/status-labels.ts';
-import {
   TICKET_STATUSES,
+  TicketFrontmatterV2Schema,
+  buildDefaultStatuses,
+  canonicalizeLegacyFrontmatter,
+  normalizeMarkdownBody,
+  resolveStatusLanguage,
+  serializeBacklogConfig,
   type BacklogConfigV1,
   type BacklogConfigV2,
   type TicketStatus,
-} from '../domain/types.ts';
-import { formatBacklogCommitMessage } from '../infra/git.ts';
-import { withBacklogLock } from '../infra/lock.ts';
-import { listTicketFiles } from '../infra/storage.ts';
-import { LOOMWORK_BRANCH, LOOMWORK_CONFIG_FILE, LOOMWORK_DIR } from '../infra/storage-constants.ts';
-import { listGitWorktrees } from '../infra/worktree.ts';
+} from '../domain/index.ts';
+import {
+  LOOMWORK_BRANCH,
+  LOOMWORK_CONFIG_FILE,
+  LOOMWORK_DIR,
+  formatBacklogCommitMessage,
+  listGitWorktrees,
+  listTicketFiles,
+  withBacklogLock,
+} from '../infra/index.ts';
 import {
   buildConfigDiff,
   emptyMigrationResult,

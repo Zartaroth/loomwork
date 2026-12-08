@@ -10,10 +10,10 @@ import {
   serializeBacklogConfig,
   serializeTicket,
   serializeTicketSections,
-} from '../../domain/codec.ts';
-import type { Ticket } from '../../domain/types.ts';
-import { runBacklogCheck } from '../../core/check.ts';
-import { buildBacklogConfig } from '../../core/init-config.ts';
+  type Ticket,
+} from '../../domain/index.ts';
+import { runBacklogCheck } from '../../core/check/index.ts';
+import { buildBacklogConfig } from '../../core/init/index.ts';
 
 const execFileAsync = promisify(execFile);
 
@@ -21,7 +21,7 @@ const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../
 const LW_SCRIPT = path.join(ROOT_DIR, 'scripts/lw.mjs');
 const LOOMWORK_V1_FIXTURE_DIR = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  '../../core/__tests__/fixtures/loomwork-v1-backlog',
+  '../../test-support/fixtures/loomwork-v1-backlog',
 );
 
 const tempRoots: string[] = [];

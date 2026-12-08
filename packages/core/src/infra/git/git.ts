@@ -3,8 +3,8 @@ import { existsSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { BacklogError } from '../domain/errors.ts';
-import { LEGACY_BACKLOG_BRANCH, LOOMWORK_BRANCH } from './storage-constants.ts';
+import { BacklogError } from '../../domain/index.ts';
+import { LEGACY_BACKLOG_BRANCH, LOOMWORK_BRANCH } from '../storage/index.ts';
 import { listGitWorktrees } from './worktree.ts';
 
 const execFileAsync = promisify(execFile);

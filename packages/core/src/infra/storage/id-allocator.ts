@@ -1,8 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { parseEpic } from '../domain/epic-codec.ts';
-import { BacklogError } from '../domain/errors.ts';
-import type { EpicId, TicketId } from '../domain/types.ts';
+import { BacklogError, parseEpic, type EpicId, type TicketId } from '../../domain/index.ts';
 import { listEpicFiles } from './epic-storage.ts';
 
 const NEXT_ID_FILENAME = 'next-id';

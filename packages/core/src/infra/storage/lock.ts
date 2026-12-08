@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { BacklogError } from '../domain/errors.ts';
+import { BacklogError } from '../../domain/index.ts';
 
 export interface LockOptions {
   /** Maximum time spent trying to acquire the lock (ms). */

@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { TicketId } from '../domain/types.ts';
-import { LOOMWORK_DIR } from './storage-constants.ts';
+import type { TicketId } from '../../domain/index.ts';
+import { LOOMWORK_DIR } from '../storage/index.ts';
 
 const RUNS_DIR = 'runs';
 
