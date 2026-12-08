@@ -48,7 +48,7 @@ describe('AC3: status column labels follow project language (en/es, fallback en)
     const board = buildBoardSummary([], undefined, config);
     expect(board.columns.map((c) => c.label)).toEqual(expectedEs);
 
-    const stateSpec = buildExpectedProjectFieldSpecs(config).find((f) => f.key === 'estado');
+    const stateSpec = buildExpectedProjectFieldSpecs(config).find((f) => f.key === 'state');
     expect(stateSpec?.options?.map((o) => o.name)).toEqual(expectedEs);
   });
 
@@ -67,7 +67,7 @@ describe('AC3: status column labels follow project language (en/es, fallback en)
       const board = buildBoardSummary([], undefined, config);
       expect(board.columns.map((c) => c.label)).toEqual(expectedEn);
 
-      const stateSpec = buildExpectedProjectFieldSpecs(config).find((f) => f.key === 'estado');
+      const stateSpec = buildExpectedProjectFieldSpecs(config).find((f) => f.key === 'state');
       expect(stateSpec?.options?.map((o) => o.name)).toEqual(expectedEn);
     }
   });

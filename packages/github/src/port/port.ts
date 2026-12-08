@@ -92,6 +92,11 @@ export interface GitHubIssue {
   milestoneNumber: number | null;
 }
 
+export interface GitHubSubIssueRef {
+  number: number;
+  nodeId: string;
+}
+
 export interface GitHubIssueCreateInput {
   title: string;
   body: string;
@@ -123,7 +128,12 @@ export interface GitHubPort {
   getRepositoryNodeId(owner: string, repo: string): Promise<string>;
   listLabels(owner: string, repo: string): Promise<GitHubLabel[]>;
   createLabel(owner: string, repo: string, label: GitHubLabel): Promise<GitHubLabel>;
-  updateLabel(owner: string, repo: string, label: GitHubLabel): Promise<GitHubLabel>;
+  updateLabel(
+    owner: string,
+    repo: string,
+    label: GitHubLabel,
+    currentName?: string,
+  ): Promise<GitHubLabel>;
 
   listMilestones(owner: string, repo: string): Promise<GitHubMilestone[]>;
   createMilestone(
@@ -152,10 +162,10 @@ export interface GitHubPort {
     dataType: 'SINGLE_SELECT' | 'TEXT';
     options?: readonly GitHubSingleSelectOptionInput[];
   }): Promise<GitHubProjectField>;
-  updateProjectSingleSelectField(input: {
+  updateProjectField(input: {
     fieldId: string;
     name: string;
-    options: readonly GitHubSingleSelectOptionInput[];
+    options?: readonly GitHubSingleSelectOptionInput[];
   }): Promise<GitHubProjectField>;
 
   listIssues(owner: string, repo: string): Promise<GitHubIssue[]>;
@@ -166,6 +176,25 @@ export interface GitHubPort {
     issueNumber: number,
     patch: GitHubIssueUpdateInput,
   ): Promise<GitHubIssue>;
+
+  listSubIssues(
+    owner: string,
+    repo: string,
+    parentIssueNumber: number,
+  ): Promise<GitHubSubIssueRef[]>;
+  addSubIssue(
+    owner: string,
+    repo: string,
+    parentIssueNodeId: string,
+    subIssueNodeId: string,
+    options?: { replaceParent?: boolean },
+  ): Promise<void>;
+  removeSubIssue(
+    owner: string,
+    repo: string,
+    parentIssueNodeId: string,
+    subIssueNodeId: string,
+  ): Promise<void>;
 
   addIssueToProject(projectId: string, issueNodeId: string): Promise<string>;
   updateProjectItemFieldValue(input: {

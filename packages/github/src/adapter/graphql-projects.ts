@@ -201,12 +201,12 @@ export async function createProjectFieldGql(
   return mapped;
 }
 
-export async function updateProjectSingleSelectFieldGql(
+export async function updateProjectFieldGql(
   client: GitHubHttpClient,
   input: {
     fieldId: string;
     name: string;
-    options: readonly GitHubSingleSelectOptionInput[];
+    options?: readonly GitHubSingleSelectOptionInput[];
   },
 ): Promise<GitHubProjectField> {
   const res = await client.requestGraphql<{
@@ -215,6 +215,7 @@ export async function updateProjectSingleSelectFieldGql(
     `mutation ($input: UpdateProjectV2FieldInput!) {
       updateProjectV2Field(input: $input) {
         projectV2Field {
+          ... on ProjectV2Field { id name dataType }
           ... on ProjectV2SingleSelectField {
             id
             name
@@ -228,12 +229,16 @@ export async function updateProjectSingleSelectFieldGql(
       input: {
         fieldId: input.fieldId,
         name: input.name,
-        singleSelectOptions: input.options.map((opt) => ({
-          ...(opt.id ? { id: opt.id } : {}),
-          name: opt.name,
-          color: opt.color,
-          description: opt.description,
-        })),
+        ...(input.options !== undefined
+          ? {
+              singleSelectOptions: input.options.map((opt) => ({
+                ...(opt.id ? { id: opt.id } : {}),
+                name: opt.name,
+                color: opt.color,
+                description: opt.description,
+              })),
+            }
+          : {}),
       },
     },
   );

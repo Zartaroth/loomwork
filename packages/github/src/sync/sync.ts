@@ -5,14 +5,13 @@ import {
   withSyncLockOrCoalesce,
   type BacklogConfig,
   type BacklogService,
-  type TicketGithubRef,
-  type TicketGithubRefUpdate,
+  type Epic,
   type TicketId,
 } from '@loomwork/core';
+import { reconcileTicketSubIssues, syncEpicIssues } from '../epics/index.ts';
+import { ensureProjectFields } from '../init/index.ts';
 import {
-  buildDesiredIssueSnapshot,
-  computeIssueDiff,
-  computeProjectItemFieldUpdates,
+  buildExpectedProjectFieldSpecs,
   resolveGitHubTarget,
   resolveGithubProjectTitle,
 } from '../mapping/index.ts';
@@ -27,6 +26,7 @@ import {
   indexMilestonesByPhase,
   syncPullRequestsToBacklog,
 } from '../pr/index.ts';
+import { syncSingleTicket, type SyncTicketCounters } from './sync-ticket.ts';
 import {
   createCoalescedSyncResult,
   mergeSyncPassResults,
@@ -36,13 +36,34 @@ import {
 } from './sync-types.ts';
 
 export { runGithubSyncInit } from '../init/index.ts';
-export type {
-  SyncActionKind,
-  SyncInitResult,
-  SyncOptions,
-  SyncResult,
-  SyncTicketAction,
-} from './sync-types.ts';
+
+async function syncEpicProjectFieldOptions(
+  github: GitHubPort,
+  projectDetails: GitHubProjectDetails | null,
+  config: BacklogConfig,
+  epics: readonly Epic[],
+  dryRun: boolean,
+): Promise<GitHubProjectDetails | null> {
+  if (!projectDetails || epics.length === 0) {
+    return projectDetails;
+  }
+  const epicSpec = buildExpectedProjectFieldSpecs(config, epics).find((s) => s.key === 'epic');
+  if (!epicSpec) {
+    return projectDetails;
+  }
+  const { updatedFields, createdFields } = await ensureProjectFields({
+    github,
+    projectId: projectDetails.id,
+    existingFields: projectDetails.fields,
+    specs: [epicSpec],
+    config,
+    dryRun,
+  });
+  if (!dryRun && (updatedFields.length > 0 || createdFields.length > 0)) {
+    return github.getProjectDetails(projectDetails.id);
+  }
+  return projectDetails;
+}
 
 async function runSingleSyncPass(
   service: BacklogService,
@@ -64,28 +85,24 @@ async function runSingleSyncPass(
       projectDetails = await github.getProjectDetails(found.id);
     } else {
       warnings.push(
-        `The Project v2 "${projectTitle}" is not initialized in backlog.yaml or on GitHub yet (run "pnpm backlog sync --init" before a real sync).`,
+        `The Project v2 "${projectTitle}" is not initialized in loomwork.yaml or on GitHub yet (run "pnpm lw sync --init" before a real sync).`,
       );
     }
   } else {
     throw new BacklogError(
       'NOT_INITIALIZED',
-      'The github section of backlog.yaml must be initialized first. Run "pnpm backlog sync --init" first.',
+      'The github section of loomwork.yaml must be initialized first. Run "pnpm lw sync --init" first.',
     );
   }
 
   const actions: SyncTicketAction[] = [];
   const skippedProposals: TicketId[] = [];
   const transitionedToDone: TicketId[] = [];
-  const createdIssues: TicketId[] = [];
-  const updatedIssues: TicketId[] = [];
-  const closedIssues: TicketId[] = [];
-  const reopenedIssues: TicketId[] = [];
-  const addedProjectItems: TicketId[] = [];
-  const updatedProjectItems: TicketId[] = [];
-  const savedTicketRefs: TicketId[] = [];
 
-  const initialTickets = await service.listTicketsFull();
+  const [initialTickets, epics] = await Promise.all([
+    service.listTicketsFull(),
+    service.listEpicsFull(),
+  ]);
   const tickets = await syncPullRequestsToBacklog(
     service,
     github,
@@ -104,8 +121,22 @@ async function runSingleSyncPass(
   ]);
 
   const milestoneByPhase = indexMilestonesByPhase(config, existingMilestones);
+  const epicSync = await syncEpicIssues({
+    service,
+    github,
+    owner,
+    repo,
+    epics,
+    existingIssues,
+    milestoneByPhase,
+    dryRun,
+  });
+
+  projectDetails = await syncEpicProjectFieldOptions(github, projectDetails, config, epics, dryRun);
+
   const issuesByNumber = new Map(existingIssues.map((issue) => [issue.number, issue]));
   const issuesByTicketId = indexIssuesByTicketId(existingIssues, config.project.ticketPrefix);
+  const epicsById = new Map(epics.map((e) => [e.frontmatter.id, e]));
 
   const fieldsByName = new Map((projectDetails?.fields ?? []).map((f) => [f.name, f]));
   const itemsById = new Map((projectDetails?.items ?? []).map((item) => [item.id, item]));
@@ -116,204 +147,70 @@ async function runSingleSyncPass(
     }
   }
 
-  const pendingRefUpdates: TicketGithubRefUpdate[] = [];
-  let unchangedCount = 0;
+  const counters: SyncTicketCounters = {
+    createdIssues: [],
+    updatedIssues: [],
+    closedIssues: [],
+    reopenedIssues: [],
+    addedProjectItems: [],
+    updatedProjectItems: [],
+    savedTicketRefs: [],
+    actions,
+    pendingRefUpdates: [],
+    unchangedCount: 0,
+  };
 
+  const ticketIssuesById = new Map<string, GitHubIssue>();
   for (const ticket of tickets) {
-    const fm = ticket.frontmatter;
-    if (fm.status === 'proposed') {
-      skippedProposals.push(fm.id);
+    if (ticket.frontmatter.status === 'proposed') {
+      skippedProposals.push(ticket.frontmatter.id);
       continue;
     }
-
-    const desired = buildDesiredIssueSnapshot(ticket, owner, repo, milestoneByPhase);
-    let existingIssue: GitHubIssue | undefined =
-      (fm.github ? issuesByNumber.get(fm.github.issue) : undefined) ?? issuesByTicketId.get(fm.id);
-    let ticketHadChange = transitionedToDone.includes(fm.id);
-
-    if (!existingIssue) {
-      ticketHadChange = true;
-      createdIssues.push(fm.id);
-      if (!dryRun) {
-        let created = await github.createIssue(owner, repo, {
-          title: desired.title,
-          body: desired.body,
-          labels: desired.labels,
-          milestoneNumber: desired.milestoneNumber,
-        });
-        if (desired.state === 'closed') {
-          created = await github.updateIssue(owner, repo, created.number, {
-            state: 'closed',
-            stateReason: desired.stateReason,
-          });
-          closedIssues.push(fm.id);
-        }
-        existingIssue = created;
-      } else if (desired.state === 'closed') {
-        closedIssues.push(fm.id);
-      }
-
-      actions.push({
-        ticketId: fm.id,
-        kind: 'create-issue',
-        summary:
-          desired.state === 'closed'
-            ? `Create issue "${desired.title}" and close it (${desired.stateReason ?? 'closed'})`
-            : `Create issue "${desired.title}"`,
-        ...(existingIssue ? { issueNumber: existingIssue.number } : {}),
-      });
-    } else {
-      const diff = computeIssueDiff(existingIssue, desired);
-      if (diff) {
-        ticketHadChange = true;
-        const issueNumber = existingIssue.number;
-        const hasMetadataDiff =
-          diff.title !== undefined ||
-          diff.body !== undefined ||
-          diff.labels !== undefined ||
-          diff.milestoneNumber !== undefined;
-
-        if (!dryRun) {
-          existingIssue = await github.updateIssue(owner, repo, issueNumber, diff);
-        }
-
-        if (diff.state === 'closed') {
-          closedIssues.push(fm.id);
-          actions.push({
-            ticketId: fm.id,
-            kind: 'close-issue',
-            issueNumber,
-            summary: `Close issue #${issueNumber} (${diff.stateReason ?? 'completed'})`,
-          });
-        } else if (diff.state === 'open') {
-          reopenedIssues.push(fm.id);
-          actions.push({
-            ticketId: fm.id,
-            kind: 'reopen-issue',
-            issueNumber,
-            summary: `Reopen issue #${issueNumber}`,
-          });
-        }
-
-        if (hasMetadataDiff) {
-          updatedIssues.push(fm.id);
-          const changedParts = [
-            diff.title !== undefined ? 'title' : null,
-            diff.body !== undefined ? 'body' : null,
-            diff.labels !== undefined ? 'labels' : null,
-            diff.milestoneNumber !== undefined ? 'milestone' : null,
-          ].filter((x): x is string => x !== null);
-          actions.push({
-            ticketId: fm.id,
-            kind: 'update-issue',
-            issueNumber,
-            summary: `Update issue #${issueNumber} (${changedParts.join(', ')})`,
-          });
-        }
-      }
-    }
-
-    let itemId: string | null = fm.github?.item ?? null;
-    if (projectDetails) {
-      const existingItem =
-        (fm.github?.item ? itemsById.get(fm.github.item) : undefined) ??
-        (existingIssue ? itemsByIssueNumber.get(existingIssue.number) : undefined);
-
-      if (existingItem) {
-        itemId = existingItem.id;
-      } else {
-        ticketHadChange = true;
-        addedProjectItems.push(fm.id);
-        if (!dryRun && existingIssue) {
-          itemId = await github.addIssueToProject(projectDetails.id, existingIssue.nodeId);
-        }
-        actions.push({
-          ticketId: fm.id,
-          kind: 'add-project-item',
-          summary: 'Add issue to the Project v2',
-          ...(existingIssue ? { issueNumber: existingIssue.number } : {}),
-          ...(itemId ? { itemId } : {}),
-        });
-      }
-
-      const fieldUpdates = computeProjectItemFieldUpdates(
-        fm,
+    const syncedIssue = await syncSingleTicket(
+      ticket,
+      {
+        github,
+        owner,
+        repo,
         config,
+        dryRun,
+        projectDetails,
         fieldsByName,
-        existingItem ?? null,
-      );
-      if (fieldUpdates.length > 0) {
-        ticketHadChange = true;
-        updatedProjectItems.push(fm.id);
-        if (!dryRun && itemId) {
-          for (const fu of fieldUpdates) {
-            await github.updateProjectItemFieldValue({
-              projectId: projectDetails.id,
-              itemId,
-              fieldId: fu.fieldId,
-              value: fu.value,
-            });
-          }
-        }
-        actions.push({
-          ticketId: fm.id,
-          kind: 'update-project-fields',
-          summary: `Update Project fields (${fieldUpdates.map((u) => `${u.fieldName}=${u.displayValue}`).join(', ')})`,
-          ...(existingIssue ? { issueNumber: existingIssue.number } : {}),
-          ...(itemId ? { itemId } : {}),
-        });
-      }
-
-      const desiredRef: TicketGithubRef | null = existingIssue
-        ? { issue: existingIssue.number, item: itemId }
-        : null;
-      const needsRefSave =
-        desiredRef !== null
-          ? !fm.github || fm.github.issue !== desiredRef.issue || fm.github.item !== desiredRef.item
-          : dryRun && !fm.github;
-
-      if (needsRefSave) {
-        ticketHadChange = true;
-        if (!dryRun && desiredRef) {
-          pendingRefUpdates.push({ id: fm.id, github: desiredRef });
-        } else if (dryRun) {
-          savedTicketRefs.push(fm.id);
-          actions.push({
-            ticketId: fm.id,
-            kind: 'save-github-ref',
-            ...(desiredRef ? { issueNumber: desiredRef.issue } : {}),
-            summary: desiredRef
-              ? `Save github: { issue: ${desiredRef.issue}, item: ${desiredRef.item ?? 'pending'} }`
-              : 'Save github: { issue, item } after creating the issue',
-          });
-        }
-      }
-    } else if (dryRun) {
-      addedProjectItems.push(fm.id);
-      updatedProjectItems.push(fm.id);
-      savedTicketRefs.push(fm.id);
-      actions.push({
-        ticketId: fm.id,
-        kind: 'add-project-item',
-        summary: 'Add to the Project v2 and fill in fields (after sync --init)',
-      });
-    }
-
-    if (!ticketHadChange) {
-      unchangedCount += 1;
+        itemsById,
+        itemsByIssueNumber,
+        issuesByNumber,
+        issuesByTicketId,
+        milestoneByPhase,
+        epicsById,
+        transitionedToDone,
+      },
+      counters,
+    );
+    if (syncedIssue) {
+      ticketIssuesById.set(ticket.frontmatter.id, syncedIssue);
     }
   }
 
-  let commitSha: string | null = null;
-  if (!dryRun && pendingRefUpdates.length > 0) {
+  await reconcileTicketSubIssues({
+    github,
+    owner,
+    repo,
+    tickets,
+    ticketIssuesByNumber: ticketIssuesById,
+    epicIssueByEpicId: epicSync.epicIssueByEpicId,
+    dryRun,
+  });
+
+  let commitSha: string | null = epicSync.commitSha;
+  if (!dryRun && counters.pendingRefUpdates.length > 0) {
     const saved = await service
       .asActor(createSystemActorContext('Save GitHub references in tickets'))
-      .saveTicketGithubRefs(pendingRefUpdates);
-    savedTicketRefs.push(...saved.updatedIds);
-    commitSha = saved.commitSha;
-    for (const upd of pendingRefUpdates) {
+      .saveTicketGithubRefs(counters.pendingRefUpdates);
+    counters.savedTicketRefs.push(...saved.updatedIds);
+    commitSha = saved.commitSha ?? commitSha;
+    for (const upd of counters.pendingRefUpdates) {
       if (saved.updatedIds.includes(upd.id)) {
-        actions.push({
+        counters.actions.push({
           ticketId: upd.id,
           kind: 'save-github-ref',
           issueNumber: upd.github.issue,
@@ -335,23 +232,23 @@ async function runSingleSyncPass(
     projectNumber: projectDetails?.number ?? config.github.projectNumber,
     skippedProposals,
     transitionedToDone,
-    createdIssues,
-    updatedIssues,
-    closedIssues,
-    reopenedIssues,
-    addedProjectItems,
-    updatedProjectItems,
-    savedTicketRefs,
-    actions,
+    createdIssues: counters.createdIssues,
+    updatedIssues: counters.updatedIssues,
+    closedIssues: counters.closedIssues,
+    reopenedIssues: counters.reopenedIssues,
+    addedProjectItems: counters.addedProjectItems,
+    updatedProjectItems: counters.updatedProjectItems,
+    savedTicketRefs: counters.savedTicketRefs,
+    actions: counters.actions,
     warnings,
-    unchangedCount,
+    unchangedCount: counters.unchangedCount,
     commitSha,
   };
 }
 
 /**
  * Runs the scoped sync between the local backlog and GitHub Projects.
- * In real mode it acquires `.backlog/.sync.lock` and coalesces concurrent requests via `.sync-requested`.
+ * In real mode it acquires `.loomwork/.sync.lock` and coalesces concurrent requests via `.sync-requested`.
  */
 export async function runGithubSync(
   service: BacklogService,
@@ -364,7 +261,7 @@ export async function runGithubSync(
   if (!dryRun && !config.github.projectId) {
     throw new BacklogError(
       'NOT_INITIALIZED',
-      'The github section of backlog.yaml must be initialized first. Run "pnpm backlog sync --init" first.',
+      'The github section of loomwork.yaml must be initialized first. Run "pnpm lw sync --init" first.',
     );
   }
 

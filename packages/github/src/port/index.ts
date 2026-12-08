@@ -13,5 +13,6 @@ export type {
   GitHubPullRequest,
   GitHubSingleSelectOption,
   GitHubSingleSelectOptionInput,
+  GitHubSubIssueRef,
   ProjectOptionColor,
 } from './port.ts';

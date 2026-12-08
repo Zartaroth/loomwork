@@ -1,6 +1,8 @@
-import { getStatusColumnLabel } from '@loomwork/core';
+import { getStatusColumnLabel, resolveStatusLanguage } from '@loomwork/core';
 import type {
   BacklogConfig,
+  Epic,
+  EpicFrontmatter,
   PhaseConfig,
   TicketFrontmatter,
   TicketPriority,
@@ -14,18 +16,59 @@ import type {
   ProjectOptionColor,
 } from '../port/index.ts';
 
-export const NO_PHASE_OPTION = 'Sin fase';
-// Spanish on purpose: GitHub Project field and option names (incl. NO_PHASE_OPTION); renaming creates new remote fields/options.
-export const PROJECT_FIELD_NAMES = {
-  estado: 'Estado',
-  fase: 'Fase',
-  agente: 'Agente',
-  tamano: 'Tamaño',
-  prioridad: 'Prioridad',
-  areas: 'Áreas',
+export const NO_PHASE_OPTION = 'No phase';
+export const NO_EPIC_OPTION = 'No epic';
+
+const NO_PHASE_OPTIONS = {
+  en: 'No phase',
+  es: 'Sin fase',
 } as const;
 
-export type ProjectFieldKey = keyof typeof PROJECT_FIELD_NAMES;
+const NO_EPIC_OPTIONS = {
+  en: 'No epic',
+  es: 'Sin épica',
+} as const;
+
+export type ProjectFieldKey = 'state' | 'phase' | 'role' | 'size' | 'priority' | 'areas' | 'epic';
+
+export type ProjectFieldNames = Record<ProjectFieldKey, string>;
+
+export const PROJECT_FIELD_NAMES: ProjectFieldNames = {
+  state: 'State',
+  phase: 'Phase',
+  role: 'Role',
+  size: 'Size',
+  priority: 'Priority',
+  areas: 'Areas',
+  epic: 'Epic',
+};
+
+const PROJECT_FIELD_NAMES_ES: ProjectFieldNames = {
+  state: 'Estado',
+  phase: 'Fase',
+  role: 'Rol',
+  size: 'Tamaño',
+  priority: 'Prioridad',
+  areas: 'Áreas',
+  epic: 'Épica',
+};
+
+export function getProjectFieldNames(language?: string | null): ProjectFieldNames {
+  return resolveStatusLanguage(language) === 'es' ? PROJECT_FIELD_NAMES_ES : PROJECT_FIELD_NAMES;
+}
+
+export function getNoPhaseOption(language?: string | null): string {
+  return NO_PHASE_OPTIONS[resolveStatusLanguage(language)];
+}
+
+export function getNoEpicOption(language?: string | null): string {
+  return NO_EPIC_OPTIONS[resolveStatusLanguage(language)];
+}
+
+export function formatEpicOptionName(epic: Epic | EpicFrontmatter): string {
+  const fm = 'frontmatter' in epic ? epic.frontmatter : epic;
+  return `${fm.id} · ${fm.title}`;
+}
 
 const STATUS_OPTION_COLORS: Record<TicketStatus, ProjectOptionColor> = {
   proposed: 'PURPLE',
@@ -95,19 +138,25 @@ function resolveConfiguredRoles(config: BacklogConfig): string[] {
   return keys;
 }
 
-export function formatPhaseName(phase: PhaseConfig): string {
-  return `Fase ${phase.id} · ${phase.name}`;
+export function formatPhaseName(phase: PhaseConfig, language?: string | null): string {
+  const prefix = resolveStatusLanguage(language) === 'es' ? 'Fase' : 'Phase';
+  return `${prefix} ${phase.id} · ${phase.name}`;
 }
 
 export function formatPhaseForTicket(
   phaseId: TicketFrontmatter['phase'],
   config: BacklogConfig,
 ): string {
+  const language = config.project.language;
   if (phaseId === null) {
-    return NO_PHASE_OPTION;
+    return getNoPhaseOption(language);
   }
   const found = config.phases.find((p) => p.id === phaseId);
-  return found ? formatPhaseName(found) : `Fase ${phaseId}`;
+  if (found) {
+    return formatPhaseName(found, language);
+  }
+  const prefix = resolveStatusLanguage(language) === 'es' ? 'Fase' : 'Phase';
+  return `${prefix} ${phaseId}`;
 }
 
 export function formatStatusColumn(status: TicketStatus, config: BacklogConfig): string {
@@ -119,11 +168,17 @@ export function buildExpectedRepoLabels(config: BacklogConfig): GitHubLabel[] {
 
   for (const type of config.fields.types) {
     labels.push({
-      name: `tipo:${type}`,
+      name: `type:${type}`,
       color: TYPE_LABEL_COLORS[type],
       description: `Ticket type: ${type}`,
     });
   }
+
+  labels.push({
+    name: 'type:epic',
+    color: '5319e7',
+    description: 'Epic parent issue',
+  });
 
   for (const area of config.fields.areas) {
     labels.push({
@@ -146,7 +201,7 @@ export function buildExpectedRepoLabels(config: BacklogConfig): GitHubLabel[] {
 
 export function buildTicketLabels(ticket: TicketFrontmatter): string[] {
   const set = new Set<string>([
-    `tipo:${ticket.type}`,
+    `type:${ticket.type}`,
     ...ticket.area.map((a) => `area:${a}`),
     `role:${ticket.role}`,
   ]);
@@ -160,7 +215,13 @@ export interface ProjectFieldSpec {
   options?: readonly GitHubSingleSelectOptionInput[];
 }
 
-export function buildExpectedProjectFieldSpecs(config: BacklogConfig): ProjectFieldSpec[] {
+export function buildExpectedProjectFieldSpecs(
+  config: BacklogConfig,
+  epics: readonly Epic[] = [],
+): ProjectFieldSpec[] {
+  const language = config.project.language;
+  const fieldNames = getProjectFieldNames(language);
+
   const statusOptions: GitHubSingleSelectOptionInput[] = config.statuses.map((s) => ({
     name: s.column,
     color: STATUS_OPTION_COLORS[s.id],
@@ -169,18 +230,18 @@ export function buildExpectedProjectFieldSpecs(config: BacklogConfig): ProjectFi
 
   const phaseOptions: GitHubSingleSelectOptionInput[] = [
     ...config.phases.map((p) => ({
-      name: formatPhaseName(p),
+      name: formatPhaseName(p, language),
       color: PHASE_OPTION_COLORS[p.id] ?? 'GRAY',
       description: p.description,
     })),
     {
-      name: NO_PHASE_OPTION,
+      name: getNoPhaseOption(language),
       color: 'GRAY',
       description: 'Tickets without an assigned phase',
     },
   ];
 
-  const agentOptions: GitHubSingleSelectOptionInput[] = resolveConfiguredRoles(config).map(
+  const roleOptions: GitHubSingleSelectOptionInput[] = resolveConfiguredRoles(config).map(
     (role) => ({
       name: role,
       color: ROLE_OPTION_COLORS[role] ?? 'GRAY',
@@ -197,44 +258,64 @@ export function buildExpectedProjectFieldSpecs(config: BacklogConfig): ProjectFi
   const priorityOptions: GitHubSingleSelectOptionInput[] = config.fields.priorities.map((p) => ({
     name: p,
     color: PRIORITY_OPTION_COLORS[p],
-    description: `Prioridad ${p}`,
+    description: `Priority ${p}`,
   }));
+
+  const openEpics = epics.filter((e) => e.frontmatter.status === 'open');
+  const epicOptions: GitHubSingleSelectOptionInput[] = [
+    {
+      name: getNoEpicOption(language),
+      color: 'GRAY',
+      description: 'Tickets without an assigned epic',
+    },
+    ...openEpics.map((epic) => ({
+      name: formatEpicOptionName(epic),
+      color: 'PURPLE' as const,
+      description: epic.frontmatter.title,
+    })),
+  ];
 
   return [
     {
-      key: 'estado',
-      name: PROJECT_FIELD_NAMES.estado,
+      key: 'state',
+      name: fieldNames.state,
       dataType: 'SINGLE_SELECT',
       options: statusOptions,
     },
     {
-      key: 'fase',
-      name: PROJECT_FIELD_NAMES.fase,
+      key: 'phase',
+      name: fieldNames.phase,
       dataType: 'SINGLE_SELECT',
       options: phaseOptions,
     },
     {
-      key: 'agente',
-      name: PROJECT_FIELD_NAMES.agente,
+      key: 'role',
+      name: fieldNames.role,
       dataType: 'SINGLE_SELECT',
-      options: agentOptions,
+      options: roleOptions,
     },
     {
-      key: 'tamano',
-      name: PROJECT_FIELD_NAMES.tamano,
+      key: 'size',
+      name: fieldNames.size,
       dataType: 'SINGLE_SELECT',
       options: sizeOptions,
     },
     {
-      key: 'prioridad',
-      name: PROJECT_FIELD_NAMES.prioridad,
+      key: 'priority',
+      name: fieldNames.priority,
       dataType: 'SINGLE_SELECT',
       options: priorityOptions,
     },
     {
       key: 'areas',
-      name: PROJECT_FIELD_NAMES.areas,
+      name: fieldNames.areas,
       dataType: 'TEXT',
+    },
+    {
+      key: 'epic',
+      name: fieldNames.epic,
+      dataType: 'SINGLE_SELECT',
+      options: epicOptions,
     },
   ];
 }

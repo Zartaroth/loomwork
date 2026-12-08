@@ -1,4 +1,5 @@
 import { createSystemActorContext, type BacklogConfig, type BacklogService } from '@loomwork/core';
+import { syncEpicIssues } from '../epics/index.ts';
 import {
   buildExpectedProjectFieldSpecs,
   buildExpectedRepoLabels,
@@ -6,12 +7,10 @@ import {
   resolveGitHubTarget,
   resolveGithubProjectTitle,
 } from '../mapping/index.ts';
-import type {
-  GitHubPort,
-  GitHubProjectField,
-  GitHubSingleSelectOptionInput,
-} from '../port/index.ts';
+import { indexMilestonesByPhase } from '../pr/index.ts';
+import type { GitHubPort } from '../port/index.ts';
 import type { SyncInitResult, SyncOptions } from '../sync/index.ts';
+import { ensureProjectFields } from './project-fields.ts';
 
 async function ensureRepoLabels(
   github: GitHubPort,
@@ -26,7 +25,13 @@ async function ensureRepoLabels(
   const updatedLabels: string[] = [];
 
   for (const desired of buildExpectedRepoLabels(config)) {
-    const current = byLowerName.get(desired.name.toLowerCase());
+    const exactMatch = byLowerName.get(desired.name.toLowerCase());
+    const legacyTipoMatch =
+      !exactMatch && desired.name.startsWith('type:')
+        ? byLowerName.get(`tipo:${desired.name.slice('type:'.length)}`.toLowerCase())
+        : undefined;
+    const current = exactMatch ?? legacyTipoMatch;
+
     if (!current) {
       if (!dryRun) {
         await github.createLabel(owner, repo, desired);
@@ -35,12 +40,13 @@ async function ensureRepoLabels(
       continue;
     }
 
-    if (
+    const needsRename = current.name !== desired.name;
+    const needsStyleUpdate =
       current.color.toLowerCase() !== desired.color.toLowerCase() ||
-      current.description !== desired.description
-    ) {
+      current.description !== desired.description;
+    if (needsRename || needsStyleUpdate) {
       if (!dryRun) {
-        await github.updateLabel(owner, repo, desired);
+        await github.updateLabel(owner, repo, desired, current.name);
       }
       updatedLabels.push(desired.name);
     }
@@ -62,8 +68,9 @@ async function ensureRepoMilestones(
   const updatedMilestones: string[] = [];
 
   for (const phase of config.phases) {
-    const title = formatPhaseName(phase);
-    const current = byTitle.get(title);
+    const title = formatPhaseName(phase, config.project.language);
+    const phasePrefixRegex = new RegExp(`^(?:Fase|Phase)\\s+${phase.id}\\s+·`);
+    const current = byTitle.get(title) ?? existing.find((m) => phasePrefixRegex.test(m.title));
     if (!current) {
       if (!dryRun) {
         await github.createMilestone(owner, repo, { title, description: phase.description });
@@ -72,9 +79,10 @@ async function ensureRepoMilestones(
       continue;
     }
 
-    if ((current.description ?? '') !== phase.description) {
+    if (current.title !== title || (current.description ?? '') !== phase.description) {
       if (!dryRun) {
         await github.updateMilestone(owner, repo, current.number, {
+          title,
           description: phase.description,
         });
       }
@@ -85,35 +93,9 @@ async function ensureRepoMilestones(
   return { createdMilestones, updatedMilestones };
 }
 
-function mergeSingleSelectOptions(
-  existing: Extract<GitHubProjectField, { dataType: 'SINGLE_SELECT' }>,
-  desired: readonly GitHubSingleSelectOptionInput[],
-): { merged: GitHubSingleSelectOptionInput[]; hasChanges: boolean } {
-  const existingNames = new Set(existing.options.map((o) => o.name));
-  const missing = desired.filter((opt) => !existingNames.has(opt.name));
-  if (missing.length === 0) {
-    return { merged: [], hasChanges: false };
-  }
-
-  const merged: GitHubSingleSelectOptionInput[] = [
-    ...existing.options.map((opt) => ({
-      id: opt.id,
-      name: opt.name,
-      color: opt.color,
-      description: opt.description,
-    })),
-    ...missing.map((opt) => ({
-      name: opt.name,
-      color: opt.color,
-      description: opt.description,
-    })),
-  ];
-  return { merged, hasChanges: true };
-}
-
 /**
- * Idempotently initializes the Project v2, fields, labels and milestones on GitHub
- * and stores the resulting identifiers in `.backlog/backlog.yaml`.
+ * Idempotently initializes the Project v2, fields, labels, milestones, and epic parent issues
+ * on GitHub and stores the resulting identifiers in `.loomwork/loomwork.yaml` and epic files.
  */
 export async function runGithubSyncInit(
   service: BacklogService,
@@ -125,7 +107,6 @@ export async function runGithubSyncInit(
   const { owner, repo } = await resolveGitHubTarget(service, config, options.owner, options.repo);
 
   const projectTitle = resolveGithubProjectTitle(config);
-
   const repoNodeId = await github.getRepositoryNodeId(owner, repo);
   let project = config.github.projectId
     ? await github
@@ -159,48 +140,11 @@ export async function runGithubSyncInit(
     }
   }
 
-  const details = project ? await github.getProjectDetails(project.id) : null;
-  const existingFieldsByName = new Map((details?.fields ?? []).map((f) => [f.name, f]));
-
-  const createdFields: string[] = [];
-  const updatedFields: string[] = [];
-  const fieldIds: Record<string, string> = {};
-
-  for (const spec of buildExpectedProjectFieldSpecs(config)) {
-    const existing = existingFieldsByName.get(spec.name);
-    if (!existing) {
-      createdFields.push(spec.name);
-      if (!dryRun && project) {
-        const created = await github.createProjectField({
-          projectId: project.id,
-          name: spec.name,
-          dataType: spec.dataType,
-          options: spec.options,
-        });
-        fieldIds[spec.key] = created.id;
-      }
-      continue;
-    }
-
-    fieldIds[spec.key] = existing.id;
-    if (
-      spec.dataType === 'SINGLE_SELECT' &&
-      existing.dataType === 'SINGLE_SELECT' &&
-      spec.options
-    ) {
-      const { merged, hasChanges } = mergeSingleSelectOptions(existing, spec.options);
-      if (hasChanges) {
-        updatedFields.push(spec.name);
-        if (!dryRun) {
-          await github.updateProjectSingleSelectField({
-            fieldId: existing.id,
-            name: existing.name,
-            options: merged,
-          });
-        }
-      }
-    }
-  }
+  const [details, epics, existingIssues] = await Promise.all([
+    project ? github.getProjectDetails(project.id) : Promise.resolve(null),
+    service.listEpicsFull(),
+    github.listIssues(owner, repo),
+  ]);
 
   const { createdLabels, updatedLabels } = await ensureRepoLabels(
     github,
@@ -216,6 +160,29 @@ export async function runGithubSyncInit(
     config,
     dryRun,
   );
+
+  const currentMilestones = await github.listMilestones(owner, repo);
+  const milestoneByPhase = indexMilestonesByPhase(config, currentMilestones);
+  await syncEpicIssues({
+    service,
+    github,
+    owner,
+    repo,
+    epics,
+    existingIssues,
+    milestoneByPhase,
+    dryRun,
+  });
+
+  const fieldSpecs = buildExpectedProjectFieldSpecs(config, epics);
+  const { createdFields, updatedFields, fieldIds } = await ensureProjectFields({
+    github,
+    projectId: project?.id ?? null,
+    existingFields: details?.fields ?? [],
+    specs: fieldSpecs,
+    config,
+    dryRun,
+  });
 
   const nextGithubConfig: BacklogConfig['github'] = {
     ...config.github,

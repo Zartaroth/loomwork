@@ -7,23 +7,19 @@ import type {
   GitHubPort,
   GitHubProjectDetails,
   GitHubProjectField,
-  GitHubProjectItem,
   GitHubProjectSummary,
   GitHubPullRequest,
   GitHubSingleSelectOptionInput,
+  GitHubSubIssueRef,
 } from '../port/index.ts';
-
-interface StoredProject {
-  id: string;
-  number: number;
-  title: string;
-  linkedRepoIds: Set<string>;
-  fields: GitHubProjectField[];
-  items: GitHubProjectItem[];
-}
+import {
+  applyProjectItemFieldUpdate,
+  buildUpdatedProjectField,
+  type StoredProject,
+} from './fake-github-helpers.ts';
 
 /**
- * Doble en memoria de `GitHubPort` con contador de escrituras para validar idempotencia y `--dry-run`.
+ * In-memory `GitHubPort` double with write call counter for idempotency and `--dry-run` checks.
  */
 export class FakeGitHubPort implements GitHubPort {
   readonly repoNodeIds = new Map<string, string>();
@@ -32,6 +28,7 @@ export class FakeGitHubPort implements GitHubPort {
   readonly projects = new Map<string, StoredProject>();
   readonly issues = new Map<number, GitHubIssue>();
   readonly pullRequests = new Map<number, GitHubPullRequest>();
+  readonly parentBySubIssueNodeId = new Map<string, string>();
 
   writeCallCount = 0;
   private nextMilestoneNumber = 1;
@@ -60,7 +57,7 @@ export class FakeGitHubPort implements GitHubPort {
     return created;
   }
 
-  async listLabels(): Promise<GitHubLabel[]> {
+  async listLabels(_owner?: string, _repo?: string): Promise<GitHubLabel[]> {
     return [...this.labels.values()];
   }
 
@@ -71,14 +68,22 @@ export class FakeGitHubPort implements GitHubPort {
     return stored;
   }
 
-  async updateLabel(_owner: string, _repo: string, label: GitHubLabel): Promise<GitHubLabel> {
+  async updateLabel(
+    _owner: string,
+    _repo: string,
+    label: GitHubLabel,
+    currentName = label.name,
+  ): Promise<GitHubLabel> {
     this.writeCallCount += 1;
+    if (currentName.toLowerCase() !== label.name.toLowerCase()) {
+      this.labels.delete(currentName.toLowerCase());
+    }
     const stored = { ...label, color: label.color.toLowerCase() };
     this.labels.set(label.name.toLowerCase(), stored);
     return stored;
   }
 
-  async listMilestones(): Promise<GitHubMilestone[]> {
+  async listMilestones(_owner?: string, _repo?: string): Promise<GitHubMilestone[]> {
     return [...this.milestones.values()];
   }
 
@@ -217,34 +222,36 @@ export class FakeGitHubPort implements GitHubPort {
     return field;
   }
 
-  async updateProjectSingleSelectField(input: {
+  async updateProjectField(input: {
     fieldId: string;
     name: string;
-    options: readonly GitHubSingleSelectOptionInput[];
+    options?: readonly GitHubSingleSelectOptionInput[];
   }): Promise<GitHubProjectField> {
     this.writeCallCount += 1;
     for (const project of this.projects.values()) {
       const idx = project.fields.findIndex((f) => f.id === input.fieldId);
       if (idx !== -1) {
-        const updated: GitHubProjectField = {
-          id: input.fieldId,
-          name: input.name,
-          dataType: 'SINGLE_SELECT',
-          options: input.options.map((opt) => ({
-            id: opt.id ?? `PVTSSO_fake_${this.nextOptionSeq++}`,
-            name: opt.name,
-            color: opt.color,
-            description: opt.description,
-          })),
-        };
+        const current = project.fields[idx]!;
+        const updated = buildUpdatedProjectField(
+          current,
+          input,
+          () => `PVTSSO_fake_${this.nextOptionSeq++}`,
+        );
         project.fields[idx] = updated;
+        for (const item of project.items) {
+          for (const fv of item.fieldValues) {
+            if (fv.fieldId === updated.id) {
+              fv.fieldName = updated.name;
+            }
+          }
+        }
         return updated;
       }
     }
     throw new Error(`Missing field ${input.fieldId}`);
   }
 
-  async listIssues(): Promise<GitHubIssue[]> {
+  async listIssues(_owner?: string, _repo?: string): Promise<GitHubIssue[]> {
     return [...this.issues.values()];
   }
 
@@ -293,6 +300,53 @@ export class FakeGitHubPort implements GitHubPort {
     return updated;
   }
 
+  async listSubIssues(
+    _owner: string,
+    _repo: string,
+    parentIssueNumber: number,
+  ): Promise<GitHubSubIssueRef[]> {
+    const parent = this.issues.get(parentIssueNumber);
+    if (!parent) {
+      return [];
+    }
+    const result: GitHubSubIssueRef[] = [];
+    for (const [childNodeId, parentNodeId] of this.parentBySubIssueNodeId.entries()) {
+      if (parentNodeId !== parent.nodeId) continue;
+      const childIssue = [...this.issues.values()].find((i) => i.nodeId === childNodeId);
+      if (childIssue) {
+        result.push({ number: childIssue.number, nodeId: childIssue.nodeId });
+      }
+    }
+    return result.sort((a, b) => a.number - b.number);
+  }
+
+  async addSubIssue(
+    _owner: string,
+    _repo: string,
+    parentIssueNodeId: string,
+    subIssueNodeId: string,
+    options: { replaceParent?: boolean } = {},
+  ): Promise<void> {
+    this.writeCallCount += 1;
+    const existing = this.parentBySubIssueNodeId.get(subIssueNodeId);
+    if (existing && existing !== parentIssueNodeId && !(options.replaceParent ?? true)) {
+      throw new Error(`Issue ${subIssueNodeId} already has parent ${existing}`);
+    }
+    this.parentBySubIssueNodeId.set(subIssueNodeId, parentIssueNodeId);
+  }
+
+  async removeSubIssue(
+    _owner: string,
+    _repo: string,
+    parentIssueNodeId: string,
+    subIssueNodeId: string,
+  ): Promise<void> {
+    this.writeCallCount += 1;
+    if (this.parentBySubIssueNodeId.get(subIssueNodeId) === parentIssueNodeId) {
+      this.parentBySubIssueNodeId.delete(subIssueNodeId);
+    }
+  }
+
   async addIssueToProject(projectId: string, issueNodeId: string): Promise<string> {
     this.writeCallCount += 1;
     const project = this.projects.get(projectId);
@@ -321,36 +375,7 @@ export class FakeGitHubPort implements GitHubPort {
     if (!project) {
       throw new Error(`Missing project ${input.projectId}`);
     }
-    const item = project.items.find((i) => i.id === input.itemId);
-    const field = project.fields.find((f) => f.id === input.fieldId);
-    if (!item || !field) {
-      throw new Error(`Missing item ${input.itemId} or field ${input.fieldId}`);
-    }
-
-    const nextValues = item.fieldValues.filter((fv) => fv.fieldId !== input.fieldId);
-    if ('singleSelectOptionId' in input.value && field.dataType === 'SINGLE_SELECT') {
-      const optId = input.value.singleSelectOptionId;
-      const opt = field.options.find((o) => o.id === optId);
-      nextValues.push({
-        fieldId: field.id,
-        fieldName: field.name,
-        kind: 'single_select',
-        optionId: optId,
-        name: opt?.name ?? null,
-      });
-    } else if ('text' in input.value) {
-      nextValues.push({
-        fieldId: field.id,
-        fieldName: field.name,
-        kind: 'text',
-        text: input.value.text,
-      });
-    }
-    const itemIdx = project.items.findIndex((i) => i.id === input.itemId);
-    project.items[itemIdx] = {
-      ...item,
-      fieldValues: nextValues,
-    };
+    applyProjectItemFieldUpdate(project, input.itemId, input.fieldId, input.value);
   }
 
   async getPullRequest(

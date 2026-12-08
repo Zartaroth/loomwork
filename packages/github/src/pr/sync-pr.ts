@@ -16,9 +16,13 @@ export function indexMilestonesByPhase(
   const byTitle = new Map(milestones.map((m) => [m.title, m.number]));
   const result = new Map<number, number>();
   for (const phase of config.phases) {
-    const num = byTitle.get(formatPhaseName(phase));
-    if (num !== undefined) {
-      result.set(phase.id, num);
+    const expectedTitle = formatPhaseName(phase, config.project.language);
+    const matched =
+      byTitle.get(expectedTitle) ??
+      milestones.find((m) => new RegExp(`^(?:Fase|Phase)\\s+${phase.id}\\s+·`).test(m.title))
+        ?.number;
+    if (matched !== undefined) {
+      result.set(phase.id, matched);
     }
   }
   return result;

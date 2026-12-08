@@ -82,7 +82,7 @@ export class GitHubHttpClient {
         Authorization: `Bearer ${token}`,
         Accept: 'application/vnd.github+json',
         'X-GitHub-Api-Version': API_VERSION,
-        'User-Agent': 'fivold-backlog',
+        'User-Agent': 'loomwork-github',
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -143,7 +143,7 @@ export class GitHubHttpClient {
         Authorization: `Bearer ${token}`,
         Accept: 'application/vnd.github+json',
         'Content-Type': 'application/json',
-        'User-Agent': 'fivold-backlog',
+        'User-Agent': 'loomwork-github',
       },
       body: JSON.stringify({ query, variables }),
     });

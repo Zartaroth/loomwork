@@ -90,18 +90,20 @@ describe('GitHub Projects sync with a GitHubPort double', () => {
     expect(first.projectTitle).toBe('fivold-platform · Backlog');
     expect(first.createdProject).toBe(true);
     expect(first.createdFields).toEqual([
-      PROJECT_FIELD_NAMES.estado,
-      PROJECT_FIELD_NAMES.fase,
-      PROJECT_FIELD_NAMES.agente,
-      PROJECT_FIELD_NAMES.tamano,
-      PROJECT_FIELD_NAMES.prioridad,
+      PROJECT_FIELD_NAMES.state,
+      PROJECT_FIELD_NAMES.phase,
+      PROJECT_FIELD_NAMES.role,
+      PROJECT_FIELD_NAMES.size,
+      PROJECT_FIELD_NAMES.priority,
       PROJECT_FIELD_NAMES.areas,
+      PROJECT_FIELD_NAMES.epic,
     ]);
-    expect(first.createdLabels).toContain('tipo:feature');
+    expect(first.createdLabels).toContain('type:feature');
+    expect(first.createdLabels).toContain('type:epic');
     expect(first.createdLabels).toContain('area:api');
     expect(first.createdLabels).toContain('role:builder');
-    expect(first.createdMilestones).toContain('Fase 0 · Base');
-    expect(first.createdMilestones).toContain('Fase 1 · Comercial');
+    expect(first.createdMilestones).toContain('Phase 0 · Base');
+    expect(first.createdMilestones).toContain('Phase 1 · Comercial');
     expect(first.configUpdated).toBe(true);
     expect(first.commitSha).toBeTruthy();
 
@@ -111,12 +113,13 @@ describe('GitHub Projects sync with a GitHubPort double', () => {
     expect(cfg.github.projectId).toBe(first.projectId);
     expect(cfg.github.projectNumber).toBe(1);
     expect(Object.keys(cfg.github.fieldIds)).toEqual([
-      'estado',
-      'fase',
-      'agente',
-      'tamano',
-      'prioridad',
+      'state',
+      'phase',
+      'role',
+      'size',
+      'priority',
       'areas',
+      'epic',
     ]);
 
     // Segunda pasada: completamente idempotente
@@ -184,13 +187,13 @@ describe('GitHub Projects sync with a GitHubPort double', () => {
       (i) => i.title === '[FIV-0001] API de clientes',
     );
     expect(issue1).toBeDefined();
-    expect(issue1?.labels).toEqual(['area:api', 'area:e2e', 'role:builder', 'tipo:feature']);
-    expect(issue1?.milestoneNumber).toBe(2); // Fase 1 · Comercial
+    expect(issue1?.labels).toEqual(['area:api', 'area:e2e', 'role:builder', 'type:feature']);
+    expect(issue1?.milestoneNumber).toBe(2); // Phase 1 · Comercial
     expect(issue1?.body).toContain('blob/backlog/tickets/FIV-0001.md');
     expect(issue1?.body).toContain('Implementar endpoints de clientes.');
     expect(issue1?.state).toBe('open');
 
-    // Verificar issue sin fase (milestone null, campo Fase = Sin fase)
+    // Verify issue without phase (milestone null, Phase = No phase)
     const issue3 = [...fakeGh.issues.values()].find((i) => i.title === '[FIV-0003] DPoP navegador');
     expect(issue3?.milestoneNumber).toBeNull();
 
@@ -202,12 +205,13 @@ describe('GitHub Projects sync with a GitHubPort double', () => {
         fv.kind === 'single_select' ? fv.name : fv.text,
       ]),
     );
-    expect(values1.get('Estado')).toBe('Ready');
-    expect(values1.get('Fase')).toBe('Fase 1 · Comercial');
-    expect(values1.get('Agente')).toBe('builder');
-    expect(values1.get('Tamaño')).toBe('L');
-    expect(values1.get('Prioridad')).toBe('alta');
-    expect(values1.get('Áreas')).toBe('api, e2e');
+    expect(values1.get('State')).toBe('Ready');
+    expect(values1.get('Phase')).toBe('Phase 1 · Comercial');
+    expect(values1.get('Role')).toBe('builder');
+    expect(values1.get('Size')).toBe('L');
+    expect(values1.get('Priority')).toBe('alta');
+    expect(values1.get('Areas')).toBe('api, e2e');
+    expect(values1.get('Epic')).toBe('No epic');
 
     const item3 = project?.items.find((i) => i.issueNumber === issue3?.number);
     const values3 = new Map(
@@ -216,7 +220,7 @@ describe('GitHub Projects sync with a GitHubPort double', () => {
         fv.kind === 'single_select' ? fv.name : fv.text,
       ]),
     );
-    expect(values3.get('Fase')).toBe('Sin fase');
+    expect(values3.get('Phase')).toBe('No phase');
 
     const savedT1 = await service.show('FIV-0001');
     expect(savedT1.frontmatter.github).toEqual({ issue: issue1?.number, item: item1?.id });
@@ -343,7 +347,7 @@ describe('GitHub Projects sync with a GitHubPort double', () => {
       'utf8',
     );
     const reinit = await runGithubSyncInit(service, fakeGh);
-    expect(reinit.updatedFields).toContain(PROJECT_FIELD_NAMES.agente);
+    expect(reinit.updatedFields).toContain(PROJECT_FIELD_NAMES.role);
     expect(reinit.createdLabels).toContain('role:reviewer');
 
     // Create a reviewer-role ticket and simulate an existing issue with the inherited agente:agy label
@@ -364,7 +368,7 @@ describe('GitHub Projects sync with a GitHubPort double', () => {
 
     await runGithubSync(service, fakeGh);
     const syncedIssue = fakeGh.issues.get(createdIssue.number);
-    expect(syncedIssue?.labels).toEqual(['area:api', 'role:reviewer', 'tipo:chore']);
+    expect(syncedIssue?.labels).toEqual(['area:api', 'role:reviewer', 'type:chore']);
     expect(syncedIssue?.labels).not.toContain('agente:agy');
   });
 });

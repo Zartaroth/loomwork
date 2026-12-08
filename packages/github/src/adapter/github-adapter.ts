@@ -7,9 +7,10 @@ import {
   findUserProjectByTitleGql,
   getProjectDetailsGql,
   linkProjectToRepositoryGql,
+  updateProjectFieldGql,
   updateProjectItemFieldValueGql,
-  updateProjectSingleSelectFieldGql,
 } from './graphql-projects.ts';
+import { addSubIssueGql, listSubIssuesGql, removeSubIssueGql } from './graphql-sub-issues.ts';
 import {
   GitHubHttpClient,
   resolveGhAuthToken,
@@ -27,6 +28,7 @@ import type {
   GitHubProjectSummary,
   GitHubPullRequest,
   GitHubSingleSelectOptionInput,
+  GitHubSubIssueRef,
 } from '../port/index.ts';
 
 export { resolveGhAuthToken };
@@ -106,15 +108,21 @@ export class FetchGitHubAdapter implements GitHubPort {
     };
   }
 
-  async updateLabel(owner: string, repo: string, label: GitHubLabel): Promise<GitHubLabel> {
+  async updateLabel(
+    owner: string,
+    repo: string,
+    label: GitHubLabel,
+    currentName = label.name,
+  ): Promise<GitHubLabel> {
     const updated = await this.client.requestRest<{
       name: string;
       color: string;
       description: string | null;
     }>(
       'PATCH',
-      `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/labels/${encodeURIComponent(label.name)}`,
+      `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/labels/${encodeURIComponent(currentName)}`,
       {
+        ...(currentName !== label.name ? { new_name: label.name } : {}),
         color: label.color.replace(/^#/, ''),
         description: label.description,
       },
@@ -226,12 +234,12 @@ export class FetchGitHubAdapter implements GitHubPort {
     return createProjectFieldGql(this.client, input);
   }
 
-  updateProjectSingleSelectField(input: {
+  updateProjectField(input: {
     fieldId: string;
     name: string;
-    options: readonly GitHubSingleSelectOptionInput[];
+    options?: readonly GitHubSingleSelectOptionInput[];
   }): Promise<GitHubProjectField> {
-    return updateProjectSingleSelectFieldGql(this.client, input);
+    return updateProjectFieldGql(this.client, input);
   }
 
   async listIssues(owner: string, repo: string): Promise<GitHubIssue[]> {
@@ -286,6 +294,38 @@ export class FetchGitHubAdapter implements GitHubPort {
       throw new BacklogError('GITHUB_ERROR', `Could not update the issue #${issueNumber}.`);
     }
     return mapRestIssue(updated);
+  }
+
+  listSubIssues(
+    owner: string,
+    repo: string,
+    parentIssueNumber: number,
+  ): Promise<GitHubSubIssueRef[]> {
+    return listSubIssuesGql(this.client, owner, repo, parentIssueNumber);
+  }
+
+  addSubIssue(
+    _owner: string,
+    _repo: string,
+    parentIssueNodeId: string,
+    subIssueNodeId: string,
+    options: { replaceParent?: boolean } = {},
+  ): Promise<void> {
+    return addSubIssueGql(
+      this.client,
+      parentIssueNodeId,
+      subIssueNodeId,
+      options.replaceParent ?? true,
+    );
+  }
+
+  removeSubIssue(
+    _owner: string,
+    _repo: string,
+    parentIssueNodeId: string,
+    subIssueNodeId: string,
+  ): Promise<void> {
+    return removeSubIssueGql(this.client, parentIssueNodeId, subIssueNodeId);
   }
 
   addIssueToProject(projectId: string, issueNodeId: string): Promise<string> {
