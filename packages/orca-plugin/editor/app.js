@@ -2329,7 +2329,9 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
     const planStats = extractChecklistStats(sections.plan);
     const logEntries = parseLogTimelineEntries(sections.log);
     const historyTimeline = buildHistoryTimeline(card, language);
-    const byId = new Map(state.snapshot?.tickets.map((ticket) => [ticket.frontmatter.id, ticket]) ?? []);
+    const byId = new Map(
+      state.snapshot?.tickets.map((ticket) => [ticket.frontmatter.id, ticket]) ?? []
+    );
     const allowedActionsHtml = card.allowedTransitions.filter((tr) => tr.allowed).map((tr) => {
       const toneClass = tr.to === "discarded" ? "btn-danger-outline" : tr.to === "done" || tr.to === "in-progress" || tr.to === "backlog" ? "btn-primary" : "btn-secondary";
       return `<button
