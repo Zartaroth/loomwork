@@ -43,10 +43,10 @@ for (const entry of readdirSync(PLUGIN_ROOT)) {
 // 3. Verificar que no queda ningún enlace simbólico dentro del paquete.
 const symlinks = findSymlinks(OUT_DIR);
 if (symlinks.length > 0) {
-  console.error('El paquete contiene enlaces simbólicos, Orca no los admite:');
+  console.error('The package contains symbolic links, which Orca does not accept:');
   for (const link of symlinks) console.error(`  ${path.relative(PLUGIN_ROOT, link)}`);
   process.exit(1);
 }
 
 console.log(`Paquete listo: ${OUT_DIR}`);
-console.log(`Instalación: orca plugin install ${path.relative(process.cwd(), OUT_DIR) || OUT_DIR}`);
+console.log(`Install: orca plugin install ${path.relative(process.cwd(), OUT_DIR) || OUT_DIR}`);

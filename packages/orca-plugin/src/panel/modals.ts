@@ -15,25 +15,25 @@ import {
 } from './icons.ts';
 import { findTicketCard, type PanelAppState } from './state.ts';
 
-const DEFAULT_SPEC_TEMPLATE = `## Objetivo
-Describe en 2-4 líneas qué tiene que existir o funcionar al acabar.
+const DEFAULT_SPEC_TEMPLATE = `## Objective
+Describe in 2-4 lines what must exist or work when finished.
 
-## Contexto que leer
+## Context to read
 - 
 
-## Cambios
+## Changes
 1. 
 
-## Hecho cuando
-- [ ] Lint, typecheck y pruebas en verde
-- [ ] PR abierto contra develop
+## Done when
+- [ ] Lint, typecheck and tests green
+- [ ] PR opened against develop
 `;
 
 function renderPhaseOptions(selected: TicketPhase, phases: readonly PhaseConfig[]): string {
-  const opts = [`<option value="null"${selected === null ? ' selected' : ''}>Sin fase</option>`];
+  const opts = [`<option value="null"${selected === null ? ' selected' : ''}>No phase</option>`];
   for (const phase of phases) {
     opts.push(
-      `<option value="${phase.id}"${selected === phase.id ? ' selected' : ''}>Fase ${phase.id} · ${escapeHtmlText(phase.name)}</option>`,
+      `<option value="${phase.id}"${selected === phase.id ? ' selected' : ''}>Phase ${phase.id} · ${escapeHtmlText(phase.name)}</option>`,
     );
   }
   return opts.join('');
@@ -65,7 +65,7 @@ export function renderModalHtml(state: PanelAppState): string {
   if (modal.kind === 'transition') {
     return `
       <div class="modal-backdrop" data-modal-backdrop="1">
-        <div class="modal-card" role="dialog" aria-label="Confirmar transición">
+        <div class="modal-card" role="dialog" aria-label="Confirm transition">
           <div class="modal-header">
             <h3>${escapeHtmlText(modal.ticketId)}: ${escapeHtmlText(getColumnLabel(modal.from, state.snapshot?.config))} → ${escapeHtmlText(getColumnLabel(modal.to, state.snapshot?.config))}</h3>
             <button type="button" class="btn btn-ghost btn-icon" data-close-modal="1">×</button>
@@ -75,14 +75,14 @@ export function renderModalHtml(state: PanelAppState): string {
               modal.requiresReason
                 ? `<label class="field">
                     <span>Motivo obligatorio</span>
-                    <textarea name="reason" class="textarea" rows="3" required placeholder="Explica el motivo de esta transición…"></textarea>
+                    <textarea name="reason" class="textarea" rows="3" required placeholder="Explain the reason for this transition…"></textarea>
                   </label>`
                 : ''
             }
             ${
               modal.requiresPr
                 ? `<label class="field">
-                    <span>Número de PR</span>
+                    <span>PR number</span>
                     <input name="pr" type="number" min="1" class="input" required value="${modal.defaultPr ?? ''}" placeholder="Ej. 26" />
                   </label>
                   <label class="field">
@@ -120,8 +120,8 @@ export function renderModalHtml(state: PanelAppState): string {
           </div>
           <form id="modal-ticket-form" data-mode="${modal.kind}" data-ticket-id="${escapeHtmlText(fm?.id ?? '')}" class="modal-form">
             <label class="field">
-              <span>Título</span>
-              <input name="title" type="text" class="input" required value="${escapeHtmlText(fm?.title ?? '')}" placeholder="Título breve y claro del ticket" />
+              <span>Title</span>
+              <input name="title" type="text" class="input" required value="${escapeHtmlText(fm?.title ?? '')}" placeholder="Short, clear ticket title" />
             </label>
             <div class="form-grid-3">
               <label class="field">
@@ -143,7 +143,7 @@ export function renderModalHtml(state: PanelAppState): string {
                 </select>
               </label>
               <label class="field">
-                <span>Tamaño</span>
+                <span>Size</span>
                 <select name="size" class="select">
                   ${PANEL_TICKET_SIZES.map((s) => `<option value="${s}"${(fm?.size ?? 'M') === s ? ' selected' : ''}>${s}</option>`).join('')}
                 </select>
@@ -160,11 +160,11 @@ export function renderModalHtml(state: PanelAppState): string {
               </label>
             </div>
             <div class="field">
-              <span>Áreas</span>
+              <span>Areas</span>
               <div class="area-checks">${renderAreaCheckboxes(fm?.area ?? [], areas)}</div>
             </div>
             <label class="field">
-              <span>Dependencias (IDs separados por coma)</span>
+              <span>Dependencies (IDs separated by commas)</span>
               <input name="deps" type="text" class="input" value="${escapeHtmlText((fm?.deps ?? []).join(', '))}" placeholder="${prefix}-0001, ${prefix}-0002" />
             </label>
             <label class="field">
@@ -189,7 +189,7 @@ export function renderModalHtml(state: PanelAppState): string {
     const fm = card.frontmatter;
     return `
       <div class="modal-backdrop" data-modal-backdrop="1">
-        <div class="modal-card" role="dialog" aria-label="Convertir propuesta en subticket">
+        <div class="modal-card" role="dialog" aria-label="Convert proposal into a subticket">
           <div class="modal-header">
             <h3>Convertir ${escapeHtmlText(fm.id)} en subticket</h3>
             <button type="button" class="btn btn-ghost btn-icon" data-close-modal="1">×</button>
@@ -219,7 +219,7 @@ export function renderModalHtml(state: PanelAppState): string {
                 </select>
               </label>
               <label class="field">
-                <span>Tamaño</span>
+                <span>Size</span>
                 <select name="size" class="select">
                   ${PANEL_TICKET_SIZES.map((s) => `<option value="${s}"${fm.size === s ? ' selected' : ''}>${s}</option>`).join('')}
                 </select>
@@ -232,7 +232,7 @@ export function renderModalHtml(state: PanelAppState): string {
               </label>
             </div>
             <div class="field">
-              <span>Áreas</span>
+              <span>Areas</span>
               <div class="area-checks">${renderAreaCheckboxes(fm.area, areas)}</div>
             </div>
             <label class="area-check">

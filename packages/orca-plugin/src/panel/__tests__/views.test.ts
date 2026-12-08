@@ -167,9 +167,9 @@ describe('adaptive views rendering', () => {
     state.selectedTicketId = 'FIV-0001';
 
     const drawerHtml = renderDetailDrawerHtml(state);
-    expect(drawerHtml).toContain('Detalle del ticket FIV-0001');
+    expect(drawerHtml).toContain('Ticket detail FIV-0001');
     expect(drawerHtml).toContain('id="btn-back-to-list"');
-    expect(drawerHtml).toContain('Volver a la lista');
+    expect(drawerHtml).toContain('Back to list');
 
     // En el editor, el drawer no se abre salvo respaldo explícito
     const editorState = createInitialPanelState({ surface: 'editor', viewportWidth: 1600 });
@@ -179,7 +179,7 @@ describe('adaptive views rendering', () => {
     expect(renderDetailDrawerHtml(editorState)).toBe('');
 
     editorState.editorFallbackDrawerOpen = true;
-    expect(renderDetailDrawerHtml(editorState)).toContain('Detalle del ticket FIV-0001');
+    expect(renderDetailDrawerHtml(editorState)).toContain('Ticket detail FIV-0001');
     expect(renderDetailDrawerHtml(editorState)).not.toContain('id="btn-back-to-list"');
 
     const grouped = groupTicketsByStatus(state.snapshot.tickets);

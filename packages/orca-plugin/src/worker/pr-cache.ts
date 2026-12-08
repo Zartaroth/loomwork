@@ -35,7 +35,7 @@ function mapGhToBadge(raw: GhPrViewResponse): { state: PrBadgeState; label: stri
     return { state: 'approved', label: 'Aprobado' };
   }
   if (review === 'REVIEW_REQUIRED') {
-    return { state: 'review', label: 'En revisión' };
+    return { state: 'review', label: 'In review' };
   }
   return { state: 'open', label: 'Abierto' };
 }
@@ -92,7 +92,12 @@ export class PrStatusCache {
       if (stored && typeof stored === 'object' && !Array.isArray(stored)) {
         for (const [key, value] of Object.entries(stored)) {
           const num = Number(key);
-          if (!Number.isInteger(num) || !value || typeof value !== 'object' || Array.isArray(value)) {
+          if (
+            !Number.isInteger(num) ||
+            !value ||
+            typeof value !== 'object' ||
+            Array.isArray(value)
+          ) {
             continue;
           }
           const rec = value as Record<string, JsonValue>;

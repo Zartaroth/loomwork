@@ -213,9 +213,7 @@ export function computePhaseSummaries(
     };
   };
 
-  const summaries: PhaseSummary[] = [
-    buildSummary('all', 'all', 'Todas las fases', 'Todas', tickets),
-  ];
+  const summaries: PhaseSummary[] = [buildSummary('all', 'all', 'All phases', 'All', tickets)];
 
   for (const phase of phases) {
     const subset = tickets.filter((item) => item.frontmatter.phase === phase.id);

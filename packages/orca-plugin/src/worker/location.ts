@@ -81,7 +81,7 @@ export async function locateBacklog(
       backlogDir: null,
       mainWorktreeDir: null,
       source: 'setting',
-      errorMessage: `No se encontró un backlog inicializado (${LOOMWORK_CONFIG_FILE}) en la ruta configurada: "${settingPath}".`,
+      errorMessage: `No initialized backlog (${LOOMWORK_CONFIG_FILE}) was found at the configured path: "${settingPath}".`,
     };
   }
 

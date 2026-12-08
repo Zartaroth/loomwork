@@ -185,7 +185,7 @@ class BacklogWorkerController {
     if (!this.lastBacklogDir) {
       throw new BacklogError(
         'NOT_INITIALIZED',
-        'No hay ningún directorio .backlog/ activo para ejecutar la operación.',
+        'There is no active .backlog/ directory to run the operation.',
       );
     }
     return createOwnerBacklogService({
@@ -305,7 +305,7 @@ class BacklogWorkerController {
         'backlog.openWorktree',
         async (input) => {
           if (!this.orca.host.has('workspace.open')) {
-            return { ok: false, error: 'Esta versión de Orca no soporta abrir worktrees.' };
+            return { ok: false, error: 'This Orca version does not support opening worktrees.' };
           }
           try {
             await this.orca.host.call('workspace.open', { workspaceId: input.workspaceId });
@@ -320,7 +320,7 @@ class BacklogWorkerController {
         'backlog.focusWorkerChat',
         async (input) => {
           if (!this.orca.host.has('terminal.focus')) {
-            return { ok: false, error: 'Esta versión de Orca no soporta enfocar terminales.' };
+            return { ok: false, error: 'This Orca version does not support focusing terminals.' };
           }
           try {
             const res = await this.orca.host.call('terminal.focus', {
@@ -373,7 +373,7 @@ class BacklogWorkerController {
       this.orca.commands.register('openBoard', async () => {
         const res = await this.openBoard();
         if (!res.ok) {
-          throw new Error(res.error ?? 'No se pudo abrir el tablero del backlog.');
+          throw new Error(res.error ?? 'Could not open the backlog board.');
         }
         return `Tablero abierto: ${res.path ?? BOARD_FILE_NAME}`;
       }),
@@ -426,7 +426,7 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   activeController?.dispose();
   activeController = new BacklogWorkerController(orca);
   await activeController.start();
-  orca.log('Plugin Loomwork Backlog iniciado con actor explícito owner.');
+  orca.log('Loomwork Backlog plugin started with explicit actor owner.');
 }
 
 export function deactivate(): void {

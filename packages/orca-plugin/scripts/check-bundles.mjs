@@ -14,7 +14,7 @@ try {
     const freshPath = path.join(tempDir, relPath);
 
     if (!existsSync(versionedPath)) {
-      staleFiles.push(`${relPath} (no existe en el árbol versionado)`);
+      staleFiles.push(`${relPath} (does not exist in the versioned tree)`);
       continue;
     }
 

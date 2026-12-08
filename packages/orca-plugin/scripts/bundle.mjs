@@ -30,7 +30,7 @@ export async function buildAllBundles(outRoot = PLUGIN_ROOT) {
     format: 'esm',
     target: 'node22',
     banner: {
-      js: "// Bundle generado desde @loomwork/core para ejecución aislada en Orca sin node_modules.\nimport { createRequire as __backlogCreateRequire } from 'node:module';\nconst require = __backlogCreateRequire(import.meta.url);",
+      js: "// Bundle generated from @loomwork/core for isolated execution in Orca without node_modules.\nimport { createRequire as __backlogCreateRequire } from 'node:module';\nconst require = __backlogCreateRequire(import.meta.url);",
     },
   });
 

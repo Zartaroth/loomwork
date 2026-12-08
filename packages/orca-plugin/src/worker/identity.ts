@@ -20,7 +20,7 @@ export const OWNER_ACTOR: ActorContext = {
   dispatchId: null,
   terminalHandle: null,
   orcaAgent: null,
-  reason: 'Acción del owner desde el panel Kanban de Orca (identidad explícita).',
+  reason: 'Owner action from the Orca Kanban panel (explicit identity).',
 };
 
 /**

@@ -42,7 +42,7 @@ function renderTddSection(card: TicketCardDto): string {
   const unlocksByFile = new Map((tdd.unlocks ?? []).map((u) => [u.file, u]));
   const verifiedBadge = tdd.verified
     ? `<span class="tdd-badge tone-${tdd.verified.ok ? 'success' : 'danger'}">${tdd.verified.ok ? '✓ verify ok' : '✗ verify flagged'} · ${escapeHtmlText(formatShortDate(tdd.verified.at))}${tdd.verified.commit ? ` (${escapeHtmlText(tdd.verified.commit.slice(0, 7))})` : ''}</span>`
-    : `<span class="tdd-badge tone-neutral">verify pendiente</span>`;
+    : `<span class="tdd-badge tone-neutral">verify pending</span>`;
 
   const testsHtml =
     tdd.tests.length > 0
@@ -96,33 +96,33 @@ function buildHistoryTimeline(card: TicketCardDto): TimelineEntry[] {
   for (const h of card.frontmatter.history) {
     let title: string = h.action;
     if (h.action === 'create') {
-      title = `creó el ticket en ${h.to ?? 'backlog'}`;
+      title = `created the ticket in ${h.to ?? 'backlog'}`;
     } else if (h.action === 'propose') {
-      title = `propuso el ticket`;
+      title = `proposed the ticket`;
     } else if (h.action === 'move') {
-      title = `movió ${h.from ?? '?'} → ${h.to ?? '?'}`;
+      title = `moved ${h.from ?? '?'} → ${h.to ?? '?'}`;
     } else if (h.action === 'approve') {
-      title = `aprobó la propuesta`;
+      title = `approved the proposal`;
     } else if (h.action === 'reject') {
-      title = `rechazó la propuesta`;
+      title = `rejected the proposal`;
     } else if (h.action === 'assign') {
-      title = `asignó el worker`;
+      title = `assigned the worker`;
     } else if (h.action === 'edit') {
-      title = `editó la spec/ficha`;
+      title = `edited the spec/ticket`;
     } else if (h.action === 'plan') {
-      title = `actualizó el plan`;
+      title = `updated the plan`;
     } else if (h.action === 'task') {
-      title = `actualizó una tarea del plan`;
+      title = `updated a plan task`;
     } else if (h.action === 'log') {
-      title = `registró una entrada en el log`;
+      title = `added a log entry`;
     } else if (h.action === 'report') {
-      title = `actualizó el reporte`;
+      title = `updated the report`;
     } else if (h.action === 'red') {
-      title = `registró el commit red`;
+      title = `recorded the red commit`;
     } else if (h.action === 'verify') {
-      title = `verificó el contrato de tests`;
+      title = `verified the test contract`;
     } else if (h.action === 'unlock-test') {
-      title = `desbloqueó un test del contrato`;
+      title = `unlocked a contract test`;
     }
     if (h.pr) {
       title += ` (PR #${h.pr})`;
@@ -223,7 +223,7 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
         type="button"
         class="btn btn-secondary btn-xs"
         data-open-worktree="${escapeHtmlText(card.links.worktreeWorkspaceId ?? '')}"
-        ${card.links.worktreeWorkspaceId ? '' : 'disabled title="No hay worktree activo en Orca para esta rama"'}
+        ${card.links.worktreeWorkspaceId ? '' : 'disabled title="No active Orca worktree for this branch"'}
       >
         Abrir worktree
       </button>
@@ -231,7 +231,7 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
         type="button"
         class="btn btn-secondary btn-xs"
         data-focus-chat="${escapeHtmlText(card.links.workerTerminalId ?? '')}"
-        ${card.links.workerTerminalId ? '' : 'disabled title="No hay terminal activa del worker en Orca"'}
+        ${card.links.workerTerminalId ? '' : 'disabled title="No active worker terminal in Orca"'}
       >
         Chat del worker
       </button>
@@ -255,7 +255,7 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
           </div>`,
           )
           .join('')
-      : '<p class="muted-text">Sin entradas en el log todavía.</p>';
+      : '<p class="muted-text">No log entries yet.</p>';
 
   const historyHtml =
     historyTimeline.length > 0
@@ -277,10 +277,10 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
           </div>`,
           )
           .join('')
-      : '<p class="muted-text">Sin entradas registradas aún.</p>';
+      : '<p class="muted-text">No entries recorded yet.</p>';
 
   return `
-    <aside class="side-drawer" role="dialog" aria-label="Detalle del ticket ${escapeHtmlText(fm.id)}">
+    <aside class="side-drawer" role="dialog" aria-label="Ticket detail ${escapeHtmlText(fm.id)}">
       <div class="drawer-header">
         <div class="drawer-header-top">
           <div class="drawer-badges">
@@ -288,7 +288,7 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
             <span class="status-badge tone-${statusMeta.tone}">${escapeHtmlText(statusLabel)}</span>
             ${
               isCardCritical(card, config)
-                ? '<span class="chip chip-critical" title="Ticket crítico: requiere tester separado (solver → red → builder)">Crítico</span>'
+                ? '<span class="chip chip-critical" title="Critical ticket: requires a separate tester (solver → red → builder)">Critical</span>'
                 : ''
             }
             ${
@@ -300,7 +300,7 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
           <div class="drawer-header-actions">
             ${
               state.surface === 'panel'
-                ? `<button type="button" id="btn-back-to-list" class="btn btn-secondary btn-xs">${viewMode === 'list' ? '← Volver a la lista' : '← Volver'}</button>`
+                ? `<button type="button" id="btn-back-to-list" class="btn btn-secondary btn-xs">${viewMode === 'list' ? '← Back to list' : '← Back'}</button>`
                 : ''
             }
             <button type="button" id="btn-edit-ticket" class="btn btn-ghost btn-xs">Editar</button>
@@ -326,7 +326,7 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
 
         <div class="meta-grid">
           <div><span class="meta-k">Fase</span><span class="meta-v">${fm.phase === null ? 'Sin fase' : `Fase ${fm.phase}`}</span></div>
-          <div><span class="meta-k">Épica</span><span class="meta-v">${
+          <div><span class="meta-k">Epic</span><span class="meta-v">${
             fm.epic
               ? (() => {
                   const epicInfo = state.snapshot?.epics?.find((e) => e.id === fm.epic);
@@ -336,10 +336,10 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
           }</span></div>
           <div><span class="meta-k">Rol</span><span class="meta-v inline-v" title="${escapeHtmlText(formatRoleTooltip(fm.role, config))}">${renderRoleIconSvg(fm.role)} ${escapeHtmlText(formatRoleLabel(fm.role))}</span></div>
           <div><span class="meta-k">Tipo</span><span class="meta-v">${escapeHtmlText(fm.type)}</span></div>
-          <div><span class="meta-k">Tamaño</span><span class="meta-v">${escapeHtmlText(fm.size)}</span></div>
+          <div><span class="meta-k">Size</span><span class="meta-v">${escapeHtmlText(fm.size)}</span></div>
           <div><span class="meta-k">Prioridad</span><span class="meta-v">${PRIORITY_LABELS[fm.priority]}</span></div>
           <div><span class="meta-k">Rama</span><span class="meta-v mono">${escapeHtmlText(fm.branch ?? '—')}</span></div>
-          <div><span class="meta-k">Áreas</span><span class="meta-v">${escapeHtmlText(fm.area.join(', '))}</span></div>
+          <div><span class="meta-k">Areas</span><span class="meta-v">${escapeHtmlText(fm.area.join(', '))}</span></div>
           <div><span class="meta-k">Parent</span><span class="meta-v">${fm.parent ? `<button type="button" class="link-inline" data-open-ticket="${escapeHtmlText(fm.parent)}">${escapeHtmlText(fm.parent)}</button>` : '—'}</span></div>
         </div>
 
@@ -365,7 +365,7 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
                 ? renderMarkdownToHtml(sections.spec, {
                     interactiveChecklist: card.permissions.edit,
                   })
-                : '<p class="muted-text">Este ticket no tiene spec todavía.</p>'
+                : '<p class="muted-text">This ticket has no spec yet.</p>'
             }
           </div>
         </div>
@@ -383,7 +383,7 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
             ${
               sections.plan.trim().length > 0
                 ? renderMarkdownToHtml(sections.plan, { interactiveChecklist: false })
-                : '<p class="muted-text">Sin plan registrado aún.</p>'
+                : '<p class="muted-text">No plan recorded yet.</p>'
             }
           </div>
         </div>
@@ -396,7 +396,7 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
               id="comment-input"
               type="text"
               class="input"
-              placeholder="Añadir entrada al log como owner…"
+              placeholder="Add a log entry as owner…"
               required
             />
             <button type="submit" class="btn btn-primary btn-sm">Registrar</button>
@@ -409,7 +409,7 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
             ${
               sections.report.trim().length > 0
                 ? renderMarkdownToHtml(sections.report, { interactiveChecklist: false })
-                : '<p class="muted-text">Sin reporte todavía.</p>'
+                : '<p class="muted-text">No report yet.</p>'
             }
           </div>
         </div>

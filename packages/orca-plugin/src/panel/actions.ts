@@ -122,17 +122,17 @@ export function applyDragStylesOnDom(root: HTMLElement, state: PanelAppState): v
     const allowed = Boolean(match?.allowed);
     const reason = match
       ? (match.reason ?? match.spec.description)
-      : `Transición no permitida por la máquina de estados: "${draggedCard.frontmatter.status}" → "${status}".`;
+      : `Transition not allowed by the state machine: "${draggedCard.frontmatter.status}" → "${status}".`;
 
     const hintEl = document.createElement('div');
     if (allowed) {
       col.classList.add('drop-allowed');
       hintEl.className = 'drop-hint drop-hint-ok';
       hintEl.textContent = match?.spec.requiresReason
-        ? 'Soltar (pedirá motivo)'
+        ? 'Drop (will ask for a reason)'
         : match?.spec.requiresPr
-          ? 'Soltar (pedirá PR)'
-          : 'Soltar aquí';
+          ? 'Drop (will ask for a PR)'
+          : 'Drop here';
     } else {
       col.classList.add('drop-disabled');
       hintEl.className = 'drop-hint drop-hint-no';

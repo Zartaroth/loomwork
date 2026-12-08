@@ -148,7 +148,7 @@
       };
     };
     const summaries = [
-      buildSummary("all", "all", "Todas las fases", "Todas", tickets)
+      buildSummary("all", "all", "All phases", "All", tickets)
     ];
     for (const phase of phases) {
       const subset = tickets.filter((item) => item.frontmatter.phase === phase.id);
@@ -288,8 +288,8 @@
     "backlog->ready": "Marcar listo",
     "ready->backlog": "Devolver a backlog",
     "ready->planning": "Iniciar",
-    "planning->plan-review": "Enviar plan a revisi\xF3n",
-    "planning->in-progress": "Iniciar ejecuci\xF3n",
+    "planning->plan-review": "Send plan to review",
+    "planning->in-progress": "Start execution",
     "plan-review->in-progress": "Aprobar plan",
     "plan-review->planning": "Rechazar plan",
     "planning->ready": "Desasignar",
@@ -298,10 +298,10 @@
     "blocked->ready": "Desasignar",
     "in-progress->blocked": "Bloquear",
     "blocked->in-progress": "Reanudar",
-    "in-progress->in-review": "Enviar a revisi\xF3n",
+    "in-progress->in-review": "Send to review",
     "in-review->in-progress": "Pedir cambios",
-    "in-review->done": "Marcar hecho",
-    "in-progress->done": "Marcar hecho",
+    "in-review->done": "Mark done",
+    "in-progress->done": "Mark done",
     "discarded->backlog": "Reabrir"
   };
   function transitionButtonLabel(from, to, config) {
@@ -377,19 +377,19 @@
   function getColumnDropEvaluation(draggedCard, targetStatus) {
     const fromStatus = draggedCard.frontmatter.status;
     if (fromStatus === targetStatus) {
-      return { allowed: false, reason: "El ticket ya est\xE1 en esta columna." };
+      return { allowed: false, reason: "The ticket is already in this column." };
     }
     const match = draggedCard.allowedTransitions.find((item) => item.to === targetStatus);
     if (!match) {
       return {
         allowed: false,
-        reason: `Transici\xF3n no permitida por la m\xE1quina de estados: "${fromStatus}" \u2192 "${targetStatus}".`
+        reason: `Transition not allowed by the state machine: "${fromStatus}" \u2192 "${targetStatus}".`
       };
     }
     if (!match.allowed) {
       return {
         allowed: false,
-        reason: match.reason ?? "Transici\xF3n no permitida por el n\xFAcleo.",
+        reason: match.reason ?? "Transition not allowed by the core.",
         spec: match.spec
       };
     }
@@ -402,11 +402,11 @@
   function buildTicketBadges(card, state) {
     const fm = card.frontmatter;
     const liveDot = card.liveAgent ? `<span class="live-agent-pill tone-${card.liveAgent.tone}" title="${escapeHtmlText(`${card.liveAgent.title ?? formatRoleLabel(fm.role)}: ${card.liveAgent.label}`)}"><span class="live-dot ${card.liveAgent.pulse ? "is-pulsing" : ""}"></span><span>${escapeHtmlText(card.liveAgent.label)}</span></span>` : "";
-    const criticalBadge = isCardCritical(card, state.snapshot?.config) ? `<span class="chip chip-critical" title="Ticket cr\xEDtico: requiere tester separado (solver \u2192 red \u2192 builder)">Cr\xEDtico</span>` : "";
+    const criticalBadge = isCardCritical(card, state.snapshot?.config) ? `<span class="chip chip-critical" title="Critical ticket: requires a separate tester (solver \u2192 red \u2192 builder)">Critical</span>` : "";
     const epicSummary = fm.epic ? state.snapshot?.epics?.find((e) => e.id === fm.epic) : void 0;
     const epicBadge = fm.epic ? `<span class="chip chip-epic" title="${escapeHtmlText(epicSummary ? `${fm.epic}: ${epicSummary.title}` : fm.epic)}">${escapeHtmlText(fm.epic)}</span>` : "";
     const prBadge = fm.pr ? `<span class="chip chip-pr pr-${card.prStatus?.state ?? "open"}" title="PR #${fm.pr}${card.prStatus ? ` (${card.prStatus.label})` : ""}">#${fm.pr}${card.prStatus ? ` \xB7 ${escapeHtmlText(card.prStatus.label)}` : ""}</span>` : "";
-    const depsBadge = card.pendingDepsCount > 0 ? `<span class="chip chip-deps-pending" title="Dependencias pendientes de finalizar">${card.pendingDepsCount} dep.</span>` : fm.deps.length > 0 ? `<span class="chip chip-deps-ok" title="Todas las dependencias est\xE1n hechas">${fm.deps.length} dep. \u2713</span>` : "";
+    const depsBadge = card.pendingDepsCount > 0 ? `<span class="chip chip-deps-pending" title="Dependencias pendientes de finalizar">${card.pendingDepsCount} dep.</span>` : fm.deps.length > 0 ? `<span class="chip chip-deps-ok" title="All dependencies are done">${fm.deps.length} dep. \u2713</span>` : "";
     const areasHtml = fm.area.map((area) => `<span class="chip chip-area">${escapeHtmlText(area)}</span>`).join("");
     return {
       liveDot,
@@ -686,19 +686,19 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       (p) => `<option value="${p}"${f.priority === p ? " selected" : ""}>${PRIORITY_LABELS[p]}</option>`
     ).join("");
     return `
-    <select id="filter-role" class="select" aria-label="Filtrar por rol">
+    <select id="filter-role" class="select" aria-label="Filter by role">
       <option value="all">Rol: Todos</option>
       ${roleOpts}
     </select>
-    <select id="filter-area" class="select" aria-label="Filtrar por \xE1rea">
-      <option value="all">\xC1rea: Todas</option>
+    <select id="filter-area" class="select" aria-label="Filter by area">
+      <option value="all">Area: All</option>
       ${areaOpts}
     </select>
-    <select id="filter-type" class="select" aria-label="Filtrar por tipo">
+    <select id="filter-type" class="select" aria-label="Filter by type">
       <option value="all">Tipo: Todos</option>
       ${typeOpts}
     </select>
-    <select id="filter-priority" class="select" aria-label="Filtrar por prioridad">
+    <select id="filter-priority" class="select" aria-label="Filter by priority">
       <option value="all">Prioridad: Todas</option>
       ${prioOpts}
     </select>
@@ -712,7 +712,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
         type="search"
         class="input search-input"
         value="${escapeHtmlText(state.filters.search)}"
-        placeholder="${compact ? "Buscar tickets\u2026" : "Buscar por ID, t\xEDtulo, rama o spec\u2026"}"
+        placeholder="${compact ? "Search tickets\u2026" : "Search by ID, title, branch or spec\u2026"}"
         aria-label="Buscar tickets"
       />
       <kbd class="kbd-hint">/</kbd>
@@ -789,7 +789,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
     ).join("") : "";
     return `
     <div class="phase-strip">
-      <div class="phase-tabs" role="tablist" aria-label="Fases del proyecto">
+      <div class="phase-tabs" role="tablist" aria-label="Project phases">
         ${tabsHtml}
       </div>
       ${activeSummary ? `
@@ -814,7 +814,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
           type="button"
           id="btn-open-board"
           class="btn btn-secondary btn-sm btn-open-board"
-          title="Abrir en grande (pesta\xF1a)"
+          title="Open in a large view (tab)"
           aria-label="Abrir en grande"
           ${snapshot?.status !== "ready" ? "disabled" : ""}
         >
@@ -828,7 +828,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
           <span class="brand-title">Backlog</span>
           ${snapshot?.status === "ready" ? `<span class="repo-badge" title="${escapeHtmlText(snapshot.backlogDir ?? "")}">${snapshot.source === "setting" ? "Ruta manual" : escapeHtmlText(snapshot.config?.project.name ?? "backlog")}</span>` : ""}
           ${snapshot?.status === "ready" && snapshot.wip ? renderWipBadge(snapshot.wip) : ""}
-          ${snapshot && snapshot.checkIssuesCount > 0 ? `<span class="badge-warn" title="Problemas detectados por backlog check">${snapshot.checkIssuesCount} avisos</span>` : ""}
+          ${snapshot && snapshot.checkIssuesCount > 0 ? `<span class="badge-warn" title="Problems detected by backlog check">${snapshot.checkIssuesCount} warnings</span>` : ""}
         </div>
       </div>
       <div class="topbar-actions">
@@ -871,8 +871,8 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       ${headerHtml}
       <section class="empty-screen">
         <div class="empty-card">
-          <h2>${isError ? "No se pudo cargar el backlog" : "Backlog no inicializado"}</h2>
-          <p>${escapeHtmlText(snapshot?.errorMessage ?? "Abre un workspace de Fivold con .backlog/ inicializado (pnpm backlog init) o configura una ruta en Ajustes \u2192 Fivold Backlog \u2192 backlogPath.")}</p>
+          <h2>${isError ? "The backlog could not be loaded" : "Backlog not initialized"}</h2>
+          <p>${escapeHtmlText(snapshot?.errorMessage ?? "Open a workspace with an initialized .backlog/ (pnpm backlog init) or set a path in Settings \u2192 Fivold Backlog \u2192 backlogPath.")}</p>
           <div class="empty-actions">
             <button type="button" id="btn-retry-load" class="btn btn-primary btn-sm">Reintentar</button>
           </div>
@@ -893,14 +893,14 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
         </div>` : "",
       state.errorBanner ? `<div class="banner banner-danger" role="alert">
           <div class="banner-body">
-            <strong>Operaci\xF3n rechazada</strong>
+            <strong>Operation rejected</strong>
             <span>${escapeHtmlText(state.errorBanner)}</span>
           </div>
           <button type="button" class="btn-close-banner" data-dismiss-banner="error" aria-label="Cerrar aviso">\xD7</button>
         </div>` : ""
     ].join("");
     const noMatches = snapshot.tickets.length > 0 && filtered.length === 0 ? `<div class="empty-filtered">
-          <p>Ning\xFAn ticket coincide con los filtros actuales.</p>
+          <p>No ticket matches the current filters.</p>
           <button type="button" id="btn-reset-empty" class="btn btn-secondary btn-sm">Restablecer filtros</button>
         </div>` : "";
     if (viewMode === "list") {
@@ -926,7 +926,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
           dropClass = "drop-origin";
         } else if (evalRes.allowed) {
           dropClass = state.dragOverColumn === status ? "drop-allowed is-over" : "drop-allowed";
-          const hint = evalRes.spec?.requiresReason ? "Soltar (pedir\xE1 motivo)" : evalRes.spec?.requiresPr ? "Soltar (pedir\xE1 PR)" : "Soltar aqu\xED";
+          const hint = evalRes.spec?.requiresReason ? "Drop (will ask for a reason)" : evalRes.spec?.requiresPr ? "Drop (will ask for a PR)" : "Drop here";
           dropOverlay = `<div class="drop-hint drop-hint-ok">${hint}</div>`;
         } else {
           dropClass = state.dragOverColumn === status ? "drop-disabled is-over" : "drop-disabled";
@@ -1133,7 +1133,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       return "";
     }
     const unlocksByFile = new Map((tdd.unlocks ?? []).map((u) => [u.file, u]));
-    const verifiedBadge = tdd.verified ? `<span class="tdd-badge tone-${tdd.verified.ok ? "success" : "danger"}">${tdd.verified.ok ? "\u2713 verify ok" : "\u2717 verify flagged"} \xB7 ${escapeHtmlText(formatShortDate(tdd.verified.at))}${tdd.verified.commit ? ` (${escapeHtmlText(tdd.verified.commit.slice(0, 7))})` : ""}</span>` : `<span class="tdd-badge tone-neutral">verify pendiente</span>`;
+    const verifiedBadge = tdd.verified ? `<span class="tdd-badge tone-${tdd.verified.ok ? "success" : "danger"}">${tdd.verified.ok ? "\u2713 verify ok" : "\u2717 verify flagged"} \xB7 ${escapeHtmlText(formatShortDate(tdd.verified.at))}${tdd.verified.commit ? ` (${escapeHtmlText(tdd.verified.commit.slice(0, 7))})` : ""}</span>` : `<span class="tdd-badge tone-neutral">verify pending</span>`;
     const testsHtml = tdd.tests.length > 0 ? `<ul class="tdd-tests-list">${tdd.tests.map((file) => {
       const unlock = unlocksByFile.get(file);
       return `<li><code class="mono">${escapeHtmlText(file)}</code>${unlock ? ` <span class="tdd-unlocked">unlocked (${escapeHtmlText(unlock.reason)})</span>` : ""}</li>`;
@@ -1163,33 +1163,33 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
     for (const h of card.frontmatter.history) {
       let title = h.action;
       if (h.action === "create") {
-        title = `cre\xF3 el ticket en ${h.to ?? "backlog"}`;
+        title = `created the ticket in ${h.to ?? "backlog"}`;
       } else if (h.action === "propose") {
-        title = `propuso el ticket`;
+        title = `proposed the ticket`;
       } else if (h.action === "move") {
-        title = `movi\xF3 ${h.from ?? "?"} \u2192 ${h.to ?? "?"}`;
+        title = `moved ${h.from ?? "?"} \u2192 ${h.to ?? "?"}`;
       } else if (h.action === "approve") {
-        title = `aprob\xF3 la propuesta`;
+        title = `approved the proposal`;
       } else if (h.action === "reject") {
-        title = `rechaz\xF3 la propuesta`;
+        title = `rejected the proposal`;
       } else if (h.action === "assign") {
-        title = `asign\xF3 el worker`;
+        title = `assigned the worker`;
       } else if (h.action === "edit") {
-        title = `edit\xF3 la spec/ficha`;
+        title = `edited the spec/ticket`;
       } else if (h.action === "plan") {
-        title = `actualiz\xF3 el plan`;
+        title = `updated the plan`;
       } else if (h.action === "task") {
-        title = `actualiz\xF3 una tarea del plan`;
+        title = `updated a plan task`;
       } else if (h.action === "log") {
-        title = `registr\xF3 una entrada en el log`;
+        title = `added a log entry`;
       } else if (h.action === "report") {
-        title = `actualiz\xF3 el reporte`;
+        title = `updated the report`;
       } else if (h.action === "red") {
-        title = `registr\xF3 el commit red`;
+        title = `recorded the red commit`;
       } else if (h.action === "verify") {
-        title = `verific\xF3 el contrato de tests`;
+        title = `verified the test contract`;
       } else if (h.action === "unlock-test") {
-        title = `desbloque\xF3 un test del contrato`;
+        title = `unlocked a contract test`;
       }
       if (h.pr) {
         title += ` (PR #${h.pr})`;
@@ -1266,7 +1266,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
         type="button"
         class="btn btn-secondary btn-xs"
         data-open-worktree="${escapeHtmlText(card.links.worktreeWorkspaceId ?? "")}"
-        ${card.links.worktreeWorkspaceId ? "" : 'disabled title="No hay worktree activo en Orca para esta rama"'}
+        ${card.links.worktreeWorkspaceId ? "" : 'disabled title="No active Orca worktree for this branch"'}
       >
         Abrir worktree
       </button>
@@ -1274,7 +1274,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
         type="button"
         class="btn btn-secondary btn-xs"
         data-focus-chat="${escapeHtmlText(card.links.workerTerminalId ?? "")}"
-        ${card.links.workerTerminalId ? "" : 'disabled title="No hay terminal activa del worker en Orca"'}
+        ${card.links.workerTerminalId ? "" : 'disabled title="No active worker terminal in Orca"'}
       >
         Chat del worker
       </button>
@@ -1292,7 +1292,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
               <p class="timeline-detail">${escapeHtmlText(entry.text)}</p>
             </div>
           </div>`
-    ).join("") : '<p class="muted-text">Sin entradas en el log todav\xEDa.</p>';
+    ).join("") : '<p class="muted-text">No log entries yet.</p>';
     const historyHtml = historyTimeline.length > 0 ? historyTimeline.map(
       (entry) => `
           <div class="timeline-item kind-${entry.kind}">
@@ -1306,19 +1306,19 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
               ${entry.detail ? `<p class="timeline-detail">${escapeHtmlText(entry.detail)}</p>` : ""}
             </div>
           </div>`
-    ).join("") : '<p class="muted-text">Sin entradas registradas a\xFAn.</p>';
+    ).join("") : '<p class="muted-text">No entries recorded yet.</p>';
     return `
-    <aside class="side-drawer" role="dialog" aria-label="Detalle del ticket ${escapeHtmlText(fm.id)}">
+    <aside class="side-drawer" role="dialog" aria-label="Ticket detail ${escapeHtmlText(fm.id)}">
       <div class="drawer-header">
         <div class="drawer-header-top">
           <div class="drawer-badges">
             <span class="card-id">${escapeHtmlText(fm.id)}</span>
             <span class="status-badge tone-${statusMeta.tone}">${escapeHtmlText(statusLabel)}</span>
-            ${isCardCritical(card, config) ? '<span class="chip chip-critical" title="Ticket cr\xEDtico: requiere tester separado (solver \u2192 red \u2192 builder)">Cr\xEDtico</span>' : ""}
+            ${isCardCritical(card, config) ? '<span class="chip chip-critical" title="Critical ticket: requires a separate tester (solver \u2192 red \u2192 builder)">Critical</span>' : ""}
             ${card.liveAgent ? `<span class="live-agent-pill tone-${card.liveAgent.tone}"><span class="live-dot ${card.liveAgent.pulse ? "is-pulsing" : ""}"></span><span>${escapeHtmlText(card.liveAgent.label)}</span></span>` : ""}
           </div>
           <div class="drawer-header-actions">
-            ${state.surface === "panel" ? `<button type="button" id="btn-back-to-list" class="btn btn-secondary btn-xs">${viewMode === "list" ? "\u2190 Volver a la lista" : "\u2190 Volver"}</button>` : ""}
+            ${state.surface === "panel" ? `<button type="button" id="btn-back-to-list" class="btn btn-secondary btn-xs">${viewMode === "list" ? "\u2190 Back to list" : "\u2190 Back"}</button>` : ""}
             <button type="button" id="btn-edit-ticket" class="btn btn-ghost btn-xs">Editar</button>
             <button type="button" id="btn-close-drawer" class="btn btn-ghost btn-icon" aria-label="Cerrar detalle">\xD7</button>
           </div>
@@ -1338,16 +1338,16 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
 
         <div class="meta-grid">
           <div><span class="meta-k">Fase</span><span class="meta-v">${fm.phase === null ? "Sin fase" : `Fase ${fm.phase}`}</span></div>
-          <div><span class="meta-k">\xC9pica</span><span class="meta-v">${fm.epic ? (() => {
+          <div><span class="meta-k">Epic</span><span class="meta-v">${fm.epic ? (() => {
       const epicInfo = state.snapshot?.epics?.find((e) => e.id === fm.epic);
       return `<span class="mono">${escapeHtmlText(fm.epic)}</span>${epicInfo ? ` \xB7 ${escapeHtmlText(epicInfo.title)}` : ""}`;
     })() : "\u2014"}</span></div>
           <div><span class="meta-k">Rol</span><span class="meta-v inline-v" title="${escapeHtmlText(formatRoleTooltip(fm.role, config))}">${renderRoleIconSvg(fm.role)} ${escapeHtmlText(formatRoleLabel(fm.role))}</span></div>
           <div><span class="meta-k">Tipo</span><span class="meta-v">${escapeHtmlText(fm.type)}</span></div>
-          <div><span class="meta-k">Tama\xF1o</span><span class="meta-v">${escapeHtmlText(fm.size)}</span></div>
+          <div><span class="meta-k">Size</span><span class="meta-v">${escapeHtmlText(fm.size)}</span></div>
           <div><span class="meta-k">Prioridad</span><span class="meta-v">${PRIORITY_LABELS[fm.priority]}</span></div>
           <div><span class="meta-k">Rama</span><span class="meta-v mono">${escapeHtmlText(fm.branch ?? "\u2014")}</span></div>
-          <div><span class="meta-k">\xC1reas</span><span class="meta-v">${escapeHtmlText(fm.area.join(", "))}</span></div>
+          <div><span class="meta-k">Areas</span><span class="meta-v">${escapeHtmlText(fm.area.join(", "))}</span></div>
           <div><span class="meta-k">Parent</span><span class="meta-v">${fm.parent ? `<button type="button" class="link-inline" data-open-ticket="${escapeHtmlText(fm.parent)}">${escapeHtmlText(fm.parent)}</button>` : "\u2014"}</span></div>
         </div>
 
@@ -1366,7 +1366,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
           <div class="markdown-body" data-spec-markdown="1">
             ${sections.spec.trim().length > 0 ? renderMarkdownToHtml(sections.spec, {
       interactiveChecklist: card.permissions.edit
-    }) : '<p class="muted-text">Este ticket no tiene spec todav\xEDa.</p>'}
+    }) : '<p class="muted-text">This ticket has no spec yet.</p>'}
           </div>
         </div>
 
@@ -1376,7 +1376,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
             ${planStats.total > 0 ? `<span class="checklist-counter">${planStats.done}/${planStats.total}</span>` : ""}
           </div>
           <div class="markdown-body" data-plan-markdown="1">
-            ${sections.plan.trim().length > 0 ? renderMarkdownToHtml(sections.plan, { interactiveChecklist: false }) : '<p class="muted-text">Sin plan registrado a\xFAn.</p>'}
+            ${sections.plan.trim().length > 0 ? renderMarkdownToHtml(sections.plan, { interactiveChecklist: false }) : '<p class="muted-text">No plan recorded yet.</p>'}
           </div>
         </div>
 
@@ -1388,7 +1388,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
               id="comment-input"
               type="text"
               class="input"
-              placeholder="A\xF1adir entrada al log como owner\u2026"
+              placeholder="Add a log entry as owner\u2026"
               required
             />
             <button type="submit" class="btn btn-primary btn-sm">Registrar</button>
@@ -1398,7 +1398,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
         <div class="drawer-section" data-section="report">
           <div class="section-label">Report</div>
           <div class="markdown-body" data-report-markdown="1">
-            ${sections.report.trim().length > 0 ? renderMarkdownToHtml(sections.report, { interactiveChecklist: false }) : '<p class="muted-text">Sin reporte todav\xEDa.</p>'}
+            ${sections.report.trim().length > 0 ? renderMarkdownToHtml(sections.report, { interactiveChecklist: false }) : '<p class="muted-text">No report yet.</p>'}
           </div>
         </div>
 
@@ -1492,12 +1492,12 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       }
       const match = draggedCard.allowedTransitions.find((item) => item.to === status);
       const allowed = Boolean(match?.allowed);
-      const reason = match ? match.reason ?? match.spec.description : `Transici\xF3n no permitida por la m\xE1quina de estados: "${draggedCard.frontmatter.status}" \u2192 "${status}".`;
+      const reason = match ? match.reason ?? match.spec.description : `Transition not allowed by the state machine: "${draggedCard.frontmatter.status}" \u2192 "${status}".`;
       const hintEl = document.createElement("div");
       if (allowed) {
         col.classList.add("drop-allowed");
         hintEl.className = "drop-hint drop-hint-ok";
-        hintEl.textContent = match?.spec.requiresReason ? "Soltar (pedir\xE1 motivo)" : match?.spec.requiresPr ? "Soltar (pedir\xE1 PR)" : "Soltar aqu\xED";
+        hintEl.textContent = match?.spec.requiresReason ? "Drop (will ask for a reason)" : match?.spec.requiresPr ? "Drop (will ask for a PR)" : "Drop here";
       } else {
         col.classList.add("drop-disabled");
         hintEl.className = "drop-hint drop-hint-no";
@@ -1673,7 +1673,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       if (target.closest("#btn-open-board")) {
         void orcaApi.plugin.request("backlog.openBoard").then((res) => {
           if (!res.ok) {
-            state.errorBanner = res.error ?? "No se pudo abrir el tablero en una pesta\xF1a.";
+            state.errorBanner = res.error ?? "Could not open the board in a tab.";
             render();
           }
         }).catch((error) => {
@@ -1952,24 +1952,24 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
   }
 
   // src/panel/modals.ts
-  var DEFAULT_SPEC_TEMPLATE = `## Objetivo
-Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
+  var DEFAULT_SPEC_TEMPLATE = `## Objective
+Describe in 2-4 lines what must exist or work when finished.
 
-## Contexto que leer
+## Context to read
 - 
 
-## Cambios
+## Changes
 1. 
 
-## Hecho cuando
-- [ ] Lint, typecheck y pruebas en verde
-- [ ] PR abierto contra develop
+## Done when
+- [ ] Lint, typecheck and tests green
+- [ ] PR opened against develop
 `;
   function renderPhaseOptions(selected, phases) {
-    const opts = [`<option value="null"${selected === null ? " selected" : ""}>Sin fase</option>`];
+    const opts = [`<option value="null"${selected === null ? " selected" : ""}>No phase</option>`];
     for (const phase of phases) {
       opts.push(
-        `<option value="${phase.id}"${selected === phase.id ? " selected" : ""}>Fase ${phase.id} \xB7 ${escapeHtmlText(phase.name)}</option>`
+        `<option value="${phase.id}"${selected === phase.id ? " selected" : ""}>Phase ${phase.id} \xB7 ${escapeHtmlText(phase.name)}</option>`
       );
     }
     return opts.join("");
@@ -1996,7 +1996,7 @@ Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
     if (modal.kind === "transition") {
       return `
       <div class="modal-backdrop" data-modal-backdrop="1">
-        <div class="modal-card" role="dialog" aria-label="Confirmar transici\xF3n">
+        <div class="modal-card" role="dialog" aria-label="Confirm transition">
           <div class="modal-header">
             <h3>${escapeHtmlText(modal.ticketId)}: ${escapeHtmlText(getColumnLabel(modal.from, state.snapshot?.config))} \u2192 ${escapeHtmlText(getColumnLabel(modal.to, state.snapshot?.config))}</h3>
             <button type="button" class="btn btn-ghost btn-icon" data-close-modal="1">\xD7</button>
@@ -2004,10 +2004,10 @@ Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
           <form id="modal-transition-form" class="modal-form">
             ${modal.requiresReason ? `<label class="field">
                     <span>Motivo obligatorio</span>
-                    <textarea name="reason" class="textarea" rows="3" required placeholder="Explica el motivo de esta transici\xF3n\u2026"></textarea>
+                    <textarea name="reason" class="textarea" rows="3" required placeholder="Explain the reason for this transition\u2026"></textarea>
                   </label>` : ""}
             ${modal.requiresPr ? `<label class="field">
-                    <span>N\xFAmero de PR</span>
+                    <span>PR number</span>
                     <input name="pr" type="number" min="1" class="input" required value="${modal.defaultPr ?? ""}" placeholder="Ej. 26" />
                   </label>
                   <label class="field">
@@ -2036,8 +2036,8 @@ Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
           </div>
           <form id="modal-ticket-form" data-mode="${modal.kind}" data-ticket-id="${escapeHtmlText(fm?.id ?? "")}" class="modal-form">
             <label class="field">
-              <span>T\xEDtulo</span>
-              <input name="title" type="text" class="input" required value="${escapeHtmlText(fm?.title ?? "")}" placeholder="T\xEDtulo breve y claro del ticket" />
+              <span>Title</span>
+              <input name="title" type="text" class="input" required value="${escapeHtmlText(fm?.title ?? "")}" placeholder="Short, clear ticket title" />
             </label>
             <div class="form-grid-3">
               <label class="field">
@@ -2059,7 +2059,7 @@ Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
                 </select>
               </label>
               <label class="field">
-                <span>Tama\xF1o</span>
+                <span>Size</span>
                 <select name="size" class="select">
                   ${PANEL_TICKET_SIZES.map((s) => `<option value="${s}"${(fm?.size ?? "M") === s ? " selected" : ""}>${s}</option>`).join("")}
                 </select>
@@ -2076,11 +2076,11 @@ Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
               </label>
             </div>
             <div class="field">
-              <span>\xC1reas</span>
+              <span>Areas</span>
               <div class="area-checks">${renderAreaCheckboxes(fm?.area ?? [], areas)}</div>
             </div>
             <label class="field">
-              <span>Dependencias (IDs separados por coma)</span>
+              <span>Dependencies (IDs separated by commas)</span>
               <input name="deps" type="text" class="input" value="${escapeHtmlText((fm?.deps ?? []).join(", "))}" placeholder="${prefix}-0001, ${prefix}-0002" />
             </label>
             <label class="field">
@@ -2104,7 +2104,7 @@ Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
       const fm = card.frontmatter;
       return `
       <div class="modal-backdrop" data-modal-backdrop="1">
-        <div class="modal-card" role="dialog" aria-label="Convertir propuesta en subticket">
+        <div class="modal-card" role="dialog" aria-label="Convert proposal into a subticket">
           <div class="modal-header">
             <h3>Convertir ${escapeHtmlText(fm.id)} en subticket</h3>
             <button type="button" class="btn btn-ghost btn-icon" data-close-modal="1">\xD7</button>
@@ -2134,7 +2134,7 @@ Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
                 </select>
               </label>
               <label class="field">
-                <span>Tama\xF1o</span>
+                <span>Size</span>
                 <select name="size" class="select">
                   ${PANEL_TICKET_SIZES.map((s) => `<option value="${s}"${fm.size === s ? " selected" : ""}>${s}</option>`).join("")}
                 </select>
@@ -2147,7 +2147,7 @@ Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
               </label>
             </div>
             <div class="field">
-              <span>\xC1reas</span>
+              <span>Areas</span>
               <div class="area-checks">${renderAreaCheckboxes(fm.area, areas)}</div>
             </div>
             <label class="area-check">
@@ -2190,8 +2190,8 @@ Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
               <h3 class="proposal-title">${escapeHtmlText(fm.title)}</h3>
               <div class="proposal-meta">
                 <span title="${escapeHtmlText(formatRoleTooltip(fm.role, state.snapshot?.config))}">Rol sugerido: <strong>${escapeHtmlText(formatRoleLabel(fm.role))}</strong></span>
-                <span>\xC1reas: ${escapeHtmlText(fm.area.join(", "))}</span>
-                <span>Tama\xF1o: ${escapeHtmlText(fm.size)}</span>
+                <span>Areas: ${escapeHtmlText(fm.area.join(", "))}</span>
+                <span>Size: ${escapeHtmlText(fm.size)}</span>
               </div>
               ${excerpt ? `<p class="proposal-excerpt">${escapeHtmlText(excerpt)}${specText.length > 180 ? "\u2026" : ""}</p>` : ""}
               <div class="proposal-actions">
@@ -2203,8 +2203,8 @@ Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
             </article>
           `;
     }).join("") : `<div class="empty-proposals">
-          <p>No hay propuestas pendientes de revisi\xF3n.</p>
-          <span class="muted-text">Cuando un worker ejecute <code>pnpm backlog propose</code> aparecer\xE1n aqu\xED.</span>
+          <p>No proposals are waiting for review.</p>
+          <span class="muted-text">When a worker runs <code>pnpm backlog propose</code>, proposals will appear here.</span>
         </div>`;
     return `
     <aside class="side-drawer proposals-drawer" role="dialog" aria-label="Bandeja de propuestas">
@@ -2216,7 +2216,7 @@ Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
           </div>
           <button type="button" id="btn-close-proposals" class="btn btn-ghost btn-icon" aria-label="Cerrar bandeja">\xD7</button>
         </div>
-        <p class="drawer-subtitle">Revisa ideas o deuda detectada por los workers: aprueba, rechaza con motivo o convierte en subticket.</p>
+        <p class="drawer-subtitle">Review ideas or debt detected by workers: approve, reject with a reason, or convert into a subticket.</p>
       </div>
       <div class="drawer-body">
         ${itemsHtml}
@@ -2229,7 +2229,7 @@ Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
   function getRoot() {
     const el = document.getElementById("app");
     if (!el) {
-      throw new Error("Falta el contenedor #app del panel.");
+      throw new Error("The #app container of the panel is missing.");
     }
     return el;
   }
@@ -2350,7 +2350,7 @@ Describe en 2-4 l\xEDneas qu\xE9 tiene que existir o funcionar al acabar.
       try {
         const res = await orca2.plugin.request(method, payload);
         if (!res.ok) {
-          state.errorBanner = res.errorMessage ?? "No se pudo completar la operaci\xF3n.";
+          state.errorBanner = res.errorMessage ?? "The operation could not be completed.";
           render();
           return false;
         }

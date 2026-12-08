@@ -44,8 +44,8 @@ export function renderProposalsTrayHtml(state: PanelAppState): string {
               <h3 class="proposal-title">${escapeHtmlText(fm.title)}</h3>
               <div class="proposal-meta">
                 <span title="${escapeHtmlText(formatRoleTooltip(fm.role, state.snapshot?.config))}">Rol sugerido: <strong>${escapeHtmlText(formatRoleLabel(fm.role))}</strong></span>
-                <span>Áreas: ${escapeHtmlText(fm.area.join(', '))}</span>
-                <span>Tamaño: ${escapeHtmlText(fm.size)}</span>
+                <span>Areas: ${escapeHtmlText(fm.area.join(', '))}</span>
+                <span>Size: ${escapeHtmlText(fm.size)}</span>
               </div>
               ${excerpt ? `<p class="proposal-excerpt">${escapeHtmlText(excerpt)}${specText.length > 180 ? '…' : ''}</p>` : ''}
               <div class="proposal-actions">
@@ -59,8 +59,8 @@ export function renderProposalsTrayHtml(state: PanelAppState): string {
           })
           .join('')
       : `<div class="empty-proposals">
-          <p>No hay propuestas pendientes de revisión.</p>
-          <span class="muted-text">Cuando un worker ejecute <code>pnpm backlog propose</code> aparecerán aquí.</span>
+          <p>No proposals are waiting for review.</p>
+          <span class="muted-text">When a worker runs <code>pnpm backlog propose</code>, proposals will appear here.</span>
         </div>`;
 
   return `
@@ -73,7 +73,7 @@ export function renderProposalsTrayHtml(state: PanelAppState): string {
           </div>
           <button type="button" id="btn-close-proposals" class="btn btn-ghost btn-icon" aria-label="Cerrar bandeja">×</button>
         </div>
-        <p class="drawer-subtitle">Revisa ideas o deuda detectada por los workers: aprueba, rechaza con motivo o convierte en subticket.</p>
+        <p class="drawer-subtitle">Review ideas or debt detected by workers: approve, reject with a reason, or convert into a subticket.</p>
       </div>
       <div class="drawer-body">
         ${itemsHtml}
