@@ -334,7 +334,7 @@ export function applyTransitionToTicket(
     ) {
       throw new BacklogError('PERMISSION_DENIED', evaluation.reason);
     }
-    if (spec.requiresDepsDone && evaluation.reason.includes('dependencias')) {
+    if (spec.requiresDepsDone && evaluation.reason.includes('dependencies')) {
       throw new BacklogError('DEPENDENCY_NOT_MET', evaluation.reason);
     }
     throw new BacklogError('VALIDATION_ERROR', evaluation.reason);
