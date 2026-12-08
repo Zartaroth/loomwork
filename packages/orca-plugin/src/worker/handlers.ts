@@ -11,7 +11,7 @@ import type {
   PanelUiState,
   SelectTicketPayload,
   SelectTicketResponse,
-} from '../protocol.ts';
+} from '@loomwork/board-ui';
 import type { Disposable, OrcaWorkerApi, WorkspaceContext } from '../types/index.ts';
 import { BOARD_FILE_NAME } from './open-board.ts';
 import type { WorkerMutationResponse } from './controller.ts';

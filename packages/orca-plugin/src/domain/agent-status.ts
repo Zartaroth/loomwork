@@ -1,5 +1,5 @@
 import type { TicketFrontmatter } from '../../vendor/backlog-core.d.mts';
-import type { LiveAgentInfo, LiveAgentState, LiveAgentTone, TicketLinks } from '../protocol.ts';
+import type { LiveAgentInfo, LiveAgentState, LiveAgentTone, TicketLinks } from '@loomwork/board-ui';
 import type {
   AgentStatusChangedPayload,
   OrcaAgentSummary,

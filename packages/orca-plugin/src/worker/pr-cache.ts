@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import type { BacklogConfig } from '../../vendor/backlog-core.d.mts';
-import type { PrBadgeState, PrStatusInfo } from '../protocol.ts';
+import type { PrBadgeState, PrStatusInfo } from '@loomwork/board-ui';
 import type { JsonValue, StorageApi } from '../types/orca-api.ts';
 
 const execFileAsync = promisify(execFile);

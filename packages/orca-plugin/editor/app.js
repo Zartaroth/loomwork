@@ -1,6 +1,6 @@
 "use strict";
 (() => {
-  // src/domain/board-logic.ts
+  // ../board-ui/src/domain/board-logic.ts
   var COMPACT_VIEW_BREAKPOINT_PX = 720;
   function resolveViewMode(surface, viewportWidth) {
     if (surface === "editor") {
@@ -226,7 +226,7 @@
     return { spec: card.body, plan: "", log: "", report: "" };
   }
 
-  // src/domain/constants.ts
+  // ../board-ui/src/domain/constants.ts
   var PANEL_TICKET_TYPES = [
     "feature",
     "bug",
@@ -260,7 +260,7 @@
   var PANEL_TICKET_SIZES = ["S", "M", "L", "XL"];
   var PANEL_TICKET_PRIORITIES = ["alta", "media", "baja"];
 
-  // src/domain/markdown.ts
+  // ../board-ui/src/domain/markdown.ts
   function escapeHtml(text) {
     return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
   }
@@ -391,10 +391,16 @@
     return out.join("\n");
   }
 
-  // src/panel/state.ts
+  // ../board-ui/src/state/state.ts
   function createInitialPanelState(options) {
+    const surface = options?.mode ?? options?.surface ?? "sidebar";
     return {
-      surface: options?.surface ?? "panel",
+      surface,
+      capabilities: {
+        openWorktree: options?.capabilities?.openWorktree ?? false,
+        focusWorkerChat: options?.capabilities?.focusWorkerChat ?? false,
+        openBoard: options?.capabilities?.openBoard ?? surface !== "editor"
+      },
       viewportWidth: options?.viewportWidth ?? 1024,
       loading: true,
       busy: false,
@@ -485,7 +491,7 @@
     return ids;
   }
 
-  // src/panel/i18n/en.ts
+  // ../board-ui/src/i18n/en.ts
   var en = {
     common: {
       role: "Role",
@@ -638,9 +644,9 @@
       noPr: "No PR",
       noLinkedPrTitle: "No linked PR",
       openWorktree: "Open worktree",
-      noWorktreeTitle: "No active Orca worktree for this branch",
+      noWorktreeTitle: "No active worktree for this branch",
       workerChat: "Worker chat",
-      noWorkerChatTitle: "No active worker terminal in Orca",
+      noWorkerChatTitle: "No active worker terminal",
       fieldEpic: "Epic",
       fieldRole: "Role",
       fieldType: "Type",
@@ -736,7 +742,7 @@
     }
   };
 
-  // src/panel/i18n/es.ts
+  // ../board-ui/src/i18n/es.ts
   var es = {
     common: {
       role: "Rol",
@@ -889,9 +895,9 @@
       noPr: "Sin PR",
       noLinkedPrTitle: "Sin PR vinculado",
       openWorktree: "Abrir worktree",
-      noWorktreeTitle: "Sin worktree activo en Orca para esta rama",
+      noWorktreeTitle: "Sin worktree activo para esta rama",
       workerChat: "Chat del worker",
-      noWorkerChatTitle: "Sin terminal activa de worker en Orca",
+      noWorkerChatTitle: "Sin terminal activa de worker",
       fieldEpic: "\xC9pica",
       fieldRole: "Rol",
       fieldType: "Tipo",
@@ -987,12 +993,12 @@
     }
   };
 
-  // src/panel/i18n/index.ts
+  // ../board-ui/src/i18n/index.ts
   function getPanelStrings(language) {
     return language === "es" ? es : en;
   }
 
-  // src/panel/actions.ts
+  // ../board-ui/src/state/actions.ts
   function parsePhaseInput(raw) {
     if (raw === "null" || raw === "") {
       return null;
@@ -1106,10 +1112,10 @@
     }
   }
 
-  // src/panel/events/drawer-events.ts
+  // ../board-ui/src/events/drawer-events.ts
   function bindChangeAndSubmitEvents(root, state, deps) {
     const { render, executeMutation, syncUiState } = deps;
-    root.addEventListener("change", (event) => {
+    const onChange = (event) => {
       const target = event.target;
       if (!target) {
         return;
@@ -1137,8 +1143,8 @@
           void executeMutation("backlog.edit", { id: card.frontmatter.id, spec: nextSpec });
         }
       }
-    });
-    root.addEventListener("submit", (event) => {
+    };
+    const onSubmit = (event) => {
       const form = event.target;
       if (!form) {
         return;
@@ -1181,13 +1187,19 @@
         const payload = parseConvertProposalPayload(form, state.snapshot?.config ?? null);
         void executeMutation("backlog.convertProposal", payload, { closeModal: true });
       }
-    });
+    };
+    root.addEventListener("change", onChange);
+    root.addEventListener("submit", onSubmit);
+    return () => {
+      root.removeEventListener("change", onChange);
+      root.removeEventListener("submit", onSubmit);
+    };
   }
 
-  // src/panel/events/input-events.ts
+  // ../board-ui/src/events/input-events.ts
   function bindDragAndKeyboardEvents(root, state, handlers) {
     const { render, triggerTransition, selectTicket, syncUiState } = handlers;
-    root.addEventListener("dragstart", (event) => {
+    const onDragStart = (event) => {
       const cardEl = event.target?.closest(
         ".kanban-card[data-ticket-id]"
       );
@@ -1205,8 +1217,8 @@
         event.dataTransfer.setData("text/plain", ticketId);
       }
       requestAnimationFrame(() => applyDragStylesOnDom(root, state));
-    });
-    root.addEventListener("dragover", (event) => {
+    };
+    const onDragOver = (event) => {
       const colEl = event.target?.closest("[data-status-col]");
       if (!colEl || !state.draggingTicketId) {
         return;
@@ -1220,8 +1232,8 @@
       for (const col of root.querySelectorAll("[data-status-col]")) {
         col.classList.toggle("is-over", col.dataset.statusCol === status);
       }
-    });
-    root.addEventListener("drop", (event) => {
+    };
+    const onDrop = (event) => {
       const colEl = event.target?.closest("[data-status-col]");
       if (!colEl || !state.draggingTicketId) {
         return;
@@ -1235,13 +1247,13 @@
       if (targetStatus) {
         triggerTransition(ticketId, targetStatus);
       }
-    });
-    root.addEventListener("dragend", () => {
+    };
+    const onDragEnd = () => {
       state.draggingTicketId = null;
       state.dragOverColumn = null;
       clearDragStylesOnDom(root);
-    });
-    document.addEventListener("keydown", (event) => {
+    };
+    const onKeyDown = (event) => {
       const target = event.target;
       const isTyping = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || Boolean(target?.isContentEditable);
       if (event.key === "Escape") {
@@ -1305,14 +1317,26 @@
         event.preventDefault();
         selectTicket(state.focusedTicketId);
       }
-    });
+    };
+    root.addEventListener("dragstart", onDragStart);
+    root.addEventListener("dragover", onDragOver);
+    root.addEventListener("drop", onDrop);
+    root.addEventListener("dragend", onDragEnd);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      root.removeEventListener("dragstart", onDragStart);
+      root.removeEventListener("dragover", onDragOver);
+      root.removeEventListener("drop", onDrop);
+      root.removeEventListener("dragend", onDragEnd);
+      document.removeEventListener("keydown", onKeyDown);
+    };
   }
 
-  // src/panel/events/events.ts
-  function bindPanelEvents(root, state, orcaApi, handlers) {
+  // ../board-ui/src/events/events.ts
+  function bindPanelEvents(root, state, actions, handlers) {
     const { render, refreshBacklog, executeMutation, triggerTransition, selectTicket, syncUiState } = handlers;
     let searchSyncTimer = null;
-    root.addEventListener("click", (event) => {
+    const onClick = (event) => {
       const target = event.target;
       if (!target) {
         return;
@@ -1321,8 +1345,8 @@
       if (externalLink) {
         event.preventDefault();
         const href = externalLink.dataset.externalHref;
-        if (href && orcaApi.shell) {
-          void orcaApi.shell.openExternal(href);
+        if (href) {
+          void actions.openExternal(href);
         }
         return;
       }
@@ -1330,9 +1354,9 @@
         void refreshBacklog();
         return;
       }
-      if (target.closest("#btn-open-board")) {
-        void orcaApi.plugin.request("backlog.openBoard").then((res) => {
-          if (!res.ok) {
+      if (target.closest("#btn-open-board") && actions.openBoard) {
+        void Promise.resolve(actions.openBoard()).then((res) => {
+          if (res && typeof res === "object" && "ok" in res && !res.ok) {
             state.errorBanner = res.error ?? getPanelStrings(state.snapshot?.language).errors.openBoardFailed;
             render();
           }
@@ -1438,24 +1462,24 @@
       const openPrBtn = target.closest("[data-open-pr]");
       if (openPrBtn) {
         const url = openPrBtn.dataset.openPr;
-        if (url && orcaApi.shell) {
-          void orcaApi.shell.openExternal(url);
+        if (url) {
+          void actions.openExternal(url);
         }
         return;
       }
       const openWtBtn = target.closest("[data-open-worktree]");
-      if (openWtBtn) {
+      if (openWtBtn && actions.openWorktree) {
         const wsId = openWtBtn.dataset.openWorktree;
         if (wsId) {
-          void orcaApi.plugin.request("backlog.openWorktree", { workspaceId: wsId });
+          void actions.openWorktree(wsId);
         }
         return;
       }
       const focusChatBtn = target.closest("[data-focus-chat]");
-      if (focusChatBtn) {
+      if (focusChatBtn && actions.focusWorkerChat) {
         const termId = focusChatBtn.dataset.focusChat;
         if (termId) {
-          void orcaApi.plugin.request("backlog.focusWorkerChat", { terminalId: termId });
+          void actions.focusWorkerChat(termId);
         }
         return;
       }
@@ -1509,8 +1533,8 @@
           selectTicket(id);
         }
       }
-    });
-    root.addEventListener("input", (event) => {
+    };
+    const onInput = (event) => {
       const target = event.target;
       if (target?.id === "board-search") {
         state.filters.search = target.value;
@@ -1529,21 +1553,33 @@
           restored.setSelectionRange(cursorPos, cursorPos);
         }
       }
-    });
-    bindChangeAndSubmitEvents(root, state, {
+    };
+    root.addEventListener("click", onClick);
+    root.addEventListener("input", onInput);
+    const cleanupDrawer = bindChangeAndSubmitEvents(root, state, {
       render,
       executeMutation,
       syncUiState
     });
-    bindDragAndKeyboardEvents(root, state, {
+    const cleanupDragAndKeys = bindDragAndKeyboardEvents(root, state, {
       render,
       triggerTransition,
       selectTicket,
       syncUiState
     });
+    return () => {
+      if (searchSyncTimer) {
+        clearTimeout(searchSyncTimer);
+        searchSyncTimer = null;
+      }
+      root.removeEventListener("click", onClick);
+      root.removeEventListener("input", onInput);
+      cleanupDrawer();
+      cleanupDragAndKeys();
+    };
   }
 
-  // src/panel/icons.ts
+  // ../board-ui/src/views/icons.ts
   var STATUS_META = {
     proposed: { tone: "violet" },
     backlog: { tone: "neutral" },
@@ -1657,7 +1693,7 @@
     }).format(date);
   }
 
-  // src/panel/views/board-toolbar.ts
+  // ../board-ui/src/views/board-toolbar.ts
   function hasAnyFilter(state) {
     const f = state.filters;
     return f.role !== "all" || f.area !== "all" || f.type !== "all" || f.priority !== "all" || f.search.trim().length > 0;
@@ -1819,7 +1855,7 @@
   `;
   }
 
-  // src/panel/views/card-view.ts
+  // ../board-ui/src/views/card-view.ts
   function getColumnDropEvaluation(draggedCard, targetStatus, language) {
     const t = getPanelStrings(language);
     const fromStatus = draggedCard.frontmatter.status;
@@ -1996,7 +2032,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
   `;
   }
 
-  // src/panel/views/list-view.ts
+  // ../board-ui/src/views/list-view.ts
   function renderCompactListHtml(state, grouped) {
     const language = state.snapshot?.language;
     const t = getPanelStrings(language);
@@ -2032,14 +2068,14 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
     return `<main class="compact-list">${groupsHtml}</main>`;
   }
 
-  // src/panel/views/board-view.ts
+  // ../board-ui/src/views/board-view.ts
   function renderBoardHtml(state) {
     const viewMode = resolveViewMode(state.surface, state.viewportWidth);
     const snapshot = state.snapshot;
     const language = snapshot?.language;
     const t = getPanelStrings(language);
     const proposalsCount = snapshot?.tickets.filter((item) => item.frontmatter.status === "proposed").length ?? 0;
-    const openBoardBtn = state.surface === "panel" ? `<button
+    const openBoardBtn = state.surface !== "editor" && state.capabilities.openBoard ? `<button
           type="button"
           id="btn-open-board"
           class="btn btn-secondary btn-sm btn-open-board"
@@ -2213,7 +2249,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
   `;
   }
 
-  // src/panel/views/drawer-sections.ts
+  // ../board-ui/src/views/drawer-sections.ts
   function renderDorWarning(card, language) {
     const failing = failingDorRules(card);
     if (failing.length === 0) {
@@ -2308,7 +2344,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
     return entries;
   }
 
-  // src/panel/views/detail-drawer.ts
+  // ../board-ui/src/views/detail-drawer.ts
   function renderDetailDrawerHtml(state) {
     if (state.surface === "editor" && !state.editorFallbackDrawerOpen) {
       return "";
@@ -2360,6 +2396,22 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
               <span class="dep-status">${escapeHtmlText(statusText)}</span>
             </button>`;
     }).join("") : `<span class="muted-text">${escapeHtmlText(t.common.none)}</span>`;
+    const worktreeBtnHtml = state.capabilities.openWorktree ? `<button
+        type="button"
+        class="btn btn-secondary btn-xs"
+        data-open-worktree="${escapeHtmlText(card.links.worktreeWorkspaceId ?? "")}"
+        ${card.links.worktreeWorkspaceId ? "" : `disabled title="${escapeHtmlText(t.drawer.noWorktreeTitle)}"`}
+      >
+        ${escapeHtmlText(t.drawer.openWorktree)}
+      </button>` : "";
+    const workerChatBtnHtml = state.capabilities.focusWorkerChat ? `<button
+        type="button"
+        class="btn btn-secondary btn-xs"
+        data-focus-chat="${escapeHtmlText(card.links.workerTerminalId ?? "")}"
+        ${card.links.workerTerminalId ? "" : `disabled title="${escapeHtmlText(t.drawer.noWorkerChatTitle)}"`}
+      >
+        ${escapeHtmlText(t.drawer.workerChat)}
+      </button>` : "";
     const linksHtml = `
     <div class="drawer-links">
       <button
@@ -2370,22 +2422,8 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       >
         ${fm.pr ? `${escapeHtmlText(t.drawer.openPrPrefix)}${fm.pr}` : escapeHtmlText(t.drawer.noPr)}
       </button>
-      <button
-        type="button"
-        class="btn btn-secondary btn-xs"
-        data-open-worktree="${escapeHtmlText(card.links.worktreeWorkspaceId ?? "")}"
-        ${card.links.worktreeWorkspaceId ? "" : `disabled title="${escapeHtmlText(t.drawer.noWorktreeTitle)}"`}
-      >
-        ${escapeHtmlText(t.drawer.openWorktree)}
-      </button>
-      <button
-        type="button"
-        class="btn btn-secondary btn-xs"
-        data-focus-chat="${escapeHtmlText(card.links.workerTerminalId ?? "")}"
-        ${card.links.workerTerminalId ? "" : `disabled title="${escapeHtmlText(t.drawer.noWorkerChatTitle)}"`}
-      >
-        ${escapeHtmlText(t.drawer.workerChat)}
-      </button>
+      ${worktreeBtnHtml}
+      ${workerChatBtnHtml}
     </div>
   `;
     const logTimelineHtml = logEntries.length > 0 ? logEntries.map(
@@ -2427,7 +2465,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
             ${card.liveAgent ? `<span class="live-agent-pill tone-${card.liveAgent.tone}"><span class="live-dot ${card.liveAgent.pulse ? "is-pulsing" : ""}"></span><span>${escapeHtmlText(liveAgentLabel)}</span></span>` : ""}
           </div>
           <div class="drawer-header-actions">
-            ${state.surface === "panel" ? `<button type="button" id="btn-back-to-list" class="btn btn-secondary btn-xs">${escapeHtmlText(viewMode === "list" ? t.drawer.backToList : t.drawer.back)}</button>` : ""}
+            ${state.surface !== "editor" ? `<button type="button" id="btn-back-to-list" class="btn btn-secondary btn-xs">${escapeHtmlText(viewMode === "list" ? t.drawer.backToList : t.drawer.back)}</button>` : ""}
             <button type="button" id="btn-edit-ticket" class="btn btn-ghost btn-xs">${escapeHtmlText(t.drawer.edit)}</button>
             <button type="button" id="btn-close-drawer" class="btn btn-ghost btn-icon" aria-label="${escapeHtmlText(t.drawer.closeDetailAria)}">\xD7</button>
           </div>
@@ -2520,7 +2558,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
   `;
   }
 
-  // src/panel/views/modals.ts
+  // ../board-ui/src/views/modals.ts
   function renderPhaseOptions(selected, phases, language) {
     const t = getPanelStrings(language);
     const opts = [
@@ -2727,7 +2765,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
     return "";
   }
 
-  // src/panel/views/proposals-tray.ts
+  // ../board-ui/src/views/proposals-tray.ts
   function renderProposalsTrayHtml(state) {
     if (!state.proposalsOpen || !state.snapshot) {
       return "";
@@ -2788,14 +2826,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
   `;
   }
 
-  // src/panel/mount.ts
-  function getRoot() {
-    const el = document.getElementById("app");
-    if (!el) {
-      throw new Error("The #app container of the panel is missing.");
-    }
-    return el;
-  }
+  // ../board-ui/src/mount/mount.ts
   function measureWidth(root) {
     const rectWidth = root.getBoundingClientRect().width;
     if (rectWidth > 0) {
@@ -2806,21 +2837,31 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
     }
     return 1024;
   }
-  function mountBacklogUi(options) {
-    const { surface, orca: orca2 } = options;
-    const root = getRoot();
+  function mountBoard(root, host) {
+    const { mode, transport, actions } = host;
+    const protocolSurface = mode === "editor" ? "editor" : "panel";
+    let disposed = false;
+    let readyNotified = false;
     const state = createInitialPanelState({
-      surface,
+      mode,
+      capabilities: {
+        openWorktree: Boolean(actions.openWorktree),
+        focusWorkerChat: Boolean(actions.focusWorkerChat),
+        openBoard: mode === "sidebar" && Boolean(actions.openBoard)
+      },
       viewportWidth: measureWidth(root)
     });
     function applySurfaceClasses() {
       const viewMode = resolveViewMode(state.surface, state.viewportWidth);
       root.classList.toggle("surface-editor", state.surface === "editor");
-      root.classList.toggle("surface-panel", state.surface === "panel");
+      root.classList.toggle("surface-panel", state.surface !== "editor");
       root.classList.toggle("view-kanban", viewMode === "kanban");
       root.classList.toggle("view-list", viewMode === "list");
     }
     function render() {
+      if (disposed) {
+        return;
+      }
       applySurfaceClasses();
       const scrollPositions = /* @__PURE__ */ new Map();
       for (const col of root.querySelectorAll(".col-cards")) {
@@ -2863,42 +2904,46 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
           rejectedDragNotice: state.rejectedDrag,
           ...patch
         };
-        await orca2.plugin.request("backlog.setUiState", payload);
+        await transport.request("backlog.setUiState", payload);
       } catch {
       }
     }
-    let documentInitialized = false;
-    function ensureEditorDocumentSubscribed() {
-      if (documentInitialized || surface !== "editor" || !orca2.document) {
+    function notifyHostReady() {
+      if (readyNotified) {
         return;
       }
-      documentInitialized = true;
-      void orca2.document.get().catch(() => void 0);
-      orca2.document.onDidChange(() => {
-      });
+      readyNotified = true;
+      host.onReady?.();
     }
     async function loadInitial() {
       state.loading = true;
       render();
       try {
         const [snapshot, uiState] = await Promise.all([
-          orca2.plugin.request("backlog.snapshot"),
-          orca2.plugin.request("backlog.getUiState").catch(() => ({}))
+          transport.request("backlog.snapshot"),
+          transport.request("backlog.getUiState").catch(() => ({}))
         ]);
+        if (disposed) {
+          return;
+        }
         state.snapshot = snapshot;
         applyUiStatePatch(state, uiState);
       } catch (error) {
-        state.errorBanner = error instanceof Error ? error.message : String(error);
+        if (!disposed) {
+          state.errorBanner = error instanceof Error ? error.message : String(error);
+        }
       } finally {
-        state.loading = false;
-        render();
-        ensureEditorDocumentSubscribed();
+        if (!disposed) {
+          state.loading = false;
+          render();
+          notifyHostReady();
+        }
       }
     }
     async function refreshBacklog() {
       state.busy = true;
       try {
-        state.snapshot = await orca2.plugin.request("backlog.refresh");
+        state.snapshot = await transport.request("backlog.refresh");
         state.errorBanner = null;
       } catch (error) {
         state.errorBanner = error instanceof Error ? error.message : String(error);
@@ -2911,7 +2956,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       state.busy = true;
       state.errorBanner = null;
       try {
-        const res = await orca2.plugin.request(method, payload);
+        const res = await transport.request(method, payload);
         if (!res.ok) {
           state.errorBanner = res.errorMessage ?? getPanelStrings(state.snapshot?.language).errors.operationFailed;
           render();
@@ -2971,15 +3016,15 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       if (ticketId) {
         state.focusedTicketId = ticketId;
         state.proposalsOpen = false;
-      } else if (surface === "editor") {
+      } else if (mode === "editor") {
         state.editorFallbackDrawerOpen = false;
       }
       render();
-      void orca2.plugin.request("backlog.selectTicket", {
+      void transport.request("backlog.selectTicket", {
         ticketId,
-        fromSurface: surface
+        fromSurface: protocolSurface
       }).then((res) => {
-        if (surface === "editor" && ticketId !== null && state.selectedTicketId === ticketId) {
+        if (mode === "editor" && ticketId !== null && state.selectedTicketId === ticketId) {
           const shouldShowFallback = !res.panelVisible;
           if (state.editorFallbackDrawerOpen !== shouldShowFallback) {
             state.editorFallbackDrawerOpen = shouldShowFallback;
@@ -2987,59 +3032,67 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
           }
         }
       }).catch(() => {
-        if (surface === "editor" && ticketId !== null && state.selectedTicketId === ticketId) {
+        if (mode === "editor" && ticketId !== null && state.selectedTicketId === ticketId) {
           state.editorFallbackDrawerOpen = true;
           render();
         }
       });
     }
-    function subscribeWorkerPosts() {
-      orca2.plugin.on("backlog.updated", (snapshot) => {
-        state.snapshot = snapshot;
-        state.loading = false;
-        render();
-      });
-      orca2.plugin.on("backlog.prUpdated", (event) => {
-        applyPrUpdateToSnapshot(state.snapshot, event);
-        render();
-      });
-      orca2.plugin.on("backlog.agentUpdated", (event) => {
-        applyAgentUpdateToSnapshot(state.snapshot, event);
-        render();
-      });
-      orca2.plugin.on("backlog.uiState", (uiState) => {
-        applyUiStatePatch(state, uiState);
-        render();
-      });
-      orca2.plugin.on("backlog.ticketSelected", (event) => {
-        if (surface === "panel" && event.probeId) {
-          const isVisible = typeof document !== "undefined" && document.visibilityState === "visible" && root.getBoundingClientRect().width > 0;
-          if (isVisible) {
-            void orca2.plugin.request("backlog.panelAck", { probeId: event.probeId, visible: true }).catch(() => void 0);
+    function subscribeTransportEvents() {
+      const unsubs = [
+        transport.subscribe("backlog.updated", (snapshot) => {
+          state.snapshot = snapshot;
+          state.loading = false;
+          render();
+        }),
+        transport.subscribe("backlog.prUpdated", (event) => {
+          applyPrUpdateToSnapshot(state.snapshot, event);
+          render();
+        }),
+        transport.subscribe("backlog.agentUpdated", (event) => {
+          applyAgentUpdateToSnapshot(state.snapshot, event);
+          render();
+        }),
+        transport.subscribe("backlog.uiState", (uiState) => {
+          applyUiStatePatch(state, uiState);
+          render();
+        }),
+        transport.subscribe("backlog.ticketSelected", (event) => {
+          if (mode === "sidebar" && event.probeId) {
+            const isVisible = typeof document !== "undefined" && document.visibilityState === "visible" && root.getBoundingClientRect().width > 0;
+            if (isVisible) {
+              void transport.request("backlog.panelAck", { probeId: event.probeId, visible: true }).catch(() => void 0);
+            }
           }
+          if (state.selectedTicketId === event.ticketId && !(mode === "editor" && event.ticketId === null && state.editorFallbackDrawerOpen)) {
+            return;
+          }
+          state.selectedTicketId = event.ticketId;
+          if (event.ticketId) {
+            state.focusedTicketId = event.ticketId;
+            state.proposalsOpen = false;
+          } else if (mode === "editor") {
+            state.editorFallbackDrawerOpen = false;
+          }
+          render();
+          if (mode === "editor" && event.ticketId) {
+            root.querySelector(`[data-ticket-id="${event.ticketId}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+          }
+        }),
+        transport.subscribe("theme", () => {
+          render();
+        })
+      ];
+      return () => {
+        for (const unsub of unsubs) {
+          unsub();
         }
-        if (state.selectedTicketId === event.ticketId && !(surface === "editor" && event.ticketId === null && state.editorFallbackDrawerOpen)) {
-          return;
-        }
-        state.selectedTicketId = event.ticketId;
-        if (event.ticketId) {
-          state.focusedTicketId = event.ticketId;
-          state.proposalsOpen = false;
-        } else if (surface === "editor") {
-          state.editorFallbackDrawerOpen = false;
-        }
-        render();
-        if (surface === "editor" && event.ticketId) {
-          root.querySelector(`[data-ticket-id="${event.ticketId}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
-        }
-      });
-      orca2.on("theme", () => {
-        render();
-      });
+      };
     }
     function observeViewportWidth() {
-      if (surface === "editor") {
-        return;
+      if (mode === "editor") {
+        return () => {
+        };
       }
       const handleResize = () => {
         const nextWidth = measureWidth(root);
@@ -3050,15 +3103,19 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
           render();
         }
       };
-      if (typeof ResizeObserver !== "undefined") {
-        const observer = new ResizeObserver(handleResize);
-        observer.observe(root);
-      }
+      const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(handleResize) : null;
+      observer?.observe(root);
       if (typeof window !== "undefined") {
         window.addEventListener("resize", handleResize);
       }
+      return () => {
+        observer?.disconnect();
+        if (typeof window !== "undefined") {
+          window.removeEventListener("resize", handleResize);
+        }
+      };
     }
-    bindPanelEvents(root, state, orca2, {
+    const cleanupEvents = bindPanelEvents(root, state, actions, {
       render,
       refreshBacklog,
       executeMutation,
@@ -3066,11 +3123,65 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       selectTicket,
       syncUiState
     });
-    subscribeWorkerPosts();
-    observeViewportWidth();
+    const cleanupTransport = subscribeTransportEvents();
+    const cleanupViewport = observeViewportWidth();
     void loadInitial();
+    return {
+      unmount: () => {
+        disposed = true;
+        cleanupEvents();
+        cleanupTransport();
+        cleanupViewport();
+      }
+    };
+  }
+
+  // src/host/orca-host.ts
+  function getBoardRoot() {
+    const el = document.getElementById("app");
+    if (!el) {
+      throw new Error("The #app container of the panel is missing.");
+    }
+    return el;
+  }
+  function createOrcaBoardHost(mode, orca2) {
+    return {
+      mode,
+      transport: {
+        request: (method, payload) => orca2.plugin.request(method, payload),
+        subscribe: (event, handler) => {
+          const disposable = event === "theme" ? orca2.on("theme", (payload) => handler(payload)) : orca2.plugin.on(event, handler);
+          return () => disposable.dispose();
+        }
+      },
+      actions: {
+        openExternal: async (url) => {
+          if (orca2.shell) {
+            await orca2.shell.openExternal(url);
+          }
+        },
+        openWorktree: (workspaceId) => orca2.plugin.request("backlog.openWorktree", { workspaceId }),
+        focusWorkerChat: (terminalId) => orca2.plugin.request("backlog.focusWorkerChat", { terminalId }),
+        ...mode === "sidebar" ? {
+          openBoard: () => orca2.plugin.request("backlog.openBoard")
+        } : {}
+      },
+      ...mode === "editor" ? {
+        onReady: () => {
+          if (!orca2.document) {
+            return;
+          }
+          void orca2.document.get().catch(() => void 0);
+          orca2.document.onDidChange(() => {
+          });
+        }
+      } : {}
+    };
+  }
+  function mountOrcaBoard(mode, orca2) {
+    return mountBoard(getBoardRoot(), createOrcaBoardHost(mode, orca2));
   }
 
   // src/editor/main.ts
-  mountBacklogUi({ surface: "editor", orca });
+  mountOrcaBoard("editor", orca);
 })();
