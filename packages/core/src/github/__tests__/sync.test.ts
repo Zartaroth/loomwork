@@ -264,7 +264,7 @@ describe('GitHub Projects sync with a GitHubPort double', () => {
     expect(issueClosed?.state).toBe('closed');
     expect(issueClosed?.stateReason).toBe('not_planned');
 
-    // Reabrir (descartado -> backlog) -> open (reopened)
+    // Reopen (discarded -> backlog) -> open (reopened)
     await service.move('FIV-0001', 'backlog', { reason: 'Vuelve a ser necesario' });
     const reopenedSync = await runGithubSync(service, fakeGh);
     expect(reopenedSync.reopenedIssues).toEqual(['FIV-0001']);
@@ -278,7 +278,7 @@ describe('GitHub Projects sync with a GitHubPort double', () => {
     const fakeGh = new FakeGitHubPort();
     await runGithubSyncInit(service, fakeGh);
 
-    // Ticket 1 en in-review con PR #26 fusionado
+    // Ticket 1 in in-review with PR #26 merged
     await service.create({
       spec: READY_SPEC,
       title: 'PR listo para cerrar',
@@ -295,10 +295,10 @@ describe('GitHub Projects sync with a GitHubPort double', () => {
     await service.asActor(AGY_ACTOR).report('FIV-0001', 'Evidencia PR #26');
     await service.asActor(AGY_ACTOR).review('FIV-0001', 26);
 
-    // Ticket 2 en in-progress con PR #27 ya fusionado (debe avisar y NO mover)
+    // Ticket 2 in in-progress with PR #27 already merged (must warn and NOT move)
     await service.create({
       spec: READY_SPEC,
-      title: 'PR fusionado aún in-progress',
+      title: 'PR merged but still in-progress',
       type: 'fix',
       phase: 1,
       area: ['api'],
@@ -420,7 +420,7 @@ describe('GitHub Projects sync with a GitHubPort double', () => {
     expect(reinit.updatedFields).toContain(PROJECT_FIELD_NAMES.agente);
     expect(reinit.createdLabels).toContain('role:reviewer');
 
-    // Crear ticket con rol reviewer y simular issue existente con etiqueta heredada agente:agy
+    // Create a reviewer-role ticket and simulate an existing issue with the inherited agente:agy label
     await service.create({
       spec: READY_SPEC,
       title: 'Revisión de seguridad',

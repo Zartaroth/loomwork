@@ -173,7 +173,7 @@ async function runSingleSyncPass(
             ticketId: fm.id,
             kind: 'close-issue',
             issueNumber,
-            summary: `Cerrar issue #${issueNumber} (${diff.stateReason ?? 'completed'})`,
+            summary: `Close issue #${issueNumber} (${diff.stateReason ?? 'completed'})`,
           });
         } else if (diff.state === 'open') {
           reopenedIssues.push(fm.id);
@@ -181,7 +181,7 @@ async function runSingleSyncPass(
             ticketId: fm.id,
             kind: 'reopen-issue',
             issueNumber,
-            summary: `Reabrir issue #${issueNumber}`,
+            summary: `Reopen issue #${issueNumber}`,
           });
         }
 
@@ -189,15 +189,15 @@ async function runSingleSyncPass(
           updatedIssues.push(fm.id);
           const changedParts = [
             diff.title !== undefined ? 'title' : null,
-            diff.body !== undefined ? 'cuerpo' : null,
-            diff.labels !== undefined ? 'etiquetas' : null,
+            diff.body !== undefined ? 'body' : null,
+            diff.labels !== undefined ? 'labels' : null,
             diff.milestoneNumber !== undefined ? 'milestone' : null,
           ].filter((x): x is string => x !== null);
           actions.push({
             ticketId: fm.id,
             kind: 'update-issue',
             issueNumber,
-            summary: `Actualizar issue #${issueNumber} (${changedParts.join(', ')})`,
+            summary: `Update issue #${issueNumber} (${changedParts.join(', ')})`,
           });
         }
       }
@@ -308,7 +308,7 @@ async function runSingleSyncPass(
           kind: 'save-github-ref',
           issueNumber: upd.github.issue,
           ...(upd.github.item ? { itemId: upd.github.item } : {}),
-          summary: `Guardar github: { issue: ${upd.github.issue}, item: ${upd.github.item ?? 'null'} }`,
+          summary: `Save github: { issue: ${upd.github.issue}, item: ${upd.github.item ?? 'null'} }`,
         });
       }
     }
