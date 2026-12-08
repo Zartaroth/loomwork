@@ -2,6 +2,7 @@ export { executeConfigSet, getConfigValueAtPath, parseConfigKeyPath } from './co
 export {
   createSystemActorContext,
   emptySaveTicketGithubRefsResult,
+  persistEpicGithubRefs,
   persistGithubConfig,
   persistTicketGithubRefs,
 } from './github-refs.ts';

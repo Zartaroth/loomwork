@@ -19,6 +19,13 @@ export interface EpicHistoryEntry {
 }
 
 /**
+ * GitHub issue mirror metadata for an epic (`github.issue`).
+ */
+export interface EpicGithubRef {
+  issue: number;
+}
+
+/**
  * Full frontmatter of an `epics/EPIC-<nn>.md` file.
  */
 export interface EpicFrontmatter {
@@ -27,6 +34,7 @@ export interface EpicFrontmatter {
   phase?: number | null;
   sdd?: string | null;
   status: EpicStatus;
+  github?: EpicGithubRef | null;
   created: TicketCreated;
   history: EpicHistoryEntry[];
 }

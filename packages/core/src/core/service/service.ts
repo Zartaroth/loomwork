@@ -3,6 +3,8 @@ import type {
   AllowedTransitionOption,
   BacklogConfig,
   DorReport,
+  Epic,
+  EpicGithubRef,
   EpicId,
   TestRunResult,
   Ticket,
@@ -11,7 +13,12 @@ import type {
   TicketPhase,
   TicketStatus,
 } from '../../domain/index.ts';
-import { readAllTickets, readBacklogConfig, type BacklogLocations } from '../../infra/index.ts';
+import {
+  readAllEpics,
+  readAllTickets,
+  readBacklogConfig,
+  type BacklogLocations,
+} from '../../infra/index.ts';
 import { runMigrations, type MigrateOptions, type MigrateSummary } from '../../migrations/index.ts';
 import { runBacklogCheck, type CheckResult } from '../check/index.ts';
 import * as epicOps from '../epics/index.ts';
@@ -94,6 +101,10 @@ export class BacklogService {
 
   async listTicketsFull(): Promise<Ticket[]> {
     return readAllTickets(await this.rt.resolveInitializedDir());
+  }
+
+  async listEpicsFull(): Promise<Epic[]> {
+    return readAllEpics(await this.rt.resolveInitializedDir());
   }
 
   async whoami(): Promise<ActorContext> {
@@ -310,6 +321,25 @@ export class BacklogService {
     }
     return this.rt.withLockedBacklog('sync:refs', ({ backlogDir, actor }) =>
       ghRefs.persistTicketGithubRefs(backlogDir, updates, actor, this.rt.commitFn),
+    );
+  }
+
+  saveEpicGithubRefs(updates: readonly { id: EpicId; github: EpicGithubRef }[]): Promise<{
+    updatedIds: EpicId[];
+    commitSha: string | null;
+    pushStarted: boolean;
+    retriedPendingPush: boolean;
+  }> {
+    if (updates.length === 0) {
+      return Promise.resolve({
+        updatedIds: [],
+        commitSha: null,
+        pushStarted: false,
+        retriedPendingPush: false,
+      });
+    }
+    return this.rt.withLockedBacklog('sync:epic-refs', ({ backlogDir, actor }) =>
+      ghRefs.persistEpicGithubRefs(backlogDir, updates, actor, this.rt.commitFn),
     );
   }
 

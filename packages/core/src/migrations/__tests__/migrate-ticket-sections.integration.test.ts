@@ -144,7 +144,7 @@ describe('AC4: migration 0003-ticket-sections on v2 backlog fixture with comment
     await runLw(['migrate'], repoDir);
 
     const afterCommits = (await git(loomworkDir, ['log', '--format=%H'])).split('\n');
-    expect(afterCommits.length).toBe(beforeCommits.length + 2);
+    expect(afterCommits.length).toBe(beforeCommits.length + 3);
 
     const migratedConfig = parseYaml(
       await fs.readFile(path.join(loomworkDir, 'loomwork.yaml'), 'utf8'),
