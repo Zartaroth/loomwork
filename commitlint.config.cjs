@@ -19,7 +19,11 @@ module.exports = {
       ],
     ],
     'scope-case': [2, 'always', 'lower-case'],
-    'scope-enum': [2, 'always', ['config', 'core', 'cli', 'orca-plugin', 'repo', 'docs', 'deps']],
+    'scope-enum': [
+      2,
+      'always',
+      ['config', 'core', 'cli', 'board-ui', 'orca-plugin', 'repo', 'docs', 'deps'],
+    ],
     'subject-max-length': [2, 'always', 100],
     'body-max-line-length': [2, 'always', 200],
   },

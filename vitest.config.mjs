@@ -16,6 +16,15 @@ export default defineConfig({
       },
       {
         test: {
+          name: 'board-ui',
+          root: './packages/board-ui',
+          environment: 'node',
+          include: ['src/**/*.test.ts'],
+          restoreMocks: true,
+        },
+      },
+      {
+        test: {
           name: 'orca-plugin',
           root: './packages/orca-plugin',
           environment: 'node',
