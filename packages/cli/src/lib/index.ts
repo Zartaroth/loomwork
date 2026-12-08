@@ -3,6 +3,7 @@ export {
   triggerBackgroundSync,
   type SpawnDetachedFn,
 } from './auto-sync.ts';
+export { openBrowserUrl } from './browser.ts';
 export {
   addJsonOption,
   isJsonMode,

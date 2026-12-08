@@ -3,7 +3,6 @@ import type { BacklogService } from '@loomwork/core';
 import { TicketRoleSchema, TicketStatusSchema, evaluateTicketCriticality } from '@loomwork/core';
 import { runGithubSync, runGithubSyncInit, type GitHubPort } from '@loomwork/github';
 import {
-  formatBoard,
   formatCheck,
   formatDorReport,
   formatInitResult,
@@ -180,22 +179,6 @@ export function registerQueryCommands(
     if (!result.ok) {
       process.exitCode = 1;
     }
-  });
-
-  addJsonOption(
-    program
-      .command('board')
-      .description('Show the column summary in the terminal')
-      .option('--phase <N>', 'Filter by phase (phase id or null)'),
-  ).action(async (opts: { phase?: string }, cmd: Command) => {
-    const summary = await getService().board(
-      opts.phase !== undefined ? parsePhase(opts.phase) : undefined,
-    );
-    if (isJsonMode(cmd)) {
-      printJson({ ok: true, board: summary });
-      return;
-    }
-    writeStdout(formatBoard(summary, (await getService().getConfig()).project.language));
   });
 
   addJsonOption(
