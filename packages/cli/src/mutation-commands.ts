@@ -45,7 +45,7 @@ async function resolveSpecFileContent(
   if (opts.specFile !== undefined && opts.bodyFile !== undefined) {
     throw new BacklogError(
       'VALIDATION_ERROR',
-      'Usa solo una opción entre --spec-file y --body-file.',
+      'Use only one option between --spec-file and --body-file.',
     );
   }
   return readBodyFile(opts.specFile ?? opts.bodyFile, callerCwd);
@@ -56,7 +56,7 @@ function parseCriticalOption(raw: string): boolean {
   if (raw === 'false') return false;
   throw new BacklogError(
     'VALIDATION_ERROR',
-    `Valor inválido para --critical: "${raw}". Usa true o false.`,
+    `Invalid value for --critical: "${raw}". Use true or false.`,
   );
 }
 
@@ -75,14 +75,14 @@ export function registerMutationCommands(
     program
       .command('create')
       .description('Crea un ticket nuevo en estado backlog')
-      .requiredOption('--title <titulo>', 'Título del ticket')
+      .requiredOption('--title <title>', 'Ticket title')
       .requiredOption('--type <tipo>', 'Tipo: feature|bug|fix|chore|docs|spike')
-      .option('--epic <epic>', 'Épica asociada (EPIC-<nn>)')
+      .option('--epic <epic>', 'Associated epic (EPIC-<nn>)')
       .option('--phase <N>', 'Id de fase (entero declarado en backlog.yaml) o null')
-      .option('--area <areas>', 'Áreas separadas por comas')
-      .option('--critical <bool>', 'Criticidad explícita (true|false)')
+      .option('--area <areas>', 'Areas separated by commas')
+      .option('--critical <bool>', 'Explicit criticality (true|false)')
       .option('--role <rol>', 'Rol asignado (clave del roster o owner)')
-      .option('--size <tamano>', 'Tamaño (S|M|L|XL)')
+      .option('--size <size>', 'Size (S|M|L|XL)')
       .option('--priority <prioridad>', 'Prioridad (alta|media|baja)')
       .option('--deps <ids>', 'Dependencias separadas por comas')
       .option('--parent <id>', 'Ticket parent')
@@ -115,13 +115,13 @@ export function registerMutationCommands(
       .description('Propone un ticket nuevo desde un ticket existente')
       .requiredOption('--parent <id>', 'Ticket padre del que nace la propuesta')
       .requiredOption('--type <tipo>', 'Tipo: feature|bug|fix|chore|docs')
-      .requiredOption('--title <titulo>', 'Título de la propuesta')
-      .option('--epic <epic>', 'Épica asociada (solo owner/orchestrator)')
+      .requiredOption('--title <title>', 'Proposal title')
+      .option('--epic <epic>', 'Associated epic (owner/orchestrator only)')
       .option('--phase <N>', 'Id de fase (entero declarado en backlog.yaml) o null')
-      .option('--area <areas>', 'Áreas separadas por comas')
-      .option('--critical <bool>', 'Criticidad explícita (true|false)')
+      .option('--area <areas>', 'Areas separated by commas')
+      .option('--critical <bool>', 'Explicit criticality (true|false)')
       .option('--role <rol>', 'Rol sugerido (clave del roster o owner)')
-      .option('--size <tamano>', 'Tamaño (S|M|L|XL)')
+      .option('--size <size>', 'Size (S|M|L|XL)')
       .option('--priority <prioridad>', 'Prioridad (alta|media|baja)')
       .option('--spec-file <fichero>', 'Fichero Markdown con la spec')
       .option('--body-file <fichero>', 'Alias de --spec-file'),
@@ -130,7 +130,7 @@ export function registerMutationCommands(
     if (!PROPOSE_TYPES.includes(rawType as ProposeType)) {
       throw new BacklogError(
         'VALIDATION_ERROR',
-        `Tipo inválido para propose: "${rawType}". Permitidos: ${PROPOSE_TYPES.join(', ')}.`,
+        `Invalid type for propose: "${rawType}". Allowed: ${PROPOSE_TYPES.join(', ')}.`,
       );
     }
     const spec = await resolveSpecFileContent(opts, callerCwd);
@@ -171,19 +171,19 @@ export function registerMutationCommands(
     program
       .command('edit <id>')
       .description('Edita campos o spec de un ticket')
-      .option('--title <titulo>', 'Nuevo título')
+      .option('--title <title>', 'New title')
       .option('--type <tipo>', 'Nuevo tipo')
-      .option('--epic <epic>', 'Nueva épica (EPIC-<nn> o "none")')
+      .option('--epic <epic>', 'New epic (EPIC-<nn> or "none")')
       .option('--phase <N>', 'Nueva fase (id declarado en backlog.yaml o null)')
-      .option('--area <areas>', 'Nuevas áreas separadas por comas')
-      .option('--critical <bool>', 'Criticidad explícita (true|false|null)')
+      .option('--area <areas>', 'New areas separated by commas')
+      .option('--critical <bool>', 'Explicit criticality (true|false|null)')
       .option('--role <rol>', 'Nuevo rol asignado')
-      .option('--size <tamano>', 'Nuevo tamaño')
+      .option('--size <size>', 'New size')
       .option('--priority <prioridad>', 'Nueva prioridad')
       .option('--deps <ids>', 'Nuevas dependencias separadas por comas (o "none")')
       .option('--parent <id>', 'Nuevo parent (o "null")')
       .option('--branch <rama>', 'Nueva rama (o "null")')
-      .option('--pr <numero>', 'Número de PR (o "null")')
+      .option('--pr <number>', 'PR number (or "null")')
       .option('--spec-file <fichero>', 'Fichero Markdown con la nueva spec')
       .option('--body-file <fichero>', 'Alias de --spec-file'),
   ).action(async (rawId: string, opts: Record<string, string | undefined>, cmd: Command) => {
@@ -222,7 +222,7 @@ export function registerMutationCommands(
     program
       .command('assign <id>')
       .description(
-        'Vincula un ticket a un dispatch de Orca (resuelve sesión y worktree con worker-show)',
+        'Link a ticket to an Orca dispatch (resolves session and worktree with worker-show)',
       )
       .requiredOption('--dispatch <ctx>', 'ID de dispatch de Orca (ctx_...)')
       .option('--worktree <ruta>', 'Ruta del worktree asignado al worker'),
@@ -241,9 +241,11 @@ export function registerMutationCommands(
   addJsonOption(
     program
       .command('move <id> <estado>')
-      .description('Mueve un ticket a otro estado validando transición, dependencias y rol')
+      .description(
+        'Move a ticket to another status, validating the transition, dependencies and role',
+      )
       .option('--reason <motivo>', 'Motivo obligatorio para ciertos estados')
-      .option('--pr <numero>', 'Número de PR')
+      .option('--pr <number>', 'PR number')
       .option('--branch <rama>', 'Rama asociada')
       .option('--force', 'Owner only: start above the WIP limit (recorded in history)'),
   ).action(
@@ -328,7 +330,7 @@ export function registerMutationCommands(
     program
       .command('review <id>')
       .description('Atajo: in-progress → in-review')
-      .requiredOption('--pr <numero>', 'Número de PR abierto')
+      .requiredOption('--pr <number>', 'Open PR number')
       .option('--branch <rama>', 'Rama del PR'),
   ).action(async (rawId: string, opts: { pr: string; branch?: string }, cmd: Command) => {
     const result = await getService().review(
@@ -336,7 +338,7 @@ export function registerMutationCommands(
       parsePositiveInt(opts.pr, 'pr'),
       opts.branch,
     );
-    emitMutation(result, `en revisión (PR #${opts.pr})`, cmd, onAfterWrite);
+    emitMutation(result, `in review (PR #${opts.pr})`, cmd, onAfterWrite);
   });
 
   addJsonOption(
@@ -365,7 +367,7 @@ export function registerMutationCommands(
   addJsonOption(
     program
       .command('plan <id>')
-      .description('Escribe o sustituye la sección Plan de un ticket')
+      .description('Write or replace the Plan section of a ticket')
       .requiredOption('--file <fichero>', 'Fichero Markdown con el plan'),
   ).action(async (rawId: string, opts: { file: string }, cmd: Command) => {
     const content = (await readBodyFile(opts.file, callerCwd)) ?? '';
@@ -377,8 +379,8 @@ export function registerMutationCommands(
     program
       .command('task <id> <tn>')
       .description('Marca o desmarca una tarea del Plan (T1, T2, ...)')
-      .option('--done', 'Marcar tarea como hecha')
-      .option('--undone', 'Marcar tarea como pendiente'),
+      .option('--done', 'Mark task as done')
+      .option('--undone', 'Mark task as pending'),
   ).action(
     async (
       rawId: string,
@@ -391,30 +393,30 @@ export function registerMutationCommands(
       if (done === undone) {
         throw new BacklogError(
           'VALIDATION_ERROR',
-          'Debes indicar exactamente una opción: --done o --undone.',
+          'You must give exactly one option: --done or --undone.',
         );
       }
       const result = await getService().task(await parseTicketId(rawId, getService), taskId, {
         done,
       });
-      emitMutation(result, `tarea ${taskId} ${done ? 'hecha' : 'pendiente'}`, cmd, onAfterWrite);
+      emitMutation(result, `task ${taskId} ${done ? 'done' : 'pending'}`, cmd, onAfterWrite);
     },
   );
 
   addJsonOption(
     program
       .command('log <id>')
-      .description('Añade una entrada a la sección Log del ticket')
+      .description('Add an entry to the Log section of the ticket')
       .requiredOption('--text <texto>', 'Texto de la entrada de log'),
   ).action(async (rawId: string, opts: { text: string }, cmd: Command) => {
     const result = await getService().log(await parseTicketId(rawId, getService), opts.text);
-    emitMutation(result, 'entrada de log añadida', cmd, onAfterWrite);
+    emitMutation(result, 'log entry added', cmd, onAfterWrite);
   });
 
   addJsonOption(
     program
       .command('report <id>')
-      .description('Escribe o sustituye la sección Report de un ticket')
+      .description('Write or replace the Report section of a ticket')
       .requiredOption('--file <fichero>', 'Fichero Markdown con el reporte'),
   ).action(async (rawId: string, opts: { file: string }, cmd: Command) => {
     const content = (await readBodyFile(opts.file, callerCwd)) ?? '';
@@ -425,10 +427,10 @@ export function registerMutationCommands(
   addJsonOption(
     program
       .command('comment <id>')
-      .description('Alias de log: añade una entrada al Log del ticket')
+      .description('Log alias: add an entry to the Log of the ticket')
       .requiredOption('--text <texto>', 'Texto del comentario'),
   ).action(async (rawId: string, opts: { text: string }, cmd: Command) => {
     const result = await getService().log(await parseTicketId(rawId, getService), opts.text);
-    emitMutation(result, 'entrada de log añadida', cmd, onAfterWrite);
+    emitMutation(result, 'log entry added', cmd, onAfterWrite);
   });
 }

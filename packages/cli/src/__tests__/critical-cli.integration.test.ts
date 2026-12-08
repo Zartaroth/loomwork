@@ -143,7 +143,7 @@ describe('CLI critical marks and --critical flags (LW-0025)', () => {
     const overriddenFalse = JSON.parse(createOverrideFalse.stdout).ticket.frontmatter.id as string;
 
     const showArea = await captureCli(['show', byArea], factory);
-    expect(showArea.stdout).toMatch(/cr[ií]tico/i);
+    expect(showArea.stdout).toMatch(/critical/i);
     const showAreaJson = await captureCli(['show', byArea, '--json'], factory);
     expect(JSON.parse(showAreaJson.stdout).critical).toBe(true);
 

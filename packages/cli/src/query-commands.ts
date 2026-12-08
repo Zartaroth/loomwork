@@ -42,7 +42,7 @@ export function registerQueryCommands(
     program
       .command('init')
       .description(
-        'Crea la rama huérfana loomwork, el worktree .loomwork/ y la configuración loomwork.yaml v2',
+        'Create the loomwork orphan branch, the .loomwork/ worktree and the loomwork.yaml v2 configuration',
       )
       .option('--name <nombre>', 'Nombre del proyecto (por defecto, la carpeta del repositorio)')
       .option(
@@ -50,10 +50,7 @@ export function registerQueryCommands(
         'Prefijo de los ids de ticket, p. ej. LW (por defecto, derivado del nombre)',
       )
       .option('--language <idioma>', 'Etiqueta de idioma BCP 47 (por defecto en)')
-      .option(
-        '--areas <areas>',
-        'Áreas permitidas separadas por comas (por defecto core,docs,repo)',
-      )
+      .option('--areas <areas>', 'Allowed areas separated by commas (default core,docs,repo)')
       .option(
         '--phases <fichero.yaml>',
         'Fichero YAML con la lista de fases { id, name, description } (por defecto, solo 0 · Backlog)',
@@ -102,7 +99,7 @@ export function registerQueryCommands(
   addJsonOption(
     program
       .command('whoami')
-      .description('Muestra qué rol deduce el núcleo para quien ejecuta el comando'),
+      .description('Show which role the core infers for whoever runs the command'),
   ).action(async (_opts, cmd: Command) => {
     const actor = await getService().whoami();
     if (isJsonMode(cmd)) {
@@ -116,11 +113,11 @@ export function registerQueryCommands(
     program
       .command('list')
       .description('Lista los tickets del backlog con filtros opcionales')
-      .option('--epic <epic>', 'Filtrar por épica (EPIC-<nn>)')
+      .option('--epic <epic>', 'Filter by epic (EPIC-<nn>)')
       .option('--phase <N>', 'Filtrar por fase (id de fase o null)')
       .option('--status <estado>', 'Filtrar por estado')
       .option('--role <rol>', 'Filtrar por rol')
-      .option('--area <area>', 'Filtrar por área')
+      .option('--area <area>', 'Filter by area')
       .option('--mine', 'Mostrar solo mis tickets'),
   ).action(async (opts: Record<string, unknown>, cmd: Command) => {
     const tickets = await getService().list({
@@ -213,12 +210,12 @@ export function registerQueryCommands(
     program
       .command('sync')
       .description('Sincroniza el backlog con GitHub Projects (espejo de solo lectura)')
-      .option('--dry-run', 'Simula la sincronización sin escribir en GitHub ni en el backlog')
+      .option('--dry-run', 'Simulate the sync without writing to GitHub or the backlog')
       .option(
         '--init',
         'Inicializa de forma idempotente el Project v2, campos, etiquetas y milestones',
       )
-      .option('--quiet', 'Suprime la salida estándar si la sincronización termina sin errores')
+      .option('--quiet', 'Suppress standard output if the sync finishes without errors')
       .option('--owner <owner>', 'Propietario del repositorio/Project en GitHub')
       .option('--repo <repo>', 'Nombre del repositorio en GitHub'),
   ).action(

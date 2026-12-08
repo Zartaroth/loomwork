@@ -44,7 +44,7 @@ export function parseEpicId(raw: string): EpicId {
   if (!EPIC_ID_REGEX.test(trimmed)) {
     throw new BacklogError(
       'VALIDATION_ERROR',
-      `Identificador de épica inválido "${raw}". Usa el formato EPIC-<nn> (p. ej. EPIC-01).`,
+      `Invalid epic id "${raw}". Use the format EPIC-<nn> (e.g. EPIC-01).`,
     );
   }
   return trimmed as EpicId;
@@ -70,7 +70,7 @@ export function parsePhase(raw: string): TicketPhase {
   if (raw.trim() === '' || !Number.isInteger(num) || num < 0) {
     throw new BacklogError(
       'VALIDATION_ERROR',
-      `Fase inválida "${raw}". Debe ser un entero no negativo declarado en backlog.yaml, o "null".`,
+      `Invalid phase "${raw}". It must be a non-negative integer declared in backlog.yaml, or "null".`,
     );
   }
   return num;
@@ -81,7 +81,7 @@ export async function parseArea(raw: string, getService: ServiceGetter): Promise
   if (!areas.includes(raw)) {
     throw new BacklogError(
       'VALIDATION_ERROR',
-      `Área inválida "${raw}". Áreas de este backlog: ${areas.join(', ')}.`,
+      `Invalid area "${raw}". Areas of this backlog: ${areas.join(', ')}.`,
     );
   }
   return raw;
@@ -129,7 +129,7 @@ export async function readPhasesFile(
     parsed = parseYaml(raw);
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
-    throw new BacklogError('VALIDATION_ERROR', `YAML inválido en "${resolved}": ${detail}`);
+    throw new BacklogError('VALIDATION_ERROR', `Invalid YAML in "${resolved}": ${detail}`);
   }
   const list =
     parsed !== null && typeof parsed === 'object' && 'phases' in parsed ? parsed.phases : parsed;
@@ -140,7 +140,7 @@ export async function readPhasesFile(
       .join('; ');
     throw new BacklogError(
       'VALIDATION_ERROR',
-      `Fases inválidas en "${resolved}" (se espera una lista de id, name y description): ${detail}`,
+      `Invalid phases in "${resolved}" (expected a list of id, name and description): ${detail}`,
     );
   }
   return result.data;
@@ -166,7 +166,7 @@ export async function readRosterFile(filePath: string, callerCwd: string): Promi
     parsed = parseYaml(raw);
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
-    throw new BacklogError('VALIDATION_ERROR', `YAML inválido en "${resolved}": ${detail}`);
+    throw new BacklogError('VALIDATION_ERROR', `Invalid YAML in "${resolved}": ${detail}`);
   }
   const candidate =
     parsed !== null &&
@@ -182,7 +182,7 @@ export async function readRosterFile(filePath: string, callerCwd: string): Promi
     const detail = result.error.issues
       .map((issue) => `${issue.path.join('.') || 'valor'}: ${issue.message}`)
       .join('; ');
-    throw new BacklogError('VALIDATION_ERROR', `Roster inválido en "${resolved}": ${detail}`);
+    throw new BacklogError('VALIDATION_ERROR', `Invalid roster in "${resolved}": ${detail}`);
   }
   return result.data;
 }
