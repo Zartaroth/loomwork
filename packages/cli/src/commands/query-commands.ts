@@ -45,7 +45,7 @@ export function registerQueryCommands(
         'Create the loomwork orphan branch, the .loomwork/ worktree and the loomwork.yaml v2 configuration',
       )
       .option('--name <name>', 'Project name (default: the repository folder)')
-      .option('--prefix <PREFIJO>', 'Ticket id prefix, e.g. LW (default: derived from the name)')
+      .option('--prefix <PREFIX>', 'Ticket id prefix, e.g. LW (default: derived from the name)')
       .option('--language <language>', 'BCP 47 language tag (default en)')
       .option('--areas <areas>', 'Allowed areas separated by commas (default core,docs,repo)')
       .option(
@@ -115,7 +115,7 @@ export function registerQueryCommands(
       .option('--status <status>', 'Filter by status')
       .option('--role <role>', 'Filter by role')
       .option('--area <area>', 'Filter by area')
-      .option('--mine', 'Mostrar solo mis tickets'),
+      .option('--mine', 'Show only my tickets'),
   ).action(async (opts: Record<string, unknown>, cmd: Command) => {
     const tickets = await getService().list({
       epic: typeof opts.epic === 'string' ? parseEpicId(opts.epic) : undefined,

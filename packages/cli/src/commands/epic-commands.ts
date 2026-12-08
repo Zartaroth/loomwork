@@ -38,7 +38,7 @@ export function registerEpicCommands(
       .description('Create a new epic in status open')
       .requiredOption('--title <title>', 'Epic title')
       .option('--phase <N>', 'Associated phase id (optional)')
-      .option('--sdd <link>', 'Enlace SDD (p. ej. docs/sdd/04-backlog-model.md#41-hierarchy)')
+      .option('--sdd <link>', 'SDD link (e.g. docs/sdd/04-backlog-model.md#41-hierarchy)')
       .option('--body-file <file>', 'Markdown file with objective and scope'),
   ).action(async (opts: Record<string, string | undefined>, cmd: Command) => {
     const body = await readBodyFile(opts.bodyFile, callerCwd);

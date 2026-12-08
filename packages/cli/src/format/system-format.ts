@@ -15,7 +15,7 @@ export function formatCheck(result: CheckResult): string {
   const warningLines =
     result.warnings.length > 0
       ? [
-          `Avisos (${result.warnings.length}):`,
+          `Warnings (${result.warnings.length}):`,
           ...result.warnings.map((warning) => `  - [${warning.code}] ${warning.message}`),
         ]
       : [];
@@ -39,7 +39,7 @@ export function formatWhoami(actor: ActorContext): string {
   return [
     `Actor: ${actor.actor} (role: ${actor.role}, tier: ${actor.tier ?? 'none'})`,
     `Owned ticket: ${actor.ownedTicketId ?? 'none'}`,
-    `Regla: ${actor.rule}`,
+    `Rule: ${actor.rule}`,
     `Worktree: ${actor.worktree ?? 'none'}`,
     `Session: ${actor.sessionId ?? 'none'}`,
     `Dispatch: ${actor.dispatchId ?? 'none'}`,
@@ -70,7 +70,7 @@ export function formatMigrateSummary(summary: MigrateSummary): string {
       lines.push(`  - ${step}`);
     }
     if (res.pushSkippedReason) {
-      lines.push(`  - Push remoto omitido (${res.pushSkippedReason}).`);
+      lines.push(`  - Remote push skipped (${res.pushSkippedReason}).`);
     } else if (res.pushedRemote) {
       lines.push(
         `  - Push of loomwork completed${res.deletedLegacyRemote ? ' and the remote backlog branch deleted' : ''}.`,
@@ -145,7 +145,7 @@ export function formatSyncResult(result: SyncResult): string {
     return `GitHub sync (${result.owner}/${result.repo}): a sync is already running (.sync.lock); request recorded in .sync-requested.`;
   }
   const prefix = result.dryRun ? '[DRY-RUN] ' : '';
-  const extraSuffix = result.extraPasses > 0 ? ` (pasadas extra: ${result.extraPasses})` : '';
+  const extraSuffix = result.extraPasses > 0 ? ` (extra passes: ${result.extraPasses})` : '';
   const lines: string[] = [
     `${prefix}GitHub sync (${result.owner}/${result.repo})${extraSuffix}`,
     `Project v2: ${
@@ -165,7 +165,7 @@ export function formatSyncResult(result: SyncResult): string {
   }
 
   if (result.warnings.length > 0) {
-    lines.push('Avisos:');
+    lines.push('Warnings:');
     for (const warning of result.warnings) {
       lines.push(`  - ${warning}`);
     }
@@ -174,7 +174,7 @@ export function formatSyncResult(result: SyncResult): string {
   if (result.actions.length === 0) {
     lines.push('Actions: none (everything is in sync).');
   } else {
-    lines.push('Acciones:');
+    lines.push('Actions:');
     for (const action of result.actions) {
       lines.push(`  - [${action.ticketId}] ${action.summary}`);
     }

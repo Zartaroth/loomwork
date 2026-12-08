@@ -47,7 +47,7 @@ export function registerTddCommands(
       printJson({ ok: true, ...result });
       return;
     }
-    writeStdout(formatMutationResult(result, 'commit red registrado'));
+    writeStdout(formatMutationResult(result, 'red commit recorded'));
   });
 
   addJsonOption(
@@ -85,6 +85,6 @@ export function registerTddCommands(
       printJson({ ok: true, ...result });
       return;
     }
-    writeStdout(formatMutationResult(result, `test desbloqueado (${opts.file})`));
+    writeStdout(formatMutationResult(result, `test unlocked (${opts.file})`));
   });
 }

@@ -12,7 +12,7 @@ export function registerTicketWorkflowCommands(
   addJsonOption(
     program
       .command('start <id>')
-      .description('Atajo: ready → planning')
+      .description('Shortcut: ready → planning')
       .option('--branch <branch>', 'Working branch')
       .option('--force', 'Owner only: start above the WIP limit (recorded in history)'),
   ).action(async (rawId: string, opts: { branch?: string; force?: boolean }, cmd: Command) => {
@@ -20,59 +20,59 @@ export function registerTicketWorkflowCommands(
       branch: opts.branch,
       force: opts.force === true ? true : undefined,
     });
-    emitMutation(result, 'iniciado (planning)', cmd, onAfterWrite);
+    emitMutation(result, 'started (planning)', cmd, onAfterWrite);
   });
 
   addJsonOption(
     program
       .command('plan-submit <id>')
-      .description('Atajo: planning → plan-review (L/XL) o → in-progress (S/M)'),
+      .description('Shortcut: planning → plan-review (L/XL) or → in-progress (S/M)'),
   ).action(async (rawId: string, _opts, cmd: Command) => {
     const result = await getService().planSubmit(await parseTicketId(rawId, getService));
-    emitMutation(result, 'plan enviado', cmd, onAfterWrite);
+    emitMutation(result, 'plan submitted', cmd, onAfterWrite);
   });
 
   addJsonOption(
-    program.command('plan-approve <id>').description('Atajo: plan-review → in-progress'),
+    program.command('plan-approve <id>').description('Shortcut: plan-review → in-progress'),
   ).action(async (rawId: string, _opts, cmd: Command) => {
     const result = await getService().planApprove(await parseTicketId(rawId, getService));
-    emitMutation(result, 'plan aprobado', cmd, onAfterWrite);
+    emitMutation(result, 'plan approved', cmd, onAfterWrite);
   });
 
   addJsonOption(
     program
       .command('plan-reject <id>')
-      .description('Atajo: plan-review → planning')
+      .description('Shortcut: plan-review → planning')
       .requiredOption('--reason <reason>', 'Reason for rejecting the plan'),
   ).action(async (rawId: string, opts: { reason: string }, cmd: Command) => {
     const result = await getService().planReject(
       await parseTicketId(rawId, getService),
       opts.reason,
     );
-    emitMutation(result, 'plan rechazado', cmd, onAfterWrite);
+    emitMutation(result, 'plan rejected', cmd, onAfterWrite);
   });
 
   addJsonOption(
     program
       .command('block <id>')
-      .description('Atajo: in-progress → blocked')
+      .description('Shortcut: in-progress → blocked')
       .requiredOption('--reason <reason>', 'Reason for blocking'),
   ).action(async (rawId: string, opts: { reason: string }, cmd: Command) => {
     const result = await getService().block(await parseTicketId(rawId, getService), opts.reason);
     emitMutation(result, 'blocked', cmd, onAfterWrite);
   });
 
-  addJsonOption(program.command('unblock <id>').description('Atajo: blocked → in-progress')).action(
-    async (rawId: string, _opts, cmd: Command) => {
-      const result = await getService().unblock(await parseTicketId(rawId, getService));
-      emitMutation(result, 'desbloqueado', cmd, onAfterWrite);
-    },
-  );
+  addJsonOption(
+    program.command('unblock <id>').description('Shortcut: blocked → in-progress'),
+  ).action(async (rawId: string, _opts, cmd: Command) => {
+    const result = await getService().unblock(await parseTicketId(rawId, getService));
+    emitMutation(result, 'unblocked', cmd, onAfterWrite);
+  });
 
   addJsonOption(
     program
       .command('review <id>')
-      .description('Atajo: in-progress → in-review')
+      .description('Shortcut: in-progress → in-review')
       .requiredOption('--pr <number>', 'Open PR number')
       .option('--branch <branch>', 'PR branch'),
   ).action(async (rawId: string, opts: { pr: string; branch?: string }, cmd: Command) => {
@@ -87,20 +87,20 @@ export function registerTicketWorkflowCommands(
   addJsonOption(
     program
       .command('request-changes <id>')
-      .description('Atajo: in-review → in-progress')
+      .description('Shortcut: in-review → in-progress')
       .requiredOption('--reason <reason>', 'Reason for the requested changes'),
   ).action(async (rawId: string, opts: { reason: string }, cmd: Command) => {
     const result = await getService().requestChanges(
       await parseTicketId(rawId, getService),
       opts.reason,
     );
-    emitMutation(result, 'cambios solicitados', cmd, onAfterWrite);
+    emitMutation(result, 'changes requested', cmd, onAfterWrite);
   });
 
   addJsonOption(
     program
       .command('discard <id>')
-      .description('Atajo: → discarded')
+      .description('Shortcut: → discarded')
       .requiredOption('--reason <reason>', 'Reason for discarding'),
   ).action(async (rawId: string, opts: { reason: string }, cmd: Command) => {
     const result = await getService().discard(await parseTicketId(rawId, getService), opts.reason);
@@ -115,7 +115,7 @@ export function registerTicketWorkflowCommands(
   ).action(async (rawId: string, opts: { file: string }, cmd: Command) => {
     const content = (await readBodyFile(opts.file, callerCwd)) ?? '';
     const result = await getService().plan(await parseTicketId(rawId, getService), content);
-    emitMutation(result, 'plan actualizado', cmd, onAfterWrite);
+    emitMutation(result, 'plan updated', cmd, onAfterWrite);
   });
 
   addJsonOption(
@@ -164,7 +164,7 @@ export function registerTicketWorkflowCommands(
   ).action(async (rawId: string, opts: { file: string }, cmd: Command) => {
     const content = (await readBodyFile(opts.file, callerCwd)) ?? '';
     const result = await getService().report(await parseTicketId(rawId, getService), content);
-    emitMutation(result, 'reporte actualizado', cmd, onAfterWrite);
+    emitMutation(result, 'report updated', cmd, onAfterWrite);
   });
 
   addJsonOption(
