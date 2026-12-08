@@ -27,13 +27,13 @@ export async function resolveGhAuthToken(): Promise<string> {
     });
     const token = stdout.trim();
     if (token.length === 0) {
-      throw new Error('token vacío');
+      throw new Error('empty token');
     }
     return token;
   } catch {
     throw new BacklogError(
       'GITHUB_ERROR',
-      'No se pudo obtener el token de GitHub con "gh auth token". Inicia sesión con "gh auth login" y asegúrate de tener el scope "project" (gh auth refresh -s project).',
+      'Could not get a GitHub token with "gh auth token". Log in with "gh auth login" and make sure you have the "project" scope (gh auth refresh -s project).',
     );
   }
 }
@@ -175,7 +175,7 @@ export class GitHubHttpClient {
     }
 
     if (!parsed?.data) {
-      throw new BacklogError('GITHUB_ERROR', 'Respuesta vacía de GitHub GraphQL.');
+      throw new BacklogError('GITHUB_ERROR', 'Empty response from GitHub GraphQL.');
     }
 
     return parsed.data;

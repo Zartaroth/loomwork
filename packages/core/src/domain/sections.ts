@@ -241,7 +241,7 @@ export function parsePlanTasks(planMarkdown: string): PlanParseResult {
     const idMatch = TASK_ID_PREFIX_REGEX.exec(body);
     if (!idMatch || !idMatch[1] || !idMatch[2] || !idMatch[3]?.trim()) {
       errors.push(
-        `Línea ${lineNum} de Plan: la tarea "${trimmed}" debe tener el formato "- [ ] T<n> <texto>".`,
+        `Line ${lineNum} of Plan: task "${trimmed}" must have the format "- [ ] T<n> <text>".`,
       );
       continue;
     }
@@ -251,10 +251,10 @@ export function parsePlanTasks(planMarkdown: string): PlanParseResult {
     const text = idMatch[3].trim();
 
     if (seenIds.has(num)) {
-      errors.push(`Línea ${lineNum} de Plan: identificador de tarea duplicado "${id}".`);
+      errors.push(`Line ${lineNum} of Plan: duplicate task id "${id}".`);
     } else if (num <= prevNum) {
       errors.push(
-        `Línea ${lineNum} de Plan: el identificador "${id}" debe ir en orden ascendente (después de T${prevNum}).`,
+        `Line ${lineNum} of Plan: the id "${id}" must be in ascending order (after T${prevNum}).`,
       );
     }
 
@@ -286,7 +286,7 @@ export function setPlanTaskState(planMarkdown: string, taskId: string, done: boo
   if (!STRICT_TASK_ID_REGEX.test(normalizedId)) {
     throw new BacklogError(
       'VALIDATION_ERROR',
-      `Identificador de tarea inválido "${taskId}". Debe tener el formato T<n> (p. ej. T1).`,
+      `Invalid task id "${taskId}". It must have the format T<n> (e.g. T1).`,
     );
   }
 
@@ -322,7 +322,7 @@ export function setPlanTaskState(planMarkdown: string, taskId: string, done: boo
   if (!found) {
     throw new BacklogError(
       'VALIDATION_ERROR',
-      `No existe la tarea "${normalizedId}" en la sección Plan.`,
+      `Task "${normalizedId}" does not exist in the Plan section.`,
     );
   }
 
@@ -342,10 +342,7 @@ export function formatLogEntry(
     .replace(/\s+/g, ' ')
     .trim();
   if (normalizedText.length === 0) {
-    throw new BacklogError(
-      'VALIDATION_ERROR',
-      'El texto de la entrada de log no puede estar vacío.',
-    );
+    throw new BacklogError('VALIDATION_ERROR', 'The log entry text cannot be empty.');
   }
   return `- ${timestamp} · ${actor} · ${normalizedText}`;
 }
@@ -386,7 +383,7 @@ export function parseLogEntries(logMarkdown: string): LogParseResult {
     const match = LOG_LINE_REGEX.exec(trimmed);
     if (!match) {
       errors.push(
-        `Línea ${i + 1} de Log: formato inválido "${trimmed}". Se espera "- <ISO timestamp> · <actor> · <text>".`,
+        `Line ${i + 1} of Log: invalid format "${trimmed}". Expected "- <ISO timestamp> · <actor> · <text>".`,
       );
       continue;
     }
@@ -396,15 +393,15 @@ export function parseLogEntries(logMarkdown: string): LogParseResult {
     const text = (match[3] ?? '').trim();
 
     if (!ISO_TIMESTAMP_REGEX.test(at) || Number.isNaN(Date.parse(at))) {
-      errors.push(`Línea ${i + 1} de Log: timestamp ISO inválido "${at}".`);
+      errors.push(`Line ${i + 1} of Log: invalid ISO timestamp "${at}".`);
       continue;
     }
     if (!isValidActorName(by)) {
-      errors.push(`Línea ${i + 1} de Log: actor desconocido "${by}".`);
+      errors.push(`Line ${i + 1} of Log: unknown actor "${by}".`);
       continue;
     }
     if (text.length === 0) {
-      errors.push(`Línea ${i + 1} de Log: el texto de la entrada está vacío.`);
+      errors.push(`Line ${i + 1} of Log: the entry text is empty.`);
       continue;
     }
 

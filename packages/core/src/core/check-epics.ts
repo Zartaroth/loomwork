@@ -22,7 +22,7 @@ function validateEpicHistory(fm: EpicFrontmatter): CheckIssue[] {
       ticketId: null,
       epicId: fm.id,
       code: 'INVALID_EPIC_HISTORY',
-      message: `${fm.id}: el historial está vacío.`,
+      message: `${fm.id}: the history is empty.`,
     });
     return issues;
   }
@@ -32,7 +32,7 @@ function validateEpicHistory(fm: EpicFrontmatter): CheckIssue[] {
       ticketId: null,
       epicId: fm.id,
       code: 'INVALID_EPIC_HISTORY',
-      message: `${fm.id}: la primera entrada del historial debe ser "create" (encontrado "${first.action}").`,
+      message: `${fm.id}: the first history entry must be "create" (found "${first.action}").`,
     });
     return issues;
   }
@@ -42,7 +42,7 @@ function validateEpicHistory(fm: EpicFrontmatter): CheckIssue[] {
       ticketId: null,
       epicId: fm.id,
       code: 'INVALID_EPIC_HISTORY',
-      message: `${fm.id}: la entrada inicial "create" debe ir a "open" (encontrado "${first.to ?? 'vacío'}").`,
+      message: `${fm.id}: the initial "create" entry must go to "open" (found "${first.to ?? 'empty'}").`,
     });
   }
 
@@ -52,7 +52,7 @@ function validateEpicHistory(fm: EpicFrontmatter): CheckIssue[] {
       ticketId: null,
       epicId: fm.id,
       code: 'INVALID_EPIC_HISTORY',
-      message: `${fm.id}: el actor "${first.by}" (rol "${firstRole}") no tiene permiso para crear épicas.`,
+      message: `${fm.id}: actor "${first.by}" (role "${firstRole}") is not allowed to create epics.`,
     });
   }
 
@@ -80,7 +80,7 @@ function validateEpicHistory(fm: EpicFrontmatter): CheckIssue[] {
         ticketId: null,
         epicId: fm.id,
         code: 'INVALID_EPIC_HISTORY',
-        message: `${fm.id}: la entrada #${pos} del historial tiene fecha anterior a la entrada previa (${entry.at}).`,
+        message: `${fm.id}: history entry #${pos} is dated before the previous entry (${entry.at}).`,
       });
     }
     prevTimestamp = ts;
@@ -91,7 +91,7 @@ function validateEpicHistory(fm: EpicFrontmatter): CheckIssue[] {
         ticketId: null,
         epicId: fm.id,
         code: 'INVALID_EPIC_HISTORY',
-        message: `${fm.id}: el actor "${entry.by}" (rol "${role}") no tiene permiso para "${entry.action}" en la entrada #${pos}.`,
+        message: `${fm.id}: actor "${entry.by}" (role "${role}") is not allowed to "${entry.action}" in entry #${pos}.`,
       });
     }
 
@@ -100,7 +100,7 @@ function validateEpicHistory(fm: EpicFrontmatter): CheckIssue[] {
         ticketId: null,
         epicId: fm.id,
         code: 'INVALID_EPIC_HISTORY',
-        message: `${fm.id}: la acción "create" en la entrada #${pos} solo puede aparecer al inicio del historial.`,
+        message: `${fm.id}: the "create" action in entry #${pos} can only appear at the start of the history.`,
       });
       continue;
     }
@@ -114,7 +114,7 @@ function validateEpicHistory(fm: EpicFrontmatter): CheckIssue[] {
         ticketId: null,
         epicId: fm.id,
         code: 'INVALID_EPIC_HISTORY',
-        message: `${fm.id}: la entrada #${pos} ("${entry.action}") debe indicar "from" y "to".`,
+        message: `${fm.id}: entry #${pos} ("${entry.action}") must set "from" and "to".`,
       });
       continue;
     }
@@ -124,7 +124,7 @@ function validateEpicHistory(fm: EpicFrontmatter): CheckIssue[] {
         ticketId: null,
         epicId: fm.id,
         code: 'INVALID_EPIC_HISTORY',
-        message: `${fm.id}: discontinuidad en la entrada #${pos}: la épica estaba en "${simulatedStatus}" pero parte de "${entry.from}".`,
+        message: `${fm.id}: discontinuity at entry #${pos}: the epic was in "${simulatedStatus}" but the transition starts from "${entry.from}".`,
       });
     }
 
@@ -142,7 +142,7 @@ function validateEpicHistory(fm: EpicFrontmatter): CheckIssue[] {
         ticketId: null,
         epicId: fm.id,
         code: 'INVALID_EPIC_HISTORY',
-        message: `${fm.id}: transición inválida "${entry.action}" (${entry.from} → ${entry.to}) en la entrada #${pos}.`,
+        message: `${fm.id}: invalid transition "${entry.action}" (${entry.from} → ${entry.to}) in entry #${pos}.`,
       });
     }
 
@@ -151,7 +151,7 @@ function validateEpicHistory(fm: EpicFrontmatter): CheckIssue[] {
         ticketId: null,
         epicId: fm.id,
         code: 'INVALID_EPIC_HISTORY',
-        message: `${fm.id} (entrada #${pos}): descartar una épica exige motivo.`,
+        message: `${fm.id} (entry #${pos}): discarding an epic requires a reason.`,
       });
     }
 
@@ -163,7 +163,7 @@ function validateEpicHistory(fm: EpicFrontmatter): CheckIssue[] {
       ticketId: null,
       epicId: fm.id,
       code: 'INVALID_EPIC_HISTORY',
-      message: `${fm.id}: el estado final ("${fm.status}") no coincide con el último estado del historial ("${simulatedStatus}").`,
+      message: `${fm.id}: the final status ("${fm.status}") does not match the last status in the history ("${simulatedStatus}").`,
     });
   }
 
@@ -204,7 +204,7 @@ export async function validateEpicsInCheck(
         ticketId: null,
         epicId: parsed.frontmatter.id,
         code: 'EPIC_FILENAME_MISMATCH',
-        message: `El fichero "${file.relativePath}" contiene el id "${parsed.frontmatter.id}", debería llamarse "${expectedName}".`,
+        message: `File "${file.relativePath}" contains the id "${parsed.frontmatter.id}", but it should be named "${expectedName}".`,
       });
     }
 
@@ -213,7 +213,7 @@ export async function validateEpicsInCheck(
         ticketId: null,
         epicId: parsed.frontmatter.id,
         code: 'DUPLICATE_EPIC_ID',
-        message: `Identificador de épica duplicado: ${parsed.frontmatter.id}.`,
+        message: `Duplicate epic id: ${parsed.frontmatter.id}.`,
       });
       continue;
     }
@@ -228,7 +228,7 @@ export async function validateEpicsInCheck(
         ticketId: null,
         epicId: parsed.frontmatter.id,
         code: 'INVALID_EPIC',
-        message: `${parsed.frontmatter.id}: la fase ${parsed.frontmatter.phase} no existe en la configuración.`,
+        message: `${parsed.frontmatter.id}: phase ${parsed.frontmatter.phase} does not exist in the configuration.`,
       });
     }
 
@@ -243,7 +243,7 @@ export async function validateEpicsInCheck(
         ticketId: fm.id,
         epicId: fm.epic,
         code: 'MISSING_EPIC',
-        message: `${fm.id}: la épica "${fm.epic}" no existe.`,
+        message: `${fm.id}: epic "${fm.epic}" does not exist.`,
       });
     }
   }
@@ -258,7 +258,7 @@ export async function validateEpicsInCheck(
         ticketId: null,
         epicId: epic.frontmatter.id,
         code: 'EPIC_READY_TO_CLOSE',
-        message: `${epic.frontmatter.id} ("${epic.frontmatter.title}"): todos sus tickets están hechos (${progress.done}/${progress.total}), lista para cerrar (ready to close).`,
+        message: `${epic.frontmatter.id} ("${epic.frontmatter.title}"): all its tickets are done (${progress.done}/${progress.total}), ready to close.`,
       });
     }
   }

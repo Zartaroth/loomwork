@@ -118,7 +118,7 @@ describe('Un backlog con otro prefijo, áreas y fases valida', () => {
     const dir = await makeBacklog(config, [ticket('LW-0001', { phase: 3 })], 2);
     const res = await runBacklogCheck(dir);
     expect(res.ok).toBe(false);
-    expect(res.issues.map((i) => i.message).join('\n')).toMatch(/fase/i);
+    expect(res.issues.map((i) => i.message).join('\n')).toMatch(/phase/i);
   });
 
   it('acepta fases de cualquier número declaradas en la configuración', async () => {
@@ -230,7 +230,7 @@ describe('Valores por defecto neutros de init', () => {
   });
 
   it('rechaza un prefijo o áreas inválidos', () => {
-    expect(() => buildBacklogConfig({ name: 'x', prefix: 'lw' })).toThrowError(/prefijo/i);
+    expect(() => buildBacklogConfig({ name: 'x', prefix: 'lw' })).toThrowError(/prefix/i);
     expect(() => buildBacklogConfig({ name: 'x', areas: [] })).toThrowError();
     expect(() => buildBacklogConfig({ name: 'x', areas: ['Bad_Area'] })).toThrowError();
   });

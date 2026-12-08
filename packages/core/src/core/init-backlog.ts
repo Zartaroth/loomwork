@@ -40,7 +40,7 @@ export async function runInitBacklog(options: {
         const commitRes = await git.commit({
           backlogDir: locations.backlogDir,
           paths: createdFiles,
-          message: 'inicializar rama y configuración del backlog',
+          message: 'initialize backlog branch and configuration',
         });
         commitSha = commitRes.sha;
       }

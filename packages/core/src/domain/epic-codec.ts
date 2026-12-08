@@ -9,7 +9,7 @@ const FRONTMATTER_REGEX = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n([\s\S]*))?$/;
 function formatZodIssues(issues: ReadonlyArray<{ path: PropertyKey[]; message: string }>): string {
   return issues
     .map((issue) => {
-      const path = issue.path.length > 0 ? issue.path.map(String).join('.') : 'raíz';
+      const path = issue.path.length > 0 ? issue.path.map(String).join('.') : 'root';
       return `${path}: ${issue.message}`;
     })
     .join('; ');
@@ -72,7 +72,7 @@ export function parseEpic(rawContent: string, sourceLabel = 'epic'): Epic {
     const detail = error instanceof Error ? error.message : String(error);
     throw new BacklogError(
       'INVALID_EPIC',
-      `YAML inválido en el frontmatter de ${sourceLabel}: ${detail}`,
+      `Invalid YAML in the frontmatter of ${sourceLabel}: ${detail}`,
     );
   }
 
@@ -80,7 +80,7 @@ export function parseEpic(rawContent: string, sourceLabel = 'epic'): Epic {
   if (!validation.success) {
     throw new BacklogError(
       'INVALID_EPIC',
-      `Frontmatter inválido en ${sourceLabel}: ${formatZodIssues(validation.error.issues)}`,
+      `Invalid frontmatter in ${sourceLabel}: ${formatZodIssues(validation.error.issues)}`,
     );
   }
 

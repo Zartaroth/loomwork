@@ -65,12 +65,12 @@ function assertEpicAssignable(
   }
   const epic = epicsById.get(epicId);
   if (!epic) {
-    throw new BacklogError('EPIC_NOT_FOUND', `No existe la épica ${epicId} en el backlog.`);
+    throw new BacklogError('EPIC_NOT_FOUND', `Epic ${epicId} does not exist in the backlog.`);
   }
   if (epic.status !== 'open') {
     throw new BacklogError(
       'VALIDATION_ERROR',
-      `No se puede asignar un ticket a la épica ${epicId} porque está en estado "${epic.status}".`,
+      `Cannot assign a ticket to epic ${epicId} because it is in status "${epic.status}".`,
     );
   }
 }
@@ -96,14 +96,14 @@ export function buildCreatedTicket(
     if (!byId.has(depId)) {
       throw new BacklogError(
         'TICKET_NOT_FOUND',
-        `La dependencia "${depId}" no existe en el backlog.`,
+        `Dependency "${depId}" does not exist in the backlog.`,
       );
     }
   }
   if (input.parent && !byId.has(input.parent)) {
     throw new BacklogError(
       'TICKET_NOT_FOUND',
-      `El ticket parent "${input.parent}" no existe en el backlog.`,
+      `Parent ticket "${input.parent}" does not exist in the backlog.`,
     );
   }
 
@@ -152,7 +152,7 @@ export function buildProposedTicket(
   if (!PROPOSE_TYPES.includes(input.type)) {
     throw new BacklogError(
       'VALIDATION_ERROR',
-      `Tipo inválido para propose: "${input.type}". Permitidos: ${PROPOSE_TYPES.join(', ')}.`,
+      `Invalid type for propose: "${input.type}". Allowed: ${PROPOSE_TYPES.join(', ')}.`,
     );
   }
 
@@ -160,7 +160,7 @@ export function buildProposedTicket(
   if (!parentTicket) {
     throw new BacklogError(
       'TICKET_NOT_FOUND',
-      `El ticket parent "${input.parent}" no existe en el backlog.`,
+      `Parent ticket "${input.parent}" does not exist in the backlog.`,
     );
   }
 
@@ -248,23 +248,23 @@ export function applyEditToTicket(
     const uniqueDeps = [...new Set(patch.deps)];
     for (const depId of uniqueDeps) {
       if (depId === id) {
-        throw new BacklogError('VALIDATION_ERROR', `${id} no puede depender de sí mismo.`);
+        throw new BacklogError('VALIDATION_ERROR', `${id} cannot depend on itself.`);
       }
       const dep = byId.get(depId);
       if (!dep) {
-        throw new BacklogError('TICKET_NOT_FOUND', `La dependencia "${depId}" no existe.`);
+        throw new BacklogError('TICKET_NOT_FOUND', `Dependency "${depId}" does not exist.`);
       }
       if (fm.status === 'ready' && dep.status !== 'done') {
         throw new BacklogError(
           'DEPENDENCY_NOT_MET',
-          `${id} está en "ready" y la dependencia ${depId} está en "${dep.status}".`,
+          `${id} is in "ready" and its dependency ${depId} is in "${dep.status}".`,
         );
       }
     }
     if (wouldCreateCycle(id, uniqueDeps, byId)) {
       throw new BacklogError(
         'VALIDATION_ERROR',
-        `Las dependencias indicadas crean un ciclo con ${id}.`,
+        `The given dependencies create a cycle with ${id}.`,
       );
     }
     fm.deps = uniqueDeps;
@@ -272,10 +272,10 @@ export function applyEditToTicket(
 
   if (patch.parent !== undefined) {
     if (patch.parent === id) {
-      throw new BacklogError('VALIDATION_ERROR', `${id} no puede ser parent de sí mismo.`);
+      throw new BacklogError('VALIDATION_ERROR', `${id} cannot be its own parent.`);
     }
     if (patch.parent !== null && !byId.has(patch.parent)) {
-      throw new BacklogError('TICKET_NOT_FOUND', `El ticket parent "${patch.parent}" no existe.`);
+      throw new BacklogError('TICKET_NOT_FOUND', `Parent ticket "${patch.parent}" does not exist.`);
     }
     fm.parent = patch.parent;
   }
@@ -348,7 +348,7 @@ export function applyTransitionToTicket(
     if (parsedPlan.tasks.length === 0) {
       throw new BacklogError(
         'VALIDATION_ERROR',
-        `No se puede enviar el plan de ${ticket.frontmatter.id} porque la sección Plan no contiene tareas (- [ ] T1 ...).`,
+        `Cannot submit the plan of ${ticket.frontmatter.id} because the Plan section has no tasks (- [ ] T1 ...).`,
       );
     }
   }
@@ -356,7 +356,7 @@ export function applyTransitionToTicket(
   if (toStatus === 'in-review' && ticket.sections.report.trim().length === 0) {
     throw new BacklogError(
       'VALIDATION_ERROR',
-      `No se puede enviar a revisión ${ticket.frontmatter.id} porque la sección Report está vacía.`,
+      `Cannot send ${ticket.frontmatter.id} to review because the Report section is empty.`,
     );
   }
 
@@ -391,7 +391,7 @@ export function assertShortcutStatus(
   if (ticket.status !== expected) {
     throw new BacklogError(
       'INVALID_TRANSITION',
-      `El atajo "${shortcut}" exige que ${ticket.id} esté en estado "${expected}" (estado actual: "${ticket.status}").`,
+      `The shortcut "${shortcut}" requires ${ticket.id} to be in status "${expected}" (current status: "${ticket.status}").`,
     );
   }
 }
@@ -400,7 +400,7 @@ export function resolvePlanSubmitTarget(ticket: TicketFrontmatter): TicketStatus
   if (ticket.status !== 'planning') {
     throw new BacklogError(
       'INVALID_TRANSITION',
-      `El atajo "plan-submit" exige que ${ticket.id} esté en estado "planning" (estado actual: "${ticket.status}").`,
+      `The shortcut "plan-submit" requires ${ticket.id} to be in status "planning" (current status: "${ticket.status}").`,
     );
   }
   return ticket.size === 'L' || ticket.size === 'XL' ? 'plan-review' : 'in-progress';

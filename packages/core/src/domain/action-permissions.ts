@@ -125,13 +125,13 @@ export const ACTION_PERMISSIONS: Readonly<Record<BacklogAction, ActionPermission
     action: 'review',
     allowedRoles: ['owner', 'orchestrator', 'worker'],
     workerRequiresOwnTicket: true,
-    description: 'Enviar un ticket a revisión con PR (in-progress → in-review)',
+    description: 'Send a ticket to review with a PR (in-progress → in-review)',
   },
   'request-changes': {
     action: 'request-changes',
     allowedRoles: ['owner', 'orchestrator'],
     workerRequiresOwnTicket: false,
-    description: 'Solicitar cambios en revisión (in-review → in-progress)',
+    description: 'Request changes in review (in-review → in-progress)',
   },
   complete: {
     action: 'complete',
@@ -155,13 +155,13 @@ export const ACTION_PERMISSIONS: Readonly<Record<BacklogAction, ActionPermission
     action: 'unassign',
     allowedRoles: ['owner', 'orchestrator'],
     workerRequiresOwnTicket: false,
-    description: 'Devolver a ready con motivo y borrar asignación',
+    description: 'Return to ready with a reason and clear the assignment',
   },
   comment: {
     action: 'comment',
     allowedRoles: ['owner', 'orchestrator', 'worker'],
     workerRequiresOwnTicket: true,
-    description: 'Alias de log: añadir una entrada al Log del ticket',
+    description: 'Log alias: add an entry to the ticket Log',
   },
   plan: {
     action: 'plan',
@@ -179,7 +179,7 @@ export const ACTION_PERMISSIONS: Readonly<Record<BacklogAction, ActionPermission
     action: 'log',
     allowedRoles: ['owner', 'orchestrator', 'worker'],
     workerRequiresOwnTicket: true,
-    description: 'Añadir una entrada al Log del ticket',
+    description: 'Add an entry to the ticket Log',
   },
   report: {
     action: 'report',
@@ -215,19 +215,19 @@ export const ACTION_PERMISSIONS: Readonly<Record<BacklogAction, ActionPermission
     action: 'epic',
     allowedRoles: ['owner', 'orchestrator'],
     workerRequiresOwnTicket: false,
-    description: 'Gestionar épicas (create, edit, list, show, close, discard, reopen)',
+    description: 'Manage epics (create, edit, list, show, close, discard, reopen)',
   },
   'ticket-epic': {
     action: 'ticket-epic',
     allowedRoles: ['owner', 'orchestrator'],
     workerRequiresOwnTicket: false,
-    description: 'Asignar o modificar la épica de un ticket (--epic)',
+    description: 'Assign or change the epic of a ticket (--epic)',
   },
   'config-set': {
     action: 'config-set',
     allowedRoles: ['owner', 'orchestrator'],
     workerRequiresOwnTicket: false,
-    description: 'Modificar una clave de configuración en loomwork.yaml',
+    description: 'Change a configuration key in loomwork.yaml',
   },
 };
 

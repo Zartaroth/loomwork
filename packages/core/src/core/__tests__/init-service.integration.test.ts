@@ -80,7 +80,7 @@ describe('init con valores neutros y opciones', () => {
     await expect(badArea).rejects.toThrowError(/api/);
     await expect(
       service.create({ title: 'x', type: 'feature', area: ['core'], phase: 4 }),
-    ).rejects.toThrowError(/fase/i);
+    ).rejects.toThrowError(/phase/i);
     await expect(service.show('FIV-0001')).rejects.toThrowError(/LW/);
   });
 });

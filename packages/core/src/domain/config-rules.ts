@@ -12,7 +12,7 @@ export function ticketIdRegexFor(prefix: string): RegExp {
  * Mensaje (en español) para un id que no pertenece al prefijo configurado.
  */
 export function invalidTicketIdMessage(id: string, prefix: string): string {
-  return `Identificador "${id}" inválido: el prefijo configurado es ${prefix}, usa el formato ${prefix}-NNNN (p. ej. ${prefix}-0007).`;
+  return `Invalid identifier "${id}": the configured prefix is ${prefix}, use the format ${prefix}-NNNN (e.g. ${prefix}-0007).`;
 }
 
 /**
@@ -51,7 +51,7 @@ export function validateTicketAgainstConfig(
   for (const area of fm.area) {
     if (!areas.has(area)) {
       problems.push(
-        `el área "${area}" no está declarada en fields.areas (${config.fields.areas.join(', ')}).`,
+        `area "${area}" is not declared in fields.areas (${config.fields.areas.join(', ')}).`,
       );
     }
   }
@@ -59,13 +59,13 @@ export function validateTicketAgainstConfig(
   const validRoles = new Set<string>([...Object.keys(config.roster), 'owner']);
   if (!validRoles.has(fm.role)) {
     problems.push(
-      `el rol "${fm.role}" no está declarado en el roster (${[...validRoles].join(', ')}).`,
+      `role "${fm.role}" is not declared in the roster (${[...validRoles].join(', ')}).`,
     );
   }
 
   if (fm.phase !== null && !config.phases.some((p) => p.id === fm.phase)) {
     problems.push(
-      `la fase ${fm.phase} no existe en la configuración (fases: ${config.phases.map((p) => p.id).join(', ')}).`,
+      `phase ${fm.phase} does not exist in the configuration (phases: ${config.phases.map((p) => p.id).join(', ')}).`,
     );
   }
 

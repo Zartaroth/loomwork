@@ -203,7 +203,7 @@ export async function executeUnlockTestTicket(
   const id = ticket.frontmatter.id;
   const reason = options.reason.trim();
   if (reason.length === 0) {
-    throw new BacklogError('VALIDATION_ERROR', 'El motivo de unlock-test no puede estar vacío.');
+    throw new BacklogError('VALIDATION_ERROR', 'The unlock-test reason cannot be empty.');
   }
 
   const existingTdd = ticket.frontmatter.tdd;

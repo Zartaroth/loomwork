@@ -33,7 +33,7 @@ const FRONTMATTER_REGEX = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n([\s\S]*))?$/;
 function formatZodIssues(issues: ReadonlyArray<{ path: PropertyKey[]; message: string }>): string {
   return issues
     .map((issue) => {
-      const path = issue.path.length > 0 ? issue.path.map(String).join('.') : 'raíz';
+      const path = issue.path.length > 0 ? issue.path.map(String).join('.') : 'root';
       return `${path}: ${issue.message}`;
     })
     .join('; ');
@@ -205,7 +205,7 @@ export function parseTicket(rawContent: string, sourceLabel = 'ticket'): Ticket 
     const detail = error instanceof Error ? error.message : String(error);
     throw new BacklogError(
       'INVALID_TICKET',
-      `YAML inválido en el frontmatter de ${sourceLabel}: ${detail}`,
+      `Invalid YAML in the frontmatter of ${sourceLabel}: ${detail}`,
     );
   }
 
@@ -213,7 +213,7 @@ export function parseTicket(rawContent: string, sourceLabel = 'ticket'): Ticket 
   if (!validation.success) {
     throw new BacklogError(
       'INVALID_TICKET',
-      `Frontmatter inválido en ${sourceLabel}: ${formatZodIssues(validation.error.issues)}`,
+      `Invalid frontmatter in ${sourceLabel}: ${formatZodIssues(validation.error.issues)}`,
     );
   }
 
@@ -300,7 +300,7 @@ export function parseBacklogConfig(rawYaml: string): BacklogConfig {
     parsed = parseYaml(rawYaml);
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
-    throw new BacklogError('INVALID_CONFIG', `YAML inválido en loomwork.yaml: ${detail}`);
+    throw new BacklogError('INVALID_CONFIG', `Invalid YAML in loomwork.yaml: ${detail}`);
   }
 
   if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) {
@@ -318,7 +318,7 @@ export function parseBacklogConfig(rawYaml: string): BacklogConfig {
     if (rec.schemaVersion === undefined && typeof rec.version === 'number') {
       throw new BacklogError(
         'MIGRATION_REQUIRED',
-        `Configuración heredada detectada (version ${rec.version} sin schemaVersion). Ejecuta "pnpm lw migrate" para migrar a loomwork.yaml.`,
+        `Legacy configuration detected (version ${rec.version} without schemaVersion). Run "pnpm lw migrate" to migrate to loomwork.yaml.`,
       );
     }
   }
@@ -327,7 +327,7 @@ export function parseBacklogConfig(rawYaml: string): BacklogConfig {
   if (!validation.success) {
     throw new BacklogError(
       'INVALID_CONFIG',
-      `Configuración inválida en loomwork.yaml: ${formatZodIssues(validation.error.issues)}`,
+      `Invalid configuration in loomwork.yaml: ${formatZodIssues(validation.error.issues)}`,
     );
   }
 
@@ -345,14 +345,14 @@ export function parseLegacyBacklogConfig(rawYaml: string): LegacyBacklogConfig {
     parsed = parseYaml(rawYaml);
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
-    throw new BacklogError('INVALID_CONFIG', `YAML inválido en backlog.yaml: ${detail}`);
+    throw new BacklogError('INVALID_CONFIG', `Invalid YAML in backlog.yaml: ${detail}`);
   }
 
   const validation = LegacyBacklogConfigSchema.safeParse(parsed);
   if (!validation.success) {
     throw new BacklogError(
       'INVALID_CONFIG',
-      `Configuración inválida en backlog.yaml: ${formatZodIssues(validation.error.issues)}`,
+      `Invalid configuration in backlog.yaml: ${formatZodIssues(validation.error.issues)}`,
     );
   }
 

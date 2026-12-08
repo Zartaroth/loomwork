@@ -102,12 +102,13 @@ export function buildBacklogConfig(options: BacklogInitOptions = {}): BacklogCon
       priorities: [...TICKET_PRIORITIES],
     },
     roles: {
-      owner: 'Control total del backlog, único actor humano autorizado a marcar hecho a mano.',
+      owner:
+        'Full control of the backlog; the only human actor allowed to mark tickets done by hand.',
       orchestrator:
-        'Coordinador: crea, edita, asigna, aprueba/rechaza propuestas, aprueba planes y solicita cambios.',
+        'Orchestrator: creates, edits, assigns, approves/rejects proposals, approves plans and requests changes.',
       worker:
-        'Agente en ejecución: mueve su propio ticket (start, plan-submit, block, unblock, review), escribe plan/log/report y propone subtickets.',
-      system: 'Sincronización automática: marca hecho cuando el PR enlazado está fusionado.',
+        'Running agent: moves its own ticket (start, plan-submit, block, unblock, review), writes plan/log/report and proposes subtickets.',
+      system: 'Automatic sync: marks a ticket done when its linked PR is merged.',
     },
     roster: cloneRoster(options.roster ?? DEFAULT_MANUAL_ROSTER),
     github: {
@@ -125,7 +126,7 @@ export function buildBacklogConfig(options: BacklogInitOptions = {}): BacklogCon
     const detail = validation.error.issues
       .map((issue) => `${issue.path.join('.') || 'valor'}: ${issue.message}`)
       .join('; ');
-    throw new BacklogError('VALIDATION_ERROR', `Opciones de init inválidas: ${detail}`);
+    throw new BacklogError('VALIDATION_ERROR', `Invalid init options: ${detail}`);
   }
   return validation.data;
 }
@@ -133,17 +134,17 @@ export function buildBacklogConfig(options: BacklogInitOptions = {}): BacklogCon
 /**
  * README escrito en la raíz de la rama huérfana `loomwork`.
  */
-export const DEFAULT_BACKLOG_README = `# Rama \`${LOOMWORK_BRANCH}\` — no editar a mano
+export const DEFAULT_BACKLOG_README = `# Branch \`${LOOMWORK_BRANCH}\` — do not edit by hand
 
-Esta rama huérfana almacena la fuente de verdad de los tickets del proyecto
-(\`tickets/<PREFIJO>-NNNN.md\`), la configuración (\`${LOOMWORK_CONFIG_FILE}\`) y el contador
-(\`next-id\`). No comparte historia con \`develop\` ni con \`main\`, y nunca debe
-fusionarse en otras ramas.
+This orphan branch stores the source of truth for the project tickets
+(\`tickets/<PREFIX>-NNNN.md\`), the configuration (\`${LOOMWORK_CONFIG_FILE}\`) and the counter
+(\`next-id\`). It shares no history with \`develop\` or \`main\`, and must never be
+merged into other branches.
 
-## Regla de escritura única
+## Single write rule
 
-**No edites estos ficheros directamente.** Todo cambio debe pasar por la CLI o la
-API de \`@loomwork/core\`:
+**Do not edit these files directly.** Every change must go through the CLI or the
+\`@loomwork/core\` API:
 
 \`\`\`bash
 pnpm lw board
@@ -152,7 +153,7 @@ pnpm lw show <PREFIJO>-0001
 pnpm lw check
 \`\`\`
 
-El núcleo valida esquemas, dependencias, máquina de estados y permisos por rol,
-serializa escrituras mediante \`.lock\` y registra un commit auditable por cada
-operación.
+The core validates schemas, dependencies, the state machine and role permissions,
+serializes writes through \`.lock\` and records an auditable commit for each
+operation.
 `;

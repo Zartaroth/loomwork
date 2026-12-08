@@ -24,7 +24,7 @@ export async function readEpic(backlogDir: string, id: EpicId): Promise<Epic> {
   if (!EPIC_ID_REGEX.test(id)) {
     throw new BacklogError(
       'VALIDATION_ERROR',
-      `Identificador de épica inválido "${id}". Debe tener formato EPIC-<nn> (p. ej. EPIC-01).`,
+      `Invalid epic id "${id}". It must have the format EPIC-<nn> (e.g. EPIC-01).`,
     );
   }
   const filePath = epicAbsolutePath(backlogDir, id);
@@ -37,7 +37,7 @@ export async function readEpic(backlogDir: string, id: EpicId): Promise<Epic> {
     }
     const code = (error as NodeJS.ErrnoException).code;
     if (code === 'ENOENT') {
-      throw new BacklogError('EPIC_NOT_FOUND', `No existe la épica ${id} en el backlog.`);
+      throw new BacklogError('EPIC_NOT_FOUND', `Epic ${id} does not exist in the backlog.`);
     }
     throw error;
   }

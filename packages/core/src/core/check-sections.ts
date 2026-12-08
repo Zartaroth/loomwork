@@ -41,7 +41,7 @@ export function validateTicketSectionsAndContent(
     issues.push({
       ticketId: id,
       code: 'INVALID_SECTIONS',
-      message: `${id}: secciones inválidas (${parts.join('; ')}).`,
+      message: `${id}: invalid sections (${parts.join('; ')}).`,
     });
   }
 
@@ -69,7 +69,7 @@ export function validateTicketSectionsAndContent(
       warnings.push({
         ticketId: id,
         code: 'DONE_WITH_UNCHECKED_TASKS',
-        message: `${id}: está en "done" pero tiene ${uncheckedCount} tarea(s) sin marcar en Plan.`,
+        message: `${id}: is in "done" but has ${uncheckedCount} unchecked task(s) in Plan.`,
       });
     }
   }

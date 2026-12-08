@@ -199,7 +199,7 @@ describe('Integración Git del backlog contra repositorio temporal', () => {
     expect(logOutput).toContain(
       'chore(backlog): FIV-0001 in-progress → in-review [worker:builder]',
     );
-    expect(logOutput).toContain('chore(backlog): inicializar rama y configuración del backlog');
+    expect(logOutput).toContain('chore(backlog): initialize backlog branch and configuration');
   });
 
   it('serializa operaciones concurrentes en git sin perder commits ni colisionar IDs', async () => {

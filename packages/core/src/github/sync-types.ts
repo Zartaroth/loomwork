@@ -89,7 +89,7 @@ export async function resolveGitHubTarget(
 
   if (!owner || !repo) {
     throw new Error(
-      'No se pudo determinar el owner/repo de GitHub: configura el remote origin o pasa --owner y --repo.',
+      'Could not determine the GitHub owner/repo: configure the origin remote or pass --owner and --repo.',
     );
   }
 
@@ -139,7 +139,7 @@ function uniqueIds(lists: readonly (readonly TicketId[])[]): TicketId[] {
 export function mergeSyncPassResults(passes: readonly SyncResult[]): SyncResult {
   const last = passes.at(-1);
   if (!last) {
-    throw new Error('Se esperaba al menos una pasada de sincronización.');
+    throw new Error('Expected at least one sync pass.');
   }
   if (passes.length === 1) {
     return last;

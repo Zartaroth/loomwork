@@ -133,7 +133,7 @@ export const migration0001BacklogToLoomwork: BacklogMigration = {
     if (loomworkBranchExists) {
       throw new BacklogError(
         'GIT_ERROR',
-        `No se puede migrar automáticamente: existen tanto "${LEGACY_BACKLOG_BRANCH}" como "${LOOMWORK_BRANCH}".`,
+        `Cannot migrate automatically: both "${LEGACY_BACKLOG_BRANCH}" and "${LOOMWORK_BRANCH}" exist.`,
       );
     }
 
@@ -160,10 +160,10 @@ export const migration0001BacklogToLoomwork: BacklogMigration = {
     const plan: string[] = [
       `Renombrar rama local "${LEGACY_BACKLOG_BRANCH}" → "${LOOMWORK_BRANCH}" conservando el historial`,
       `Mover worktree "${LEGACY_BACKLOG_DIR}/" → "${LOOMWORK_DIR}/"`,
-      `Convertir "${LEGACY_CONFIG_FILE}" → "${LOOMWORK_CONFIG_FILE}" (schemaVersion 1, idioma "${nextConfig.project.language}", roster mapeado) en un único commit`,
+      `Convert "${LEGACY_CONFIG_FILE}" → "${LOOMWORK_CONFIG_FILE}" (schemaVersion 1, language "${nextConfig.project.language}", mapped roster) in a single commit`,
       pushSkipReason
         ? `Omitir push de "${LOOMWORK_BRANCH}" y borrado remoto de "${LEGACY_BACKLOG_BRANCH}" (${pushSkipReason})`
-        : `Hacer push de "${LOOMWORK_BRANCH}" a origin y borrar origin/${LEGACY_BACKLOG_BRANCH} solo si el push tiene éxito`,
+        : `Push "${LOOMWORK_BRANCH}" to origin and delete origin/${LEGACY_BACKLOG_BRANCH} only if the push succeeds`,
     ];
 
     if (ctx.dryRun) {

@@ -162,7 +162,7 @@ export class CliGitAdapter implements GitPort {
     if (legacyLocalExists || legacyRemoteExists) {
       throw new BacklogError(
         'MIGRATION_REQUIRED',
-        `Se detectó la rama heredada "${LEGACY_BACKLOG_BRANCH}". Ejecuta "pnpm lw migrate" antes de inicializar "${LOOMWORK_BRANCH}".`,
+        `Legacy branch "${LEGACY_BACKLOG_BRANCH}" detected. Run "pnpm lw migrate" before initializing "${LOOMWORK_BRANCH}".`,
       );
     }
 

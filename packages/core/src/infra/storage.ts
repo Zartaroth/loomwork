@@ -87,7 +87,7 @@ export async function readBacklogConfig(backlogDir: string): Promise<BacklogConf
       if (existsSync(legacyPath)) {
         throw new BacklogError(
           'MIGRATION_REQUIRED',
-          `Se encontró "${legacyPath}" sin migrar a "${CONFIG_FILE}". Ejecuta "pnpm lw migrate" primero.`,
+          `Found "${legacyPath}" not yet migrated to "${CONFIG_FILE}". Run "pnpm lw migrate" first.`,
         );
       }
       throw new BacklogError(
@@ -114,7 +114,7 @@ export async function readTicket(backlogDir: string, id: TicketId): Promise<Tick
   if (!TICKET_ID_REGEX.test(id)) {
     throw new BacklogError(
       'VALIDATION_ERROR',
-      `Identificador de ticket inválido "${id}". Debe tener formato <PREFIJO>-NNNN.`,
+      `Invalid ticket id "${id}". It must have the format <PREFIX>-NNNN.`,
     );
   }
   const filePath = ticketAbsolutePath(backlogDir, id);

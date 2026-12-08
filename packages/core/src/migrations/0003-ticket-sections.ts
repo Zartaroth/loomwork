@@ -61,7 +61,7 @@ export function migrateV2TicketToV3(
   if (!match) {
     throw new BacklogError(
       'INVALID_TICKET',
-      `El fichero ${relativePath} no contiene un frontmatter YAML delimitado por "---".`,
+      `The file ${relativePath} does not contain a YAML frontmatter delimited by "---".`,
     );
   }
   const rawYaml = match[1] ?? '';
@@ -74,16 +74,16 @@ export function migrateV2TicketToV3(
     const detail = error instanceof Error ? error.message : String(error);
     throw new BacklogError(
       'INVALID_TICKET',
-      `YAML inválido en el frontmatter de ${relativePath}: ${detail}`,
+      `Invalid YAML in the frontmatter of ${relativePath}: ${detail}`,
     );
   }
 
   const validated = TicketFrontmatterV2Schema.safeParse(parsedYaml);
   if (!validated.success) {
     const detail = validated.error.issues
-      .map((issue) => `${issue.path.join('.') || 'raíz'}: ${issue.message}`)
+      .map((issue) => `${issue.path.join('.') || 'root'}: ${issue.message}`)
       .join('; ');
-    throw new BacklogError('INVALID_TICKET', `Ticket v2 inválido en ${relativePath}: ${detail}`);
+    throw new BacklogError('INVALID_TICKET', `Invalid v2 ticket in ${relativePath}: ${detail}`);
   }
 
   const v2Data = validated.data;
@@ -158,12 +158,12 @@ export const migration0003TicketSections: BacklogMigration = {
       const detail = error instanceof Error ? error.message : String(error);
       throw new BacklogError(
         'INVALID_CONFIG',
-        `YAML inválido en ${LOOMWORK_CONFIG_FILE}: ${detail}`,
+        `Invalid YAML in ${LOOMWORK_CONFIG_FILE}: ${detail}`,
       );
     }
 
     if (!parsedRaw || typeof parsedRaw !== 'object' || Array.isArray(parsedRaw)) {
-      throw new BacklogError('INVALID_CONFIG', `Formato inválido en ${LOOMWORK_CONFIG_FILE}.`);
+      throw new BacklogError('INVALID_CONFIG', `Invalid format in ${LOOMWORK_CONFIG_FILE}.`);
     }
 
     const rawRecord = parsedRaw as Record<string, unknown>;
@@ -194,11 +194,11 @@ export const migration0003TicketSections: BacklogMigration = {
     const v2Validation = BacklogConfigV2Schema.safeParse(parsedRaw);
     if (!v2Validation.success) {
       const detail = v2Validation.error.issues
-        .map((issue) => `${issue.path.join('.') || 'raíz'}: ${issue.message}`)
+        .map((issue) => `${issue.path.join('.') || 'root'}: ${issue.message}`)
         .join('; ');
       throw new BacklogError(
         'INVALID_CONFIG',
-        `Configuración v2 inválida en ${LOOMWORK_CONFIG_FILE}: ${detail}`,
+        `Invalid v2 configuration in ${LOOMWORK_CONFIG_FILE}: ${detail}`,
       );
     }
 

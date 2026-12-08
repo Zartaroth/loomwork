@@ -63,20 +63,20 @@ export const LegacyEpicHistoryEntrySchema = z.object({
 
 export const EpicFrontmatterV3Schema = z.object({
   id: EpicIdSchema,
-  title: z.string().trim().min(1, 'El título de la épica no puede estar vacío.'),
+  title: z.string().trim().min(1, 'The epic title cannot be empty.'),
   phase: TicketPhaseSchema.optional(),
   sdd: z.string().trim().min(1).nullable().optional(),
   status: EpicStatusSchema,
   created: LegacyTicketCreatedSchema,
   history: z
     .array(LegacyEpicHistoryEntrySchema)
-    .min(1, 'El historial de la épica debe contener al menos una entrada.'),
+    .min(1, 'The epic history must contain at least one entry.'),
 });
 
 export const TicketFrontmatterV3Schema = z.object({
   id: TicketIdSchema,
   epic: EpicIdSchema.optional(),
-  title: z.string().trim().min(1, 'El título del ticket no puede estar vacío.'),
+  title: z.string().trim().min(1, 'The ticket title cannot be empty.'),
   type: TicketTypeSchema,
   phase: TicketPhaseSchema,
   area: z.array(TicketAreaSchema),
@@ -91,9 +91,7 @@ export const TicketFrontmatterV3Schema = z.object({
   pr: z.number().int().positive().nullable(),
   github: TicketGithubRefSchema.nullable(),
   created: LegacyTicketCreatedSchema,
-  history: z
-    .array(LegacyHistoryEntrySchema)
-    .min(1, 'El historial debe contener al menos una entrada.'),
+  history: z.array(LegacyHistoryEntrySchema).min(1, 'The history must contain at least one entry.'),
 });
 
 export const TicketFrontmatterV2Schema = TicketFrontmatterV3Schema.extend({

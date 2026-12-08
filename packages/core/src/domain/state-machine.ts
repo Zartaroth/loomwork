@@ -72,7 +72,7 @@ export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
     requiresPr: false,
     clearsAssignee: false,
     shortcut: 'start',
-    description: 'Iniciar planificación del ticket',
+    description: 'Start planning the ticket',
   },
   {
     from: 'planning',
@@ -84,7 +84,7 @@ export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
     requiresPr: false,
     clearsAssignee: false,
     shortcut: 'plan-submit',
-    description: 'Enviar plan a revisión (tamaño L/XL)',
+    description: 'Send plan to review (size L/XL)',
   },
   {
     from: 'planning',
@@ -96,7 +96,7 @@ export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
     requiresPr: false,
     clearsAssignee: false,
     shortcut: 'plan-submit',
-    description: 'Enviar plan y comenzar ejecución (tamaño S/M)',
+    description: 'Send plan and start execution (size S/M)',
   },
   {
     from: 'plan-review',
@@ -107,7 +107,7 @@ export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
     requiresPr: false,
     clearsAssignee: false,
     shortcut: 'plan-approve',
-    description: 'Aprobar plan y pasar a ejecución',
+    description: 'Approve plan and move to execution',
   },
   {
     from: 'plan-review',
@@ -118,7 +118,7 @@ export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
     requiresPr: false,
     clearsAssignee: false,
     shortcut: 'plan-reject',
-    description: 'Rechazar plan con motivo y devolver a planificación',
+    description: 'Reject plan with a reason and return to planning',
   },
   {
     from: 'planning',
@@ -129,7 +129,7 @@ export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
     requiresPr: false,
     clearsAssignee: true,
     shortcut: 'unassign',
-    description: 'Devolver a ready desde planning y borrar asignación',
+    description: 'Return to ready from planning and clear the assignment',
   },
   {
     from: 'plan-review',
@@ -140,7 +140,7 @@ export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
     requiresPr: false,
     clearsAssignee: true,
     shortcut: 'unassign',
-    description: 'Devolver a ready desde plan-review y borrar asignación',
+    description: 'Return to ready from plan-review and clear the assignment',
   },
   {
     from: 'in-progress',
@@ -151,7 +151,7 @@ export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
     requiresPr: false,
     clearsAssignee: true,
     shortcut: 'unassign',
-    description: 'Devolver a ready y borrar asignación del worker',
+    description: 'Return to ready and clear the worker assignment',
   },
   {
     from: 'blocked',
@@ -162,7 +162,7 @@ export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
     requiresPr: false,
     clearsAssignee: true,
     shortcut: 'unassign',
-    description: 'Devolver ticket bloqueado a ready y borrar asignación',
+    description: 'Return blocked ticket to ready and clear the assignment',
   },
   {
     from: 'in-progress',
@@ -173,7 +173,7 @@ export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
     requiresPr: false,
     clearsAssignee: false,
     shortcut: 'block',
-    description: 'Bloquear ticket indicando el motivo',
+    description: 'Block ticket with a reason',
   },
   {
     from: 'blocked',
@@ -195,7 +195,7 @@ export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
     requiresPr: true,
     clearsAssignee: false,
     shortcut: 'review',
-    description: 'Enviar a revisión con PR abierto',
+    description: 'Send to review with an open PR',
   },
   {
     from: 'in-review',
@@ -206,7 +206,7 @@ export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
     requiresPr: false,
     clearsAssignee: false,
     shortcut: 'request-changes',
-    description: 'Solicitar cambios en el PR',
+    description: 'Request changes on the PR',
   },
   {
     from: 'in-review',
@@ -217,7 +217,7 @@ export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
     requiresPr: false,
     clearsAssignee: false,
     shortcut: 'complete',
-    description: 'Marcar como done tras fusión del PR o cierre manual',
+    description: 'Mark as done after the PR is merged or closed manually',
   },
   {
     from: 'in-progress',
@@ -228,7 +228,7 @@ export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
     requiresPr: false,
     clearsAssignee: false,
     shortcut: 'complete',
-    description: 'Cerrar como done trabajo del owner sin PR',
+    description: 'Close owner work as done without a PR',
   },
   {
     from: 'backlog',
@@ -239,7 +239,7 @@ export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
     requiresPr: false,
     clearsAssignee: false,
     shortcut: 'discard',
-    description: 'Descartar ticket del backlog',
+    description: 'Discard ticket from the backlog',
   },
   {
     from: 'ready',
@@ -316,7 +316,7 @@ export const STATE_TRANSITIONS: readonly TransitionSpec[] = [
     requiresPr: false,
     clearsAssignee: false,
     shortcut: 'reopen',
-    description: 'Reabrir ticket descartado al backlog',
+    description: 'Reopen discarded ticket to the backlog',
   },
 ] as const;
 

@@ -126,7 +126,7 @@ export function resolvePushSkipReason(ctx: MigrationContext, hasOrigin: boolean)
     return 'push desactivado';
   }
   if (!hasOrigin) {
-    return 'sin remoto origin';
+    return 'no origin remote';
   }
   return null;
 }

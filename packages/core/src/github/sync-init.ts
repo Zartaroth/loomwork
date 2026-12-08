@@ -227,7 +227,7 @@ export async function runGithubSyncInit(
 
   if (!dryRun) {
     const saved = await service
-      .asActor(createSystemActorContext('Inicializar integración con GitHub Projects'))
+      .asActor(createSystemActorContext('Initialize GitHub Projects integration'))
       .saveGithubConfig(nextGithubConfig);
     configUpdated = saved.commitSha !== null;
     commitSha = saved.commitSha;

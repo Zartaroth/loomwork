@@ -109,7 +109,7 @@ function validateEnvTier(raw: string | undefined): string | null {
   if (!isWorkerTierKey(trimmed)) {
     throw new BacklogError(
       'ACTOR_RESOLUTION_FAILED',
-      `LOOMWORK_TIER inválido "${trimmed}": debe ser una clave kebab-case distinta de owner/orchestrator/system/worker.`,
+      `Invalid LOOMWORK_TIER "${trimmed}": it must be a kebab-case key other than owner/orchestrator/system/worker.`,
     );
   }
   return trimmed;
@@ -275,7 +275,7 @@ export class OrcaActorResolver implements ActorResolutionPort {
         dispatchId: matchedWorker?.dispatchId ?? assignedBySession?.assignee?.dispatch ?? null,
         terminalHandle,
         orcaAgent: resolvedOrcaAgent,
-        reason: `Identificado como worker (${actor}) por sesión/terminal de Orca.`,
+        reason: `Identified as worker (${actor}) by the Orca session/terminal.`,
       };
     }
 
@@ -285,7 +285,7 @@ export class OrcaActorResolver implements ActorResolutionPort {
       if (rawEnvRole !== 'owner' && rawEnvRole !== 'orchestrator' && rawEnvRole !== 'worker') {
         throw new BacklogError(
           'ACTOR_RESOLUTION_FAILED',
-          `LOOMWORK_ROLE inválido "${rawEnvRole}": debe ser owner, orchestrator o worker.`,
+          `Invalid LOOMWORK_ROLE "${rawEnvRole}": it must be owner, orchestrator or worker.`,
         );
       }
       const role: ActorRole = rawEnvRole;
@@ -350,7 +350,7 @@ export class OrcaActorResolver implements ActorResolutionPort {
       dispatchId: null,
       terminalHandle,
       orcaAgent: null,
-      reason: 'Checkout principal sin variables Orca ni Loomwork: sesión local del owner.',
+      reason: 'Main checkout without Orca or Loomwork variables: local owner session.',
     };
   }
 }

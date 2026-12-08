@@ -248,7 +248,7 @@ export async function resolveDispatchAssignment(
     }
     throw new BacklogError(
       'ACTOR_RESOLUTION_FAILED',
-      `No se encontró el dispatch "${dispatchId}" en Orca (worker-show).`,
+      `Dispatch "${dispatchId}" not found in Orca (worker-show).`,
     );
   }
 

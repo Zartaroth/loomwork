@@ -11,9 +11,9 @@ export const FIVOLD_INIT_OPTIONS = {
   phases: [
     { id: 0, name: 'Base', description: 'Repositorios, plantilla API, OAuth/SSO y permisos.' },
     { id: 1, name: 'Comercial', description: 'Customers, projects, quotes y portal comercial.' },
-    { id: 2, name: 'Órdenes', description: 'Purchase orders, integraciones y automatizaciones.' },
-    { id: 3, name: 'Proyectos', description: 'Fases con reglas, entregables y aprobaciones.' },
-    { id: 4, name: 'Repositorios', description: 'Módulo repositories e integración con GitHub.' },
-    { id: 5, name: 'Tableros', description: 'Boards Kanban/Scrum, sprints y métricas.' },
+    { id: 2, name: 'Orders', description: 'Purchase orders, integrations and automations.' },
+    { id: 3, name: 'Projects', description: 'Phases with rules, deliverables and approvals.' },
+    { id: 4, name: 'Repositories', description: 'Repositories module and GitHub integration.' },
+    { id: 5, name: 'Boards', description: 'Kanban/Scrum boards, sprints and metrics.' },
   ],
 } as const satisfies BacklogInitOptions;

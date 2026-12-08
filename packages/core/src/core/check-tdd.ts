@@ -22,7 +22,7 @@ export function validateTicketTdd(
     warnings.push({
       ticketId: fm.id,
       code: 'TDD_MISSING_RED',
-      message: `${fm.id}: está en "in-review" con política TDD "required" pero no tiene commit red registrado.`,
+      message: `${fm.id}: is in "in-review" with TDD policy "required" but has no recorded red commit.`,
     });
   }
 
@@ -32,7 +32,7 @@ export function validateTicketTdd(
         issues.push({
           ticketId: fm.id,
           code: 'INVALID_TDD',
-          message: `${fm.id}: tdd.unlocks referencia "${unlock.file}", que no está en tdd.tests.`,
+          message: `${fm.id}: tdd.unlocks references "${unlock.file}", which is not in tdd.tests.`,
         });
       }
     }

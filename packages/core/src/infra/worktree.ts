@@ -111,7 +111,7 @@ export async function resolveBacklogLocations(cwd: string): Promise<BacklogLocat
   if (!main) {
     throw new BacklogError(
       'WORKTREE_NOT_FOUND',
-      'git worktree list --porcelain no devolvió ningún worktree principal.',
+      'git worktree list --porcelain did not return a main worktree.',
     );
   }
 
@@ -147,12 +147,12 @@ export function assertBacklogInitialized(backlogDir: string, mainWorktreeDir?: s
   if (existsSync(legacyInDir) || existsSync(legacyInMain)) {
     throw new BacklogError(
       'MIGRATION_REQUIRED',
-      `Se encontró un backlog antiguo en "${LEGACY_BACKLOG_DIR}/${LEGACY_CONFIG_FILE}". Ejecuta "pnpm lw migrate" para migrarlo a "${LOOMWORK_DIR}/${LOOMWORK_CONFIG_FILE}".`,
+      `Found an old backlog at "${LEGACY_BACKLOG_DIR}/${LEGACY_CONFIG_FILE}". Run "pnpm lw migrate" to migrate it to "${LOOMWORK_DIR}/${LOOMWORK_CONFIG_FILE}".`,
     );
   }
 
   throw new BacklogError(
     'NOT_INITIALIZED',
-    `El backlog no está inicializado en "${backlogDir}". Ejecuta "pnpm lw init" primero.`,
+    `The backlog is not initialized in "${backlogDir}". Run "pnpm lw init" first.`,
   );
 }

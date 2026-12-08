@@ -15,7 +15,7 @@ export function formatTicketId(num: number, prefix: string): TicketId {
   if (!Number.isInteger(num) || num < 1) {
     throw new BacklogError(
       'VALIDATION_ERROR',
-      `El número de ticket debe ser un entero positivo (recibido: ${num}).`,
+      `The ticket number must be a positive integer (received: ${num}).`,
     );
   }
   return `${prefix}-${String(num).padStart(4, '0')}`;
@@ -41,7 +41,7 @@ export async function readNextIdNumber(backlogDir: string): Promise<number> {
   if (!/^\d+$/.test(trimmed) || !Number.isInteger(parsed) || parsed < 1) {
     throw new BacklogError(
       'INVALID_CONFIG',
-      `Contenido inválido en "${nextIdPath}": se esperaba un entero positivo y se encontró "${trimmed}".`,
+      `Invalid content in "${nextIdPath}": expected a positive integer but found "${trimmed}".`,
     );
   }
   return parsed;
@@ -72,7 +72,7 @@ export function formatEpicId(num: number): EpicId {
   if (!Number.isInteger(num) || num < 1) {
     throw new BacklogError(
       'VALIDATION_ERROR',
-      `El número de épica debe ser un entero positivo (recibido: ${num}).`,
+      `The epic number must be a positive integer (received: ${num}).`,
     );
   }
   return `EPIC-${String(num).padStart(2, '0')}`;

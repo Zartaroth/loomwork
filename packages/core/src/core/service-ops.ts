@@ -162,7 +162,7 @@ async function assertTicketFileIsFree(backlogDir: string, ticketPath: string): P
   }
   throw new BacklogError(
     'ID_COLLISION',
-    `El id asignado por next-id ya existe: "${ticketPath}". Para no sobrescribirlo no se ha creado nada; revisa next-id con \`lw check\`.`,
+    `The id assigned by next-id already exists: "${ticketPath}". To avoid overwriting it, nothing was created; check next-id with \`lw check\`.`,
   );
 }
 
@@ -212,7 +212,7 @@ export async function executeCreateTicket(
     ctx,
     reservation,
     ticket,
-    `${reservation.id} crear "${ticket.frontmatter.title}" [${ctx.actor.actor}]`,
+    `${reservation.id} create "${ticket.frontmatter.title}" [${ctx.actor.actor}]`,
     commitAndPush,
   );
 }
@@ -225,7 +225,7 @@ export async function executeProposeTicket(
   if (!PROPOSE_TYPES.includes(input.type)) {
     throw new BacklogError(
       'VALIDATION_ERROR',
-      `Tipo inválido para propose: "${input.type}". Permitidos: ${PROPOSE_TYPES.join(', ')}.`,
+      `Invalid type for propose: "${input.type}". Allowed: ${PROPOSE_TYPES.join(', ')}.`,
     );
   }
   const resolvedInput: ProposeTicketInput =
@@ -268,7 +268,7 @@ export async function executeEditTicket(
   return saveAndCommitTicketOp(
     ctx.backlogDir,
     updated,
-    `${ticket.frontmatter.id} editar ficha [${ctx.actor.actor}]`,
+    `${ticket.frontmatter.id} edit ticket [${ctx.actor.actor}]`,
     commitAndPush,
   );
 }
@@ -297,7 +297,7 @@ export async function executeAssignTicket(
   return saveAndCommitTicketOp(
     ctx.backlogDir,
     updated,
-    `${ticket.frontmatter.id} asignar ${dispatchId} [${ctx.actor.actor}]`,
+    `${ticket.frontmatter.id} assign ${dispatchId} [${ctx.actor.actor}]`,
     commitAndPush,
   );
 }

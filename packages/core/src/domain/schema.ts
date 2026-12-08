@@ -113,7 +113,7 @@ export function isValidActorName(value: string): value is ActorName {
 export const TicketRoleSchema = z
   .string()
   .trim()
-  .regex(ROSTER_KEY_REGEX, 'El rol debe estar en minúsculas y en kebab-case (p. ej. builder).');
+  .regex(ROSTER_KEY_REGEX, 'The role must be lowercase kebab-case (e.g. builder).');
 
 export const ActorNameSchema = z
   .string()
@@ -155,7 +155,7 @@ export const ForeignHistoryEntrySchema = z
       .string()
       .regex(
         HISTORY_ACTION_FORMAT_REGEX,
-        'La acción del historial debe ir en minúsculas y kebab-case (p. ej. move).',
+        'The history action must be lowercase kebab-case (e.g. move).',
       ),
   })
   .transform((entry) => entry as ForeignHistoryEntry);
@@ -192,14 +192,14 @@ export const EpicHistoryEntrySchema = z.object({
 
 export const EpicFrontmatterSchema = z.object({
   id: EpicIdSchema,
-  title: z.string().trim().min(1, 'El título de la épica no puede estar vacío.'),
+  title: z.string().trim().min(1, 'The epic title cannot be empty.'),
   phase: TicketPhaseSchema.optional(),
   sdd: z.string().trim().min(1).nullable().optional(),
   status: EpicStatusSchema,
   created: TicketCreatedSchema,
   history: z
     .array(EpicHistoryEntrySchema)
-    .min(1, 'El historial de la épica debe contener al menos una entrada.'),
+    .min(1, 'The epic history must contain at least one entry.'),
 });
 
 export const GIT_SHA_REGEX = /^[0-9a-f]{7,64}$/i;
@@ -242,7 +242,7 @@ export const TicketTddVerifiedSchema = z.object({
 
 export const TicketTddUnlockSchema = z.object({
   file: RepoRelativePathSchema,
-  reason: z.string().trim().min(1, 'El motivo de unlock-test no puede estar vacío.'),
+  reason: z.string().trim().min(1, 'The unlock-test reason cannot be empty.'),
   at: IsoTimestampSchema,
   by: ActorNameSchema,
 });
@@ -257,7 +257,7 @@ export const TicketTddSchema = z.object({
 export const TicketFrontmatterSchema = z.object({
   id: TicketIdSchema,
   epic: EpicIdSchema.optional(),
-  title: z.string().trim().min(1, 'El título del ticket no puede estar vacío.'),
+  title: z.string().trim().min(1, 'The ticket title cannot be empty.'),
   type: TicketTypeSchema,
   phase: TicketPhaseSchema,
   area: z.array(TicketAreaSchema),
@@ -305,7 +305,7 @@ const SpecHeadingKeySchema = z
   .trim()
   .regex(
     /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-    'Cada sección de dor.requiredSections va en kebab-case (p. ej. done-when).',
+    'Each dor.requiredSections entry must be kebab-case (e.g. done-when).',
   );
 
 /**
@@ -380,7 +380,7 @@ export const BacklogConfigSchema = z
         ctx.addIssue({
           code: 'custom',
           path: ['tdd', 'criticalAreas', index],
-          message: `El área crítica "${area}" en tdd.criticalAreas no está declarada en fields.areas (${config.fields.areas.join(', ')}).`,
+          message: `The critical area "${area}" in tdd.criticalAreas is not declared in fields.areas (${config.fields.areas.join(', ')}).`,
         });
       }
     }

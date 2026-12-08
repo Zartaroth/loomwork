@@ -23,7 +23,7 @@ export type CommitAndPushFn = (
  * Construye el contexto de actor `system` para transiciones y commits automáticos de sincronización.
  */
 export function createSystemActorContext(
-  reason = 'Sincronización automática con GitHub Projects',
+  reason = 'Automatic sync with GitHub Projects',
 ): ActorContext {
   return {
     role: 'system',
@@ -121,7 +121,7 @@ export async function persistTicketGithubRefs(
   const message =
     updatedIds.length === 1 && firstUpdate
       ? `${updatedIds[0]} enlazar GitHub #${firstUpdate.github.issue} [${actor.actor}]`
-      : `enlazar ${updatedIds.length} tickets con GitHub [${actor.actor}]`;
+      : `link ${updatedIds.length} tickets to GitHub [${actor.actor}]`;
   const gitRes = await commitAndPush(backlogDir, paths, message);
   return { updatedIds, ...gitRes };
 }
