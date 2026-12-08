@@ -39,8 +39,15 @@ mistakes not to repeat are in [docs/lessons.md](docs/lessons.md).
    Do not weaken, skip or delete them afterwards: if one is wrong, say so in your
    report or ask. Run only affected tests while working, with a compact
    reporter, and the full checks once before review.
-9. **Ask, don't guess.** Product and scope decisions the spec leaves open go to
-   the Orchestrator (`orca orchestration ask` in Orca mode).
+9. **Clean code, small files, folders by feature.** A source file stays under
+   450 lines (`max-lines`), and a file near the limit is a sign to split it by
+   responsibility, never to compress it: no merged functions, one-line export
+   lists or removed blank lines to fit. Group modules by feature
+   (`tdd/`, `epics/`, `commands/`…), not in flat folders of twenty files. A
+   real exception (a table, a generated file) uses
+   `/* eslint-disable max-lines -- <reason> */` and the reviewer must accept it.
+10. **Ask, don't guess.** Product and scope decisions the spec leaves open go to
+    the Orchestrator (`orca orchestration ask` in Orca mode).
 
 ## Backlog
 

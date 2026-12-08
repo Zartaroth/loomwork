@@ -66,3 +66,10 @@ install time.
 Every change ships through git flow with a changeset. Releases are semantic
 versions tagged on `main`. Migrations of backlog data are explicit and
 idempotent.
+
+## XI. Clean code you can read in one sitting
+
+Code is split by responsibility into small files (under 450 lines, enforced
+by lint) and grouped in folders by feature. Size limits are met by
+refactoring, never by compressing code; exceptions are explicit, justified in
+the file and accepted in review.
