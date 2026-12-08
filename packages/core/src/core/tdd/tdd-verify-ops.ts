@@ -1,15 +1,18 @@
 import {
   BacklogError,
+  appendLogEntry,
   canActorPerformAction,
   evaluateTestFileContract,
   getTddRedSha,
   renderEvidenceSection,
   renderTestContractSection,
   resolveTddConfig,
+  resolveTicketTddPolicy,
   serializeTicketSections,
   upsertReportSubsection,
   type ContractFileResult,
   type TddConfig,
+  type TddPolicyValue,
   type Ticket,
   type TicketId,
   type TicketTdd,
@@ -37,56 +40,40 @@ export interface PreparedVerifyTicket {
   backlogDir: string;
   codeWorktreeDir: string;
   tddConfig: TddConfig;
+  policy: TddPolicyValue;
   contractTests: string[];
   areas: string[];
-  redCommit: string;
-  resolvedRedCommit: string;
+  redCommit: string | null;
+  resolvedRedCommit: string | null;
   rebased: boolean;
   headCommitSha: string;
   files: ContractFileResult[];
   contractOk: boolean;
 }
 
-export async function prepareVerifyTicket(
-  ticket: Ticket,
-  ctx: LockedBacklogContext,
-  locations: BacklogLocations,
-  commitAndPush: CommitAndPushFn,
-): Promise<PreparedVerifyTicket> {
-  const perm = canActorPerformAction('verify', ctx.actor, ticket.frontmatter);
-  if (!perm.allowed) {
-    throw new BacklogError('PERMISSION_DENIED', perm.reason);
+async function resolveVerifiedRedCommit(
+  codeWorktreeDir: string,
+  redSha: string,
+): Promise<{ resolvedRedCommit: string; rebased: boolean }> {
+  const isAncestor = await isCommitAncestor(codeWorktreeDir, redSha, 'HEAD');
+  if (isAncestor) {
+    return { resolvedRedCommit: redSha, rebased: false };
   }
-
-  const id = ticket.frontmatter.id;
-  const existingTdd = ticket.frontmatter.tdd;
-  if (!existingTdd?.red) {
+  const rebasedSha = await findRebasedCommitByPatchId(codeWorktreeDir, redSha);
+  if (!rebasedSha) {
     throw new BacklogError(
       'VALIDATION_ERROR',
-      `${id} has no recorded red commit; run "red ${id}" first.`,
+      `Recorded red commit ${redSha.slice(0, 7)} is not an ancestor of HEAD and no commit in HEAD history matches its git patch-id. Use "unlock-test" to update the test contract.`,
     );
   }
+  return { resolvedRedCommit: rebasedSha, rebased: true };
+}
 
-  const codeWorktreeDir = resolveCodeWorktreeDir(locations, ticket.frontmatter);
-  const redSha = getTddRedSha(existingTdd.red);
-  let resolvedRedCommit = redSha;
-  let rebased = false;
-
-  const isAncestor = await isCommitAncestor(codeWorktreeDir, redSha, 'HEAD');
-  if (!isAncestor) {
-    const rebasedSha = await findRebasedCommitByPatchId(codeWorktreeDir, redSha);
-    if (!rebasedSha) {
-      throw new BacklogError(
-        'VALIDATION_ERROR',
-        `Recorded red commit ${redSha.slice(0, 7)} is not an ancestor of HEAD and no commit in HEAD history matches its git patch-id. Use "unlock-test" to update the test contract.`,
-      );
-    }
-    resolvedRedCommit = rebasedSha;
-    rebased = true;
-  }
-
-  await ensureRunsGitignored(ctx.backlogDir, ctx.actor.actor, commitAndPush);
-  const headInfo = await getCodeHeadInfo(codeWorktreeDir);
+async function evaluateContractFiles(
+  codeWorktreeDir: string,
+  resolvedRedCommit: string,
+  existingTdd: TicketTdd,
+): Promise<ContractFileResult[]> {
   const unlocksByFile = new Map<string, TicketTddUnlock>();
   for (const unlock of existingTdd.unlocks ?? []) {
     unlocksByFile.set(unlock.file, unlock);
@@ -126,12 +113,77 @@ export async function prepareVerifyTicket(
       findings,
     });
   }
+  return results;
+}
+
+function formatNoRedVerifyLogText(
+  ok: boolean,
+  policy: TddPolicyValue,
+  evidence: readonly VerifyEvidenceEntry[],
+  headCommitSha: string,
+): string {
+  const passedCount = evidence.filter((entry) => entry.ok).length;
+  return `verify ${ok ? 'ok' : 'failed'} (no red commit, policy ${policy}; ${passedCount}/${evidence.length} check(s) passed, commit ${headCommitSha.slice(0, 7)})`;
+}
+
+export async function prepareVerifyTicket(
+  ticket: Ticket,
+  ctx: LockedBacklogContext,
+  locations: BacklogLocations,
+  commitAndPush: CommitAndPushFn,
+): Promise<PreparedVerifyTicket> {
+  const perm = canActorPerformAction('verify', ctx.actor, ticket.frontmatter);
+  if (!perm.allowed) {
+    throw new BacklogError('PERMISSION_DENIED', perm.reason);
+  }
+
+  const id = ticket.frontmatter.id;
+  const policy = resolveTicketTddPolicy(
+    ticket.frontmatter.type,
+    ticket.frontmatter.size,
+    ctx.config,
+  );
+  const existingTdd = ticket.frontmatter.tdd;
+  const codeWorktreeDir = resolveCodeWorktreeDir(locations, ticket.frontmatter);
+
+  if (!existingTdd?.red) {
+    if (policy === 'required') {
+      throw new BacklogError(
+        'VALIDATION_ERROR',
+        `${id} has no recorded red commit; run "red ${id}" first.`,
+      );
+    }
+    await ensureRunsGitignored(ctx.backlogDir, ctx.actor.actor, commitAndPush);
+    const headInfo = await getCodeHeadInfo(codeWorktreeDir);
+    return {
+      ticketId: id,
+      backlogDir: ctx.backlogDir,
+      codeWorktreeDir,
+      tddConfig: resolveTddConfig(ctx.config),
+      policy,
+      contractTests: [],
+      areas: [...ticket.frontmatter.area],
+      redCommit: null,
+      resolvedRedCommit: null,
+      rebased: false,
+      headCommitSha: headInfo.sha,
+      files: [],
+      contractOk: true,
+    };
+  }
+
+  const redSha = getTddRedSha(existingTdd.red);
+  const { resolvedRedCommit, rebased } = await resolveVerifiedRedCommit(codeWorktreeDir, redSha);
+  await ensureRunsGitignored(ctx.backlogDir, ctx.actor.actor, commitAndPush);
+  const headInfo = await getCodeHeadInfo(codeWorktreeDir);
+  const results = await evaluateContractFiles(codeWorktreeDir, resolvedRedCommit, existingTdd);
 
   return {
     ticketId: id,
     backlogDir: ctx.backlogDir,
     codeWorktreeDir,
     tddConfig: resolveTddConfig(ctx.config),
+    policy,
     contractTests: [...existingTdd.tests],
     areas: [...ticket.frontmatter.area],
     redCommit: redSha,
@@ -157,7 +209,7 @@ export async function finalizeVerifyTicket(
 
   const id = ticket.frontmatter.id;
   const existingTdd = ticket.frontmatter.tdd;
-  if (!existingTdd?.red) {
+  if (!existingTdd?.red && prepared.policy === 'required') {
     throw new BacklogError(
       'VALIDATION_ERROR',
       `${id} has no recorded red commit; run "red ${id}" first.`,
@@ -166,11 +218,15 @@ export async function finalizeVerifyTicket(
 
   const evidenceOk = evidence.every((entry) => entry.ok);
   const ok = prepared.contractOk && evidenceOk;
+  const hasRed = prepared.redCommit !== null && existingTdd?.red !== undefined;
+
   const contractSection = renderTestContractSection(
     prepared.files,
-    prepared.rebased
-      ? { rebasedFrom: prepared.redCommit, rebasedTo: prepared.resolvedRedCommit }
-      : {},
+    hasRed
+      ? prepared.rebased && prepared.resolvedRedCommit
+        ? { rebasedFrom: prepared.redCommit!, rebasedTo: prepared.resolvedRedCommit }
+        : {}
+      : { noRedPolicy: prepared.policy },
   );
   const evidenceSection = renderEvidenceSection(evidence);
   const withContract = upsertReportSubsection(
@@ -179,20 +235,30 @@ export async function finalizeVerifyTicket(
     contractSection,
   );
   const nextReport = upsertReportSubsection(withContract, '### Evidence', evidenceSection);
-  const nextSections = { ...ticket.sections, report: nextReport };
-  const nextTdd: TicketTdd = {
-    ...existingTdd,
-    verified: {
-      at: ctx.timestamp,
-      ok,
-      commit: prepared.headCommitSha,
-    },
-  };
+  const nextLog = hasRed
+    ? ticket.sections.log
+    : appendLogEntry(
+        ticket.sections.log,
+        ctx.timestamp,
+        ctx.actor.actor,
+        formatNoRedVerifyLogText(ok, prepared.policy, evidence, prepared.headCommitSha),
+      );
+  const nextSections = { ...ticket.sections, log: nextLog, report: nextReport };
+  const nextTdd: TicketTdd | undefined = hasRed
+    ? {
+        ...existingTdd,
+        verified: {
+          at: ctx.timestamp,
+          ok,
+          commit: prepared.headCommitSha,
+        },
+      }
+    : existingTdd;
 
   const updated: Ticket = {
     frontmatter: {
       ...ticket.frontmatter,
-      tdd: nextTdd,
+      ...(nextTdd !== undefined ? { tdd: nextTdd } : {}),
       history: [
         ...ticket.frontmatter.history,
         { at: ctx.timestamp, by: ctx.actor.actor, action: 'verify' },
@@ -214,6 +280,7 @@ export async function finalizeVerifyTicket(
     ...saved,
     ok,
     contractOk: prepared.contractOk,
+    policy: prepared.policy,
     redCommit: prepared.redCommit,
     resolvedRedCommit: prepared.resolvedRedCommit,
     rebased: prepared.rebased,

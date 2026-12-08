@@ -1,4 +1,5 @@
 import { normalizeContent, updateFenceState } from '../shared/index.ts';
+import type { TddPolicyValue } from './tdd-types.ts';
 import type { ContractFileResult } from './test-contract.ts';
 
 function escapeTableCell(value: string): string {
@@ -11,6 +12,7 @@ function escapeTableCell(value: string): string {
 export interface RenderTestContractOptions {
   rebasedFrom?: string;
   rebasedTo?: string;
+  noRedPolicy?: TddPolicyValue;
 }
 
 /**
@@ -21,6 +23,10 @@ export function renderTestContractSection(
   options: RenderTestContractOptions = {},
 ): string {
   const lines: string[] = ['### Test contract', ''];
+  if (options.noRedPolicy) {
+    lines.push(`Test contract: no red commit (policy ${options.noRedPolicy})`);
+    return lines.join('\n');
+  }
   if (options.rebasedFrom && options.rebasedTo) {
     lines.push(
       `Red commit \`${options.rebasedFrom.slice(0, 7)}\` was rebased to \`${options.rebasedTo.slice(0, 7)}\` (matched by git patch-id).`,
