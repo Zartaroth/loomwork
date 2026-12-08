@@ -7,7 +7,7 @@ A pnpm + Turborepo monorepo, written in TypeScript and published as one CLI.
 | Package                 | Path                   | Role                                                                                                                                           |
 | ----------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@loomwork/core`        | `packages/core`        | The single writer: schema, state machine, roles, storage, git, Definition of Ready, WIP, lessons hooks. Public API used by every other package |
-| `@loomwork/github`      | `packages/github`      | GitHub Projects mirror (extracted from the core's `src/github`)                                                                                |
+| `@loomwork/github`      | `packages/github`      | GitHub Projects v2 mirror, epics as parent/sub-issues, and merged PR sync                                                                      |
 | `@loomwork/board-ui`    | `packages/board-ui`    | The Kanban UI, framework-free, shared by the Orca plugin and the web board                                                                     |
 | `@loomwork/orca-plugin` | `packages/orca-plugin` | Orca panel and full-width editor, a host of `board-ui`                                                                                         |
 | `@loomwork/web`         | `packages/web`         | `loomwork board`: a localhost server hosting `board-ui`                                                                                        |
@@ -103,8 +103,10 @@ files (avoiding cycles between domain folders).
   - `infra/`: `actor/`, `git/`, `storage/`, `exec/`
   - `core/`: `shared/`, `service/`, `tickets/`, `sections/`, `epics/`, `tdd/`,
     `check/`, `init/`, `mutation/`
-  - `migrations/` and `github/` (deferred; untouched except barrel imports)
+  - `migrations/` (`0001`–`0005`)
   - `test-support/` for shared test helpers and fixtures
+- **`packages/github/src/`**: `port/`, `adapter/`, `mapping/`, `epics/`, `pr/`,
+  `init/`, `sync/`, and `test-support/` (`FakeGitHubPort`)
 - **`packages/cli/src/`**: thin entrypoint (`main.ts`, `help.ts`) plus `lib/`,
   `format/`, and `commands/` (barrel `index.ts` + `register.ts` + feature command modules)
 - **`packages/board-ui/src/`**: `protocol/`, `domain/`, `state/`, `i18n/`, `views/`,
@@ -115,4 +117,5 @@ files (avoiding cycles between domain folders).
 
 Moved unit and integration tests live alongside their feature in
 `<feature>/__tests__/`, keeping `packages/core/src/__tests__/public-api.test.ts`
-as the public export contract guard for `@loomwork/core`.
+and `packages/github/src/__tests__/public-api.test.ts` as the public export
+contract guards.
