@@ -105,6 +105,9 @@ export function canonicalizeFrontmatter(fm: TicketFrontmatter): TicketFrontmatte
     branch: fm.branch,
     pr: fm.pr,
     github: fm.github ? { issue: fm.github.issue, item: fm.github.item } : null,
+    ...(fm.importedFrom !== undefined
+      ? { importedFrom: { issue: fm.importedFrom.issue, url: fm.importedFrom.url } }
+      : {}),
     ...(fm.tdd !== undefined ? { tdd: canonicalizeTdd(fm.tdd) } : {}),
     created: { at: fm.created.at, by: fm.created.by },
     history: fm.history.map(normalizeHistoryEntry),

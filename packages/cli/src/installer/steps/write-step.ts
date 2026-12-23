@@ -1,7 +1,35 @@
+import {
+  BaseUnavailableError,
+  copyBase,
+  createModeTickets,
+  prepareBase,
+  type BaseReport,
+} from '../modes/index.ts';
 import { writeAll } from '../write/index.ts';
-import type { Step } from './state.ts';
+import type { InstallerState, Step } from './state.ts';
 
-/** Step 8: write. Existing files are listed as skipped, never overwritten. */
+/** From a base: fetch it, copy what the target does not have, clean up. */
+async function copyFromBase(state: InstallerState): Promise<BaseReport | { error: string }> {
+  const source = state.baseSource ?? '';
+  try {
+    const prepared = await prepareBase(state.detectEnv, source);
+    try {
+      return copyBase(prepared.directory, state.detectEnv.root, source);
+    } finally {
+      prepared.cleanup();
+    }
+  } catch (error) {
+    if (error instanceof BaseUnavailableError) {
+      return { error: error.message };
+    }
+    throw error;
+  }
+}
+
+/**
+ * Step 8: write. Existing files are listed as skipped, never overwritten. The base is copied
+ * first so its docs win over the templates; tickets come last, once the backlog exists.
+ */
 export const writeStep: Step = async (state, io) => {
   const proceed = await io.prompts.confirm({
     id: 'write.confirm',
@@ -11,6 +39,14 @@ export const writeStep: Step = async (state, io) => {
   if (!proceed) {
     return { ...state, stopped: { reason: 'Nothing written: you chose not to continue.' } };
   }
+  let base: BaseReport | undefined;
+  if (state.mode === 'base') {
+    const copied = await copyFromBase(state);
+    if ('error' in copied) {
+      return { ...state, stopped: { reason: copied.error } };
+    }
+    base = copied;
+  }
   const written = await writeAll(
     {
       root: state.detectEnv.root,
@@ -19,8 +55,20 @@ export const writeStep: Step = async (state, io) => {
       roster: state.roster,
       orcaMode: state.orca.mode,
       packageManager: state.detection?.packageManager ?? null,
+      goal: state.goal,
+      phases: state.phases,
+      draftDocs: state.mode === 'new',
     },
     io.backlog,
   );
-  return { ...state, written };
+  const tickets = await createModeTickets({
+    env: state.detectEnv,
+    tickets: io.tickets,
+    mode: state.mode,
+    written: { ...written, ...(base === undefined ? {} : { base }) },
+    survey: state.survey,
+    phase: state.phases.length > 0 ? 1 : undefined,
+    importRequested: state.importIssues,
+  });
+  return { ...state, written: { ...written, ...(base === undefined ? {} : { base }), tickets } };
 };

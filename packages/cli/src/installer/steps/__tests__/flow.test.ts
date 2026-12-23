@@ -51,7 +51,7 @@ describe('AC4: the scripted flow', () => {
     expect(existsSync(path.join(root, '.cursor'))).toBe(true);
   });
 
-  it('AC4: only "new" is enabled in the mode step', async () => {
+  it('AC4: the mode step offers all three modes (LW-0018 enables base and adopt)', async () => {
     const root = makeTempRoot();
     let options: Array<{ value: string; disabled?: boolean }> = [];
     const prompts = scriptedPort();
@@ -68,7 +68,11 @@ describe('AC4: the scripted flow', () => {
       io: { prompts, out: () => {}, backlog: fakeBacklog() },
       nodeRange: '>=22',
     });
-    expect(options.filter((o) => o.disabled !== true).map((o) => o.value)).toEqual(['new']);
+    expect(options.filter((o) => o.disabled !== true).map((o) => o.value)).toEqual([
+      'new',
+      'base',
+      'adopt',
+    ]);
     expect(options.map((o) => o.value)).toEqual(['new', 'base', 'adopt']);
   });
 

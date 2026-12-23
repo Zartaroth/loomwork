@@ -87,9 +87,20 @@ export interface TicketFrontmatter {
   branch: string | null;
   pr: number | null;
   github: TicketGithubRef | null;
+  /** The GitHub issue a proposal was imported from; approving it links `github` to that issue. */
+  importedFrom?: TicketImportedFrom;
   tdd?: TicketTdd;
   created: TicketCreated;
   history: HistoryEntry[];
+}
+
+/**
+ * Where an imported proposal came from. It is not a sync reference: `github` stays null until the
+ * proposal is approved, so a rejected import never touches the original issue.
+ */
+export interface TicketImportedFrom {
+  issue: number;
+  url: string;
 }
 
 /**

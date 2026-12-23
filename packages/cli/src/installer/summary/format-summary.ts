@@ -13,6 +13,18 @@ export function formatSummary(summary: SummaryModel): string {
     `Loomwork installed for ${summary.project.name} (${summary.project.prefix})`,
     backlog,
     ...section('Created', summary.created),
+    ...(summary.baseCopied > 0 ? ['', `Copied ${summary.baseCopied} files from the base.`] : []),
+    ...(summary.firstTicket === null
+      ? []
+      : ['', `First ticket: ${summary.firstTicket.id} ${summary.firstTicket.title}`]),
+    ...(summary.imported.length === 0
+      ? []
+      : [
+          '',
+          `Imported ${summary.imported.length} open issues as proposals: ${summary.imported
+            .map((entry) => `${entry.id} (#${entry.issue})`)
+            .join(', ')}`,
+        ]),
     ...section('Skipped (already existed, left untouched)', summary.skipped),
     ...section('Unchanged', summary.unchanged),
     '',

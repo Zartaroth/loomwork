@@ -67,6 +67,8 @@ export interface ProposeTicketInput {
   priority?: TicketPriority;
   spec?: string;
   body?: string;
+  /** Marks a proposal imported from a GitHub issue; see `TicketFrontmatter.importedFrom`. */
+  importedFrom?: NonNullable<TicketFrontmatter['importedFrom']>;
 }
 
 export interface EditTicketInput {

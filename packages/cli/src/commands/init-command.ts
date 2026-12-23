@@ -25,6 +25,9 @@ interface InitFlags {
   yes?: boolean;
   mode?: string;
   tools?: string;
+  goal?: string;
+  base?: string;
+  importIssues?: boolean;
   backlogOnly?: boolean;
 }
 
@@ -73,8 +76,8 @@ async function runGuided(
   json: boolean,
   options: InitCommandOptions,
 ): Promise<void> {
-  if (flags.areas !== undefined || flags.phases !== undefined || flags.roster !== undefined) {
-    writeStderr('! --areas, --phases and --roster only apply with --backlog-only.');
+  if (flags.areas !== undefined || flags.roster !== undefined) {
+    writeStderr('! --areas and --roster only apply with --backlog-only.');
     process.exitCode = 1;
     return;
   }
@@ -90,11 +93,23 @@ async function runGuided(
         prefix: flags.prefix,
         language: flags.language,
         tools: splitList(flags.tools),
+        goal: flags.goal,
+        phases: flags.phases,
+        base: flags.base,
+        importIssues: flags.importIssues,
       },
       io: {
         prompts: flags.yes === true ? createYesPort() : createClackPort(),
         out: json ? () => undefined : writeStdout,
         backlog: { init: (initOptions) => getService().init(initOptions) },
+        tickets: {
+          create: async (input) => ({
+            id: (await getService().create(input)).ticket.frontmatter.id,
+          }),
+          propose: async (input) => ({
+            id: (await getService().propose(input)).ticket.frontmatter.id,
+          }),
+        },
       },
     });
     if (json) {
@@ -137,7 +152,19 @@ export function registerInitCommand(
         '--backlog-only',
         'Only create the loomwork branch, the .loomwork/ worktree and loomwork.yaml',
       )
-      .option('--mode <mode>', 'Install mode: new (base and adopt are coming soon)')
+      .option(
+        '--mode <mode>',
+        'Install mode: new, base or adopt (with --yes: adopt if the repository already has files, else new)',
+      )
+      .option(
+        '--base <git-url|path>',
+        'From a base: the repository or folder to copy (implies --mode base)',
+      )
+      .option('--goal <text>', 'New mode: one paragraph about what the project is for')
+      .option(
+        '--import-issues',
+        'Base and adopt: import the open GitHub issues as proposed tickets (an approved import gets its GitHub title prefixed with [ID])',
+      )
       .option(
         '--tools <list>',
         'AI tools separated by commas (claude,codex,antigravity,cursor,copilot)',
@@ -146,7 +173,10 @@ export function registerInitCommand(
       .option('--prefix <PREFIX>', 'Ticket id prefix, e.g. LW (default: derived from the name)')
       .option('--language <language>', 'BCP 47 language tag (default en)')
       .option('--areas <areas>', 'With --backlog-only: allowed areas separated by commas')
-      .option('--phases <file.yaml>', 'With --backlog-only: YAML file with the list of phases')
+      .option(
+        '--phases <list|file.yaml>',
+        'New mode: phase names separated by commas. With --backlog-only: a YAML file with the phases',
+      )
       .option('--roster <file.yaml>', 'With --backlog-only: YAML file with the roster'),
   ).action(async (flags: InitFlags, cmd: Command) => {
     const json = isJsonMode(cmd);

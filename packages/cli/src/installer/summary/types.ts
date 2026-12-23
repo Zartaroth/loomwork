@@ -21,6 +21,12 @@ export interface SummaryModel {
   /** Chosen tools that were not detected on this machine. */
   readonly missingTools: readonly MissingTool[];
   readonly warnings: readonly string[];
+  /** The first ticket, when one was created. */
+  readonly firstTicket: { readonly id: string; readonly title: string } | null;
+  /** Open issues imported as proposals. */
+  readonly imported: ReadonlyArray<{ readonly id: string; readonly issue: number }>;
+  /** From a base: how many files came from it. */
+  readonly baseCopied: number;
   readonly nextStep: string;
   readonly report: WriteReport;
 }

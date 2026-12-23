@@ -3,6 +3,7 @@ import type { Detection, DetectEnv } from '../detect/index.ts';
 import type { CheckResult } from '../checks/index.ts';
 import type { PromptPort } from '../prompts/index.ts';
 import type { SummaryModel } from '../summary/index.ts';
+import type { ModeId, Survey, TicketsPort } from '../modes/index.ts';
 import type { BacklogPort, ProjectAnswers, WriteReport } from '../write/index.ts';
 
 export const STEP_IDS = [
@@ -26,6 +27,14 @@ export interface InstallerFlags {
   readonly prefix?: string;
   readonly language?: string;
   readonly tools?: readonly string[];
+  /** New: the one-paragraph goal. */
+  readonly goal?: string;
+  /** New: phase names separated by commas. */
+  readonly phases?: string;
+  /** From a base: a git URL or a folder. */
+  readonly base?: string;
+  /** Base and Adopt: import the open GitHub issues as proposals. */
+  readonly importIssues?: boolean;
 }
 
 export interface InstallerState {
@@ -42,8 +51,18 @@ export interface InstallerState {
   };
   readonly checks: readonly CheckResult[];
   readonly detection: Detection | null;
-  readonly mode: 'new';
+  readonly mode: ModeId;
   readonly project: ProjectAnswers;
+  /** New: what the Owner wants to build (may be empty). */
+  readonly goal: string;
+  /** New: phase names; empty means "decide later". */
+  readonly phases: readonly string[];
+  /** From a base: the URL or folder. */
+  readonly baseSource: string | null;
+  /** Adopt: what the scan found. */
+  readonly survey: Survey | null;
+  /** Base and Adopt: the Owner wants the open issues imported. */
+  readonly importIssues: boolean;
   /** Agent targets (`claude`, `cursor`, …) in canonical order. */
   readonly tools: readonly string[];
   readonly orca: { readonly mode: 'orca' | 'manual' };
@@ -57,6 +76,8 @@ export interface InstallerIo {
   readonly prompts: PromptPort;
   readonly out: (line: string) => void;
   readonly backlog: BacklogPort;
+  /** The core ticket service; without it the modes write files but create no tickets. */
+  readonly tickets?: TicketsPort;
 }
 
 export type Step = (state: InstallerState, io: InstallerIo) => Promise<InstallerState>;
