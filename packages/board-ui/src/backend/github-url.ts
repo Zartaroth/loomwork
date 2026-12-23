@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { parseGitHubRemoteUrl, type BacklogConfig } from '@loomwork/core';
+import type { BacklogConfig } from '@loomwork/core';
+import { parseGitHubRemoteUrl } from '@loomwork/github';
 
 const execFileAsync = promisify(execFile);
 

@@ -19,7 +19,8 @@
   },
   "prettier": "@loomwork/config/prettier",
   "dependencies": {
-    "@loomwork/core": "workspace:*"
+    "@loomwork/core": "workspace:*",
+    "@loomwork/github": "workspace:*"
   },
   "devDependencies": {
     "@loomwork/config": "workspace:*",

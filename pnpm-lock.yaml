@@ -218,6 +218,9 @@ importers:
       '@loomwork/core':
         specifier: workspace:*
         version: link:../core
+      '@loomwork/github':
+        specifier: workspace:*
+        version: link:../github
     devDependencies:
       '@loomwork/config':
         specifier: workspace:*
