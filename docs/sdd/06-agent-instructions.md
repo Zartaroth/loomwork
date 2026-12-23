@@ -39,6 +39,11 @@ one, and inside the block in `AGENTS.md`.
   produces any more, only if they carry the header. A target that exists without the
   header is the project's own: `sync` reports a conflict and leaves it, `check`
   fails on it, and `sync --force` overwrites it.
+- **A project file that already imports `AGENTS.md`.** A `CLAUDE.md` or `GEMINI.md`
+  without the header that has a line which, trimmed, is exactly `@AGENTS.md` is the
+  project's own and already does what the generated file would. `sync` leaves it
+  untouched, also with `--force`, and reports it as `kept (project file imports
+AGENTS.md)`; `check` does not fail on it. Without that line it is a conflict as above.
 - **`.aider.conf.yml`.** The project's own file: `sync` adds `AGENTS.md` and
   `CONVENTIONS.md` to its `read:` list once (a string value becomes a list), keeps every
   other key and comment, and never deletes it. A file that is not valid YAML, or whose
