@@ -5,6 +5,8 @@ export interface IsolatedEnvOptions {
   orcaCommand?: string | null;
   /** Variables the test sets on purpose (`INIT_CWD`, `TRACE_FILE`…). */
   extra?: Readonly<Record<string, string>>;
+  /** Default variables to leave out (a test that exercises the real push, say). */
+  omit?: readonly string[];
   /** Existing folder to build in; by default a new temporary folder. */
   root?: string;
 }

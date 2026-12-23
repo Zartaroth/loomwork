@@ -27,6 +27,7 @@ const BASE_TOOLS = ['git', 'sh'];
  * @property {readonly string[]} [tools] Extra programs to link into the PATH folder (e.g. `ls`).
  * @property {string | null} [orcaCommand] Absolute path of the fake Orca CLI; omitted or null leaves `ORCA_CLI_COMMAND` unset.
  * @property {Readonly<Record<string, string>>} [extra] Variables the test sets on purpose (`INIT_CWD`, `TRACE_FILE`…).
+ * @property {readonly string[]} [omit] Default variables to leave out (a test that exercises the real push, say).
  * @property {string} [root] Existing folder to build in; by default a new temporary folder.
  */
 
@@ -60,7 +61,7 @@ function locate(name) {
  * @returns {IsolatedEnv}
  */
 export function createIsolatedEnv(options = {}) {
-  const { tools = [], orcaCommand = null, extra = {}, root: given } = options;
+  const { tools = [], orcaCommand = null, extra = {}, omit = [], root: given } = options;
   const root = given ?? mkdtempSync(path.join(os.tmpdir(), 'lw-iso-'));
   const home = path.join(root, 'home');
   const binDir = path.join(root, 'bin');
@@ -87,6 +88,7 @@ export function createIsolatedEnv(options = {}) {
     NO_COLOR: '1',
   };
   if (orcaCommand !== null) env.ORCA_CLI_COMMAND = orcaCommand;
+  for (const key of omit) delete env[key];
   Object.assign(env, extra);
 
   return { env, root, home, binDir, cleanup: () => rmSync(root, { recursive: true, force: true }) };

@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { afterEach, describe, expect, it } from 'vitest';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
+import { isolatedCoreEnv } from '../../test-support/isolated-env.ts';
 
 const execFileAsync = promisify(execFile);
 
@@ -29,15 +30,8 @@ async function git(cwd: string, args: string[]): Promise<string> {
 }
 
 function cleanCliEnv(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = {
-    ...process.env,
-    BACKLOG_DISABLE_SYNC: '1',
-    ...overrides,
-  };
-  for (const key of ['ORCA_AGENT_SESSION_ID', 'ORCA_TERMINAL_HANDLE', 'VITEST']) {
-    delete env[key];
-  }
-  return env;
+  // These tests push to a local bare remote, so the default push guard is left out.
+  return isolatedCoreEnv(overrides, ['BACKLOG_DISABLE_PUSH']);
 }
 
 async function runLw(

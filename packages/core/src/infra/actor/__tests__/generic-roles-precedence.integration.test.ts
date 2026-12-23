@@ -13,6 +13,7 @@ import {
   type OrcaWorkerDetail,
   type OrcaWorkerSummary,
 } from '../actor.ts';
+import { isolatedCoreEnv } from '../../../test-support/isolated-env.ts';
 
 const execFileAsync = promisify(execFile);
 
@@ -31,23 +32,7 @@ async function git(cwd: string, args: string[]): Promise<string> {
 }
 
 function cleanCliEnv(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = {
-    ...process.env,
-    BACKLOG_DISABLE_SYNC: '1',
-    BACKLOG_DISABLE_PUSH: '1',
-    ...overrides,
-  };
-  for (const key of [
-    'ORCA_AGENT_SESSION_ID',
-    'ORCA_TERMINAL_HANDLE',
-    'ORCA_CLI_COMMAND',
-    'LOOMWORK_ROLE',
-    'LOOMWORK_TIER',
-    'VITEST',
-  ]) {
-    delete env[key];
-  }
-  return { ...env, ...overrides };
+  return isolatedCoreEnv(overrides);
 }
 
 async function runLw(

@@ -84,9 +84,9 @@ fields:
     - baja
 roles:
   titular: Control total del backlog, único actor humano autorizado a marcar hecho a mano.
-  opus: "Coordinador: crea, edita, asigna, aprueba/rechaza propuestas y solicita cambios."
-  worker: "Agente en ejecución: mueve su propio ticket (start, block, unblock, review), comenta y propone subtickets."
-  sistema: "Sincronización automática: marca hecho cuando el PR enlazado está fusionado."
+  opus: 'Coordinador: crea, edita, asigna, aprueba/rechaza propuestas y solicita cambios.'
+  worker: 'Agente en ejecución: mueve su propio ticket (start, block, unblock, review), comenta y propone subtickets.'
+  sistema: 'Sincronización automática: marca hecho cuando el PR enlazado está fusionado.'
 roster:
   orchestrator:
     tool: claude

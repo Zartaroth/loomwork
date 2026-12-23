@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { afterEach, describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
+import { isolatedCoreEnv } from '../../test-support/isolated-env.ts';
 
 const execFileAsync = promisify(execFile);
 
@@ -28,16 +29,7 @@ async function git(cwd: string, args: string[]): Promise<string> {
 }
 
 function cleanCliEnv(overrides: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = {
-    ...process.env,
-    BACKLOG_DISABLE_SYNC: '1',
-    BACKLOG_DISABLE_PUSH: '1',
-    ...overrides,
-  };
-  for (const key of ['ORCA_AGENT_SESSION_ID', 'ORCA_TERMINAL_HANDLE', 'VITEST']) {
-    delete env[key];
-  }
-  return env;
+  return isolatedCoreEnv(overrides);
 }
 
 async function runLw(
