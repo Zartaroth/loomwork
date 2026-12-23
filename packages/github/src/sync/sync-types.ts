@@ -1,10 +1,17 @@
-import type { BacklogConfig, SyncLockOptions, TicketId } from '@loomwork/core';
+import type {
+  BacklogConfig,
+  ExclusiveSyncLockOptions,
+  SyncLockOptions,
+  TicketId,
+} from '@loomwork/core';
 
 export interface SyncOptions {
   owner?: string;
   repo?: string;
   dryRun?: boolean;
   syncLockOptions?: SyncLockOptions;
+  /** Wait/timeout rules for the exclusive lock taken by `sync --init`. */
+  initLockOptions?: ExclusiveSyncLockOptions;
 }
 
 export interface SyncInitResult {

@@ -26,11 +26,18 @@ import {
   readRosterFile,
 } from '../lib/index.ts';
 
+/** `LOOMWORK_SYNC_INIT_LOCK_TIMEOUT_MS` shortens how long `sync --init` waits for a running sync. */
+function resolveInitLockOptions(env: NodeJS.ProcessEnv): { timeoutMs?: number } {
+  const timeoutMs = Number(env.LOOMWORK_SYNC_INIT_LOCK_TIMEOUT_MS);
+  return Number.isFinite(timeoutMs) && timeoutMs > 0 ? { timeoutMs } : {};
+}
+
 export function registerQueryCommands(
   program: Command,
   getService: () => BacklogService,
   getGitHub: () => GitHubPort,
   callerCwd: string,
+  env: NodeJS.ProcessEnv = process.env,
 ): void {
   addJsonOption(
     program
@@ -207,6 +214,7 @@ export function registerQueryCommands(
         dryRun: Boolean(opts.dryRun),
         owner: opts.owner,
         repo: opts.repo,
+        initLockOptions: resolveInitLockOptions(env),
       };
 
       if (opts.init) {

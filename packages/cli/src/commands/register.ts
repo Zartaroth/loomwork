@@ -34,7 +34,7 @@ export function registerCommands(
   const env = options.env ?? process.env;
   const onAfterWrite =
     options.onAfterWrite ?? (() => triggerBackgroundSync({ cwd: callerCwd, env }));
-  registerQueryCommands(program, getService, getGitHub, callerCwd);
+  registerQueryCommands(program, getService, getGitHub, callerCwd, env);
   registerBoardCommand(program, getService, callerCwd);
   registerBriefCommand(program, getService);
   registerConfigCommands(program, getService, onAfterWrite);

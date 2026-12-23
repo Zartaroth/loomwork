@@ -15,8 +15,12 @@ export {
   writeNextIdNumber,
 } from './id-allocator.ts';
 export {
+  SyncLockTimeoutError,
   withBacklogLock,
+  withSyncLockExclusive,
   withSyncLockOrCoalesce,
+  type ExclusiveSyncLockContext,
+  type ExclusiveSyncLockOptions,
   type LockOptions,
   type SyncLockOptions,
   type SyncLockResult,

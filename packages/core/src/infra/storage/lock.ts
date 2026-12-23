@@ -30,6 +30,35 @@ export interface SyncLockResult<T> {
   result?: T;
 }
 
+export interface ExclusiveSyncLockOptions {
+  /** Maximum time to wait for the lock before failing with `SyncLockTimeoutError` (ms). */
+  timeoutMs?: number;
+  /** Expiry of an orphaned sync lock (ms). */
+  staleMs?: number;
+  /** Base pause between polls (ms). */
+  retryDelayMs?: number;
+  /** Owner identifier (for diagnostics). */
+  owner?: string;
+}
+
+/** Handed to the holder of an exclusive sync lock. */
+export interface ExclusiveSyncLockContext {
+  /** Deletes `.sync-requested` if present; resolves `true` when a coalesced request was pending. */
+  takeSyncRequest(): Promise<boolean>;
+}
+
+/** Thrown when the sync lock was not released before the wait timeout. */
+export class SyncLockTimeoutError extends BacklogError {
+  constructor(lockPath: string, timeoutMs: number) {
+    super(
+      'LOCK_TIMEOUT',
+      `A sync is running (${SYNC_LOCK_FILE}); timed out after ${timeoutMs} ms waiting for "${lockPath}". Retry the command once it finishes.`,
+      { lockPath, timeoutMs },
+    );
+    this.name = 'SyncLockTimeoutError';
+  }
+}
+
 interface LockPayload {
   token: string;
   pid: number;
@@ -42,6 +71,8 @@ const DEFAULT_TIMEOUT_MS = 10_000;
 const DEFAULT_STALE_MS = 30_000;
 const DEFAULT_SYNC_STALE_MS = 120_000;
 const DEFAULT_RETRY_DELAY_MS = 25;
+const DEFAULT_EXCLUSIVE_TIMEOUT_MS = 60_000;
+const EXCLUSIVE_RETRY_DELAY_MS = 100;
 const DEFAULT_MAX_EXTRA_PASSES = 5;
 
 const SYNC_LOCK_FILE = '.sync.lock';
@@ -225,6 +256,53 @@ export async function withSyncLockOrCoalesce<T>(
     }
 
     return { coalesced: false, extraPasses, result: lastResult };
+  } finally {
+    await releaseOwnedLock(lockPath, token);
+  }
+}
+
+/**
+ * Takes `.sync.lock` like `withSyncLockOrCoalesce` (same file, token and stale rules) but waits
+ * for a free lock instead of coalescing. Polls until the timeout, then throws `SyncLockTimeoutError`.
+ * The holder drains coalesced requests through `takeSyncRequest()` before the lock is released.
+ */
+export async function withSyncLockExclusive<T>(
+  backlogDir: string,
+  fn: (context: ExclusiveSyncLockContext) => Promise<T>,
+  options: ExclusiveSyncLockOptions = {},
+): Promise<T> {
+  const timeoutMs = options.timeoutMs ?? DEFAULT_EXCLUSIVE_TIMEOUT_MS;
+  const staleMs = options.staleMs ?? DEFAULT_SYNC_STALE_MS;
+  const retryDelayMs = options.retryDelayMs ?? EXCLUSIVE_RETRY_DELAY_MS;
+  const owner = options.owner ?? 'sync-init';
+
+  await fs.mkdir(backlogDir, { recursive: true });
+  const lockPath = path.join(backlogDir, SYNC_LOCK_FILE);
+  const requestedPath = path.join(backlogDir, SYNC_REQUESTED_FILE);
+  const token = randomUUID();
+  const deadline = Date.now() + timeoutMs;
+
+  while (!(await tryWriteLockExclusive(lockPath, token, owner, staleMs))) {
+    if (await isLockStale(lockPath, staleMs)) {
+      await fs.rm(lockPath, { force: true });
+      continue;
+    }
+    if (Date.now() >= deadline) {
+      throw new SyncLockTimeoutError(lockPath, timeoutMs);
+    }
+    await sleep(retryDelayMs);
+  }
+
+  try {
+    return await fn({
+      takeSyncRequest: async () => {
+        if (!existsSync(requestedPath)) {
+          return false;
+        }
+        await fs.rm(requestedPath, { force: true });
+        return true;
+      },
+    });
   } finally {
     await releaseOwnedLock(lockPath, token);
   }
