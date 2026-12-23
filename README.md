@@ -239,6 +239,8 @@ mistakes not to repeat.
   `feat(core): …`, `fix(web): …`, `docs: …`.
 - **Changesets:** every user-facing change adds one with `pnpm changeset`.
 - **Local checks**, from the root: `pnpm lint`, `pnpm typecheck`, `pnpm test`.
+- **Releasing:** the Owner's steps to publish on npm and make the repository
+  public are in [docs/release.md](docs/release.md).
 
 ## License
 
