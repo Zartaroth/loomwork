@@ -1,5 +1,21 @@
 # @loomwork/web
 
+## 0.2.0
+
+### Minor Changes
+
+- 956cfff: Add `loomwork board --serve`, a deployable read-only board with viewer-token sign-in, per-viewer epic or area filters, a refreshed clone of the `loomwork` branch and a Dockerfile (ADR-0009). The board UI gains a read-only flag that hides every control that writes.
+- 26b0ab8: Harden the web boards: the local board (`board --web`) now sends the same Content-Security-Policy and security headers as `board --serve`, and `POST /login` in serve mode is rate limited per client address (10 failed attempts per 10 minutes, then `429` with `Retry-After`). The new `--trust-proxy` flag counts logins by `X-Forwarded-For` behind a reverse proxy. `pnpm --filter @loomwork/web run docker:check` builds the Docker image and runs its help.
+
+### Patch Changes
+
+- Updated dependencies [956cfff]
+- Updated dependencies [09c2fea]
+- Updated dependencies [8e08cb2]
+- Updated dependencies [739fb68]
+  - @loomwork/board-ui@0.2.0
+  - @loomwork/core@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes
