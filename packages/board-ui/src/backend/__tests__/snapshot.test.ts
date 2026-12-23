@@ -4,9 +4,9 @@ import {
   evaluateDefinitionOfReady,
   getAllowedTransitions,
   type TicketFrontmatter,
-} from '../../../vendor/backlog-core.mjs';
-import { OWNER_ACTOR } from '../identity.ts';
-import { applyDorToTransitions } from '../snapshot.ts';
+} from '@loomwork/core';
+import { OWNER_ACTOR } from '../../test-support/index.ts';
+import { applyDorToTransitions } from '../index.ts';
 
 const CONFIG = buildBacklogConfig({ name: 'loomwork', prefix: 'LW', areas: ['core'] });
 

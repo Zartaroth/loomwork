@@ -1,0 +1,14 @@
+@import '@loomwork/board-ui/styles.css';
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--lw-background);
+  color: var(--lw-foreground);
+  font-family: var(--lw-font-sans);
+}

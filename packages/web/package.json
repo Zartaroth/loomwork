@@ -1,0 +1,33 @@
+{
+  "name": "@loomwork/web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Localhost HTTP and SSE server hosting @loomwork/board-ui for Loomwork",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "node scripts/bundle.mjs",
+    "bundle:check": "node scripts/check-bundle.mjs",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json",
+    "test:unit": "vitest run --project=unit",
+    "test:integration": "vitest run --project=integration",
+    "test": "node scripts/bundle.mjs && vitest run"
+  },
+  "prettier": "@loomwork/config/prettier",
+  "dependencies": {
+    "@loomwork/board-ui": "workspace:*",
+    "@loomwork/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@loomwork/config": "workspace:*",
+    "@types/node": "^26.6.1",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.16.0",
+    "prettier": "^3.9.7",
+    "typescript": "^6.0.3",
+    "vitest": "^5.0.1"
+  }
+}

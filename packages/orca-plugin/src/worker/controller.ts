@@ -1,5 +1,6 @@
 import { BacklogError } from '../../vendor/backlog-core.mjs';
 import type { TrackedAgentRecord } from '../domain/index.ts';
+import { formatMutationError } from '@loomwork/board-ui/backend';
 import type { BacklogSnapshot, OpenBoardResponse } from '@loomwork/board-ui';
 import type {
   Disposable,
@@ -166,11 +167,7 @@ class BacklogWorkerController {
       this.orca.panels.post('backlog.updated', snapshot);
       return { ok: true, snapshot };
     } catch (error) {
-      if (error instanceof BacklogError) {
-        return { ok: false, errorCode: error.code, errorMessage: error.message };
-      }
-      const message = error instanceof Error ? error.message : String(error);
-      return { ok: false, errorCode: 'UNKNOWN_ERROR', errorMessage: message };
+      return formatMutationError(error);
     }
   }
 

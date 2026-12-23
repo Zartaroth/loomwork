@@ -22,7 +22,7 @@ module.exports = {
     'scope-enum': [
       2,
       'always',
-      ['config', 'core', 'github', 'cli', 'board-ui', 'orca-plugin', 'repo', 'docs', 'deps'],
+      ['config', 'core', 'github', 'cli', 'board-ui', 'orca-plugin', 'web', 'repo', 'docs', 'deps'],
     ],
     'subject-max-length': [2, 'always', 100],
     'body-max-line-length': [2, 'always', 200],

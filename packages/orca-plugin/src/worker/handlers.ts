@@ -1,11 +1,8 @@
-import type { BacklogService, TicketId } from '../../vendor/backlog-core.mjs';
+import type { BacklogService } from '../../vendor/backlog-core.mjs';
 import { agentEventToRecord, type TrackedAgentRecord } from '../domain/index.ts';
+import { BACKLOG_MUTATION_METHODS, executeBacklogMutation } from '@loomwork/board-ui/backend';
 import type {
   BacklogSnapshot,
-  ConvertProposalPayload,
-  CreateTicketPayload,
-  EditTicketPayload,
-  MoveTicketPayload,
   OpenBoardResponse,
   PanelAckPayload,
   PanelUiState,
@@ -36,84 +33,10 @@ export function registerWorkerPanelHandlers(host: WorkerHandlerHost): Disposable
     orca.panels.handle('backlog.snapshot', async () => host.buildSnapshot(true)),
     orca.panels.handle('backlog.refresh', async () => host.buildSnapshot(true)),
 
-    orca.panels.handle<CreateTicketPayload, WorkerMutationResponse>(
-      'backlog.create',
-      async (input) =>
-        host.runMutation(() =>
-          host
-            .getOwnerService()
-            .create(input)
-            .then(() => undefined),
-        ),
-    ),
-
-    orca.panels.handle<EditTicketPayload, WorkerMutationResponse>('backlog.edit', async (input) =>
-      host.runMutation(async () => {
-        const { id, ...patch } = input;
-        await host.getOwnerService().edit(id, patch);
-      }),
-    ),
-
-    orca.panels.handle<MoveTicketPayload, WorkerMutationResponse>('backlog.move', async (input) =>
-      host.runMutation(async () => {
-        await host.getOwnerService().move(input.id, input.to, {
-          reason: input.reason,
-          pr: input.pr,
-          branch: input.branch,
-        });
-      }),
-    ),
-
-    orca.panels.handle<{ id: TicketId }, WorkerMutationResponse>('backlog.approve', async (input) =>
-      host.runMutation(() =>
-        host
-          .getOwnerService()
-          .approve(input.id)
-          .then(() => undefined),
+    ...BACKLOG_MUTATION_METHODS.map((method) =>
+      orca.panels.handle<unknown, WorkerMutationResponse>(method, async (input) =>
+        host.runMutation(() => executeBacklogMutation(host.getOwnerService(), method, input)),
       ),
-    ),
-
-    orca.panels.handle<{ id: TicketId; reason: string }, WorkerMutationResponse>(
-      'backlog.reject',
-      async (input) =>
-        host.runMutation(() =>
-          host
-            .getOwnerService()
-            .reject(input.id, input.reason)
-            .then(() => undefined),
-        ),
-    ),
-
-    orca.panels.handle<ConvertProposalPayload, WorkerMutationResponse>(
-      'backlog.convertProposal',
-      async (input) =>
-        host.runMutation(async () => {
-          const service = host.getOwnerService();
-          await service.edit(input.id, {
-            parent: input.parent,
-            type: input.type,
-            phase: input.phase,
-            area: input.area,
-            role: input.role,
-            size: input.size,
-            priority: input.priority,
-          });
-          await service.approve(input.id);
-          if (input.markReady) {
-            await service.move(input.id, 'ready');
-          }
-        }),
-    ),
-
-    orca.panels.handle<{ id: TicketId; text: string }, WorkerMutationResponse>(
-      'backlog.comment',
-      async (input) =>
-        host.runMutation(() =>
-          host
-            .getOwnerService()
-            .log(input.id, input.text)
-            .then(() => undefined),
-        ),
     ),
 
     orca.panels.handle<{ workspaceId: string }, { ok: boolean; error?: string }>(

@@ -3,6 +3,7 @@ import type { BacklogService } from '@loomwork/core';
 import type { GitHubPort } from '@loomwork/github';
 import { triggerBackgroundSync } from '../lib/index.ts';
 import { registerAsCommand, type RunAsInnerFn } from './as-command.ts';
+import { registerBoardCommand } from './board-command.ts';
 import { registerBriefCommand } from './brief-command.ts';
 import { registerConfigCommands } from './config-commands.ts';
 import { registerEpicCommands } from './epic-commands.ts';
@@ -34,6 +35,7 @@ export function registerCommands(
   const onAfterWrite =
     options.onAfterWrite ?? (() => triggerBackgroundSync({ cwd: callerCwd, env }));
   registerQueryCommands(program, getService, getGitHub, callerCwd);
+  registerBoardCommand(program, getService, callerCwd);
   registerBriefCommand(program, getService);
   registerConfigCommands(program, getService, onAfterWrite);
   registerTicketMutationCommands(program, getService, callerCwd, onAfterWrite);

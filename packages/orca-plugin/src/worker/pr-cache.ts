@@ -1,8 +1,9 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import type { BacklogConfig } from '../../vendor/backlog-core.d.mts';
 import type { PrBadgeState, PrStatusInfo } from '@loomwork/board-ui';
 import type { JsonValue, StorageApi } from '../types/orca-api.ts';
+
+export { resolveGithubRepoUrl } from '@loomwork/board-ui/backend';
 
 const execFileAsync = promisify(execFile);
 
@@ -38,40 +39,6 @@ function mapGhToBadge(raw: GhPrViewResponse): { state: PrBadgeState; label: stri
     return { state: 'review', label: 'In review' };
   }
   return { state: 'open', label: 'Open' };
-}
-
-/**
- * Resolves the HTTPS URL of the GitHub repository from `backlog.yaml` or `git remote get-url origin`.
- */
-export async function resolveGithubRepoUrl(
-  config: BacklogConfig | null,
-  repoDir: string | null,
-): Promise<string | null> {
-  if (config?.github.owner && config.github.repo) {
-    return `https://github.com/${config.github.owner}/${config.github.repo}`;
-  }
-  if (!repoDir) {
-    return null;
-  }
-  try {
-    const { stdout } = await execFileAsync('git', ['remote', 'get-url', 'origin'], {
-      cwd: repoDir,
-      encoding: 'utf8',
-      timeout: 3000,
-    });
-    const remote = stdout.trim();
-    const sshMatch = /^git@github\.com:([^/]+)\/(.+?)(?:\.git)?$/.exec(remote);
-    if (sshMatch) {
-      return `https://github.com/${sshMatch[1]}/${sshMatch[2]}`;
-    }
-    const httpsMatch = /^https?:\/\/github\.com\/([^/]+)\/(.+?)(?:\.git)?$/.exec(remote);
-    if (httpsMatch) {
-      return `https://github.com/${httpsMatch[1]}/${httpsMatch[2]}`;
-    }
-  } catch {
-    return null;
-  }
-  return null;
 }
 
 /**
