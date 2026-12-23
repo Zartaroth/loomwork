@@ -1,6 +1,6 @@
 {
   "name": "@loomwork/templates",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "private": true,
   "description": "Project document templates (constitution, SDD, ADR, lessons, AGENTS.md) in English and Spanish for the Loomwork installer",
   "type": "module",
