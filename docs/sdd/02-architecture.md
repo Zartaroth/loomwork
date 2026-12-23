@@ -116,6 +116,6 @@ files (avoiding cycles between domain folders).
   and thin `panel/` and `editor/` entrypoints
 
 Moved unit and integration tests live alongside their feature in
-`<feature>/__tests__/`, keeping `packages/core/src/__tests__/public-api.test.ts`
-and `packages/github/src/__tests__/public-api.test.ts` as the public export
+`<feature>/__tests__/`, keeping `packages/core/src/__tests__/public-api.integration.test.ts`
+and `packages/github/src/__tests__/public-api.integration.test.ts` as the public export
 contract guards.
