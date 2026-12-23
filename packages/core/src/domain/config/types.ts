@@ -59,6 +59,8 @@ export interface BacklogConfig {
   wip?: WipConfigInput;
   dor?: DorConfigInput;
   tdd?: TddConfigInput;
+  /** Optional: AI tools to generate instructions for; overrides the roster tools. */
+  agents?: { tools?: string[] };
 }
 
 export type LoomworkConfig = BacklogConfig;

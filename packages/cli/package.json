@@ -23,9 +23,11 @@
   },
   "prettier": "@loomwork/config/prettier",
   "devDependencies": {
+    "@loomwork/agents": "workspace:*",
     "@loomwork/config": "workspace:*",
     "@loomwork/core": "workspace:*",
     "@loomwork/github": "workspace:*",
+    "@loomwork/templates": "workspace:*",
     "@loomwork/web": "workspace:*",
     "@types/node": "^26.6.1",
     "commander": "^13.1.0",
