@@ -189,7 +189,7 @@ export async function addTicket(
     spec: createValidSpec(title),
     body: createValidSpec(title),
   });
-  const id = created.frontmatter.id;
+  const id = created.ticket.frontmatter.id;
   if (epic) {
     await service.edit(id, { epic: epic as never });
   }

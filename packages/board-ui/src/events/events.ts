@@ -87,7 +87,7 @@ export function bindPanelEvents(
       return;
     }
 
-    if (target.closest('#btn-new-ticket')) {
+    if (target.closest('#btn-new-ticket') && !state.readOnly) {
       state.modal = { kind: 'create' };
       render();
       return;

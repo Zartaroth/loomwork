@@ -54,10 +54,12 @@ export function mountBoard(root: HTMLElement, host: BoardHost): BoardInstance {
       openBoard: mode === 'sidebar' && Boolean(actions.openBoard),
     },
     viewportWidth: measureWidth(root),
+    readOnly: host.readOnly === true,
   });
 
   function applySurfaceClasses(): void {
     const viewMode = resolveViewMode(state.surface, state.viewportWidth);
+    root.classList.toggle('read-only', state.readOnly);
     root.classList.toggle('surface-editor', state.surface === 'editor');
     root.classList.toggle('surface-panel', state.surface !== 'editor');
     root.classList.toggle('view-kanban', viewMode === 'kanban');
@@ -172,6 +174,9 @@ export function mountBoard(root: HTMLElement, host: BoardHost): BoardInstance {
     payload: unknown,
     mutOptions: { closeModal?: boolean } = {},
   ): Promise<boolean> {
+    if (state.readOnly) {
+      return false;
+    }
     state.busy = true;
     state.errorBanner = null;
     try {

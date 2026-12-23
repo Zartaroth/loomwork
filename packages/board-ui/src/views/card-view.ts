@@ -167,7 +167,7 @@ export function renderKanbanCard(card: TicketCardDto, state: PanelAppState): str
   return `
     <article
       class="${classes}"
-      draggable="true"
+      ${state.readOnly ? '' : 'draggable="true"'}
       tabindex="0"
       data-ticket-id="${escapeHtmlText(fm.id)}"
       aria-label="${escapeHtmlText(`${fm.id} ${fm.title}`)}"
