@@ -1,6 +1,7 @@
 import path from 'node:path';
 import type { DetectEnv } from '../detect/index.ts';
-import { collectObjects, findString, runOrca } from './cli.ts';
+import { approvalFingerprint, orcaApproveCommand, requestedAccess } from './approval.ts';
+import { collectObjects, runOrca } from './cli.ts';
 import type { OrcaPort, PluginOutcome } from './types.ts';
 
 /** The installed plugin id. The `-dev` id is for development only (lesson 2). */
@@ -11,9 +12,6 @@ export const PLUGIN_CACHE_DIR = path.join('.loomwork-cache', 'orca-plugin', PLUG
 
 /** The `plugin install` exit code that means "the Owner must approve". */
 const APPROVAL_EXIT = 3;
-const ACCESS_KEYS = ['access', 'capabilities', 'grants', 'permissions'] as const;
-const FINGERPRINT_KEYS = ['fingerprint', 'approvalFingerprint', 'approve'] as const;
-
 export interface PluginSetupInput {
   readonly env: DetectEnv;
   /** The detected Orca command. */
@@ -21,27 +19,9 @@ export interface PluginSetupInput {
   readonly port: OrcaPort;
 }
 
-function describeAccess(item: unknown): string | null {
-  if (typeof item === 'string') {
-    return item;
-  }
-  if (typeof item !== 'object' || item === null) {
-    return null;
-  }
-  const record = item as Record<string, unknown>;
-  const name = [record.kind, record.name, record.id].find((v) => typeof v === 'string') as
-    string | undefined;
-  if (name === undefined) {
-    return null;
-  }
-  return typeof record.reason === 'string' ? `${name} (${record.reason})` : name;
-}
-
-function requestedAccess(json: unknown): string[] {
-  const lists = collectObjects(json).flatMap((object) =>
-    ACCESS_KEYS.map((key) => object[key]).filter(Array.isArray),
-  );
-  return lists.flat().flatMap((item) => describeAccess(item) ?? []);
+/** `<publisher>.loomwork` (`local.loomwork` for a folder install). Never the `-dev` plugin. */
+function isLoomworkKey(key: unknown): boolean {
+  return typeof key === 'string' && (key === PLUGIN_ID || key.endsWith(`.${PLUGIN_ID}`));
 }
 
 export interface InstalledPlugin {
@@ -57,7 +37,7 @@ export async function installedPlugin(
   if (result.code !== 0) {
     return null;
   }
-  const entry = collectObjects(json).find((object) => object.id === PLUGIN_ID);
+  const entry = collectObjects(json).find((object) => isLoomworkKey(object.pluginKey));
   if (entry === undefined) {
     return null;
   }
@@ -89,13 +69,11 @@ export async function installPlugin(input: PluginSetupInput): Promise<PluginOutc
   }
   if (result.code === APPROVAL_EXIT) {
     const text = `${result.stdout}\n${result.stderr}`;
-    const fingerprint =
-      findString(json, FINGERPRINT_KEYS) ??
-      /--approve[ =]+(\S+)/.exec(text)?.[1] ??
-      '<fingerprint>';
     return {
       status: 'approval-required',
-      approveCommand: `${command} plugin install ${packaged.outDir} --approve ${fingerprint}`,
+      approveCommand:
+        orcaApproveCommand(json, command) ??
+        `${command} plugin install ${packaged.outDir} --approve ${approvalFingerprint(json, text)}`,
       access: requestedAccess(json),
     };
   }

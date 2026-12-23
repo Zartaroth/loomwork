@@ -16,7 +16,9 @@ export async function automationExists(env: DetectEnv, command: string): Promise
     return false;
   }
   return collectObjects(json).some(
-    (entry) => entry.name === AUTOMATION_NAME && JSON.stringify(entry).includes(env.root),
+    (entry) =>
+      entry.name === AUTOMATION_NAME &&
+      (entry.runContext as { path?: unknown } | undefined)?.path === env.root,
   );
 }
 

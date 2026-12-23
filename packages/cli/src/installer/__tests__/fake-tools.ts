@@ -59,7 +59,14 @@ export function makeFakeMachine(options: FakeMachineOptions = {}) {
         return ok();
       }
       if (key === 'plugin list') {
-        return ok(JSON.stringify({ plugins: plugins.map((id) => ({ id, enabled: true })) }));
+        return ok(
+          JSON.stringify({
+            ok: true,
+            result: {
+              plugins: plugins.map((id) => ({ pluginKey: `local.${id}`, version: '1.0.0' })),
+            },
+          }),
+        );
       }
       if (key === 'plugin install') {
         if (options.installExit === 3) {
@@ -69,8 +76,13 @@ export function makeFakeMachine(options: FakeMachineOptions = {}) {
               ok: false,
               error: {
                 code: 'approval_required',
-                fingerprint: APPROVE_FINGERPRINT,
-                access: [{ kind: 'worker', reason: 'runs the sync worker' }, { kind: 'panel' }],
+                data: {
+                  approvalFingerprint: APPROVE_FINGERPRINT,
+                  grants: {
+                    executionDescription: 'Runs its own code in a worker process',
+                    capabilities: [{ kind: 'panels:own', description: 'Show a panel' }],
+                  },
+                },
               },
             }),
             stderr: '',
@@ -83,11 +95,14 @@ export function makeFakeMachine(options: FakeMachineOptions = {}) {
         return ok(JSON.stringify({ ok: true, plugin: { id: 'loomwork' } }));
       }
       if (key === 'automations list') {
-        return ok(JSON.stringify({ automations }));
+        return ok(JSON.stringify({ ok: true, result: { automations } }));
       }
       if (key === 'automations create') {
         const name = args[args.indexOf('--name') + 1];
-        automations.push({ name, repo: args[args.indexOf('--repo') + 1] });
+        automations.push({
+          name,
+          runContext: { path: args[args.indexOf('--repo') + 1]!.replace(/^path:/, '') },
+        });
         return ok(JSON.stringify({ ok: true }));
       }
       return { code: 1, stdout: '', stderr: `unexpected: ${args.join(' ')}` };

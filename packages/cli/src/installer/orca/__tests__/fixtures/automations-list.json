@@ -1,0 +1,160 @@
+{
+  "id": "7ee0fd02-8ef3-42ca-9040-6d9420b4dcb8",
+  "ok": true,
+  "result": {
+    "automations": [
+      {
+        "id": "d59d9f9f-8f13-4f0b-ac01-e09c67bf10f5",
+        "name": "Backlog \u00b7 sync con GitHub",
+        "prompt": "(prompt)",
+        "precheck": {
+          "command": "pnpm -s backlog sync --json 2>/dev/null | node -e \"let s=\\\"\\\";process.stdin.on(\\\"data\\\",d=>s+=d).on(\\\"end\\\",()=>{try{const r=JSON.parse(s);process.exit(r.ok&&r.result.warnings.length===0?1:0)}catch{process.exit(0)}})\"",
+          "timeoutSeconds": 120
+        },
+        "agentId": "claude",
+        "runContext": {
+          "kind": "workspace-run",
+          "projectId": "github:owner/example-platform",
+          "hostId": "local",
+          "projectHostSetupId": "8e2d2caf-6ce4-46cf-92f1-5b9e5a25102e",
+          "repoId": "8e2d2caf-6ce4-46cf-92f1-5b9e5a25102e",
+          "path": "/home/user/Proyectos/SoftwareDeveloper/example-platform"
+        },
+        "sourceContext": {
+          "kind": "task-source",
+          "provider": "github",
+          "projectId": "github:owner/example-platform",
+          "hostId": "local",
+          "projectHostSetupId": "8e2d2caf-6ce4-46cf-92f1-5b9e5a25102e",
+          "repoId": "8e2d2caf-6ce4-46cf-92f1-5b9e5a25102e",
+          "providerIdentity": {
+            "provider": "github",
+            "owner": "owner",
+            "repo": "example-platform"
+          },
+          "accountLabel": null
+        },
+        "projectId": "8e2d2caf-6ce4-46cf-92f1-5b9e5a25102e",
+        "executionTargetType": "local",
+        "executionTargetId": "local",
+        "schedulerOwner": "local_host_service",
+        "workspaceMode": "existing",
+        "workspaceId": "8e2d2caf-6ce4-46cf-92f1-5b9e5a25102e::/home/user/Proyectos/SoftwareDeveloper/example-platform",
+        "baseBranch": null,
+        "reuseSession": false,
+        "timezone": "America/Lima",
+        "rrule": "*/10 * * * *",
+        "dtstart": 1796340629455,
+        "enabled": true,
+        "nextRunAt": 1798006800000,
+        "missedRunPolicy": "run_once_within_grace",
+        "missedRunGraceMinutes": 720,
+        "createdAt": 1796340629491,
+        "updatedAt": 1798006236925,
+        "lastRunAt": 1798006236925,
+        "extraAgentArgs": "--model claude-haiku-5-5 --effort low",
+        "launchSetup": {
+          "extraAgentArgs": "--model claude-haiku-5-5 --effort low"
+        }
+      },
+      {
+        "id": "e0ba2acf-498f-4910-b367-6159c5ae08a8",
+        "name": "Loomwork \u00b7 sync con GitHub",
+        "prompt": "(prompt)",
+        "precheck": {
+          "command": "node scripts/lw.mjs sync --json 2>/dev/null | node -e \"let s=\\\"\\\";process.stdin.on(\\\"data\\\",d=>s+=d).on(\\\"end\\\",()=>{try{const r=JSON.parse(s);process.exit(r.ok&&r.result.warnings.length===0?1:0)}catch{process.exit(0)}})\"",
+          "timeoutSeconds": 120
+        },
+        "agentId": "claude",
+        "runContext": {
+          "kind": "workspace-run",
+          "projectId": "github:owner/loomwork",
+          "hostId": "local",
+          "projectHostSetupId": "1e9246ab-f661-4ca4-af25-fc6de22a6c11",
+          "repoId": "1e9246ab-f661-4ca4-af25-fc6de22a6c11",
+          "path": "/work/demo"
+        },
+        "sourceContext": {
+          "kind": "task-source",
+          "provider": "github",
+          "projectId": "github:owner/loomwork",
+          "hostId": "local",
+          "projectHostSetupId": "1e9246ab-f661-4ca4-af25-fc6de22a6c11",
+          "repoId": "1e9246ab-f661-4ca4-af25-fc6de22a6c11",
+          "providerIdentity": {
+            "provider": "github",
+            "owner": "owner",
+            "repo": "loomwork"
+          },
+          "accountLabel": null
+        },
+        "projectId": "1e9246ab-f661-4ca4-af25-fc6de22a6c11",
+        "executionTargetType": "local",
+        "executionTargetId": "local",
+        "schedulerOwner": "local_host_service",
+        "workspaceMode": "existing",
+        "workspaceId": "1e9246ab-f661-4ca4-af25-fc6de22a6c11::/work/demo",
+        "baseBranch": null,
+        "reuseSession": false,
+        "timezone": "America/Lima",
+        "rrule": "*/10 * * * *",
+        "dtstart": 1796655689836,
+        "enabled": true,
+        "nextRunAt": 1798006800000,
+        "missedRunPolicy": "run_once_within_grace",
+        "missedRunGraceMinutes": 720,
+        "createdAt": 1796655689858,
+        "updatedAt": 1798006233532,
+        "lastRunAt": 1798006233532,
+        "extraAgentArgs": "--model claude-haiku-5-5 --effort low",
+        "launchSetup": {
+          "extraAgentArgs": "--model claude-haiku-5-5 --effort low"
+        }
+      }
+    ],
+    "items": [
+      {
+        "automationId": "d59d9f9f-8f13-4f0b-ac01-e09c67bf10f5",
+        "selector": {
+          "kind": "self"
+        },
+        "usageSummary": {
+          "knownRuns": 0,
+          "unavailableRuns": 101,
+          "inputTokens": 0,
+          "outputTokens": 0,
+          "cacheTokens": 0,
+          "reasoningOutputTokens": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": null,
+          "lastRunStatus": "skipped_precheck",
+          "lastRunAt": 1798006233231,
+          "lastRunListedAt": 1798006200000
+        }
+      },
+      {
+        "automationId": "e0ba2acf-498f-4910-b367-6159c5ae08a8",
+        "selector": {
+          "kind": "self"
+        },
+        "usageSummary": {
+          "knownRuns": 0,
+          "unavailableRuns": 101,
+          "inputTokens": 0,
+          "outputTokens": 0,
+          "cacheTokens": 0,
+          "reasoningOutputTokens": 0,
+          "totalTokens": 0,
+          "estimatedCostUsd": null,
+          "lastRunStatus": "skipped_precheck",
+          "lastRunAt": 1798006233248,
+          "lastRunListedAt": 1798006200000
+        }
+      }
+    ],
+    "orphanCount": 0
+  },
+  "_meta": {
+    "runtimeId": "b67d8173-f4de-42d5-86c3-f674f4f2d424"
+  }
+}
