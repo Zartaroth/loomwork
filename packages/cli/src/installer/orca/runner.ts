@@ -13,17 +13,24 @@ export function pickRunner(roster: RosterConfig, tools: readonly string[]): Runn
     runner !== undefined &&
     (PROVIDERS_CHEAPEST_FIRST as readonly string[]).includes(runner.tool)
   ) {
-    return runner.model === undefined
-      ? { tool: runner.tool }
-      : { tool: runner.tool, model: runner.model };
+    return {
+      tool: runner.tool,
+      ...(runner.model === undefined ? {} : { model: runner.model }),
+      ...(runner.effort === undefined ? {} : { effort: runner.effort }),
+    };
   }
   const tool = PROVIDERS_CHEAPEST_FIRST.find((provider) => tools.includes(provider));
   return tool === undefined ? null : { tool };
 }
 
-/** `--extra-agent-args=…` for the runner's model, or null when the tool has no model flag. */
+/** `--extra-agent-args=--model X --effort Y`, or null when the tool takes neither flag. */
 export function modelArgument(runner: Runner): string | null {
-  return runner.model !== undefined && MODEL_FLAG_TOOLS.has(runner.tool)
-    ? `--extra-agent-args=--model ${runner.model}`
-    : null;
+  if (!MODEL_FLAG_TOOLS.has(runner.tool)) {
+    return null;
+  }
+  const flags = [
+    ...(runner.model === undefined ? [] : [`--model ${runner.model}`]),
+    ...(runner.effort === undefined ? [] : [`--effort ${runner.effort}`]),
+  ];
+  return flags.length === 0 ? null : `--extra-agent-args=${flags.join(' ')}`;
 }

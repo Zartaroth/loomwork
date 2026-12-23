@@ -1,10 +1,12 @@
-import { describePlugin, setupPlugin } from '../orca/index.ts';
 import type { Step } from './state.ts';
 
 /** Where to get Orca. Kept in one place so the link is easy to correct. */
 export const ORCA_URL = 'https://github.com/stablyai/orca';
 
-/** Step 5: report Orca and, in Orca mode, package and install the plugin. */
+/**
+ * Step 5: report Orca and decide on the plugin. The plugin is installed after the write
+ * (`external-setup`), never before.
+ */
 export const orcaStep: Step = async (state, io) => {
   const orca = state.detection?.orca;
   if (orca?.found !== true) {
@@ -21,13 +23,6 @@ export const orcaStep: Step = async (state, io) => {
     io.out(`! Plugin not installed: ${reason}`);
     return { ...next, orcaSetup: { ...state.orcaSetup, plugin: { status: 'skipped', reason } } };
   }
-  const plugin = await setupPlugin({
-    env: state.detectEnv,
-    command: orca.command,
-    port: io.orca,
-  });
-  for (const line of describePlugin(plugin)) {
-    io.out(line);
-  }
-  return { ...next, orcaSetup: { ...state.orcaSetup, plugin } };
+  io.out('  The plugin is installed after the files are written.');
+  return { ...next, external: { ...state.external, plugin: true } };
 };

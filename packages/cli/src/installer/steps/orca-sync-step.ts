@@ -1,13 +1,7 @@
-import {
-  automationExists,
-  createAutomation,
-  describeAutomation,
-  pickRunner,
-  type AutomationOutcome,
-} from '../orca/index.ts';
+import { describeAutomation, pickRunner, type AutomationOutcome } from '../orca/index.ts';
 import type { Step } from './state.ts';
 
-/** Step 6b: the sync automation, once the roster is known (the runner comes from it). */
+/** Step 6b: decide on the sync automation once the roster is known. Nothing is created yet. */
 export const orcaSyncStep: Step = async (state, io) => {
   const orca = state.detection?.orca;
   if (
@@ -19,22 +13,18 @@ export const orcaSyncStep: Step = async (state, io) => {
   ) {
     return state;
   }
-  const command = orca.command;
-  const finish = (automation: AutomationOutcome) => {
+  const decided = (automation: AutomationOutcome) => {
     for (const line of describeAutomation(automation)) {
       io.out(line);
     }
     return { ...state, orcaSetup: { ...state.orcaSetup, automation } };
   };
   if (state.flags.automation === false) {
-    return finish({ status: 'disabled' });
-  }
-  if (await automationExists(state.detectEnv, command)) {
-    return finish({ status: 'exists' });
+    return decided({ status: 'disabled' });
   }
   const runner = pickRunner(state.roster, state.tools);
   if (runner === null) {
-    return finish({
+    return decided({
       status: 'skipped',
       reason: 'no selected tool can run an Orca automation (claude, codex or antigravity)',
     });
@@ -45,14 +35,7 @@ export const orcaSyncStep: Step = async (state, io) => {
     initial: true,
   });
   if (!confirmed) {
-    return finish({ status: 'declined' });
+    return decided({ status: 'declined' });
   }
-  return finish(
-    await createAutomation({
-      env: state.detectEnv,
-      command,
-      language: state.project.language,
-      runner,
-    }),
-  );
+  return { ...state, external: { ...state.external, automation: runner } };
 };

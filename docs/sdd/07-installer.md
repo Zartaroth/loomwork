@@ -49,7 +49,12 @@ flowchart TD
   I --> J[Summary + next step:<br/>open your orchestrator and run its start skill]
 ```
 
-**Orca and GitHub steps (details).**
+**Orca and GitHub steps (details).** The `orca`, `orca-sync` and `github` steps
+only detect and decide, and record the plan in the state. Nothing outside the
+repository changes (plugin install, automation, `gh auth refresh`,
+`sync --init`) until the write step has succeeded: the post-write
+`external-setup` step carries the plan out. If the write fails, the flow stops
+and says that nothing external was changed.
 
 - **Plugin** (`orca` step, Orca mode, Orca running). The installer packages the
   plugin like `loomwork orca package` into
@@ -68,9 +73,9 @@ flowchart TD
   agent, when the result is ok with no warnings; a prompt in the project
   language that asks the agent to run `loomwork sync --dry-run` and summarize
   the warnings in 3–5 lines without changing anything; and the roster's
-  `runner` tool and model, or else the cheapest selected tool Orca can launch
+  `runner` tool, model and effort, or else the cheapest selected tool Orca can launch
   (`claude`, `codex`, `antigravity`).
-- **GitHub** (`github` step, then `github-init` after the write). Without the
+- **GitHub** (`github` step decides, `external-setup` runs it). Without the
   `project` scope the installer offers `gh auth refresh -s project`
   interactively; with `--yes` it prints the command instead, because it opens a
   browser. With auth and scope it runs `sync --init` (Project, fields, labels,

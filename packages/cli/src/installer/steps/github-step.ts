@@ -1,10 +1,14 @@
-import { detectGithub } from '../detect/index.ts';
 import { SCOPE_COMMAND } from '../github/index.ts';
 import type { Step } from './state.ts';
 
 export { SCOPE_COMMAND as SCOPE_HINT } from '../github/index.ts';
 
-/** Step 7: gh auth and the `project` scope. The Project itself is created after the write. */
+const RETRY = 'Run `loomwork sync --init` to create the GitHub Project later.';
+
+/**
+ * Step 7: gh auth and the `project` scope, and what to do about them. The refresh (it opens a
+ * browser) and `sync --init` run after the write, in `external-setup`.
+ */
 export const githubStep: Step = async (state, io) => {
   if (state.flags.github === false) {
     io.out('- GitHub Projects skipped (--no-github)');
@@ -27,40 +31,44 @@ export const githubStep: Step = async (state, io) => {
       githubSetup: { status: 'unavailable', projectUrl: null },
     };
   }
+  let refresh = false;
   if (github.hasProjectScope) {
     io.out('✔ gh is authenticated with the project scope');
-    return { ...state, githubHint: null, githubSetup: { status: 'ready', projectUrl: null } };
+  } else {
+    const interactive = state.flags.yes !== true && io.github !== undefined;
+    refresh =
+      interactive &&
+      (await io.prompts.confirm({
+        id: 'github.refresh',
+        message: `The gh token lacks the "project" scope. Run \`${SCOPE_COMMAND}\` after writing (opens a browser)?`,
+        initial: true,
+      }));
+    if (!refresh) {
+      io.out(
+        `! The gh token lacks the "project" scope. Run \`${SCOPE_COMMAND}\` (it opens a browser).`,
+      );
+      return {
+        ...state,
+        githubHint: `Run \`${SCOPE_COMMAND}\` to allow GitHub Projects, then \`loomwork sync --init\`.`,
+        githubSetup: { status: 'needs-scope', projectUrl: null },
+      };
+    }
   }
-  const printed = {
-    ...state,
-    githubHint: `Run \`${SCOPE_COMMAND}\` to allow GitHub Projects, then \`loomwork sync --init\`.`,
-    githubSetup: { status: 'needs-scope' as const, projectUrl: null },
-  };
-  const interactive = state.flags.yes !== true && io.github !== undefined;
-  const offered =
-    interactive &&
+  const init =
+    io.github !== undefined &&
     (await io.prompts.confirm({
-      id: 'github.refresh',
-      message: `The gh token lacks the "project" scope. Run \`${SCOPE_COMMAND}\` now (opens a browser)?`,
+      id: 'github.init',
+      message:
+        'Create the GitHub Project (fields, labels, milestones and epic issues) after writing?',
       initial: true,
     }));
-  if (!offered || io.github === undefined) {
-    io.out(
-      `! The gh token lacks the "project" scope. Run \`${SCOPE_COMMAND}\` (it opens a browser).`,
-    );
-    return printed;
+  if (!init) {
+    io.out(`- GitHub Project will not be created. ${RETRY}`);
   }
-  await io.github.refreshScope();
-  const refreshed = await detectGithub(state.detectEnv);
-  if (!refreshed.hasProjectScope) {
-    io.out(`! The "project" scope is still missing. Run \`${SCOPE_COMMAND}\` and try again.`);
-    return { ...printed, detection: { ...state.detection, github: refreshed } };
-  }
-  io.out('✔ gh now has the project scope');
   return {
     ...state,
-    githubHint: null,
-    detection: { ...state.detection, github: refreshed },
-    githubSetup: { status: 'ready', projectUrl: null },
+    githubHint: init ? null : RETRY,
+    external: { ...state.external, githubRefresh: refresh, githubInit: init },
+    githubSetup: { status: refresh ? 'needs-scope' : 'ready', projectUrl: null },
   };
 };

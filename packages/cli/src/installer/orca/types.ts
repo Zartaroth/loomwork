@@ -39,4 +39,5 @@ export interface OrcaSetup {
 export interface Runner {
   readonly tool: string;
   readonly model?: string;
+  readonly effort?: string;
 }

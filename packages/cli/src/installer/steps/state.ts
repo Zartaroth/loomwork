@@ -2,7 +2,7 @@ import type { RosterConfig } from '@loomwork/core';
 import type { Detection, DetectEnv } from '../detect/index.ts';
 import type { CheckResult } from '../checks/index.ts';
 import type { GithubPort, GithubSetup } from '../github/index.ts';
-import type { OrcaPort, OrcaSetup } from '../orca/index.ts';
+import type { OrcaPort, OrcaSetup, Runner } from '../orca/index.ts';
 import type { PromptPort } from '../prompts/index.ts';
 import type { SummaryModel } from '../summary/index.ts';
 import type { ModeId, Survey, TicketsPort } from '../modes/index.ts';
@@ -18,7 +18,7 @@ export const STEP_IDS = [
   'orca-sync',
   'github',
   'write',
-  'github-init',
+  'external-setup',
   'summary',
 ] as const;
 export type StepId = (typeof STEP_IDS)[number];
@@ -76,12 +76,35 @@ export interface InstallerState {
   readonly orca: { readonly mode: 'orca' | 'manual' };
   readonly roster: RosterConfig;
   /** What the Orca step did: plugin and automation. */
+  readonly external: ExternalPlan;
   readonly orcaSetup: OrcaSetup;
   readonly githubHint: string | null;
   readonly githubSetup: GithubSetup | null;
   readonly written: WriteReport | null;
   readonly summary: SummaryModel | null;
 }
+
+/**
+ * What the Orca and GitHub steps decided before writing. Nothing outside the repository is
+ * touched until the write step has succeeded: the `external-setup` step carries this out.
+ */
+export interface ExternalPlan {
+  /** Package and install the Orca plugin. */
+  readonly plugin: boolean;
+  /** Create the sync automation with this runner (unless one already exists). */
+  readonly automation: Runner | null;
+  /** Run `gh auth refresh -s project`. */
+  readonly githubRefresh: boolean;
+  /** Run `sync --init` once the scope is there. */
+  readonly githubInit: boolean;
+}
+
+export const NO_EXTERNAL_PLAN: ExternalPlan = {
+  plugin: false,
+  automation: null,
+  githubRefresh: false,
+  githubInit: false,
+};
 
 export interface InstallerIo {
   readonly prompts: PromptPort;
