@@ -13,6 +13,7 @@ export interface BoardServeOptions {
   refresh?: string;
   viewersFile?: string;
   sessionHours?: string;
+  trustProxy?: boolean;
   open?: boolean;
   phase?: string;
 }
@@ -24,6 +25,7 @@ export const SERVE_ONLY_FLAGS = [
   ['refresh', '--refresh'],
   ['viewersFile', '--viewers-file'],
   ['sessionHours', '--session-hours'],
+  ['trustProxy', '--trust-proxy'],
 ] as const;
 
 function parsePositiveNumber(raw: string, flag: string, allowZero: boolean): number {
@@ -118,6 +120,7 @@ export async function runBoardServe(
         opts.sessionHours !== undefined
           ? parsePositiveNumber(opts.sessionHours, '--session-hours', false)
           : undefined,
+      trustProxy: opts.trustProxy === true,
       viewersText,
       secret,
       hookSecret: process.env.LOOMWORK_BOARD_HOOK_SECRET || undefined,

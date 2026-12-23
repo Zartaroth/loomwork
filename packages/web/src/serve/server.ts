@@ -6,6 +6,7 @@ import { extractHeaderToken, isValidToken } from '../server/security.ts';
 import { SseHub } from '../server/sse.ts';
 import { snapshotForViewer } from './filter.ts';
 import { baseHeaders, readLoginToken, redirect, sendHtml } from './http.ts';
+import { clientAddress, createLoginLimiter, type LoginRateLimit } from './rate-limit.ts';
 import { renderLoginPage } from './login-page.ts';
 import { buildServePage } from './page.ts';
 import { createReadApi } from './read-api.ts';
@@ -28,6 +29,10 @@ export interface ServeBoardOptions {
   /** Bearer token of `POST /hooks/refresh` (`LOOMWORK_BOARD_HOOK_SECRET`); no hook without it. */
   hookSecret?: string;
   sessionHours?: number;
+  /** Count logins by the last `X-Forwarded-For` entry; only behind a proxy that sets it. */
+  trustProxy?: boolean;
+  /** Failed logins allowed per address and window (default 10 per 10 minutes). */
+  loginRateLimit?: LoginRateLimit;
   now?: () => number;
   onError?: (error: unknown) => void;
 }
@@ -68,6 +73,7 @@ export async function startServeBoardServer(options: ServeBoardOptions): Promise
   const page = buildServePage();
   const headers = baseHeaders(page.csp);
   const viewersByName = new Map<string, Viewer>(viewers.map((viewer) => [viewer.name, viewer]));
+  const loginLimiter = createLoginLimiter(options.loginRateLimit, options.now);
   const onError = options.onError ?? (() => undefined);
 
   const source = await openBacklogSource({ source: options.source, cacheDir: options.cacheDir });
@@ -100,9 +106,16 @@ export async function startServeBoardServer(options: ServeBoardOptions): Promise
     sendJson(res, 401, { ok: false, errorCode: 'UNAUTHORIZED', errorMessage: 'Sign in required.' });
 
   async function handleLogin(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const client = clientAddress(req, options.trustProxy === true);
+    const retryAfter = loginLimiter.retryAfterSeconds(client);
+    if (retryAfter > 0) {
+      sendHtml(res, 429, renderLoginPage(true), headers, { 'Retry-After': String(retryAfter) });
+      return;
+    }
     const token = await readLoginToken(req);
     const viewer = token ? findViewerByToken(viewers, token) : null;
     if (!viewer) {
+      loginLimiter.recordFailure(client);
       sendHtml(res, 401, renderLoginPage(true), headers);
       return;
     }

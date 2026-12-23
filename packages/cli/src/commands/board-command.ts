@@ -71,6 +71,10 @@ export function registerBoardCommand(
         'With --serve: viewer lines `name:sha256hex[:filter]` (else LOOMWORK_BOARD_VIEWERS)',
       )
       .option('--session-hours <n>', 'With --serve: hours a sign-in lasts (default: 12)')
+      .option(
+        '--trust-proxy',
+        'With --serve: count logins by X-Forwarded-For (only behind a proxy that sets it)',
+      )
       .addHelpText(
         'after',
         `

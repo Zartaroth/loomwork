@@ -44,7 +44,7 @@ clone of the `loomwork` branch; it never commits or pushes, every write RPC meth
 ```bash
 loomwork board --serve --source https://github.com/<owner>/<repo>.git \
   [--host 0.0.0.0] [--port 8080] [--cache-dir <dir>] [--refresh 60] \
-  [--viewers-file <file>] [--session-hours 12]
+  [--viewers-file <file>] [--session-hours 12] [--trust-proxy]
 ```
 
 The server speaks plain HTTP and the session cookie is `Secure`: **always run it behind a TLS
@@ -108,6 +108,15 @@ docker run -p 8080:8080 \
 The image is `node:22-slim` with `git`, runs as a non-root user and has
 `ENTRYPOINT loomwork board --serve`, so the flags go after the image name.
 
+To check that the Dockerfile still builds (not part of `pnpm test`; it prints `skipped` when
+`docker` is missing):
+
+```bash
+pnpm --filter @loomwork/web run docker:check
+```
+
+It builds the image and runs `loomwork board --serve --help` in it.
+
 ### Reverse proxy (Caddy)
 
 ```caddyfile
@@ -126,8 +135,12 @@ With nginx, add `proxy_buffering off;` to the `location` that proxies to the boa
   `X-Content-Type-Options`, `Referrer-Policy` and `X-Frame-Options`.
 - Tokens are compared by their sha256 in constant time; the cookie is `HttpOnly; Secure;
 SameSite=Strict; Path=/` and expires server-side.
-- There is no rate limit on `/login`: tokens are 256 random bits, but add one at the proxy if
-  you use shorter ones.
+- `POST /login` is rate limited per client address, in memory: the 11th failed attempt within
+  10 minutes gets `429` with `Retry-After`, and the address stays blocked until the window
+  passes. Behind a proxy, pass `--trust-proxy` so the address is the last `X-Forwarded-For`
+  entry (the one your proxy appended); without it that header is ignored. Never pass it when
+  the board is reachable without the proxy, or clients could choose their own address.
+- The local `--web` board sends the same CSP and headers.
 
 ## Checks
 
