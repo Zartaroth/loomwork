@@ -61,8 +61,18 @@ the terminal column and WIP summary, and `--web` cannot be combined with
 - live updates through Server-Sent Events (`GET /api/events`, emitting
   `backlog.updated`) from a debounced file watcher on `.loomwork/`.
 
-**Roadmap:** a deployable, read-only mode with authentication for teams or
-clients ([08](08-delivery-plan.md#roadmap)).
+**Serve mode.** `loomwork board --serve --source <git-url|path>` runs the same
+server for deployment, **read-only** and behind named viewer tokens
+([ADR-0009](../decisions/0009-deployable-read-only-board.md)). It binds to
+`--host` (default `0.0.0.0`) and `--port` (default 8080), shows a clone of the
+`loomwork` branch refreshed every `--refresh` seconds (default 60) and on
+`POST /hooks/refresh`, and never commits or pushes. Every write RPC method
+answers `405` and the UI hides the controls that write. A viewer signs in at
+`/login` with a token listed in `LOOMWORK_BOARD_VIEWERS` (as `sha256`, with an
+optional `epics=` or `areas=` filter) and gets a signed session cookie
+(`LOOMWORK_BOARD_SECRET`). It cannot be combined with `--web` or `--json`, and it
+must run behind a TLS proxy. The deploy recipe is in the
+[`@loomwork/web` README](../../packages/web/README.md#deploy).
 
 ## 5.4 Shared UI (`@loomwork/board-ui`)
 

@@ -62,9 +62,13 @@ export function renderBoardHtml(state: PanelAppState): string {
           <span>${escapeHtmlText(t.board.proposals)}</span>
           <span class="count-pill${proposalsCount > 0 ? ' is-accent' : ''}">${proposalsCount}</span>
         </button>
-        <button type="button" id="btn-new-ticket" class="btn btn-primary btn-sm" ${snapshot?.status !== 'ready' ? 'disabled' : ''}>
+        ${
+          state.readOnly
+            ? ''
+            : `<button type="button" id="btn-new-ticket" class="btn btn-primary btn-sm" ${snapshot?.status !== 'ready' ? 'disabled' : ''}>
           ${escapeHtmlText(t.board.newTicket)}
-        </button>
+        </button>`
+        }
         ${openBoardBtn}
         <button type="button" id="btn-refresh" class="btn btn-ghost btn-icon" title="${escapeHtmlText(t.board.refreshTitle)}" aria-label="${escapeHtmlText(t.board.refreshAria)}">
           ↻

@@ -9,16 +9,22 @@ function isSafeExternalUrl(rawUrl: string): boolean {
   }
 }
 
+export interface WebBoardHostOptions {
+  /** Hides every control that writes (the deployed board). */
+  readOnly?: boolean;
+}
+
 /**
- * Creates a `BoardHost` communicating with the localhost web server over HTTP POST and SSE.
+ * Creates a `BoardHost` communicating with the web server over HTTP POST and SSE. With an empty
+ * `token` it relies on the session cookie (the deployed board) and goes to `/login` on a 401.
  */
-export function createWebBoardHost(token: string): BoardHost {
+export function createWebBoardHost(token: string, options: WebBoardHostOptions = {}): BoardHost {
   let eventSource: EventSource | null = null;
   let subscriberCount = 0;
 
   function acquireEventSource(): EventSource {
     if (!eventSource) {
-      const url = `/api/events?token=${encodeURIComponent(token)}`;
+      const url = token ? `/api/events?token=${encodeURIComponent(token)}` : '/api/events';
       eventSource = new EventSource(url);
     }
     return eventSource;
@@ -33,16 +39,20 @@ export function createWebBoardHost(token: string): BoardHost {
 
   return {
     mode: 'sidebar',
+    readOnly: options.readOnly === true,
     transport: {
       request: async <T = unknown>(method: string, payload?: unknown): Promise<T> => {
         const res = await fetch(`/api/${encodeURIComponent(method)}`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
           body: JSON.stringify(payload ?? {}),
         });
+        if (res.status === 401 && !token) {
+          window.location.assign('/login');
+        }
         const text = await res.text();
         let parsed: unknown = null;
         if (text.length > 0) {

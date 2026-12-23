@@ -54,7 +54,7 @@ class BadRequestError extends Error {
   }
 }
 
-async function readJsonObjectBody(req: IncomingMessage): Promise<Record<string, unknown>> {
+export async function readJsonObjectBody(req: IncomingMessage): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = [];
   let totalBytes = 0;
 

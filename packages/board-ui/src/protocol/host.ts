@@ -26,6 +26,8 @@ export interface BoardHost {
   mode: BoardMode;
   transport: BoardTransport;
   actions: BoardHostActions;
+  /** Hides every control that writes (drag and drop, buttons, forms). The local board leaves it off. */
+  readOnly?: boolean;
   onReady?: () => void;
 }
 
