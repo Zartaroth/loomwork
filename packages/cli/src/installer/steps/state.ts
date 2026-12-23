@@ -35,7 +35,11 @@ export interface InstallerState {
   /** Steps that ran, in order. */
   readonly completed: readonly StepId[];
   /** Set by a step that cannot go on; the flow ends before writing. */
-  readonly stopped?: { readonly reason: string };
+  readonly stopped?: {
+    readonly reason: string;
+    /** The step already printed the reason: the flow does not print it again. */
+    readonly reported?: boolean;
+  };
   readonly checks: readonly CheckResult[];
   readonly detection: Detection | null;
   readonly mode: 'new';

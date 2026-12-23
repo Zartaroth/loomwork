@@ -8,13 +8,15 @@ export const checksStep: Step = async (state, io) => {
   const checks = await runChecks(state.detectEnv, { nodeRange: state.nodeRange });
   for (const check of checks) {
     io.out(`${check.ok ? '✔' : check.required ? '✖' : '!'} ${check.message}`);
+  }
+  for (const check of checks) {
     if (!check.ok && check.hint !== undefined) {
       io.out(`  ${check.hint}`);
     }
   }
   const failed = checks.find((check) => check.required && !check.ok);
   if (failed !== undefined) {
-    return { ...state, checks, stopped: { reason: failed.message } };
+    return { ...state, checks, stopped: { reason: failed.message, reported: true } };
   }
   const detection = await detectAll(state.detectEnv);
   if (detection.existing.legacyBacklog && !detection.existing.loomwork) {

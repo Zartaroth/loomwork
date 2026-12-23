@@ -63,7 +63,9 @@ export async function runInstaller(options: InstallerOptions): Promise<Installer
     state = await STEPS[id](state, options.io);
     state = { ...state, completed: [...state.completed, id] };
     if (state.stopped !== undefined) {
-      options.io.out(`✖ ${state.stopped.reason}`);
+      if (state.stopped.reported !== true) {
+        options.io.out(`✖ ${state.stopped.reason}`);
+      }
       break;
     }
   }
