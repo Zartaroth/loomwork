@@ -10,6 +10,8 @@ export interface UpgradeServices {
   readonly getService: () => BacklogService;
   readonly callerCwd: string;
   readonly detectEnv: DetectEnv;
+  /** Also delete `origin/backlog` after pushing `loomwork` (migration 0001). */
+  readonly deleteLegacyRemote?: boolean;
 }
 
 export interface PlannedUpgrade {
@@ -19,9 +21,12 @@ export interface PlannedUpgrade {
 
 /** Reads everything and writes nothing. */
 export async function planUpgrade(services: UpgradeServices): Promise<PlannedUpgrade> {
-  const migrations = (await services.getService().migrate({ dryRun: true })).results.filter(
-    (result) => result.applied || result.plan.length > 0,
-  );
+  const migrations = (
+    await services.getService().migrate({
+      dryRun: true,
+      deleteLegacyRemote: services.deleteLegacyRemote,
+    })
+  ).results.filter((result) => result.applied || result.plan.length > 0);
   let agents: Awaited<ReturnType<typeof planAgents>> | null = null;
   let agentsNote: string | null = null;
   try {
@@ -55,7 +60,10 @@ export async function applyUpgrade(
 ): Promise<string[]> {
   const lines: string[] = [];
   if (planned.plan.migrations.length > 0) {
-    const summary = await services.getService().migrate({ dryRun: false });
+    const summary = await services.getService().migrate({
+      dryRun: false,
+      deleteLegacyRemote: services.deleteLegacyRemote,
+    });
     const done = summary.results.filter((result) => result.applied);
     lines.push(`✔ ${done.length} backlog migration(s) applied`);
   }

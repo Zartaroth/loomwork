@@ -10,6 +10,7 @@ import { applyUpgrade, planUpgrade, type UpgradeServices } from './run.ts';
 interface UpgradeFlags {
   yes?: boolean;
   dryRun?: boolean;
+  deleteLegacyRemote?: boolean;
 }
 
 export interface UpgradeCommandOptions {
@@ -36,12 +37,21 @@ export function registerUpgradeCommand(
         'Run pending backlog migrations, regenerate the agent files and, in Orca mode, reinstall the plugin when its version changed',
       )
       .option('--yes', 'Apply without asking for confirmation')
-      .option('--dry-run', 'Print the plan and write nothing'),
+      .option('--dry-run', 'Print the plan and write nothing')
+      .option(
+        '--delete-legacy-remote',
+        'After pushing "loomwork", also delete origin/backlog (kept by default)',
+      ),
   ).action(async (flags: UpgradeFlags, cmd: Command) => {
     const json = isJsonMode(cmd);
+    if (flags.dryRun !== true) {
+      // Before anything is read or written: only the Owner or the Orchestrator may apply.
+      await getService().assertCanMigrate();
+    }
     const services: UpgradeServices = {
       getService,
       callerCwd,
+      deleteLegacyRemote: flags.deleteLegacyRemote === true,
       detectEnv: createRealDetectEnv(resolveRepoRoot(callerCwd), options.env),
     };
     const planned = await planUpgrade(services);

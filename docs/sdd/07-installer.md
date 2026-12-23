@@ -168,7 +168,7 @@ the summary says why.
 
 Running `init` again detects what exists and offers only the missing steps.
 
-`loomwork upgrade [--yes] [--dry-run] [--json]` brings an installed project up
+`loomwork upgrade [--yes] [--dry-run] [--delete-legacy-remote] [--json]` brings an installed project up
 to the current Loomwork:
 
 1. runs the pending backlog migrations (`migrate`);
@@ -182,3 +182,11 @@ confirmation unless `--yes` (without a terminal and without `--yes` it prints
 the plan and exits 1). `--dry-run` prints the plan and writes nothing. It is
 idempotent: a second run prints "Nothing to do". Files that exist without the
 generated header are listed and left alone.
+
+Applying (anything but `--dry-run`) is Owner/Orchestrator only: a worker gets
+`PERMISSION_DENIED` before anything is read or written. Before the first change
+it checks that git has an identity, that the backlog worktree is clean and that
+no backlog lock is held; a failed check changes nothing and names the fix.
+Migration 0001 is atomic (a failure restores the `backlog` branch, the
+`.backlog/` worktree and the index) and keeps `origin/backlog` as an archive;
+`--delete-legacy-remote` deletes it after a successful push.

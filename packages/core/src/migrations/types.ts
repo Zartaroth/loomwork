@@ -5,6 +5,8 @@ export interface MigrationContext {
   env: NodeJS.ProcessEnv;
   dryRun: boolean;
   disablePush: boolean;
+  /** Also delete `origin/backlog` after pushing `loomwork` (0001). Off by default. */
+  deleteLegacyRemote?: boolean;
   language?: string;
   lockOptions?: LockOptions;
 }
@@ -30,6 +32,8 @@ export interface BacklogMigration {
 export interface MigrateOptions {
   dryRun?: boolean;
   language?: string;
+  /** Delete the legacy `origin/backlog` branch after a successful push (0001). */
+  deleteLegacyRemote?: boolean;
 }
 
 export interface MigrateSummary {
