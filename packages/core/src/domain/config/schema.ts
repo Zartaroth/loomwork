@@ -62,6 +62,10 @@ export const WipConfigSchema = z.strictObject({
   maxActivePerActor: z.number().int().positive().optional(),
 });
 
+export const AgentsConfigSchema = z.strictObject({
+  tools: z.array(z.string().min(1)).optional(),
+});
+
 export const BacklogConfigSchema = z
   .strictObject({
     schemaVersion: z.literal(4),
@@ -76,6 +80,7 @@ export const BacklogConfigSchema = z
     wip: WipConfigSchema.optional(),
     dor: DorConfigSchema.optional(),
     tdd: TddConfigSchema.optional(),
+    agents: AgentsConfigSchema.optional(),
   })
   .superRefine((config, ctx) => {
     const declaredAreas = new Set(config.fields.areas);

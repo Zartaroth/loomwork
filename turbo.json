@@ -8,6 +8,7 @@
         "dist/**",
         "src/page/page-html.generated.ts",
         "src/templates.generated.ts",
+        "src/embedded/skills.generated.ts",
         "vendor/backlog-core.mjs",
         "worker/worker.mjs",
         "panel/app.js",

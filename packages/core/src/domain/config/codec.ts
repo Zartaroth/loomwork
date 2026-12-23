@@ -167,6 +167,11 @@ export function serializeBacklogConfig(
     base.tdd = config.schemaVersion === 4 ? cloneTddConfigInput(config.tdd) : { ...config.tdd };
   }
 
+  if (config.schemaVersion === 4 && config.agents !== undefined) {
+    const { tools } = config.agents;
+    (base as BacklogConfig).agents = tools === undefined ? {} : { tools: [...tools] };
+  }
+
   return stringifyYaml(base, { lineWidth: 0, sortMapEntries: false });
 }
 

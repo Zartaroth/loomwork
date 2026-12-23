@@ -153,7 +153,7 @@ describe('AC4: loomwork agents sync and check', () => {
 describe('AC3: tool selection in the CLI', () => {
   it('AC3: roster tools are the default, agents.tools overrides, --tools overrides both', async () => {
     const repo = await makeTempRepo();
-    await run(['config', 'set', 'roster.orchestrator.tool', 'claude'], repo);
+    await run(['config', 'set', 'roster.orchestrator.tool', '"claude"'], repo);
     const fromRoster = JSON.parse(
       (await exec(['agents', 'sync', '--dry-run', '--json'], repo)).out,
     ) as {

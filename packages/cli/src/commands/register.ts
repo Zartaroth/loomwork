@@ -2,6 +2,7 @@ import type { Command } from 'commander';
 import type { BacklogService } from '@loomwork/core';
 import type { GitHubPort } from '@loomwork/github';
 import { triggerBackgroundSync } from '../lib/index.ts';
+import { registerAgentsCommand } from './agents/index.ts';
 import { registerAsCommand, type RunAsInnerFn } from './as-command.ts';
 import { registerBoardCommand } from './board-command.ts';
 import { registerBriefCommand } from './brief-command.ts';
@@ -9,7 +10,6 @@ import { registerConfigCommands } from './config-commands.ts';
 import { registerEpicCommands } from './epic-commands.ts';
 import { registerMutationImportCommand } from './mutation-import-command.ts';
 import { registerOrcaCommands } from './orca/index.ts';
-import { registerPlaceholderCommands } from './placeholder-commands.ts';
 import { registerQueryCommands } from './query-commands.ts';
 import { registerTddCommands } from './tdd-commands.ts';
 import { registerTicketMutationCommands } from './ticket-mutation-commands.ts';
@@ -44,7 +44,7 @@ export function registerCommands(
   registerMutationImportCommand(program, getService, onAfterWrite);
   registerEpicCommands(program, getService, callerCwd, onAfterWrite);
   registerOrcaCommands(program, callerCwd);
-  registerPlaceholderCommands(program);
+  registerAgentsCommand(program, getService, callerCwd);
   if (options.runAsInner) {
     registerAsCommand(program, env, options.runAsInner);
   }

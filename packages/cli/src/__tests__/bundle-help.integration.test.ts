@@ -10,7 +10,7 @@ const execFileAsync = promisify(execFile);
 const CLI_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const BIN_PATH = path.join(CLI_ROOT, 'dist/loomwork.mjs');
 
-describe('AC1: loomwork binary bundle, version, grouped help, bundle:check, placeholders', () => {
+describe('AC1: loomwork binary bundle, version, grouped help, bundle:check, agents', () => {
   it('AC1: built dist/loomwork.mjs runs under plain node, prints version and grouped help, and passes bundle:check', async () => {
     expect(existsSync(BIN_PATH)).toBe(true);
     const content = await fs.readFile(BIN_PATH, 'utf8');
@@ -47,11 +47,12 @@ describe('AC1: loomwork binary bundle, version, grouped help, bundle:check, plac
     expect(bundleCheckRes.stderr.trim()).toBe('$ node scripts/check-bundle.mjs');
   });
 
-  it('AC1b: placeholder command agents prints not available yet and orca exposes package', async () => {
-    const agentsRes = await execFileAsync(process.execPath, [BIN_PATH, 'agents'], {
+  it('AC1b: agents exposes sync and check and orca exposes package', async () => {
+    const agentsRes = await execFileAsync(process.execPath, [BIN_PATH, 'agents', '--help'], {
       encoding: 'utf8',
     });
-    expect(agentsRes.stdout).toContain('not available yet (LW-0016)');
+    expect(agentsRes.stdout).toContain('sync');
+    expect(agentsRes.stdout).toContain('check');
 
     const orcaRes = await execFileAsync(process.execPath, [BIN_PATH, 'orca', '--help'], {
       encoding: 'utf8',

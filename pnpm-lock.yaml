@@ -214,6 +214,10 @@ importers:
         version: 5.1.2(@types/node@26.6.11)(jsdom@31.0.1)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/agents:
+    dependencies:
+      '@loomwork/templates':
+        specifier: workspace:*
+        version: link:../templates
     devDependencies:
       '@loomwork/config':
         specifier: workspace:*
@@ -273,6 +277,9 @@ importers:
 
   packages/cli:
     devDependencies:
+      '@loomwork/agents':
+        specifier: workspace:*
+        version: link:../agents
       '@loomwork/config':
         specifier: workspace:*
         version: link:../config
@@ -282,6 +289,9 @@ importers:
       '@loomwork/github':
         specifier: workspace:*
         version: link:../github
+      '@loomwork/templates':
+        specifier: workspace:*
+        version: link:../templates
       '@loomwork/web':
         specifier: workspace:*
         version: link:../web
