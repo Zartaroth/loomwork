@@ -46,11 +46,11 @@ Each one has an ADR in [decisions/](../decisions/README.md).
 
 ## Open questions
 
-| #   | Question                                           | Status                           |
-| --- | -------------------------------------------------- | -------------------------------- |
-| 1   | Deployable read-only web board with authentication | Decided in ADR-0009; in progress |
-| 2   | Publishing on npm and making the repo public       | When the Owner decides           |
-| 3   | Support for more AI tools (Windsurf, Aider, Zed…)  | After v0.1, driven by demand     |
+| #   | Question                                           | Status                    |
+| --- | -------------------------------------------------- | ------------------------- |
+| 1   | Deployable read-only web board with authentication | Done in v0.2.0 (ADR-0009) |
+| 2   | Publishing on npm and making the repo public       | Done 2026-12-23, v0.2.2   |
+| 3   | Support for more AI tools (Windsurf, Aider, Zed…)  | Done in v0.2.0 (06 §6.1)  |
 
 ## Conventions
 

@@ -83,14 +83,18 @@ describe('LW-0044 AC2: only `loomwork` is publishable', () => {
 });
 
 describe('LW-0044 AC3: release guide', () => {
-  it('docs/release.md has the Owner steps', () => {
+  it('docs/release.md has the steps to build, publish and check a version (LW-0054)', () => {
     const guide = readFileSync(path.join(ROOT_DIR, 'docs/release.md'), 'utf8');
-    expect(guide).toContain('npm login');
-    expect(guide).toContain('pnpm changeset publish');
-    expect(guide).toContain(
-      'gh repo edit --visibility public --accept-visibility-change-consequences',
-    );
-    expect(guide).toContain('npx loomwork');
+    const steps = [
+      'pnpm build',
+      'npm login',
+      'npm publish --access public',
+      'npm view loomwork version --prefer-online',
+      'npx loomwork@latest --version',
+    ];
+    const positions = steps.map((step) => guide.indexOf(step));
+    expect(positions).not.toContain(-1);
+    expect(positions).toEqual([...positions].sort((x, y) => x - y));
   });
 
   it('the README Contributing section links to it', () => {
