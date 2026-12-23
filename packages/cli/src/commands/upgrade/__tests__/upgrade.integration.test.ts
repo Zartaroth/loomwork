@@ -1,5 +1,4 @@
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, symlinkSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -7,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { afterEach, describe, expect, it } from 'vitest';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
+import { isolatedCliEnv } from '../../../__tests__/support/isolated-env.ts';
 
 const execFileAsync = promisify(execFile);
 const CLI_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
@@ -17,47 +17,12 @@ afterEach(async () => {
   await Promise.all(tempDirs.splice(0).map((dir) => fs.rm(dir, { recursive: true, force: true })));
 });
 
-/** A PATH with only `node` and `git`: no test may reach the Owner's Orca CLI. */
-function minimalPath(): string {
-  const bin = path.join(os.tmpdir(), `lw-upgrade-bin-${process.pid}`);
-  mkdirSync(bin, { recursive: true });
-  for (const name of ['git', 'node']) {
-    const found = (process.env.PATH ?? '')
-      .split(path.delimiter)
-      .map((dir) => path.join(dir, name))
-      .find((candidate) => existsSync(candidate));
-    if (found !== undefined && !existsSync(path.join(bin, name))) {
-      symlinkSync(found, path.join(bin, name));
-    }
-  }
-  return bin;
-}
-
 function cleanEnv(cwd: string): NodeJS.ProcessEnv {
-  // An empty home hides the Orca CLI shim: no test may reach the Owner's Orca.
-  const home = path.join(cwd, '..', 'home');
-  const env: NodeJS.ProcessEnv = {
-    ...process.env,
-    INIT_CWD: cwd,
-    LOOMWORK_DISABLE_SYNC: '1',
-    BACKLOG_DISABLE_PUSH: '1',
-    // Never reach a real Orca from a test.
-    ORCA_CLI_COMMAND: '',
-    PATH: minimalPath(),
-    HOME: home,
-    USERPROFILE: home,
-  };
-  for (const key of ['ORCA_AGENT_SESSION_ID', 'ORCA_TERMINAL_HANDLE', 'VITEST']) {
-    delete env[key];
-  }
-  for (const key of ['LOOMWORK_ROLE', 'LOOMWORK_TIER']) {
-    delete env[key];
-  }
-  return env;
+  return isolatedCliEnv({ extra: { INIT_CWD: cwd } });
 }
 
 async function git(cwd: string, args: string[]): Promise<void> {
-  await execFileAsync('git', args, { cwd, env: { ...process.env } });
+  await execFileAsync('git', args, { cwd, env: isolatedCliEnv() });
 }
 
 async function run(args: string[], cwd: string): Promise<{ code: number; out: string }> {

@@ -8,6 +8,7 @@ import { BacklogService, withSyncLockOrCoalesce, type ActorContext } from '@loom
 import { FakeGitHubPort } from '../../../../github/src/test-support/fake-github-port.ts';
 import { FIVOLD_INIT_OPTIONS } from '../../../../core/src/test-support/fivold.ts';
 import { runCli } from '../../main.ts';
+import { isolatedCliEnv } from '../../__tests__/support/isolated-env.ts';
 
 const execFileAsync = promisify(execFile);
 const tempRoots: string[] = [];
@@ -80,7 +81,7 @@ describe('CLI sync --init lock (LW-0036)', () => {
       await runCli(['node', 'loomwork', 'sync', '--init'], {
         serviceFactory: () => service,
         githubFactory: () => fake,
-        env: { ...process.env, LOOMWORK_SYNC_INIT_LOCK_TIMEOUT_MS: '100' },
+        env: isolatedCliEnv({ extra: { LOOMWORK_SYNC_INIT_LOCK_TIMEOUT_MS: '100' } }),
       });
     } finally {
       process.stderr.write = originalWrite;

@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { afterEach, describe, expect, it } from 'vitest';
+import { isolatedCliEnv } from '../../__tests__/support/isolated-env.ts';
 
 const execFileAsync = promisify(execFile);
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../..');
@@ -33,23 +34,7 @@ function makeRepo(): string {
 }
 
 function runLw(args: string[], cwd: string) {
-  const home = mkdtempSync(path.join(os.tmpdir(), 'lw-home-'));
-  temps.push(home);
-  const env: NodeJS.ProcessEnv = {
-    ...process.env,
-    HOME: home,
-    INIT_CWD: cwd,
-    LOOMWORK_DISABLE_SYNC: '1',
-    BACKLOG_DISABLE_PUSH: '1',
-  };
-  for (const key of [
-    'ORCA_CLI_COMMAND',
-    'ORCA_AGENT_SESSION_ID',
-    'ORCA_TERMINAL_HANDLE',
-    'VITEST',
-  ]) {
-    delete env[key];
-  }
+  const env = isolatedCliEnv({ orca: 'fake', extra: { INIT_CWD: cwd } });
   return execFileAsync(process.execPath, [LW_SCRIPT, ...args], { cwd, env, encoding: 'utf8' });
 }
 

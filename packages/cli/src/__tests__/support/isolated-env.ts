@@ -1,3 +1,4 @@
+import { afterAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import {
@@ -39,4 +40,23 @@ export function createCliEnv(options: CliEnvOptions): CliEnv {
       }
     },
   };
+}
+
+const tracked: CliEnv[] = [];
+let hookRegistered = false;
+
+/**
+ * Env for one CLI spawn, removed after the test file finishes. Call it from the helper a test
+ * file already has (`cleanEnv`, `runLw`…); each call gets its own HOME and bin folder.
+ */
+export function isolatedCliEnv(options: Partial<CliEnvOptions> = {}): Record<string, string> {
+  if (!hookRegistered) {
+    hookRegistered = true;
+    afterAll(() => {
+      for (const item of tracked.splice(0)) item.cleanup();
+    });
+  }
+  const item = createCliEnv({ orca: 'absent', ...options });
+  tracked.push(item);
+  return item.env;
 }

@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { afterEach, describe, expect, it } from 'vitest';
+import { isolatedCliEnv } from './support/isolated-env.ts';
 
 const execFileAsync = promisify(execFile);
 const LW_SCRIPT = path.resolve(
@@ -33,10 +34,11 @@ afterEach(async () => {
   await Promise.all(tempDirs.splice(0).map((d) => fs.rm(d, { recursive: true, force: true })));
 });
 
-function lw(args: string[], env: NodeJS.ProcessEnv, cwd: string) {
-  const clean: NodeJS.ProcessEnv = { ...process.env, ...env };
-  for (const key of ['ORCA_AGENT_SESSION_ID', 'ORCA_TERMINAL_HANDLE', 'VITEST']) delete clean[key];
-  return execFileAsync(process.execPath, [LW_SCRIPT, ...args], { cwd, env: clean });
+function lw(args: string[], extra: Record<string, string>, cwd: string) {
+  return execFileAsync(process.execPath, [LW_SCRIPT, ...args], {
+    cwd,
+    env: isolatedCliEnv({ extra }),
+  });
 }
 
 describe('`pnpm lw` acts on the repository it is called from', () => {
@@ -44,7 +46,7 @@ describe('`pnpm lw` acts on the repository it is called from', () => {
     const repo = await makeRepo();
     const elsewhere = await fs.mkdtemp(path.join(os.tmpdir(), 'lw-elsewhere-'));
     tempDirs.push(elsewhere);
-    const env = { INIT_CWD: repo, LOOMWORK_DISABLE_SYNC: '1', BACKLOG_DISABLE_PUSH: '1' };
+    const env = { INIT_CWD: repo };
 
     await lw(['init', '--prefix', 'LW', '--areas', 'core,github'], env, elsewhere);
     expect(existsSync(path.join(repo, '.loomwork', 'loomwork.yaml'))).toBe(true);
@@ -61,12 +63,7 @@ describe('`pnpm lw` acts on the repository it is called from', () => {
 
   it('without INIT_CWD uses process.cwd()', async () => {
     const repo = await makeRepo();
-    const env = { INIT_CWD: undefined, LOOMWORK_DISABLE_SYNC: '1', BACKLOG_DISABLE_PUSH: '1' };
-    const clean = { ...process.env, ...env } as NodeJS.ProcessEnv;
-    delete clean.INIT_CWD;
-    for (const key of ['ORCA_AGENT_SESSION_ID', 'ORCA_TERMINAL_HANDLE', 'VITEST'])
-      delete clean[key];
-    await execFileAsync(process.execPath, [LW_SCRIPT, 'init'], { cwd: repo, env: clean });
+    await lw(['init'], {}, repo);
     expect(existsSync(path.join(repo, '.loomwork', 'loomwork.yaml'))).toBe(true);
   });
 });
