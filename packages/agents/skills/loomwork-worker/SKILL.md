@@ -56,6 +56,11 @@ do; this skill tells you what to do so you are never refused.
   branch. A command that writes history can make the base-branch CLI reject the
   whole backlog until your PR merges. Try it in a temporary repo (a
   `git init` folder with `loomwork init`), never in the real one.
+- Never run `loomwork upgrade`, `migrate` or any command that rewrites the
+  backlog: they are Owner/Orchestrator only and a worker gets
+  `PERMISSION_DENIED`. A rehearsal runs from a script file (never an unquoted
+  heredoc, where the shell expands it) that builds a temporary repo and refuses
+  to run when the current directory is the real checkout. Lesson 18.
 - Never copy production code into a test. Import it or build fixtures.
 - Never push to `main` or `develop`, and never push to a branch whose PR is
   already merged: open a new PR.

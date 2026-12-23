@@ -1,17 +1,19 @@
-import type {
-  ActorContext,
-  AllowedTransitionOption,
-  BacklogConfig,
-  DorReport,
-  Epic,
-  EpicGithubRef,
-  EpicId,
-  TestRunResult,
-  Ticket,
-  TicketFrontmatter,
-  TicketId,
-  TicketPhase,
-  TicketStatus,
+import {
+  BacklogError,
+  canActorPerformAction,
+  type ActorContext,
+  type AllowedTransitionOption,
+  type BacklogConfig,
+  type DorReport,
+  type Epic,
+  type EpicGithubRef,
+  type EpicId,
+  type TestRunResult,
+  type Ticket,
+  type TicketFrontmatter,
+  type TicketId,
+  type TicketPhase,
+  type TicketStatus,
 } from '../../domain/index.ts';
 import {
   readAllEpics,
@@ -75,7 +77,21 @@ export class BacklogService {
     });
   }
 
-  migrate(options: MigrateOptions = {}): Promise<MigrateSummary> {
+  /**
+   * Migrations rewrite the whole backlog: only the Owner or the Orchestrator may apply them.
+   * Call it before reading or writing anything.
+   */
+  async assertCanMigrate(): Promise<void> {
+    const perm = canActorPerformAction('migrate', await this.whoami());
+    if (!perm.allowed) {
+      throw new BacklogError('PERMISSION_DENIED', perm.reason);
+    }
+  }
+
+  async migrate(options: MigrateOptions = {}): Promise<MigrateSummary> {
+    if (!options.dryRun) {
+      await this.assertCanMigrate();
+    }
     return runMigrations({
       cwd: this.rt.cwd,
       mainWorktreeDir: this.rt.options.mainWorktreeDir,

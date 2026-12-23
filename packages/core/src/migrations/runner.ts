@@ -5,6 +5,7 @@ import { migration0002EnglishStates } from './0002-english-states.ts';
 import { migration0003TicketSections } from './0003-ticket-sections.ts';
 import { migration0004GenericRoles } from './0004-generic-roles.ts';
 import { migration0005EnglishGithubFields } from './0005-english-github-fields.ts';
+import { runMigrationPreflight } from './preflight.ts';
 import type { BacklogMigration, MigrateOptions, MigrateSummary, MigrationResult } from './types.ts';
 
 export const REGISTERED_MIGRATIONS: readonly BacklogMigration[] = [
@@ -30,16 +31,29 @@ export async function runMigrations(options: {
   const dryRun = Boolean(options.migrate?.dryRun);
   const migrations = options.migrations ?? REGISTERED_MIGRATIONS;
 
+  const baseContext = {
+    mainWorktreeDir,
+    env,
+    disablePush: Boolean(options.disablePush),
+    deleteLegacyRemote: Boolean(options.migrate?.deleteLegacyRemote),
+    language: options.migrate?.language,
+    lockOptions: options.lockOptions,
+  };
+
+  if (!dryRun) {
+    // Plan first (writes nothing); the pre-flight only matters when something would change.
+    const planned: MigrationResult[] = [];
+    for (const migration of migrations) {
+      planned.push(await migration.run({ ...baseContext, dryRun: true }));
+    }
+    if (planned.some((result) => result.applied || result.plan.length > 0)) {
+      await runMigrationPreflight({ mainWorktreeDir, env });
+    }
+  }
+
   const results: MigrationResult[] = [];
   for (const migration of migrations) {
-    const result = await migration.run({
-      mainWorktreeDir,
-      env,
-      dryRun,
-      disablePush: Boolean(options.disablePush),
-      language: options.migrate?.language,
-      lockOptions: options.lockOptions,
-    });
+    const result = await migration.run({ ...baseContext, dryRun });
     results.push(result);
   }
 

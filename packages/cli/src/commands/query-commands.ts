@@ -44,18 +44,28 @@ export function registerQueryCommands(
       .command('migrate')
       .description('Migrate the backlog storage and schema idempotently')
       .option('--dry-run', 'Show the plan and the diff without writing changes')
-      .option('--language <language>', 'Project BCP 47 language when migrating (default en)'),
-  ).action(async (opts: { dryRun?: boolean; language?: string }, cmd: Command) => {
-    const res = await getService().migrate({
-      dryRun: Boolean(opts.dryRun),
-      language: opts.language,
-    });
-    if (isJsonMode(cmd)) {
-      printJson({ ok: true, result: res });
-      return;
-    }
-    writeStdout(formatMigrateSummary(res));
-  });
+      .option('--language <language>', 'Project BCP 47 language when migrating (default en)')
+      .option(
+        '--delete-legacy-remote',
+        'After pushing "loomwork", also delete origin/backlog (kept by default)',
+      ),
+  ).action(
+    async (
+      opts: { dryRun?: boolean; language?: string; deleteLegacyRemote?: boolean },
+      cmd: Command,
+    ) => {
+      const res = await getService().migrate({
+        dryRun: Boolean(opts.dryRun),
+        language: opts.language,
+        deleteLegacyRemote: Boolean(opts.deleteLegacyRemote),
+      });
+      if (isJsonMode(cmd)) {
+        printJson({ ok: true, result: res });
+        return;
+      }
+      writeStdout(formatMigrateSummary(res));
+    },
+  );
 
   addJsonOption(
     program
