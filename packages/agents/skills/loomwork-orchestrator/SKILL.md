@@ -47,9 +47,9 @@ rule and an example. A critical area is split into two dispatches: a solver
 writes the acceptance tests from the Spec alone, then a builder implements.
 
 When you load many tickets at once, create them all first and add the
-dependencies afterwards. Identifiers are allocated only after validation, so a
-failed creation burns a number, and a dependency on a ticket that does not
-exist yet fails the creation.
+dependencies afterwards. A dependency on a ticket that does not exist yet fails
+the creation. Identifiers are allocated only after validation, so a failed
+creation does not burn a number.
 
 ## Dispatch
 
