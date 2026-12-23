@@ -6,7 +6,7 @@
 
 ## 1.2 Vision
 
-*What {{projectName}} looks like when it works, in a paragraph.*
+{{goal}}
 
 ## 1.3 Users
 

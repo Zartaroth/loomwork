@@ -73,7 +73,9 @@ describe('AC4: an imported issue is only adopted once approved', () => {
     expect(original?.title).toBe('Original title');
     expect(original?.state).toBe('open');
     expect(original?.body).toBe('Original body');
-    expect((await service.show(proposed.ticket.frontmatter.id)).frontmatter.github).toBeNull();
+    // The sync may give the discarded ticket its own closed issue, never the original one.
+    const rejected = await service.show(proposed.ticket.frontmatter.id);
+    expect(rejected.frontmatter.github?.issue).not.toBe(42);
   });
 
   it('AC4: after approval the sync adopts the issue and prefixes its title with the id', async () => {

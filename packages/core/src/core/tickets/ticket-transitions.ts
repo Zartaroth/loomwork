@@ -26,6 +26,25 @@ import {
 } from '../shared/index.ts';
 import { assertTddReviewGate, resolveCodeWorktreeDir } from '../tdd/index.ts';
 
+/**
+ * Approving an imported proposal links it to the issue it came from, so the sync adopts that
+ * issue. Rejecting never does: the original issue stays untouched.
+ */
+function linkImportedIssue(
+  frontmatter: TicketFrontmatter,
+  toStatus: TicketStatus,
+): TicketFrontmatter['github'] {
+  if (
+    frontmatter.status === 'proposed' &&
+    toStatus === 'backlog' &&
+    frontmatter.github === null &&
+    frontmatter.importedFrom !== undefined
+  ) {
+    return { issue: frontmatter.importedFrom.issue, item: null };
+  }
+  return frontmatter.github;
+}
+
 export function applyTransitionToTicket(
   ticket: Ticket,
   toStatus: TicketStatus,
@@ -84,6 +103,7 @@ export function applyTransitionToTicket(
     pr: options.pr !== undefined ? options.pr : ticket.frontmatter.pr,
     branch: options.branch !== undefined ? options.branch : ticket.frontmatter.branch,
     assignee: evaluation.spec.clearsAssignee ? null : ticket.frontmatter.assignee,
+    github: linkImportedIssue(ticket.frontmatter, toStatus),
     history: [
       ...ticket.frontmatter.history,
       {

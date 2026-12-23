@@ -270,6 +270,7 @@ export function buildProposedTicket(
       branch: null,
       pr: null,
       github: null,
+      ...(input.importedFrom !== undefined ? { importedFrom: { ...input.importedFrom } } : {}),
       created: { at: timestamp, by: actor.actor },
       history: [{ at: timestamp, by: actor.actor, action: 'propose', to: 'proposed' }],
     },

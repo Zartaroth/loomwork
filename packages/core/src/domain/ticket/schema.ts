@@ -76,6 +76,11 @@ export const HistoryEntrySchema = z.unknown().transform((value, ctx): HistoryEnt
   return z.NEVER;
 });
 
+export const TicketImportedFromSchema = z.object({
+  issue: z.number().int().positive(),
+  url: z.string().trim().min(1),
+});
+
 export const TicketFrontmatterSchema = z.object({
   id: TicketIdSchema,
   epic: EpicIdSchema.optional(),
@@ -94,6 +99,7 @@ export const TicketFrontmatterSchema = z.object({
   branch: z.string().trim().min(1).nullable(),
   pr: z.number().int().positive().nullable(),
   github: TicketGithubRefSchema.nullable(),
+  importedFrom: TicketImportedFromSchema.optional(),
   tdd: TicketTddSchema.optional(),
   created: TicketCreatedSchema,
   history: z.array(HistoryEntrySchema).min(1, 'The history must contain at least one entry.'),

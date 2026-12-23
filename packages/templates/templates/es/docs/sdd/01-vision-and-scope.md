@@ -6,7 +6,7 @@
 
 ## 1.2 Visión
 
-*Cómo es {{projectName}} cuando funciona, en un párrafo.*
+{{goal}}
 
 ## 1.3 Usuarios
 

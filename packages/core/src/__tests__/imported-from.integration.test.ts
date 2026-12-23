@@ -4,7 +4,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { afterEach, describe, expect, it } from 'vitest';
-import { BacklogService, createSystemActorContext, type ActorContext } from '../index.ts';
+import {
+  BacklogService,
+  createSystemActorContext,
+  type ActorContext,
+  type TicketId,
+} from '../index.ts';
 
 const execFileAsync = promisify(execFile);
 const tempDirs: string[] = [];
@@ -48,7 +53,7 @@ async function makeService(): Promise<BacklogService> {
   return service;
 }
 
-async function proposeImport(service: BacklogService): Promise<string> {
+async function proposeImport(service: BacklogService): Promise<TicketId> {
   const parent = await service.create({ title: 'First', type: 'docs', phase: 0 });
   const proposed = await service.propose({
     parent: parent.ticket.frontmatter.id,
