@@ -76,7 +76,7 @@ async function runGit(cwd: string, args: readonly string[]): Promise<string> {
   } catch (error) {
     const err = error as { stderr?: string; message?: string };
     const detail = err.stderr?.trim() || err.message || String(error);
-    throw new BacklogError('GIT_ERROR', `Error ejecutando git ${args.join(' ')}: ${detail}`);
+    throw new BacklogError('GIT_ERROR', `git ${args.join(' ')} failed: ${detail}`);
   }
 }
 
