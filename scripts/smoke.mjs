@@ -192,9 +192,6 @@ function stepWorkflow(ctx) {
     `no ticket id in:\n${output(create)}`,
   );
   lw('move to ready', ctx, ['move', id, 'ready']);
-  // `init --tools` does not persist `agents.tools` yet (proposed as a bug), so the Owner sets
-  // it; otherwise `agents check` and `upgrade` treat the Cursor files as stale.
-  lw('set agents.tools', ctx, ['config', 'set', 'agents.tools', '["claude","cursor"]']);
   const checks = [['check'], ['board'], ['agents', 'check']];
   for (const args of checks) {
     lw(`loomwork ${args.join(' ')}`, ctx, args);
