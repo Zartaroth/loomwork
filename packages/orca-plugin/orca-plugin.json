@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "loomwork",
   "name": "Loomwork",
-  "version": "0.1.0",
+  "version": "0.2.2",
   "description": "Kanban board in Orca's sidebar to view and manage Loomwork backlogs (@loomwork/core).",
   "author": {
     "name": "Loomwork"

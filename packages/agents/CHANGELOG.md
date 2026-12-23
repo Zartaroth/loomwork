@@ -1,5 +1,11 @@
 # @loomwork/agents
 
+## 0.2.2
+
+### Patch Changes
+
+- @loomwork/templates@0.2.2
+
 ## 0.2.1
 
 ### Patch Changes

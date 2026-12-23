@@ -1,5 +1,11 @@
 # loomwork
 
+## 0.2.2
+
+### Patch Changes
+
+- 348d51e: The Orca plugin manifest now carries the release version, so `loomwork orca package` reports it and `loomwork upgrade` reinstalls the plugin after a release.
+
 ## 0.2.1
 
 ### Patch Changes

@@ -1,5 +1,12 @@
 # @loomwork/web
 
+## 0.2.2
+
+### Patch Changes
+
+- @loomwork/board-ui@0.2.2
+- @loomwork/core@0.2.2
+
 ## 0.2.1
 
 ### Patch Changes
