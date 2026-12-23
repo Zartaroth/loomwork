@@ -1,4 +1,10 @@
-import { createSystemActorContext, type BacklogConfig, type BacklogService } from '@loomwork/core';
+import {
+  assertBacklogInitialized,
+  createSystemActorContext,
+  withSyncLockExclusive,
+  type BacklogConfig,
+  type BacklogService,
+} from '@loomwork/core';
 import { syncEpicIssues } from '../epics/index.ts';
 import {
   buildExpectedProjectFieldSpecs,
@@ -9,7 +15,8 @@ import {
 } from '../mapping/index.ts';
 import { indexMilestonesByPhase } from '../pr/index.ts';
 import type { GitHubPort } from '../port/index.ts';
-import type { SyncInitResult, SyncOptions } from '../sync/index.ts';
+import { runSingleSyncPass } from '../sync/sync-pass.ts';
+import type { SyncInitResult, SyncOptions } from '../sync/sync-types.ts';
 import { ensureProjectFields } from './project-fields.ts';
 
 async function ensureRepoLabels(
@@ -96,8 +103,38 @@ async function ensureRepoMilestones(
 /**
  * Idempotently initializes the Project v2, fields, labels, milestones, and epic parent issues
  * on GitHub and stores the resulting identifiers in `.loomwork/loomwork.yaml` and epic files.
+ *
+ * A real run holds `.sync.lock` from the first GitHub write to the last config write, waiting for
+ * a running sync instead of coalescing. Syncs requested meanwhile get one pass before release.
+ * `--dry-run` writes nothing, so it takes no lock.
  */
 export async function runGithubSyncInit(
+  service: BacklogService,
+  github: GitHubPort,
+  options: SyncOptions = {},
+): Promise<SyncInitResult> {
+  if (options.dryRun) {
+    return performSyncInit(service, github, options);
+  }
+
+  const locations = await service.resolveLocations();
+  assertBacklogInitialized(locations.backlogDir, locations.mainWorktreeDir);
+
+  return withSyncLockExclusive(
+    locations.backlogDir,
+    async (lock) => {
+      const result = await performSyncInit(service, github, options);
+      if (await lock.takeSyncRequest()) {
+        const config = await service.getConfig();
+        await runSingleSyncPass(service, github, false, config, result.owner, result.repo);
+      }
+      return result;
+    },
+    options.initLockOptions,
+  );
+}
+
+async function performSyncInit(
   service: BacklogService,
   github: GitHubPort,
   options: SyncOptions = {},
