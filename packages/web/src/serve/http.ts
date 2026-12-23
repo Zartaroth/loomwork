@@ -1,16 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
-const MAX_FORM_BYTES = 8 * 1024;
+export { baseHeaders } from '../server/headers.ts';
 
-export function baseHeaders(csp: string): Record<string, string> {
-  return {
-    'Cache-Control': 'no-store',
-    'X-Content-Type-Options': 'nosniff',
-    'Referrer-Policy': 'no-referrer',
-    'X-Frame-Options': 'DENY',
-    'Content-Security-Policy': csp,
-  };
-}
+const MAX_FORM_BYTES = 8 * 1024;
 
 export function sendHtml(
   res: ServerResponse,

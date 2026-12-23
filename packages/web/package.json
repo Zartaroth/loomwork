@@ -10,6 +10,7 @@
   "scripts": {
     "build": "node scripts/bundle.mjs",
     "bundle:check": "node scripts/check-bundle.mjs",
+    "docker:check": "node scripts/docker-check.mjs",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json",
     "test:unit": "vitest run --project=unit",
