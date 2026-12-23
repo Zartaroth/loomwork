@@ -14,6 +14,7 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test:unit test:integration",
     "lw": "node scripts/lw.mjs",
+    "smoke": "node scripts/smoke.mjs",
     "changeset": "changeset",
     "prepare": "husky || true"
   },

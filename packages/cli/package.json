@@ -13,7 +13,8 @@
   "files": [
     "dist/loomwork.mjs",
     "dist/orca-plugin",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "scripts": {
     "build": "node scripts/bundle.mjs",
