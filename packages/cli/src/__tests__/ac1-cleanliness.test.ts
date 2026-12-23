@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 const LEGACY_PATTERN = /fivold|backlogPath|BACKLOG_DISABLE_SYNC|pnpm backlog/i;
-const SKIP_DIRS = new Set(['node_modules', '.orca', 'dist', 'coverage', '__tests__']);
+// .turbo holds task logs that echo the checkout path, which may legitimately contain a legacy name.
+const SKIP_DIRS = new Set(['node_modules', '.orca', '.turbo', 'dist', 'coverage', '__tests__']);
 
 function isIgnoredFile(relPath: string): boolean {
   const normalized = relPath.split(path.sep).join('/');
