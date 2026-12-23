@@ -28,6 +28,7 @@ module.exports = {
         'github',
         'cli',
         'board-ui',
+        'agents',
         'orca-plugin',
         'web',
         'templates',

@@ -6,6 +6,16 @@ export default defineConfig({
     projects: [
       {
         test: {
+          name: 'agents',
+          root: './packages/agents',
+          environment: 'node',
+          include: ['src/**/*.test.ts'],
+          testTimeout: 120_000,
+          restoreMocks: true,
+        },
+      },
+      {
+        test: {
           name: 'config',
           root: './packages/config',
           environment: 'node',
