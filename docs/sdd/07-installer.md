@@ -1,7 +1,6 @@
 # 7. Installer
 
-`npx loomwork init` once Loomwork is on npm; until then, the CLI built from
-source ([ADR-0007](../decisions/0007-node-cli-distribution-mit.md)). Guided,
+`npx loomwork init` ([ADR-0007](../decisions/0007-node-cli-distribution-mit.md)). Guided,
 visual, fast, and complete when it finishes (constitution VIII). Built with
 `@clack/prompts`, and every step can be scripted with flags
 for CI and for agents (`--yes`, `--mode`, `--tools`…).

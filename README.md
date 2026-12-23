@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node >= 22](https://img.shields.io/badge/node-%3E%3D22-339933.svg)](package.json)
-[![Status: pre-release](https://img.shields.io/badge/status-pre--release-orange.svg)](docs/sdd/08-delivery-plan.md)
+[![npm](https://img.shields.io/npm/v/loomwork.svg)](https://www.npmjs.com/package/loomwork)
 
 English · [Español](README.es.md)
 
@@ -60,15 +60,9 @@ The roster in `loomwork.yaml` maps each role to a tool and a model.
 npx loomwork init
 ```
 
-`npx loomwork init` works after the first release. Until then, build the CLI
-from source and run it from the repository you want to set up:
-
-```bash
-git clone https://github.com/Zartaroth/loomwork.git
-cd loomwork && pnpm install && pnpm build
-cd /path/to/your-repo
-node /path/to/loomwork/packages/cli/dist/loomwork.mjs init
-```
+Run it from the repository you want to set up. It needs Node 22 or later and
+git. To pin the version for everyone, add it to the project instead:
+`npm install --save-dev loomwork` (or `pnpm add -D loomwork`).
 
 The guided installer takes you through one of three modes:
 
@@ -82,6 +76,18 @@ tool, the skills and a `.gitignore` entry. It also sets up the Orca plugin
 and the GitHub Project when they are available, and never commits outside
 `.loomwork/`. Scripted runs use `loomwork init --yes`
 ([installer](docs/sdd/07-installer.md)).
+
+### From source
+
+To try unreleased changes, build the CLI (this needs pnpm) and run it from the
+repository you want to set up:
+
+```bash
+git clone https://github.com/Zartaroth/loomwork.git
+cd loomwork && pnpm install && pnpm build
+cd /path/to/your-repo
+node /path/to/loomwork/packages/cli/dist/loomwork.mjs init
+```
 
 ## Daily workflow
 
@@ -242,8 +248,8 @@ mistakes not to repeat.
   `feat(core): …`, `fix(web): …`, `docs: …`.
 - **Changesets:** every user-facing change adds one with `pnpm changeset`.
 - **Local checks**, from the root: `pnpm lint`, `pnpm typecheck`, `pnpm test`.
-- **Releasing:** the Owner's steps to publish on npm and make the repository
-  public are in [docs/release.md](docs/release.md).
+- **Releasing:** the steps to publish a version on npm are in
+  [docs/release.md](docs/release.md).
 
 ## License
 

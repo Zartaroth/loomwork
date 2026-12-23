@@ -20,7 +20,8 @@ first adopted project.
 
 - Deployable read-only web board with authentication (Owner request,
   2026-12-06).
-- Publish on npm and make the repository public.
+- Publish on npm and make the repository public: done on 2026-12-23 with
+  `loomwork@0.2.2` ([release guide](../release.md)).
 - More tools: Windsurf, Aider, Zed and others.
 - Metrics: lead time, cycle time, review rounds and plan rejections ship as
   `loomwork metrics` ([04 §4.8](04-backlog-model.md#48-flow-metrics)); tokens

@@ -4,7 +4,7 @@
 
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE)
 [![Node >= 22](https://img.shields.io/badge/node-%3E%3D22-339933.svg)](package.json)
-[![Estado: pre-release](https://img.shields.io/badge/estado-pre--release-orange.svg)](docs/sdd/08-delivery-plan.md)
+[![npm](https://img.shields.io/npm/v/loomwork.svg)](https://www.npmjs.com/package/loomwork)
 
 [English](README.md) · Español
 
@@ -60,16 +60,9 @@ El roster de `loomwork.yaml` asigna a cada rol una herramienta y un modelo.
 npx loomwork init
 ```
 
-`npx loomwork init` funcionará tras el primer release. Hasta entonces,
-compila la CLI desde el código fuente y ejecútala dentro del repositorio que
-quieres configurar:
-
-```bash
-git clone https://github.com/Zartaroth/loomwork.git
-cd loomwork && pnpm install && pnpm build
-cd /path/to/your-repo
-node /path/to/loomwork/packages/cli/dist/loomwork.mjs init
-```
+Ejecútalo dentro del repositorio que quieres configurar. Necesita Node 22 o
+posterior y git. Para fijar la versión para todo el equipo, añádelo al
+proyecto: `npm install --save-dev loomwork` (o `pnpm add -D loomwork`).
 
 El instalador guiado te lleva por uno de tres modos:
 
@@ -84,6 +77,18 @@ cada herramienta de IA, las skills y una entrada en `.gitignore`. También
 configura el plugin de Orca y el proyecto de GitHub cuando están disponibles, y
 nunca hace commit fuera de `.loomwork/`. Para scripts usa `loomwork init --yes`
 ([instalador](docs/sdd/07-installer.md)).
+
+### Desde el código fuente
+
+Para probar cambios sin publicar, compila la CLI (necesita pnpm) y ejecútala
+dentro del repositorio que quieres configurar:
+
+```bash
+git clone https://github.com/Zartaroth/loomwork.git
+cd loomwork && pnpm install && pnpm build
+cd /path/to/your-repo
+node /path/to/loomwork/packages/cli/dist/loomwork.mjs init
+```
 
 ## Flujo diario
 
@@ -249,6 +254,8 @@ recoge los errores que no se deben repetir.
   `pnpm changeset`.
 - **Checks locales**, desde la raíz: `pnpm lint`, `pnpm typecheck`,
   `pnpm test`.
+- **Publicar:** los pasos para publicar una versión en npm están en
+  [docs/release.md](docs/release.md).
 
 ## Licencia
 
