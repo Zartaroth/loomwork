@@ -16,6 +16,8 @@ export interface SyncResult {
   readonly unchanged: readonly string[];
   /** Header-less targets left untouched (without `force`). */
   readonly conflicts: readonly string[];
+  /** Project files that already import `AGENTS.md`, left untouched even with `force`. */
+  readonly kept: readonly string[];
   /** Header-less targets replaced because of `force`. */
   readonly overwritten: readonly string[];
 }
@@ -67,6 +69,7 @@ export function syncAgentFiles(options: SyncOptions): SyncResult {
     removed: [...plan.stale],
     unchanged: paths(plan.unchanged),
     conflicts: paths(plan.conflicts.filter((file) => !forced.includes(file))),
+    kept: paths(plan.kept),
     overwritten: paths(forced),
   };
 }

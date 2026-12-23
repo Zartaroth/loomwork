@@ -6,6 +6,7 @@ const SYNC_SECTIONS = [
   ['updated', 'updated'],
   ['removed', 'removed'],
   ['overwritten', 'overwritten'],
+  ['kept', 'kept (project file imports AGENTS.md)'],
   ['conflicts', 'conflict (no generated header; use --force to overwrite)'],
 ] as const;
 
