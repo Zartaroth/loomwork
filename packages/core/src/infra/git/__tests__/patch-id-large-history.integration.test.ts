@@ -13,7 +13,7 @@ import {
   type TicketId,
 } from '../../../index.ts';
 import { READY_SPEC } from '../../../test-support/ready-spec.ts';
-import { findRebasedCommitByPatchId } from '../code-git.ts';
+import { findRebasedCommitByPatchId } from '../patch-id.ts';
 
 const execFileAsync = promisify(execFile);
 const tempRoots: string[] = [];
