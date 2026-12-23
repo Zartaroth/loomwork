@@ -5,6 +5,28 @@ private. Guided, visual, fast, and complete when it finishes (constitution
 VIII). Built with `@clack/prompts`, and every step can be scripted with flags
 for CI and for agents (`--yes`, `--mode`, `--tools`…).
 
+## 7.0 Invocation
+
+| Command                            | What it does                                                                                                |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `loomwork init` in a terminal      | The guided installer                                                                                        |
+| `loomwork init --yes [flags]`      | The same flow without prompts: flags (`--name`, `--prefix`, `--language`, `--tools`, `--mode`) and defaults |
+| `loomwork init --backlog-only`     | Only the backlog: the `loomwork` branch, the `.loomwork/` worktree and `loomwork.yaml`                      |
+| `loomwork init` without a terminal | Same as `--backlog-only`, plus one line saying that `--yes` runs the full install                           |
+
+Scripts and tests that called the old `init` keep working. The installer never
+commits anything outside `.loomwork/`: the summary tells the Owner to review
+and commit.
+
+**What the installer covers today.** The frame: checks, detection, the step
+flow, the **New** mode with a minimal interview (name, language, ticket
+prefix), AI tools, the Orca report, the roster proposal, the GitHub report,
+the write step and the summary. The prompts are `@clack/prompts`, bundled into
+`dist/loomwork.mjs`, so the published CLI has no runtime dependencies. Still
+to come: the full interview, the **From a base** and **Adopt** modes and issue
+imports (LW-0018); the Orca plugin, the sync automation, GitHub project
+creation and `upgrade` (LW-0019). The two later modes show as "coming soon".
+
 ## 7.1 Steps
 
 ```mermaid
@@ -35,6 +57,12 @@ flowchart TD
 | GitHub            | `gh auth status` and its scopes; offers `gh auth refresh -s project`                                                                                                                                                       |
 | Existing Loomwork | An existing `.loomwork/` or a Fivold-style `.backlog/`: offers migration instead of init                                                                                                                                   |
 | Package manager   | Lockfile (`pnpm-lock.yaml`, `package-lock.json`, `yarn.lock`, `bun.lockb`, `uv.lock`…). In Orca mode, the installer writes `orca.yaml` with `scripts.setup` installing dependencies, so every worker worktree starts ready |
+
+Detection is a set of pure functions over an injected environment (PATH
+lookup, file existence, command runner), so tests never touch the real machine.
+The Orca CLI is never run as a bare `orca`. The roster proposal comes from one
+defaults table (`packages/cli/src/installer/roster/defaults.ts`); a tool
+without a default model uses the tool's own default.
 
 Tools that are not installed can still be selected: their instruction files
 are generated, and the summary says how to install them.

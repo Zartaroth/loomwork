@@ -7,6 +7,9 @@
   "bin": {
     "loomwork": "./dist/loomwork.mjs"
   },
+  "engines": {
+    "node": ">=22"
+  },
   "files": [
     "dist/loomwork.mjs",
     "dist/orca-plugin",
@@ -23,6 +26,7 @@
   },
   "prettier": "@loomwork/config/prettier",
   "devDependencies": {
+    "@clack/prompts": "^1.9.0",
     "@loomwork/agents": "workspace:*",
     "@loomwork/config": "workspace:*",
     "@loomwork/core": "workspace:*",
