@@ -1,0 +1,29 @@
+import {
+  isTicketOwnedByActor,
+  type ActorContext,
+  type TicketFrontmatter,
+} from '../../domain/index.ts';
+import type { ListTicketsFilter } from '../shared/index.ts';
+
+/**
+ * Applies the `list` filters. `actor` is only needed with `filter.mine`.
+ */
+export function filterTickets(
+  tickets: readonly TicketFrontmatter[],
+  filter: ListTicketsFilter,
+  actor: ActorContext | null,
+): TicketFrontmatter[] {
+  return tickets.filter((ticket) => {
+    if (filter.epic !== undefined && ticket.epic !== filter.epic) return false;
+    if (filter.phase !== undefined && ticket.phase !== filter.phase) return false;
+    if (filter.status !== undefined && ticket.status !== filter.status) return false;
+    if (filter.role !== undefined && ticket.role !== filter.role) return false;
+    if (filter.area !== undefined && !ticket.area.includes(filter.area)) return false;
+    if (filter.mine && actor) {
+      return actor.role === 'worker'
+        ? isTicketOwnedByActor(ticket, actor)
+        : ticket.role === actor.actor;
+    }
+    return true;
+  });
+}

@@ -1,13 +1,13 @@
 import { existsSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { OpenBoardResponse } from '../protocol.ts';
+import type { OpenBoardResponse } from '@loomwork/board-ui';
 import type { OrcaWorkerApi, WorkspaceContext, WorkspaceListItem } from '../types/orca-api.ts';
 import type { ResolvedBacklogLocation } from './location.ts';
 
-export const BOARD_FILE_NAME = 'tablero.fivoldboard';
+export const BOARD_FILE_NAME = 'board.loomwork';
 const BOARD_FILE_INITIAL_CONTENT =
-  JSON.stringify({ kind: 'fivold-backlog-board', version: 1 }, null, 2) + '\n';
+  JSON.stringify({ kind: 'loomwork-board', version: 1 }, null, 2) + '\n';
 
 export async function openBacklogBoardTab(options: {
   orca: OrcaWorkerApi;
@@ -21,7 +21,7 @@ export async function openBacklogBoardTab(options: {
   if (!orca.host.has('editor.open')) {
     return {
       ok: false,
-      error: 'Esta versión de Orca no soporta abrir el tablero en una pestaña.',
+      error: 'This Orca version does not support opening the board in a tab.',
     };
   }
 
@@ -29,8 +29,7 @@ export async function openBacklogBoardTab(options: {
     return {
       ok: false,
       error:
-        located.errorMessage ??
-        'No hay ningún directorio .backlog/ inicializado para abrir el tablero.',
+        located.errorMessage ?? 'There is no initialized .loomwork/ directory to open the board.',
     };
   }
 
@@ -52,7 +51,7 @@ export async function openBacklogBoardTab(options: {
   if (!targetWorkspaceId) {
     return {
       ok: false,
-      error: `No se encontró un workspace abierto en Orca que contenga "${boardFilePath}".`,
+      error: `No open Orca workspace contains "${boardFilePath}".`,
     };
   }
 

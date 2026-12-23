@@ -1,0 +1,110 @@
+# 5. Integrations
+
+## 5.1 GitHub Projects (`@loomwork/github`)
+
+The read-only mirror proven in Fivold, generalised:
+
+- owner and repository come from the `origin` remote (or `loomwork.yaml`), and
+  the project name from `github.projectTitle` or `<project.name> · Backlog`;
+- epics become parent issues (`[<EPIC-ID>] <title>`, label `type:epic`, issue
+  number stored in epic frontmatter `github.issue`), with their tickets linked
+  as sub-issues (moved when a ticket changes epic, detached when cleared);
+- Project v2 fields: State, Phase, Role, Size, Priority, Areas, Epic (named
+  according to `project.language`: `en` or `es`, and renamed in place via
+  `updateProjectV2Field` when `github.fieldIds` already records an id; `Epic`
+  lists `"No epic"` / `"Sin épica"` plus open epics as `<EPIC-ID> · <title>`);
+- labels `type:*` (including `type:epic`, renaming legacy `tipo:*` in place),
+  `area:*` and `role:*`, and one milestone per phase (`Phase N · <name>` /
+  `Fase N · <name>`, renamed in place by milestone number);
+- the only inbound data is merged PRs (`in-review → done` as `system`);
+- concurrency is safe through the sync lock, coalescing and adoption of
+  existing `[<PREFIX>-NNNN]` and `[<EPIC-ID>]` issues;
+- **no GitHub Actions**: it uses the token of `gh` via `fetch` and works on
+  free plans.
+
+Automatic sync: after each write (background) and on a schedule. With Orca, the
+installer creates an Orca automation whose **precheck** runs the sync and only
+wakes an agent when there are warnings (no tokens spent when all is well). Without
+Orca, `loomwork sync --watch` or a cron entry printed by the installer.
+
+## 5.2 Orca (`@loomwork/orca-plugin`)
+
+The Loomwork Orca plugin (id `loomwork`, name `Loomwork`):
+
+- sidebar panel (`Loomwork`): compact list when narrow, Kanban when wide;
+- full-width board (`Loomwork Board`) as a custom editor (`.loomwork/board.loomwork`);
+- command **Loomwork: open board** and optional `loomworkPath` setting;
+- the detail opens in the sidebar, with an editor fallback;
+- live agent status per card;
+- single-file worker bundle (`worker/worker.mjs`) and panel/editor bundles with no `node_modules` at runtime; background sync triggers `loomwork sync --quiet` (from `<repo>/node_modules/.bin/loomwork` or `PATH`, skipping and logging once if absent; disabled via `LOOMWORK_DISABLE_SYNC=1`);
+- packaged without symlinks via `loomwork orca package [--dev] [--out <dir>]` (default `dist/orca-plugin/<id>/` under the repo root), printing the path and capabilities for Owner approval, and installed by the installer (LW-0019);
+- development uses `--dev` (`id: loomwork-dev`, `name: Loomwork (dev)`) and never the installed id ([lesson](../lessons.md)).
+
+Orca is also the dispatcher in Orca mode: the Orchestrator skill teaches
+`worker-start`, `assign`, `send`, `reply` and `worker-release`.
+
+## 5.3 Web board (`@loomwork/web`)
+
+`loomwork board --web [--port <n>] [--no-open]` starts a server on `localhost`
+that serves `board-ui`, the same UI as the plugin (plain `loomwork board` stays
+the terminal column and WIP summary, and `--web` cannot be combined with
+`--json`):
+
+- Kanban, list, detail with plan and log, proposals and drag-and-drop
+  constrained by permissions;
+- the browser acts as **Owner** via `@loomwork/board-ui/backend`; the server
+  binds to `127.0.0.1` only, rejects requests whose `Host` is not
+  `127.0.0.1:<port>` or `localhost:<port>` (`403`, against DNS rebinding), and
+  requires a random token generated at start (`401` when missing or invalid:
+  query `?token=` on the page and SSE stream, `Authorization: Bearer <token>` or
+  `X-Loomwork-Token` header on `POST /api/<method>` RPC calls);
+- live updates through Server-Sent Events (`GET /api/events`, emitting
+  `backlog.updated`) from a debounced file watcher on `.loomwork/`.
+
+**Roadmap:** a deployable, read-only mode with authentication for teams or
+clients ([08](08-delivery-plan.md#roadmap)).
+
+## 5.4 Shared UI (`@loomwork/board-ui`)
+
+Framework-free TypeScript with CSS that reads `--lw-*` theme tokens. A host
+mounts the board via `mountBoard(root, host)` (returning `{ unmount() }`), where
+`BoardHost` provides:
+
+```ts
+export interface BoardHost {
+  mode: 'sidebar' | 'editor';
+  transport: {
+    request<T = unknown>(method: string, payload?: unknown): Promise<T>;
+    subscribe<T = unknown>(event: string, handler: (payload: T) => void): () => void;
+  };
+  actions: {
+    openExternal(url: string): void | Promise<unknown>;
+    openWorktree?: (workspaceId: string) => void | Promise<unknown>;
+    focusWorkerChat?: (terminalId: string) => void | Promise<unknown>;
+    openBoard?: () => void | Promise<OpenBoardResponse | void>;
+  };
+  onReady?: () => void;
+}
+```
+
+- **Transport**: `request` (`backlog.snapshot`, `backlog.refresh`,
+  `backlog.getUiState`, `backlog.setUiState`, `backlog.move`, `backlog.create`,
+  `backlog.edit`, `backlog.approve`, `backlog.comment`, `backlog.convertProposal`,
+  `backlog.selectTicket`, `backlog.panelAck`) and `subscribe` (`backlog.updated`,
+  `backlog.prUpdated`, `backlog.agentUpdated`, `backlog.uiState`,
+  `backlog.ticketSelected`, `theme`).
+- **Host actions**: `openExternal(url)` is required (PR links and Markdown
+  links). Optional actions (`openWorktree`, `focusWorkerChat`, `openBoard`) only
+  render their buttons when provided by the host.
+- **Theme variables**: styles read `--lw-*` tokens (`--lw-background`,
+  `--lw-foreground`, `--lw-muted`, `--lw-muted-foreground`, `--lw-card`,
+  `--lw-popover`, `--lw-popover-foreground`, `--lw-border`, `--lw-input`,
+  `--lw-primary`, `--lw-primary-foreground`, `--lw-secondary`,
+  `--lw-secondary-foreground`, `--lw-accent`, `--lw-accent-foreground`,
+  `--lw-destructive`, `--lw-ring`, `--lw-radius`, `--lw-font-sans`,
+  `--lw-font-mono`). `@loomwork/board-ui/styles.css` includes default light and
+  dark fallback palettes (and standalone `@loomwork/board-ui/themes/light.css`
+  and `@loomwork/board-ui/themes/dark.css` stylesheets); hosts such as the Orca
+  plugin map their own `--orca-*` tokens onto `--lw-*`.
+
+The `bundle:check` discipline from Fivold applies to every generated artifact.

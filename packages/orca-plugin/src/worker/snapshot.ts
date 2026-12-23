@@ -1,23 +1,20 @@
 import {
-  canActorPerformAction,
-  getAllowedTransitions,
-  readAllTickets,
-  readBacklogConfig,
-  runBacklogCheck,
-  type TicketFrontmatter,
-  type TicketId,
-} from '../../vendor/backlog-core.mjs';
+  applyDorToTransitions,
+  createBacklogSnapshot as createSharedBacklogSnapshot,
+  resolveGithubRepoUrl,
+} from '@loomwork/board-ui/backend';
+import type { BacklogSnapshot } from '@loomwork/board-ui';
 import {
   resolveTicketLinks,
   resolveTicketLiveAgent,
   type TrackedAgentRecord,
 } from '../domain/agent-status.ts';
-import { computePendingDeps } from '../domain/board-logic.ts';
-import type { BacklogSnapshot, TicketCardDto } from '../protocol.ts';
 import type { OrcaWorkerApi, WorkspaceListItem } from '../types/orca-api.ts';
-import { TITULAR_ACTOR } from './identity.ts';
+import { OWNER_ACTOR } from './identity.ts';
 import type { ResolvedBacklogLocation } from './location.ts';
-import { resolveGithubRepoUrl, type PrStatusCache } from './pr-cache.ts';
+import type { PrStatusCache } from './pr-cache.ts';
+
+export { applyDorToTransitions };
 
 export async function createBacklogSnapshot(options: {
   orca: OrcaWorkerApi;
@@ -29,100 +26,24 @@ export async function createBacklogSnapshot(options: {
 }): Promise<BacklogSnapshot> {
   const { orca, located, agentRecords, workspaces, prCache, onGithubUrlResolved } = options;
 
-  if (!located.backlogDir) {
-    return {
-      status: located.errorMessage ? 'error' : 'not-initialized',
-      backlogDir: null,
-      mainWorktreeDir: null,
-      source: located.source,
-      errorMessage: located.errorMessage,
-      actor: TITULAR_ACTOR,
-      config: null,
-      tickets: [],
-      checkIssuesCount: 0,
-      updatedAt: new Date().toISOString(),
-    };
-  }
-
-  try {
-    const [config, rawTickets, checkResult] = await Promise.all([
-      readBacklogConfig(located.backlogDir),
-      readAllTickets(located.backlogDir),
-      runBacklogCheck(located.backlogDir).catch(() => ({ ok: true, issues: [] })),
-    ]);
-
-    const githubRepoUrl = await resolveGithubRepoUrl(config, located.mainWorktreeDir);
-    onGithubUrlResolved(githubRepoUrl);
-
-    const ticketsById = new Map<TicketId, TicketFrontmatter>(
-      rawTickets.map((t) => [t.frontmatter.id, t.frontmatter]),
-    );
-
-    const prNumbers: number[] = [];
-
-    const cards: TicketCardDto[] = rawTickets.map((entry) => {
-      const fm = entry.frontmatter;
-      if (fm.pr) {
-        prNumbers.push(fm.pr);
-      }
-      const allowedTransitions = getAllowedTransitions(fm, TITULAR_ACTOR, ticketsById);
-      const { depsInfo, pendingCount } = computePendingDeps(fm, ticketsById);
-      const liveAgent = resolveTicketLiveAgent(fm, agentRecords, workspaces);
-      const prStatus = fm.pr ? prCache.getCached(fm.pr) : null;
-      const links = resolveTicketLinks(
-        fm,
-        liveAgent,
-        workspaces,
-        githubRepoUrl,
-        prStatus?.url ?? null,
-      );
-
-      return {
-        frontmatter: fm,
-        body: entry.body,
-        allowedTransitions,
-        depsInfo,
-        pendingDepsCount: pendingCount,
-        liveAgent,
-        prStatus,
-        links,
-        permissions: {
-          edit: canActorPerformAction('edit', TITULAR_ACTOR, fm).allowed,
-          comment: canActorPerformAction('comment', TITULAR_ACTOR, fm).allowed,
-          approve: canActorPerformAction('approve', TITULAR_ACTOR, fm).allowed,
-          reject: canActorPerformAction('reject', TITULAR_ACTOR, fm).allowed,
-        },
-      };
-    });
-
-    prCache.scheduleRefresh(prNumbers, located.mainWorktreeDir, orca.storage, (updates) => {
-      orca.panels.post('backlog.prUpdated', { prStates: updates });
-    });
-
-    return {
-      status: 'ready',
-      backlogDir: located.backlogDir,
-      mainWorktreeDir: located.mainWorktreeDir,
-      source: located.source,
-      actor: TITULAR_ACTOR,
-      config,
-      tickets: cards,
-      checkIssuesCount: checkResult.issues.length,
-      updatedAt: new Date().toISOString(),
-    };
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    return {
-      status: 'error',
-      backlogDir: located.backlogDir,
-      mainWorktreeDir: located.mainWorktreeDir,
-      source: located.source,
-      errorMessage: message,
-      actor: TITULAR_ACTOR,
-      config: null,
-      tickets: [],
-      checkIssuesCount: 0,
-      updatedAt: new Date().toISOString(),
-    };
-  }
+  return createSharedBacklogSnapshot({
+    location: located,
+    actor: OWNER_ACTOR,
+    enricher: {
+      resolveGithubRepoUrl: async (config, mainWorktreeDir) => {
+        const url = await resolveGithubRepoUrl(config, mainWorktreeDir);
+        onGithubUrlResolved(url);
+        return url;
+      },
+      resolveLiveAgent: (fm) => resolveTicketLiveAgent(fm, agentRecords, workspaces),
+      resolvePrStatus: (pr) => prCache.getCached(pr),
+      resolveLinks: (fm, liveAgent, prStatus, githubRepoUrl) =>
+        resolveTicketLinks(fm, liveAgent, workspaces, githubRepoUrl, prStatus?.url ?? null),
+      onLoaded: ({ prNumbers, mainWorktreeDir }) => {
+        prCache.scheduleRefresh(prNumbers, mainWorktreeDir, orca.storage, (updates) => {
+          orca.panels.post('backlog.prUpdated', { prStates: updates });
+        });
+      },
+    },
+  });
 }

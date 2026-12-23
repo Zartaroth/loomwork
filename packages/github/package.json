@@ -1,0 +1,29 @@
+{
+  "name": "@loomwork/github",
+  "version": "0.1.0",
+  "private": true,
+  "description": "GitHub Projects mirror for Loomwork: issues, epics as sub-issues, configurable fields, and merged PR sync",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json",
+    "test:unit": "vitest run --project=unit",
+    "test:integration": "vitest run --project=integration",
+    "test": "vitest run"
+  },
+  "prettier": "@loomwork/config/prettier",
+  "dependencies": {
+    "@loomwork/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@loomwork/config": "workspace:*",
+    "@types/node": "^26.6.1",
+    "eslint": "^10.16.0",
+    "prettier": "^3.9.7",
+    "typescript": "^6.0.3",
+    "vitest": "^5.0.1"
+  }
+}

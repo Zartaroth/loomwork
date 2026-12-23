@@ -1,8 +1,9 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import type { BacklogConfig } from '../../vendor/backlog-core.d.mts';
-import type { PrBadgeState, PrStatusInfo } from '../protocol.ts';
+import type { PrBadgeState, PrStatusInfo } from '@loomwork/board-ui';
 import type { JsonValue, StorageApi } from '../types/orca-api.ts';
+
+export { resolveGithubRepoUrl } from '@loomwork/board-ui/backend';
 
 const execFileAsync = promisify(execFile);
 
@@ -19,63 +20,29 @@ interface GhPrViewResponse {
 function mapGhToBadge(raw: GhPrViewResponse): { state: PrBadgeState; label: string } {
   const upper = raw.state?.toUpperCase() ?? 'OPEN';
   if (upper === 'MERGED') {
-    return { state: 'merged', label: 'Fusionado' };
+    return { state: 'merged', label: 'Merged' };
   }
   if (upper === 'CLOSED') {
-    return { state: 'closed', label: 'Cerrado' };
+    return { state: 'closed', label: 'Closed' };
   }
   if (raw.isDraft) {
-    return { state: 'draft', label: 'Borrador' };
+    return { state: 'draft', label: 'Draft' };
   }
   const review = raw.reviewDecision?.toUpperCase() ?? '';
   if (review === 'CHANGES_REQUESTED') {
-    return { state: 'changes_requested', label: 'Cambios' };
+    return { state: 'changes_requested', label: 'Changes' };
   }
   if (review === 'APPROVED') {
-    return { state: 'approved', label: 'Aprobado' };
+    return { state: 'approved', label: 'Approved' };
   }
   if (review === 'REVIEW_REQUIRED') {
-    return { state: 'review', label: 'En revisión' };
+    return { state: 'review', label: 'In review' };
   }
-  return { state: 'open', label: 'Abierto' };
+  return { state: 'open', label: 'Open' };
 }
 
 /**
- * Resuelve la URL HTTPS del repositorio GitHub a partir de `backlog.yaml` o `git remote get-url origin`.
- */
-export async function resolveGithubRepoUrl(
-  config: BacklogConfig | null,
-  repoDir: string | null,
-): Promise<string | null> {
-  if (config?.github.owner && config.github.repo) {
-    return `https://github.com/${config.github.owner}/${config.github.repo}`;
-  }
-  if (!repoDir) {
-    return null;
-  }
-  try {
-    const { stdout } = await execFileAsync('git', ['remote', 'get-url', 'origin'], {
-      cwd: repoDir,
-      encoding: 'utf8',
-      timeout: 3000,
-    });
-    const remote = stdout.trim();
-    const sshMatch = /^git@github\.com:([^/]+)\/(.+?)(?:\.git)?$/.exec(remote);
-    if (sshMatch) {
-      return `https://github.com/${sshMatch[1]}/${sshMatch[2]}`;
-    }
-    const httpsMatch = /^https?:\/\/github\.com\/([^/]+)\/(.+?)(?:\.git)?$/.exec(remote);
-    if (httpsMatch) {
-      return `https://github.com/${httpsMatch[1]}/${httpsMatch[2]}`;
-    }
-  } catch {
-    return null;
-  }
-  return null;
-}
-
-/**
- * Caché asíncrona y no bloqueante del estado de los PR consultado con `gh pr view`.
+ * Asynchronous, non-blocking cache of the PR state queried with `gh pr view`.
  */
 export class PrStatusCache {
   private readonly cache = new Map<number, PrStatusInfo>();
@@ -92,7 +59,12 @@ export class PrStatusCache {
       if (stored && typeof stored === 'object' && !Array.isArray(stored)) {
         for (const [key, value] of Object.entries(stored)) {
           const num = Number(key);
-          if (!Number.isInteger(num) || !value || typeof value !== 'object' || Array.isArray(value)) {
+          if (
+            !Number.isInteger(num) ||
+            !value ||
+            typeof value !== 'object' ||
+            Array.isArray(value)
+          ) {
             continue;
           }
           const rec = value as Record<string, JsonValue>;
@@ -113,7 +85,7 @@ export class PrStatusCache {
         }
       }
     } catch {
-      // Ignorar fallo de lectura de storage
+      // Ignore storage read failure
     }
   }
 
@@ -130,7 +102,7 @@ export class PrStatusCache {
   }
 
   /**
-   * Programa la actualización en segundo plano sin bloquear el snapshot del panel.
+   * Schedules the update in the background without blocking the panel snapshot.
    */
   scheduleRefresh(
     prNumbers: readonly number[],
@@ -189,7 +161,7 @@ export class PrStatusCache {
           this.cache.set(pr, info);
           updates[pr] = info;
         } catch {
-          // Si `gh` no está autenticado, no hay red o el PR es de otro repo, conservamos caché o null.
+          // If `gh` is not authenticated, there is no network or the PR belongs to another repo, keep the cache or null.
         } finally {
           this.inFlight.delete(pr);
         }
@@ -210,7 +182,7 @@ export class PrStatusCache {
         }
         await storage.set(PR_CACHE_STORAGE_KEY, serialized);
       } catch {
-        // Ignorar fallo de persistencia en caché
+        // Ignore cache persistence failure
       }
       onUpdated(updates);
     }

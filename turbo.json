@@ -1,0 +1,75 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "globalDependencies": ["pnpm-workspace.yaml"],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": [
+        "dist/**",
+        "src/page/page-html.generated.ts",
+        "src/templates.generated.ts",
+        "src/embedded/skills.generated.ts",
+        "vendor/backlog-core.mjs",
+        "worker/worker.mjs",
+        "panel/app.js",
+        "panel/styles.css",
+        "editor/app.js",
+        "editor/styles.css"
+      ]
+    },
+    "lint": {
+      "dependsOn": ["^build"]
+    },
+    "typecheck": {
+      "dependsOn": ["^build"]
+    },
+    "test:unit": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env", ".env.*"]
+    },
+    "test:integration": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env", ".env.*"]
+    },
+    "@loomwork/core#test:integration": {
+      "dependsOn": ["^build", "loomwork#build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env", ".env.*"]
+    },
+    "@loomwork/core#test": {
+      "dependsOn": ["^build", "loomwork#build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env", ".env.*"]
+    },
+    "loomwork#build": {
+      "dependsOn": ["^build", "@loomwork/orca-plugin#build"],
+      "outputs": ["dist/**"]
+    },
+    "loomwork#test:unit": {
+      "dependsOn": ["^build", "build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env", ".env.*"]
+    },
+    "loomwork#test:integration": {
+      "dependsOn": ["^build", "build", "@loomwork/core#test:integration"],
+      "inputs": ["$TURBO_DEFAULT$", ".env", ".env.*"]
+    },
+    "loomwork#test": {
+      "dependsOn": ["^build", "build", "@loomwork/core#test"],
+      "inputs": ["$TURBO_DEFAULT$", ".env", ".env.*"]
+    },
+    "@loomwork/web#test:unit": {
+      "dependsOn": ["^build", "build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env", ".env.*"]
+    },
+    "@loomwork/web#test:integration": {
+      "dependsOn": ["^build", "build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env", ".env.*"]
+    },
+    "@loomwork/web#test": {
+      "dependsOn": ["^build", "build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env", ".env.*"]
+    },
+    "test": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env", ".env.*"]
+    }
+  }
+}

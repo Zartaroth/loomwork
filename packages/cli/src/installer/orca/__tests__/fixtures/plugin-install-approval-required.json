@@ -1,0 +1,89 @@
+{
+  "id": "local",
+  "ok": false,
+  "error": {
+    "code": "approval_required",
+    "message": "local.loomwork-dev 0.1.0 needs approval before it can run.\nApproving Loomwork (dev) (local.loomwork-dev 0.1.0) grants:\n- Runs its own code in a separate Node.js process on the Orca host, with your user account’s access to that machine.\n- Read your projects and workspaces (names, branches, paths and agent status) and the terminals in them, and get notified when they change\n- Open and rename your workspaces, hide projects from the sidebar or show them again, focus their terminals, open their files in Orca, and run its built-in commands\n- Get notified when agent status changes\n- Read and change the plugin's own settings\n- Store data in the plugin's own storage folder\nAdds: panels \"Loomwork\", commands \"Loomwork: open board\", events \"agent.status.changed\", events \"workspace.changed\", customEditors \"Loomwork Board\"\nSource: the folder /work/demo/.loomwork-cache/orca-plugin/loomwork-dev on the Orca host.\nPublisher: local.\nMake sure you trust this folder: Orca has not checked it, so only install it if you trust where it came from.\nWhy approval is needed: It can run code or act in Orca, so Orca does not enable it without an explicit approval bound to exactly these files and this access.\nFingerprint: ap1-e85071ddb2b43e6c4300801169650428",
+    "data": {
+      "pluginKey": "local.loomwork-dev",
+      "name": "Loomwork (dev)",
+      "version": "0.1.0",
+      "action": "install",
+      "approvalFingerprint": "ap1-e85071ddb2b43e6c4300801169650428",
+      "contentIdentity": "e3ba2f7e4a33b731fabfa791693b66d4e6d523fc3ff375705bfc5a41265429ad",
+      "isDev": false,
+      "grants": {
+        "execution": "trusted-worker",
+        "executionDescription": "Runs its own code in a separate Node.js process on the Orca host, with your user account’s access to that machine.",
+        "capabilities": [
+          {
+            "kind": "workspace:read",
+            "description": "Read your projects and workspaces (names, branches, paths and agent status) and the terminals in them, and get notified when they change"
+          },
+          {
+            "kind": "workspace:write",
+            "description": "Open and rename your workspaces, hide projects from the sidebar or show them again, focus their terminals, open their files in Orca, and run its built-in commands"
+          },
+          {
+            "kind": "agent:read",
+            "description": "Get notified when agent status changes"
+          },
+          {
+            "kind": "settings:own",
+            "description": "Read and change the plugin's own settings"
+          },
+          {
+            "kind": "storage:own",
+            "description": "Store data in the plugin's own storage folder"
+          }
+        ],
+        "contributions": [
+          {
+            "kind": "panels",
+            "name": "Loomwork"
+          },
+          {
+            "kind": "commands",
+            "name": "Loomwork: open board"
+          },
+          {
+            "kind": "events",
+            "name": "agent.status.changed"
+          },
+          {
+            "kind": "events",
+            "name": "workspace.changed"
+          },
+          {
+            "kind": "customEditors",
+            "name": "Loomwork Board",
+            "detail": ".loomwork, board.loomwork"
+          }
+        ]
+      },
+      "why": "It can run code or act in Orca, so Orca does not enable it without an explicit approval bound to exactly these files and this access.",
+      "approveFlag": "--approve ap1-e85071ddb2b43e6c4300801169650428",
+      "nextSteps": [
+        "Approving grants the access listed above. Confirm with your user first unless they already asked for exactly this plugin and access.",
+        "To approve, run: orca plugin install /work/demo/.loomwork-cache/orca-plugin/loomwork-dev --json --approve ap1-e85071ddb2b43e6c4300801169650428",
+        "A different plugin, version, set of files, or more access gets a new fingerprint and needs a new approval.",
+        "Nothing was installed."
+      ],
+      "source": {
+        "kind": "local-path",
+        "official": false,
+        "publisher": "local",
+        "repository": null,
+        "url": null,
+        "ref": null,
+        "commit": null,
+        "path": "/work/demo/.loomwork-cache/orca-plugin/loomwork-dev",
+        "catalog": null
+      },
+      "command": "orca plugin install /work/demo/.loomwork-cache/orca-plugin/loomwork-dev --json --approve ap1-e85071ddb2b43e6c4300801169650428"
+    }
+  },
+  "_meta": {
+    "runtimeId": null
+  }
+}

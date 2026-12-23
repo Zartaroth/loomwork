@@ -1,31 +1,29 @@
 {
-  "name": "@fivold/backlog",
+  "name": "@loomwork/core",
   "version": "0.1.0",
   "private": true,
-  "description": "Núcleo, validador y CLI del backlog de tickets en la rama backlog (.backlog/)",
+  "description": "Núcleo, validador y servicios del backlog de tickets en la rama loomwork (.loomwork/)",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
-  },
-  "bin": {
-    "backlog": "./src/cli/main.ts"
   },
   "scripts": {
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json",
     "test:unit": "vitest run --project=unit",
     "test:integration": "vitest run --project=integration",
-    "test": "vitest run"
+    "test": "vitest run",
+    "mutation": "node scripts/run-mutation.mjs"
   },
-  "prettier": "@fivold/config/prettier",
+  "prettier": "@loomwork/config/prettier",
   "dependencies": {
-    "commander": "^13.1.0",
-    "tsx": "^4.23.13",
     "yaml": "^2.9.1",
     "zod": "^4.4.3"
   },
   "devDependencies": {
-    "@fivold/config": "workspace:*",
+    "@loomwork/config": "workspace:*",
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/vitest-runner": "^10.1.1",
     "@types/node": "^26.6.1",
     "eslint": "^10.16.0",
     "prettier": "^3.9.7",

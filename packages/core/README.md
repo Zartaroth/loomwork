@@ -1,4 +1,4 @@
-# `@fivold/backlog`
+# `@loomwork/core`
 
 Núcleo, validador y CLI (`pnpm backlog …`) del backlog de tickets en la rama
 huérfana `backlog` (worktree `.backlog/`). Es el **único escritor** permitido:
@@ -13,7 +13,7 @@ resuelve el checkout principal y su `.backlog/`). Todas las órdenes aceptan
 
 ```bash
 # Inicialización idempotente (crea rama huérfana `backlog` y `.backlog/`)
-pnpm backlog init
+pnpm backlog init [--name <nombre>] [--prefix LW] [--areas core,docs,repo] [--phases fases.yaml]
 
 # Diagnóstico de identidad y validación
 pnpm backlog whoami
@@ -62,7 +62,7 @@ pnpm backlog sync [--dry-run] [--quiet]
 La sincronización mantiene en GitHub un **espejo de solo lectura** del backlog sin usar GitHub Actions. Usa `fetch` contra las APIs REST y GraphQL v2 de GitHub con el token devuelto por `gh auth token` (que nunca se escribe en disco ni en los logs). El token requiere el scope `project` (`gh auth refresh -s project`).
 
 1. **Inicialización idempotente (`pnpm backlog sync --init`):**
-   - Crea o enlaza el Project v2 `fivold · Backlog` del usuario `Zartaroth` con el repositorio `Zartaroth/fivold-platform`.
+   - Crea o enlaza el Project v2 del usuario con el repositorio. El título es `github.projectTitle` de `loomwork.yaml` o, si falta, `<project.name> · Backlog`. El owner y el repositorio salen de `github.owner`/`github.repo` o, si faltan, del remote `origin`; `--owner` y `--repo` los sobrescriben. Sin ninguno de ellos el comando falla (no hay valores por defecto). Si la configuración ya guarda `projectId`, se reutiliza ese Project.
    - Crea los campos de selección única `Estado` (8 columnas), `Fase` (`Fase N · <nombre>` y `Sin fase`), `Agente`, `Tamaño` y `Prioridad`, y el campo de texto `Áreas`.
    - Crea las etiquetas `tipo:*`, `area:*` y `agente:*`, y los milestones `Fase N · <nombre>`.
    - Guarda los identificadores en la sección `github:` de `.backlog/backlog.yaml`.
@@ -82,7 +82,7 @@ La sincronización mantiene en GitHub un **espejo de solo lectura** del backlog 
 > `pnpm -s backlog sync --json 2>/dev/null | node -e "…process.exit(r.ok&&r.result.warnings.length===0?1:0)…"`
 > (el texto exacto se ve con `orca automations show --id <id>`).
 
-## API pública (`@fivold/backlog`)
+## API pública (`@loomwork/core`)
 
 Exportada desde `src/index.ts` para BK-2 y BK-3:
 
@@ -95,7 +95,7 @@ import {
   parseTicket,
   serializeTicket,
   runBacklogCheck,
-} from '@fivold/backlog';
+} from '@loomwork/core';
 
 const service = new BacklogService({ cwd: process.cwd() });
 
@@ -123,8 +123,8 @@ await systemService.move('FIV-0007', 'hecho');
 ## Pruebas
 
 ```bash
-pnpm --filter @fivold/backlog run lint
-pnpm --filter @fivold/backlog run typecheck
-pnpm --filter @fivold/backlog run test:unit
-pnpm --filter @fivold/backlog run test:integration
+pnpm --filter @loomwork/core run lint
+pnpm --filter @loomwork/core run typecheck
+pnpm --filter @loomwork/core run test:unit
+pnpm --filter @loomwork/core run test:integration
 ```

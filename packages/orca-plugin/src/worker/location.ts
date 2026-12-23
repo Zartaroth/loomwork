@@ -1,6 +1,10 @@
 import { existsSync, watch, type FSWatcher } from 'node:fs';
 import path from 'node:path';
-import { resolveBacklogLocations } from '../../vendor/backlog-core.mjs';
+import {
+  LOOMWORK_CONFIG_FILE,
+  LOOMWORK_DIR,
+  resolveBacklogLocations,
+} from '../../vendor/backlog-core.mjs';
 import type { OrcaWorkerApi, WorkspaceContext, WorkspaceListItem } from '../types/orca-api.ts';
 
 export interface ResolvedBacklogLocation {
@@ -11,7 +15,7 @@ export interface ResolvedBacklogLocation {
 }
 
 function isInitializedBacklogDir(dirPath: string): boolean {
-  return existsSync(path.join(dirPath, 'backlog.yaml'));
+  return existsSync(path.join(dirPath, LOOMWORK_CONFIG_FILE));
 }
 
 async function resolveFromCandidatePath(candidatePath: string): Promise<{
@@ -25,7 +29,7 @@ async function resolveFromCandidatePath(candidatePath: string): Promise<{
       mainWorktreeDir: path.dirname(resolved),
     };
   }
-  const nested = path.join(resolved, '.backlog');
+  const nested = path.join(resolved, LOOMWORK_DIR);
   if (isInitializedBacklogDir(nested)) {
     return {
       backlogDir: nested,
@@ -47,7 +51,7 @@ async function resolveFromCandidatePath(candidatePath: string): Promise<{
 }
 
 /**
- * Localiza `.backlog/` desde el ajuste `backlogPath` o desde el workspace activo de Orca.
+ * Locates `.loomwork/` from the `loomworkPath` setting or from the active Orca workspace.
  */
 export async function locateBacklog(
   orca: OrcaWorkerApi,
@@ -56,7 +60,7 @@ export async function locateBacklog(
 ): Promise<ResolvedBacklogLocation> {
   let settingPath = '';
   try {
-    const raw = await orca.settings.get('backlogPath');
+    const raw = await orca.settings.get('loomworkPath');
     if (typeof raw === 'string') {
       settingPath = raw.trim();
     }
@@ -77,7 +81,7 @@ export async function locateBacklog(
       backlogDir: null,
       mainWorktreeDir: null,
       source: 'setting',
-      errorMessage: `No se encontró un backlog inicializado (backlog.yaml) en la ruta configurada: "${settingPath}".`,
+      errorMessage: `No initialized backlog (${LOOMWORK_CONFIG_FILE}) was found at the configured path: "${settingPath}".`,
     };
   }
 
@@ -122,7 +126,7 @@ export async function locateBacklog(
 }
 
 /**
- * Vigila `.backlog/` y `.backlog/tickets/` para redibujar cuando una CLI externa cambia algo.
+ * Watches `.loomwork/` and `.loomwork/tickets/` to redraw when an external CLI changes something.
  */
 export class BacklogDirectoryWatcher {
   private watchedDir: string | null = null;
@@ -152,7 +156,7 @@ export class BacklogDirectoryWatcher {
           name === '.push-pending' ||
           name === '.sync.lock' ||
           name === '.sync-requested' ||
-          name === 'tablero.fivoldboard' ||
+          name === 'board.loomwork' ||
           name.startsWith('.git'))
       ) {
         return;
@@ -169,7 +173,7 @@ export class BacklogDirectoryWatcher {
     try {
       this.watchers.push(watch(backlogDir, { persistent: false }, scheduleRefresh));
     } catch {
-      // Ignorar si el SO no soporta watch en la ruta temporal
+      // Ignore if the OS does not support watch on the temporary path
     }
 
     const ticketsDir = path.join(backlogDir, 'tickets');
@@ -177,7 +181,7 @@ export class BacklogDirectoryWatcher {
       try {
         this.watchers.push(watch(ticketsDir, { persistent: false }, scheduleRefresh));
       } catch {
-        // Ignorar errores de watcher secundario
+        // Ignore errors from the secondary watcher
       }
     }
   }

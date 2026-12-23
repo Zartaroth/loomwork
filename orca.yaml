@@ -1,0 +1,5 @@
+# Orca workspace settings. Every new worktree Orca creates for a worker
+# installs the dependencies first, so workers never skip checks for a
+# missing node_modules (lesson 12).
+scripts:
+  setup: pnpm install --frozen-lockfile

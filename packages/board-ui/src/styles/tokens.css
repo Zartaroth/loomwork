@@ -1,0 +1,65 @@
+@import './themes/light.css';
+
+:where(html.dark, [data-theme='dark']) {
+  --lw-background: #0f172a;
+  --lw-foreground: #f8fafc;
+  --lw-muted: #1e293b;
+  --lw-muted-foreground: #94a3b8;
+  --lw-card: #111827;
+  --lw-popover: #1e293b;
+  --lw-popover-foreground: #f8fafc;
+  --lw-border: #334155;
+  --lw-input: #475569;
+  --lw-primary: #3b82f6;
+  --lw-primary-foreground: #ffffff;
+  --lw-secondary: #1e293b;
+  --lw-secondary-foreground: #f8fafc;
+  --lw-accent: #334155;
+  --lw-accent-foreground: #f8fafc;
+  --lw-destructive: #ef4444;
+  --lw-ring: #3b82f6;
+}
+
+@media (prefers-color-scheme: dark) {
+  :where(:root:not(.light):not([data-theme='light'])) {
+    --lw-background: #0f172a;
+    --lw-foreground: #f8fafc;
+    --lw-muted: #1e293b;
+    --lw-muted-foreground: #94a3b8;
+    --lw-card: #111827;
+    --lw-popover: #1e293b;
+    --lw-popover-foreground: #f8fafc;
+    --lw-border: #334155;
+    --lw-input: #475569;
+    --lw-primary: #3b82f6;
+    --lw-primary-foreground: #ffffff;
+    --lw-secondary: #1e293b;
+    --lw-secondary-foreground: #f8fafc;
+    --lw-accent: #334155;
+    --lw-accent-foreground: #f8fafc;
+    --lw-destructive: #ef4444;
+    --lw-ring: #3b82f6;
+  }
+}
+
+:root {
+  --tone-accent: var(--lw-primary);
+  --tone-success: color-mix(in srgb, #16a34a 85%, var(--lw-foreground) 15%);
+  --tone-warning: color-mix(in srgb, #d97706 85%, var(--lw-foreground) 15%);
+  --tone-danger: var(--lw-destructive);
+  --tone-violet: color-mix(in srgb, #7c3aed 82%, var(--lw-primary) 18%);
+  --tone-blue: var(--lw-primary);
+  --tone-neutral: var(--lw-muted-foreground);
+  --surface-subtle: color-mix(in srgb, var(--lw-muted) 65%, transparent);
+  --surface-card: var(--lw-card, var(--lw-background));
+  --border-subtle: color-mix(in srgb, var(--lw-border) 82%, transparent);
+  --shadow-sm: 0 1px 2px color-mix(in srgb, var(--lw-foreground) 10%, transparent);
+  --shadow-lg: 0 16px 40px color-mix(in srgb, var(--lw-foreground) 24%, transparent);
+}
+
+html.dark,
+[data-theme='dark'] {
+  --tone-success: color-mix(in srgb, #4ade80 88%, var(--lw-foreground) 12%);
+  --tone-warning: color-mix(in srgb, #fbbf24 88%, var(--lw-foreground) 12%);
+  --tone-violet: color-mix(in srgb, #a78bfa 86%, var(--lw-primary) 14%);
+}

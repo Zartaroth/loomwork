@@ -1,5 +1,5 @@
-import { createConfig } from '@fivold/config/eslint';
+import { createConfig } from '@loomwork/config/eslint';
 
 export default createConfig({
-  ignores: ['.orca/**', 'vendor/**', 'panel/app.js', 'editor/app.js', 'dist/**'],
+  ignores: ['.orca/**', 'vendor/**', 'worker/**', 'panel/app.js', 'editor/app.js', 'dist/**'],
 });
