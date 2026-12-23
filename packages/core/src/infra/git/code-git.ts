@@ -1,10 +1,9 @@
-import { execFile, spawn } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { BacklogError } from '../../domain/index.ts';
 
 const execFileAsync = promisify(execFile);
 const MAX_DIFF_BUFFER = 50 * 1024 * 1024;
-const PATCH_ID_HISTORY_LIMIT = 500;
 
 async function runCodeGit(cwd: string, args: readonly string[]): Promise<string> {
   try {
@@ -19,41 +18,6 @@ async function runCodeGit(cwd: string, args: readonly string[]): Promise<string>
     const detail = err.stderr?.trim() || err.message || String(error);
     throw new BacklogError('GIT_ERROR', `git ${args.join(' ')} failed: ${detail}`);
   }
-}
-
-async function runGitPatchId(cwd: string, diffInput: string): Promise<string> {
-  if (diffInput.trim().length === 0) {
-    return '';
-  }
-  return new Promise((resolve, reject) => {
-    const child = spawn('git', ['patch-id', '--stable'], {
-      cwd,
-      stdio: ['pipe', 'pipe', 'pipe'],
-    });
-    let stdout = '';
-    let stderr = '';
-    child.stdout.setEncoding('utf8');
-    child.stderr.setEncoding('utf8');
-    child.stdout.on('data', (chunk: string) => {
-      stdout += chunk;
-    });
-    child.stderr.on('data', (chunk: string) => {
-      stderr += chunk;
-    });
-    child.on('error', (err) => {
-      reject(new BacklogError('GIT_ERROR', `git patch-id failed: ${err.message}`));
-    });
-    child.on('close', (code) => {
-      if (code !== 0) {
-        reject(
-          new BacklogError('GIT_ERROR', `git patch-id failed: ${stderr.trim() || `exit ${code}`}`),
-        );
-        return;
-      }
-      resolve(stdout);
-    });
-    child.stdin.end(diffInput, 'utf8');
-  });
 }
 
 /**
@@ -122,48 +86,6 @@ export async function isCommitAncestor(
     }
     return false;
   }
-}
-
-/**
- * Searches the history of `HEAD` for a commit whose `git patch-id --stable` matches `origSha`.
- */
-export async function findRebasedCommitByPatchId(
-  repoDir: string,
-  origSha: string,
-): Promise<string | null> {
-  let origDiff: string;
-  try {
-    origDiff = await runCodeGit(repoDir, ['log', '-p', '--no-ext-diff', '-n', '1', origSha]);
-  } catch {
-    return null;
-  }
-
-  const origPatchOut = await runGitPatchId(repoDir, origDiff);
-  const targetPatchId = origPatchOut.trim().split(/\s+/)[0];
-  if (!targetPatchId) {
-    return null;
-  }
-
-  const headLogDiff = await runCodeGit(repoDir, [
-    'log',
-    '-p',
-    '--no-ext-diff',
-    '-n',
-    String(PATCH_ID_HISTORY_LIMIT),
-    'HEAD',
-  ]);
-  const headPatchOut = await runGitPatchId(repoDir, headLogDiff);
-  for (const line of headPatchOut.split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed) {
-      continue;
-    }
-    const [patchId, commitSha] = trimmed.split(/\s+/);
-    if (patchId === targetPatchId && commitSha) {
-      return commitSha;
-    }
-  }
-  return null;
 }
 
 /**

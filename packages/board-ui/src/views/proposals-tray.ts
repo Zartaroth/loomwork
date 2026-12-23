@@ -46,9 +46,13 @@ export function renderProposalsTrayHtml(state: PanelAppState): string {
               </div>
               ${excerpt ? `<p class="proposal-excerpt">${escapeHtmlText(excerpt)}${specText.length > 180 ? '…' : ''}</p>` : ''}
               <div class="proposal-actions">
-                <button type="button" class="btn btn-primary btn-xs" data-proposal-approve="${escapeHtmlText(fm.id)}">${escapeHtmlText(t.proposals.approve)}</button>
+                ${
+                  state.readOnly
+                    ? ''
+                    : `<button type="button" class="btn btn-primary btn-xs" data-proposal-approve="${escapeHtmlText(fm.id)}">${escapeHtmlText(t.proposals.approve)}</button>
                 <button type="button" class="btn btn-secondary btn-xs" data-proposal-convert="${escapeHtmlText(fm.id)}">${escapeHtmlText(t.proposals.convert)}</button>
-                <button type="button" class="btn btn-danger-outline btn-xs" data-proposal-reject="${escapeHtmlText(fm.id)}">${escapeHtmlText(t.proposals.reject)}</button>
+                <button type="button" class="btn btn-danger-outline btn-xs" data-proposal-reject="${escapeHtmlText(fm.id)}">${escapeHtmlText(t.proposals.reject)}</button>`
+                }
                 <button type="button" class="btn btn-ghost btn-xs" data-open-ticket="${escapeHtmlText(fm.id)}">${escapeHtmlText(t.proposals.viewSpec)}</button>
               </div>
             </article>

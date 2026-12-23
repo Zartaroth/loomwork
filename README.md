@@ -165,13 +165,16 @@ Plain `loomwork board` prints the column and WIP summary in the terminal.
 Instructions are written once and generated for each tool
 ([SDD §6.1](docs/sdd/06-agent-instructions.md#61-one-source-many-tools)):
 
-| Tool                     | Instructions                        | Skills or rules                                        |
-| ------------------------ | ----------------------------------- | ------------------------------------------------------ |
-| Claude Code              | `CLAUDE.md` containing `@AGENTS.md` | `.claude/skills/<name>/SKILL.md`                       |
-| Codex (OpenAI)           | `AGENTS.md`                         | `.agents/skills/<name>/`                               |
-| Antigravity / Gemini CLI | `AGENTS.md` and `GEMINI.md`         | `.agents/skills/<name>/`                               |
-| Cursor                   | `AGENTS.md`                         | `.cursor/rules/loomwork-<name>.mdc`                    |
-| GitHub Copilot           | `.github/copilot-instructions.md`   | `.github/instructions/loomwork-<name>.instructions.md` |
+| Tool                     | Instructions                           | Skills or rules                                        |
+| ------------------------ | -------------------------------------- | ------------------------------------------------------ |
+| Claude Code              | `CLAUDE.md` containing `@AGENTS.md`    | `.claude/skills/<name>/SKILL.md`                       |
+| Codex (OpenAI)           | `AGENTS.md`                            | `.agents/skills/<name>/`                               |
+| Antigravity / Gemini CLI | `AGENTS.md` and `GEMINI.md`            | `.agents/skills/<name>/`                               |
+| Cursor                   | `AGENTS.md`                            | `.cursor/rules/loomwork-<name>.mdc`                    |
+| GitHub Copilot           | `.github/copilot-instructions.md`      | `.github/instructions/loomwork-<name>.instructions.md` |
+| Windsurf                 | `AGENTS.md`                            | `.windsurf/rules/loomwork-<name>.md`                   |
+| Aider                    | `AGENTS.md`, `CONVENTIONS.md`          | `read:` entries merged into `.aider.conf.yml`          |
+| Zed                      | `.rules` (same content as `AGENTS.md`) | `.agents/skills/<name>/`                               |
 
 `loomwork agents sync` writes these files and `loomwork agents check` fails
 when they are missing, edited or stale. Generated files carry a header, and a
@@ -239,6 +242,8 @@ mistakes not to repeat.
   `feat(core): …`, `fix(web): …`, `docs: …`.
 - **Changesets:** every user-facing change adds one with `pnpm changeset`.
 - **Local checks**, from the root: `pnpm lint`, `pnpm typecheck`, `pnpm test`.
+- **Releasing:** the Owner's steps to publish on npm and make the repository
+  public are in [docs/release.md](docs/release.md).
 
 ## License
 

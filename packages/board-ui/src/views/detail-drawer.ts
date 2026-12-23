@@ -201,7 +201,7 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
                 ? `<button type="button" id="btn-back-to-list" class="btn btn-secondary btn-xs">${escapeHtmlText(viewMode === 'list' ? t.drawer.backToList : t.drawer.back)}</button>`
                 : ''
             }
-            <button type="button" id="btn-edit-ticket" class="btn btn-ghost btn-xs">${escapeHtmlText(t.drawer.edit)}</button>
+            ${state.readOnly ? '' : `<button type="button" id="btn-edit-ticket" class="btn btn-ghost btn-xs">${escapeHtmlText(t.drawer.edit)}</button>`}
             <button type="button" id="btn-close-drawer" class="btn btn-ghost btn-icon" aria-label="${escapeHtmlText(t.drawer.closeDetailAria)}">×</button>
           </div>
         </div>
@@ -212,7 +212,10 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
         ${linksHtml}
         ${renderDorWarning(card, language)}
 
-        <div class="drawer-section">
+        ${
+          state.readOnly
+            ? ''
+            : `<div class="drawer-section">
           <div class="section-label">${escapeHtmlText(t.drawer.allowedActionsTitle)}</div>
           <div class="action-buttons">${allowedActionsHtml || `<span class="muted-text">${escapeHtmlText(t.drawer.noTransitions)}</span>`}</div>
           ${
@@ -220,7 +223,8 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
               ? `<div class="blocked-transitions">${blockedTransitionsHtml}</div>`
               : ''
           }
-        </div>
+        </div>`
+        }
 
         <div class="meta-grid">
           <div><span class="meta-k">${escapeHtmlText(t.common.phase)}</span><span class="meta-v">${fm.phase === null ? escapeHtmlText(t.common.noPhase) : `${escapeHtmlText(t.common.phase)} ${fm.phase}`}</span></div>
@@ -261,7 +265,7 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
             ${
               sections.spec.trim().length > 0
                 ? renderMarkdownToHtml(sections.spec, {
-                    interactiveChecklist: card.permissions.edit,
+                    interactiveChecklist: card.permissions.edit && !state.readOnly,
                   })
                 : `<p class="muted-text">${escapeHtmlText(t.drawer.emptySpec)}</p>`
             }
@@ -289,7 +293,10 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
         <div class="drawer-section" data-section="log">
           <div class="section-label">${escapeHtmlText(t.drawer.log)} (${logEntries.length})</div>
           <div class="timeline">${logTimelineHtml}</div>
-          <form id="comment-form" class="comment-form">
+          ${
+            state.readOnly
+              ? ''
+              : `<form id="comment-form" class="comment-form">
             <input
               id="comment-input"
               type="text"
@@ -298,7 +305,8 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
               required
             />
             <button type="submit" class="btn btn-primary btn-sm">${escapeHtmlText(t.drawer.logSubmit)}</button>
-          </form>
+          </form>`
+          }
         </div>
 
         <div class="drawer-section" data-section="report">

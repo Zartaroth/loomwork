@@ -54,12 +54,13 @@ export interface PreparedVerifyTicket {
 async function resolveVerifiedRedCommit(
   codeWorktreeDir: string,
   redSha: string,
+  baseBranch?: string,
 ): Promise<{ resolvedRedCommit: string; rebased: boolean }> {
   const isAncestor = await isCommitAncestor(codeWorktreeDir, redSha, 'HEAD');
   if (isAncestor) {
     return { resolvedRedCommit: redSha, rebased: false };
   }
-  const rebasedSha = await findRebasedCommitByPatchId(codeWorktreeDir, redSha);
+  const rebasedSha = await findRebasedCommitByPatchId(codeWorktreeDir, redSha, baseBranch);
   if (!rebasedSha) {
     throw new BacklogError(
       'VALIDATION_ERROR',
@@ -173,7 +174,11 @@ export async function prepareVerifyTicket(
   }
 
   const redSha = getTddRedSha(existingTdd.red);
-  const { resolvedRedCommit, rebased } = await resolveVerifiedRedCommit(codeWorktreeDir, redSha);
+  const { resolvedRedCommit, rebased } = await resolveVerifiedRedCommit(
+    codeWorktreeDir,
+    redSha,
+    resolveTddConfig(ctx.config).baseBranch,
+  );
   await ensureRunsGitignored(ctx.backlogDir, ctx.actor.actor, commitAndPush);
   const headInfo = await getCodeHeadInfo(codeWorktreeDir);
   const results = await evaluateContractFiles(codeWorktreeDir, resolvedRedCommit, existingTdd);

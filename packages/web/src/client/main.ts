@@ -10,4 +10,7 @@ function getBoardRoot(): HTMLElement {
 }
 
 const token = new URLSearchParams(window.location.search).get('token') ?? '';
-mountBoard(getBoardRoot(), createWebBoardHost(token));
+const readOnly =
+  document.querySelector('meta[name="loomwork-board-mode"]')?.getAttribute('content') ===
+  'read-only';
+mountBoard(getBoardRoot(), createWebBoardHost(token, { readOnly }));

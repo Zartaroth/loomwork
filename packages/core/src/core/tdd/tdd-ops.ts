@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import {
   BacklogError,
+  appendLogEntry,
   canActorPerformAction,
   getTddRedSha,
   matchesTestFilePatterns,
@@ -13,6 +14,8 @@ import {
 import {
   GITIGNORE_RELATIVE_PATH,
   ensureGitignoreEntries,
+  findRebasedCommitByPatchId,
+  isCommitAncestor,
   listCommitAddedOrModifiedFiles,
   resolveCodeCommitSha,
   ticketRelativePath,
@@ -88,10 +91,7 @@ export async function executeRedTicket(
 
   const id = ticket.frontmatter.id;
   if (ticket.frontmatter.tdd?.red) {
-    throw new BacklogError(
-      'VALIDATION_ERROR',
-      `${id} already has a recorded red commit (${getTddRedSha(ticket.frontmatter.tdd.red)}). Use "unlock-test" to change the test contract.`,
-    );
+    return rerecordRebasedRed(ticket, ctx, codeWorktreeDir, commitAndPush);
   }
 
   const ref = options.commit?.trim() || 'HEAD';
@@ -133,6 +133,67 @@ export async function executeRedTicket(
     ctx.backlogDir,
     updated,
     `${id} red ${sha.slice(0, 7)} [${ctx.actor.actor}]`,
+    commitAndPush,
+  );
+}
+
+/**
+ * A recorded red commit that a rebase rewrote is re-recorded at its new SHA (same patch-id as
+ * `verify`). Any other case keeps the refusal: the contract changes only through `unlock-test`.
+ */
+async function rerecordRebasedRed(
+  ticket: Ticket,
+  ctx: LockedBacklogContext,
+  codeWorktreeDir: string,
+  commitAndPush: CommitAndPushFn,
+): Promise<MutationResult> {
+  const id = ticket.frontmatter.id;
+  const tdd = ticket.frontmatter.tdd;
+  const recordedSha = tdd?.red ? getTddRedSha(tdd.red) : '';
+  const refusal = new BacklogError(
+    'VALIDATION_ERROR',
+    `${id} already has a recorded red commit (${recordedSha}). Use "unlock-test" to change the test contract.`,
+  );
+  if (!tdd?.red || (await isCommitAncestor(codeWorktreeDir, recordedSha, 'HEAD'))) {
+    throw refusal;
+  }
+  const baseBranch = resolveTddConfig(ctx.config).baseBranch;
+  const newSha = await findRebasedCommitByPatchId(codeWorktreeDir, recordedSha, baseBranch);
+  if (!newSha) {
+    throw refusal;
+  }
+
+  const updated: Ticket = {
+    frontmatter: {
+      ...ticket.frontmatter,
+      tdd: {
+        ...tdd,
+        red: {
+          sha: newSha,
+          by: ctx.actor.actor,
+          dispatch: typeof tdd.red === 'string' ? null : tdd.red.dispatch,
+        },
+      },
+      history: [
+        ...ticket.frontmatter.history,
+        { at: ctx.timestamp, by: ctx.actor.actor, action: 'red' },
+      ],
+    },
+    sections: {
+      ...ticket.sections,
+      log: appendLogEntry(
+        ticket.sections.log,
+        ctx.timestamp,
+        ctx.actor.actor,
+        `Red commit ${recordedSha.slice(0, 7)} was rebased to ${newSha.slice(0, 7)} (matched by git patch-id); re-recorded.`,
+      ),
+    },
+    body: ticket.body,
+  };
+  return saveAndCommitTddTicket(
+    ctx.backlogDir,
+    updated,
+    `${id} red ${newSha.slice(0, 7)} (rebased) [${ctx.actor.actor}]`,
     commitAndPush,
   );
 }

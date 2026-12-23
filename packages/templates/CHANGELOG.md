@@ -1,5 +1,14 @@
 # @loomwork/templates
 
+## 0.2.0
+
+### Patch Changes
+
+- Updated dependencies [09c2fea]
+- Updated dependencies [8e08cb2]
+- Updated dependencies [739fb68]
+  - @loomwork/core@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes

@@ -1,6 +1,6 @@
 {
   "name": "@loomwork/web",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Localhost HTTP and SSE server hosting @loomwork/board-ui for Loomwork",
   "type": "module",
@@ -10,6 +10,7 @@
   "scripts": {
     "build": "node scripts/bundle.mjs",
     "bundle:check": "node scripts/check-bundle.mjs",
+    "docker:check": "node scripts/docker-check.mjs",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json",
     "test:unit": "vitest run --project=unit",

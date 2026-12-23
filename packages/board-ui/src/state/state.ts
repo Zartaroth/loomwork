@@ -38,6 +38,8 @@ export interface RejectedDragBanner {
 export interface PanelAppState {
   surface: BoardMode | PluginSurface;
   capabilities: BoardCapabilities;
+  /** The host serves a read-only board: no view renders a control that writes. */
+  readOnly: boolean;
   viewportWidth: number;
   loading: boolean;
   busy: boolean;
@@ -62,6 +64,7 @@ export function createInitialPanelState(options?: {
   mode?: BoardMode;
   capabilities?: Partial<BoardCapabilities>;
   viewportWidth?: number;
+  readOnly?: boolean;
 }): PanelAppState {
   const surface = options?.mode ?? options?.surface ?? 'sidebar';
   return {
@@ -71,6 +74,7 @@ export function createInitialPanelState(options?: {
       focusWorkerChat: options?.capabilities?.focusWorkerChat ?? false,
       openBoard: options?.capabilities?.openBoard ?? surface !== 'editor',
     },
+    readOnly: options?.readOnly ?? false,
     viewportWidth: options?.viewportWidth ?? 1024,
     loading: true,
     busy: false,

@@ -6,12 +6,12 @@ const KEEPALIVE_INTERVAL_MS = 25_000;
  * Manages connected Server-Sent Events streams and broadcasts named events.
  */
 export class SseHub {
-  private readonly clients = new Set<ServerResponse>();
+  private readonly clients = new Map<ServerResponse, unknown>();
   private readonly keepaliveTimer: ReturnType<typeof setInterval>;
 
   constructor() {
     this.keepaliveTimer = setInterval(() => {
-      for (const client of this.clients) {
+      for (const client of this.clients.keys()) {
         if (!client.writableEnded) {
           client.write(': keepalive\n\n');
         }
@@ -20,7 +20,8 @@ export class SseHub {
     this.keepaliveTimer.unref();
   }
 
-  addClient(req: IncomingMessage, res: ServerResponse): void {
+  /** `meta` travels with the client so `broadcastEach` can tailor the payload (the serve mode). */
+  addClient(req: IncomingMessage, res: ServerResponse, meta?: unknown): void {
     res.writeHead(200, {
       'Content-Type': 'text/event-stream; charset=utf-8',
       'Cache-Control': 'no-cache, no-transform',
@@ -28,7 +29,7 @@ export class SseHub {
       'X-Content-Type-Options': 'nosniff',
     });
     res.write(': connected\n\n');
-    this.clients.add(res);
+    this.clients.set(res, meta);
 
     const cleanup = () => {
       this.clients.delete(res);
@@ -43,16 +44,25 @@ export class SseHub {
       return;
     }
     const frame = `event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`;
-    for (const client of this.clients) {
+    for (const client of this.clients.keys()) {
       if (!client.writableEnded) {
         client.write(frame);
       }
     }
   }
 
+  /** Like `broadcast`, with one payload per client built from the `meta` it connected with. */
+  broadcastEach(event: string, build: (meta: unknown) => unknown): void {
+    for (const [client, meta] of this.clients) {
+      if (!client.writableEnded) {
+        client.write(`event: ${event}\ndata: ${JSON.stringify(build(meta))}\n\n`);
+      }
+    }
+  }
+
   closeAll(): void {
     clearInterval(this.keepaliveTimer);
-    for (const client of this.clients) {
+    for (const client of this.clients.keys()) {
       if (!client.writableEnded) {
         client.end();
       }

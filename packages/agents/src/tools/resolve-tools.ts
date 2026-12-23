@@ -8,6 +8,9 @@ const TOOL_ALIASES: Readonly<Record<string, AgentTool>> = {
   gemini: 'antigravity',
   cursor: 'cursor',
   copilot: 'copilot',
+  windsurf: 'windsurf',
+  aider: 'aider',
+  zed: 'zed',
 };
 
 /** Roster values that mean "no AI tool"; they have no target and are not reported. */

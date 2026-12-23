@@ -1,6 +1,6 @@
 import { mkdirSync, readdirSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import type { GeneratedFile } from '../generator/index.ts';
+import { OUTPUT_PATHS, type GeneratedFile } from '../generator/index.ts';
 import { planSync, type PlanInput } from './plan.ts';
 
 export interface SyncOptions extends PlanInput {
@@ -48,7 +48,11 @@ function removeFile(root: string, rel: string): void {
 /** Writes the generated files, replaces drifted ones and removes stale generated files. */
 export function syncAgentFiles(options: SyncOptions): SyncResult {
   const plan = planSync(options);
-  const forced = options.force === true ? plan.conflicts : [];
+  // An aider config that cannot be merged is the user's: even `force` leaves it.
+  const forced =
+    options.force === true
+      ? plan.conflicts.filter((file) => file.path !== OUTPUT_PATHS.aiderConfig)
+      : [];
   if (options.dryRun !== true) {
     for (const file of [...plan.missing, ...plan.drifted, ...forced]) {
       writeFile(options.root, file);
@@ -62,7 +66,7 @@ export function syncAgentFiles(options: SyncOptions): SyncResult {
     updated: paths(plan.drifted),
     removed: [...plan.stale],
     unchanged: paths(plan.unchanged),
-    conflicts: options.force === true ? [] : paths(plan.conflicts),
+    conflicts: paths(plan.conflicts.filter((file) => !forced.includes(file))),
     overwritten: paths(forced),
   };
 }

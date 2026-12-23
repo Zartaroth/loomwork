@@ -1,5 +1,20 @@
 # loomwork
 
+## 0.2.0
+
+### Minor Changes
+
+- 956cfff: Add `loomwork board --serve`, a deployable read-only board with viewer-token sign-in, per-viewer epic or area filters, a refreshed clone of the `loomwork` branch and a Dockerfile (ADR-0009). The board UI gains a read-only flag that hides every control that writes.
+- 09c2fea: Add `loomwork metrics`: lead time, cycle time, review rounds, plan rejections, blocked time and weekly throughput from the backlog history, grouped by role, epic, phase, size or type (`--since`, `--group`, `--json`).
+- 3b49115: `loomwork agents sync` and `init --tools` now also generate instructions and rules for Windsurf, Aider and Zed.
+- 739fb68: `upgrade` and `migrate` are Owner/Orchestrator only (a worker gets `PERMISSION_DENIED`; `--dry-run` stays open). They run pre-flight checks first (git identity, clean backlog worktree, no lock held), migration 0001 rolls back on failure, and `origin/backlog` is kept unless you pass `--delete-legacy-remote`.
+- 26b0ab8: Harden the web boards: the local board (`board --web`) now sends the same Content-Security-Policy and security headers as `board --serve`, and `POST /login` in serve mode is rate limited per client address (10 failed attempts per 10 minutes, then `429` with `Retry-After`). The new `--trust-proxy` flag counts logins by `X-Forwarded-For` behind a reverse proxy. `pnpm --filter @loomwork/web run docker:check` builds the Docker image and runs its help.
+
+### Patch Changes
+
+- 8e08cb2: Fix `verify` failing with "maxBuffer length exceeded" after a rebase on large histories: the patch-id search now covers only `<base>..HEAD` and streams `git log -p` into `git patch-id`. `red` re-records a red commit that a rebase rewrote.
+- ee352f3: Prepare the package for npm: public manifest with repository, homepage, bugs, keywords and `publishConfig.access`, and a release guide for the Owner (`docs/release.md`).
+
 ## 0.1.0
 
 ### Minor Changes

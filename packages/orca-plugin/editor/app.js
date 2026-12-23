@@ -401,6 +401,7 @@
         focusWorkerChat: options?.capabilities?.focusWorkerChat ?? false,
         openBoard: options?.capabilities?.openBoard ?? surface !== "editor"
       },
+      readOnly: options?.readOnly ?? false,
       viewportWidth: options?.viewportWidth ?? 1024,
       loading: true,
       busy: false,
@@ -1203,7 +1204,8 @@
       const cardEl = event.target?.closest(
         ".kanban-card[data-ticket-id]"
       );
-      if (!cardEl) {
+      if (!cardEl || state.readOnly) {
+        event.preventDefault();
         return;
       }
       const ticketId = cardEl.dataset.ticketId;
@@ -1281,7 +1283,7 @@
       }
       if (event.key === "n") {
         event.preventDefault();
-        if (state.snapshot?.status === "ready") {
+        if (state.snapshot?.status === "ready" && !state.readOnly) {
           state.modal = { kind: "create" };
           render();
         }
@@ -1385,7 +1387,7 @@
         }
         return;
       }
-      if (target.closest("#btn-new-ticket")) {
+      if (target.closest("#btn-new-ticket") && !state.readOnly) {
         state.modal = { kind: "create" };
         render();
         return;
@@ -1958,7 +1960,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
     return `
     <article
       class="${classes}"
-      draggable="true"
+      ${state.readOnly ? "" : 'draggable="true"'}
       tabindex="0"
       data-ticket-id="${escapeHtmlText(fm.id)}"
       aria-label="${escapeHtmlText(`${fm.id} ${fm.title}`)}"
@@ -2105,9 +2107,9 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
           <span>${escapeHtmlText(t.board.proposals)}</span>
           <span class="count-pill${proposalsCount > 0 ? " is-accent" : ""}">${proposalsCount}</span>
         </button>
-        <button type="button" id="btn-new-ticket" class="btn btn-primary btn-sm" ${snapshot?.status !== "ready" ? "disabled" : ""}>
+        ${state.readOnly ? "" : `<button type="button" id="btn-new-ticket" class="btn btn-primary btn-sm" ${snapshot?.status !== "ready" ? "disabled" : ""}>
           ${escapeHtmlText(t.board.newTicket)}
-        </button>
+        </button>`}
         ${openBoardBtn}
         <button type="button" id="btn-refresh" class="btn btn-ghost btn-icon" title="${escapeHtmlText(t.board.refreshTitle)}" aria-label="${escapeHtmlText(t.board.refreshAria)}">
           \u21BB
@@ -2466,7 +2468,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
           </div>
           <div class="drawer-header-actions">
             ${state.surface !== "editor" ? `<button type="button" id="btn-back-to-list" class="btn btn-secondary btn-xs">${escapeHtmlText(viewMode === "list" ? t.drawer.backToList : t.drawer.back)}</button>` : ""}
-            <button type="button" id="btn-edit-ticket" class="btn btn-ghost btn-xs">${escapeHtmlText(t.drawer.edit)}</button>
+            ${state.readOnly ? "" : `<button type="button" id="btn-edit-ticket" class="btn btn-ghost btn-xs">${escapeHtmlText(t.drawer.edit)}</button>`}
             <button type="button" id="btn-close-drawer" class="btn btn-ghost btn-icon" aria-label="${escapeHtmlText(t.drawer.closeDetailAria)}">\xD7</button>
           </div>
         </div>
@@ -2477,11 +2479,11 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
         ${linksHtml}
         ${renderDorWarning(card, language)}
 
-        <div class="drawer-section">
+        ${state.readOnly ? "" : `<div class="drawer-section">
           <div class="section-label">${escapeHtmlText(t.drawer.allowedActionsTitle)}</div>
           <div class="action-buttons">${allowedActionsHtml || `<span class="muted-text">${escapeHtmlText(t.drawer.noTransitions)}</span>`}</div>
           ${blockedTransitionsHtml ? `<div class="blocked-transitions">${blockedTransitionsHtml}</div>` : ""}
-        </div>
+        </div>`}
 
         <div class="meta-grid">
           <div><span class="meta-k">${escapeHtmlText(t.common.phase)}</span><span class="meta-v">${fm.phase === null ? escapeHtmlText(t.common.noPhase) : `${escapeHtmlText(t.common.phase)} ${fm.phase}`}</span></div>
@@ -2512,7 +2514,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
           </div>
           <div class="markdown-body" data-spec-markdown="1">
             ${sections.spec.trim().length > 0 ? renderMarkdownToHtml(sections.spec, {
-      interactiveChecklist: card.permissions.edit
+      interactiveChecklist: card.permissions.edit && !state.readOnly
     }) : `<p class="muted-text">${escapeHtmlText(t.drawer.emptySpec)}</p>`}
           </div>
         </div>
@@ -2530,7 +2532,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
         <div class="drawer-section" data-section="log">
           <div class="section-label">${escapeHtmlText(t.drawer.log)} (${logEntries.length})</div>
           <div class="timeline">${logTimelineHtml}</div>
-          <form id="comment-form" class="comment-form">
+          ${state.readOnly ? "" : `<form id="comment-form" class="comment-form">
             <input
               id="comment-input"
               type="text"
@@ -2539,7 +2541,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
               required
             />
             <button type="submit" class="btn btn-primary btn-sm">${escapeHtmlText(t.drawer.logSubmit)}</button>
-          </form>
+          </form>`}
         </div>
 
         <div class="drawer-section" data-section="report">
@@ -2796,9 +2798,9 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
               </div>
               ${excerpt ? `<p class="proposal-excerpt">${escapeHtmlText(excerpt)}${specText.length > 180 ? "\u2026" : ""}</p>` : ""}
               <div class="proposal-actions">
-                <button type="button" class="btn btn-primary btn-xs" data-proposal-approve="${escapeHtmlText(fm.id)}">${escapeHtmlText(t.proposals.approve)}</button>
+                ${state.readOnly ? "" : `<button type="button" class="btn btn-primary btn-xs" data-proposal-approve="${escapeHtmlText(fm.id)}">${escapeHtmlText(t.proposals.approve)}</button>
                 <button type="button" class="btn btn-secondary btn-xs" data-proposal-convert="${escapeHtmlText(fm.id)}">${escapeHtmlText(t.proposals.convert)}</button>
-                <button type="button" class="btn btn-danger-outline btn-xs" data-proposal-reject="${escapeHtmlText(fm.id)}">${escapeHtmlText(t.proposals.reject)}</button>
+                <button type="button" class="btn btn-danger-outline btn-xs" data-proposal-reject="${escapeHtmlText(fm.id)}">${escapeHtmlText(t.proposals.reject)}</button>`}
                 <button type="button" class="btn btn-ghost btn-xs" data-open-ticket="${escapeHtmlText(fm.id)}">${escapeHtmlText(t.proposals.viewSpec)}</button>
               </div>
             </article>
@@ -2849,10 +2851,12 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
         focusWorkerChat: Boolean(actions.focusWorkerChat),
         openBoard: mode === "sidebar" && Boolean(actions.openBoard)
       },
-      viewportWidth: measureWidth(root)
+      viewportWidth: measureWidth(root),
+      readOnly: host.readOnly === true
     });
     function applySurfaceClasses() {
       const viewMode = resolveViewMode(state.surface, state.viewportWidth);
+      root.classList.toggle("read-only", state.readOnly);
       root.classList.toggle("surface-editor", state.surface === "editor");
       root.classList.toggle("surface-panel", state.surface !== "editor");
       root.classList.toggle("view-kanban", viewMode === "kanban");
@@ -2953,6 +2957,9 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       }
     }
     async function executeMutation(method, payload, mutOptions = {}) {
+      if (state.readOnly) {
+        return false;
+      }
       state.busy = true;
       state.errorBanner = null;
       try {

@@ -1,4 +1,16 @@
 export { runBacklogCheck, type CheckIssue, type CheckResult } from './check/index.ts';
+export {
+  computeFlowMetrics,
+  FLOW_METRICS_VERSION,
+  METRICS_GROUPS,
+  type DurationStats,
+  type FlowMetrics,
+  type FlowMetricsOptions,
+  type GroupMetrics,
+  type MetricsGroupBy,
+  type ThroughputWeek,
+  type TicketMetrics,
+} from './metrics/index.ts';
 export { computeEpicProgress } from './epics/index.ts';
 export {
   DEFAULT_AREAS,

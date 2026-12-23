@@ -1,17 +1,19 @@
-import type {
-  ActorContext,
-  AllowedTransitionOption,
-  BacklogConfig,
-  DorReport,
-  Epic,
-  EpicGithubRef,
-  EpicId,
-  TestRunResult,
-  Ticket,
-  TicketFrontmatter,
-  TicketId,
-  TicketPhase,
-  TicketStatus,
+import {
+  BacklogError,
+  canActorPerformAction,
+  type ActorContext,
+  type AllowedTransitionOption,
+  type BacklogConfig,
+  type DorReport,
+  type Epic,
+  type EpicGithubRef,
+  type EpicId,
+  type TestRunResult,
+  type Ticket,
+  type TicketFrontmatter,
+  type TicketId,
+  type TicketPhase,
+  type TicketStatus,
 } from '../../domain/index.ts';
 import {
   readAllEpics,
@@ -22,6 +24,7 @@ import {
 import { runMigrations, type MigrateOptions, type MigrateSummary } from '../../migrations/index.ts';
 import { runBacklogCheck, type CheckResult } from '../check/index.ts';
 import * as epicOps from '../epics/index.ts';
+import { computeFlowMetrics, type FlowMetrics, type FlowMetricsOptions } from '../metrics/index.ts';
 import { runInitBacklog, type BacklogInitOptions } from '../init/index.ts';
 import { runMutationImportWorkflow } from '../mutation/index.ts';
 import * as sectionOps from '../sections/index.ts';
@@ -74,7 +77,21 @@ export class BacklogService {
     });
   }
 
-  migrate(options: MigrateOptions = {}): Promise<MigrateSummary> {
+  /**
+   * Migrations rewrite the whole backlog: only the Owner or the Orchestrator may apply them.
+   * Call it before reading or writing anything.
+   */
+  async assertCanMigrate(): Promise<void> {
+    const perm = canActorPerformAction('migrate', await this.whoami());
+    if (!perm.allowed) {
+      throw new BacklogError('PERMISSION_DENIED', perm.reason);
+    }
+  }
+
+  async migrate(options: MigrateOptions = {}): Promise<MigrateSummary> {
+    if (!options.dryRun) {
+      await this.assertCanMigrate();
+    }
     return runMigrations({
       cwd: this.rt.cwd,
       mainWorktreeDir: this.rt.options.mainWorktreeDir,
@@ -101,6 +118,15 @@ export class BacklogService {
 
   async listTicketsFull(): Promise<Ticket[]> {
     return readAllTickets(await this.rt.resolveInitializedDir());
+  }
+
+  /** Flow metrics (lead time, cycle time, review rounds…) from the history of every ticket. */
+  async metrics(options: FlowMetricsOptions = {}): Promise<FlowMetrics> {
+    const tickets = await readAllTickets(await this.rt.resolveInitializedDir());
+    return computeFlowMetrics(
+      tickets.map((ticket) => ticket.frontmatter),
+      options,
+    );
   }
 
   async listEpicsFull(): Promise<Epic[]> {

@@ -137,7 +137,7 @@ describe('AC2 & AC3: migrate from legacy .backlog/ storage to .loomwork/', () =>
     const legacyDir = path.join(repoDir, '.backlog');
     const beforeCommits = (await git(legacyDir, ['log', '--format=%H:%s'])).split('\n');
 
-    await runLw(['migrate', '--language', 'es'], repoDir);
+    await runLw(['migrate', '--language', 'es', '--delete-legacy-remote'], repoDir);
 
     expect(existsSync(legacyDir)).toBe(false);
     const loomworkDir = path.join(repoDir, '.loomwork');

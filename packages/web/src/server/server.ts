@@ -1,6 +1,7 @@
 import http, { type IncomingMessage, type ServerResponse } from 'node:http';
 import type { TicketPhase } from '@loomwork/core';
 import { WEB_BOARD_HTML } from '../page/index.ts';
+import { baseHeaders, buildCsp } from './headers.ts';
 import { createWebApiContext, sendJson } from './api.ts';
 import {
   extractHeaderToken,
@@ -13,6 +14,7 @@ import { SseHub } from './sse.ts';
 import { BacklogDirectoryWatcher } from './watcher.ts';
 
 const WATCH_SUPPRESSION_MS = 500;
+const SECURITY_HEADERS = baseHeaders(buildCsp(WEB_BOARD_HTML));
 
 export interface WebBoardServerOptions {
   cwd: string;
@@ -37,12 +39,7 @@ export interface WebBoardServer {
 }
 
 function sendHtml(res: ServerResponse, html: string): void {
-  res.writeHead(200, {
-    'Content-Type': 'text/html; charset=utf-8',
-    'Cache-Control': 'no-store',
-    'X-Content-Type-Options': 'nosniff',
-    'Referrer-Policy': 'no-referrer',
-  });
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   res.end(html);
 }
 
@@ -85,6 +82,10 @@ export async function startWebBoardServer(options: WebBoardServerOptions): Promi
   apiRef = api;
 
   const handleRequest = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
+    // Set before any answer so JSON, errors and the event stream carry them too.
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+      res.setHeader(name, value);
+    }
     if (!isAllowedHostHeader(req.headers.host, boundPort)) {
       sendJson(res, 403, {
         ok: false,

@@ -1,5 +1,4 @@
 export {
-  findRebasedCommitByPatchId,
   findRenamedContractTarget,
   getCodeHeadInfo,
   isCommitAncestor,
@@ -9,6 +8,7 @@ export {
   resolveBaseAndMergeBase,
   resolveCodeCommitSha,
 } from './code-git.ts';
+export { findRebasedCommitByPatchId } from './patch-id.ts';
 export {
   CliGitAdapter,
   formatBacklogCommitMessage,

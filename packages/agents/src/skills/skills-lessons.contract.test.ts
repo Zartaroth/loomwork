@@ -9,6 +9,10 @@ const EXPECTED: Record<number, { skill: (typeof SKILL_NAMES)[number]; pattern: R
   12: { skill: 'loomwork-worker', pattern: /install[^\n]*dependencies|dependencies[^\n]*install/i },
   13: { skill: 'loomwork-orchestrator', pattern: /next ticket/i },
   15: { skill: 'loomwork-worker', pattern: /temporary repo/i },
+  18: {
+    skill: 'loomwork-worker',
+    pattern: /loomwork upgrade[\s\S]*Owner\/Orchestrator only[\s\S]*script file/i,
+  },
 };
 
 function lessonsEnforcedBySkills(): number[] {

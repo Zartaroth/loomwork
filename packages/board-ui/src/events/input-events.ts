@@ -29,7 +29,8 @@ export function bindDragAndKeyboardEvents(
     const cardEl = (event.target as HTMLElement | null)?.closest<HTMLElement>(
       '.kanban-card[data-ticket-id]',
     );
-    if (!cardEl) {
+    if (!cardEl || state.readOnly) {
+      event.preventDefault();
       return;
     }
     const ticketId = cardEl.dataset.ticketId as TicketId | undefined;
@@ -119,7 +120,7 @@ export function bindDragAndKeyboardEvents(
 
     if (event.key === 'n') {
       event.preventDefault();
-      if (state.snapshot?.status === 'ready') {
+      if (state.snapshot?.status === 'ready' && !state.readOnly) {
         state.modal = { kind: 'create' };
         render();
       }
