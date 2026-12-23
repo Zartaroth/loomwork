@@ -40,7 +40,8 @@
       "inputs": ["$TURBO_DEFAULT$", ".env", ".env.*"]
     },
     "loomwork#build": {
-      "dependsOn": ["^build", "@loomwork/orca-plugin#build"]
+      "dependsOn": ["^build", "@loomwork/orca-plugin#build"],
+      "outputs": ["dist/**"]
     },
     "loomwork#test:unit": {
       "dependsOn": ["^build", "build"],
