@@ -16,6 +16,7 @@
     "lw": "node scripts/lw.mjs",
     "smoke": "node scripts/smoke.mjs",
     "changeset": "changeset",
+    "version-packages": "changeset version && node scripts/sync-plugin-version.mjs",
     "prepare": "husky || true"
   },
   "prettier": "@loomwork/config/prettier",
