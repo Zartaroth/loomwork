@@ -21,8 +21,8 @@
     "bundle:check": "node scripts/check-bundle.mjs",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json",
-    "test:unit": "vitest run --project=unit",
-    "test:integration": "vitest run --project=integration",
+    "test:unit": "node scripts/ensure-bundle.mjs && vitest run --project=unit",
+    "test:integration": "node scripts/ensure-bundle.mjs && vitest run --project=integration",
     "test": "node scripts/bundle.mjs && vitest run"
   },
   "prettier": "@loomwork/config/prettier",
