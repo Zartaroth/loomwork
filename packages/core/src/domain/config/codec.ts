@@ -67,13 +67,13 @@ export function parseBacklogConfig(rawYaml: string): BacklogConfig {
     ) {
       throw new BacklogError(
         'MIGRATION_REQUIRED',
-        `The backlog uses schemaVersion ${rec.schemaVersion} (current: ${CURRENT_SCHEMA_VERSION}). Run "pnpm lw migrate" to update it.`,
+        `The backlog uses schemaVersion ${rec.schemaVersion} (current: ${CURRENT_SCHEMA_VERSION}). Run "loomwork migrate" to update it.`,
       );
     }
     if (rec.schemaVersion === undefined && typeof rec.version === 'number') {
       throw new BacklogError(
         'MIGRATION_REQUIRED',
-        `Legacy configuration detected (version ${rec.version} without schemaVersion). Run "pnpm lw migrate" to migrate to loomwork.yaml.`,
+        `Legacy configuration detected (version ${rec.version} without schemaVersion). Run "loomwork migrate" to migrate to loomwork.yaml.`,
       );
     }
   }

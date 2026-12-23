@@ -4,7 +4,7 @@ import { printJson, writeStdout } from '../format/index.ts';
 import { addJsonOption, isJsonMode, parseTicketId } from '../lib/index.ts';
 
 export const WORKER_BRIEF_RULES = [
-  'Run `loomwork` (or `pnpm lw` in this repo) from your own worktree; check identity with `loomwork whoami`.',
+  'Run `loomwork` from your own worktree; check identity with `loomwork whoami`.',
   'Start with `loomwork start <id> --branch <branch>`, write the Plan (`loomwork plan <id> --file ...`), and submit (`loomwork plan-submit <id>`). Size L/XL waits for plan approval before coding.',
   'Write failing contract/acceptance tests first, commit them (`test(<scope>): red — <id>`), and record the red commit (`loomwork red <id>`). Never weaken, skip, or delete locked contract tests.',
   'Check off plan tasks (`loomwork task <id> T1 --done`), log decisions (`loomwork log <id> --text "..."`), and run `loomwork verify <id>` before opening review.',

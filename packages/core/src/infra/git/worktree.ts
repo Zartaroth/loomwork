@@ -147,12 +147,12 @@ export function assertBacklogInitialized(backlogDir: string, mainWorktreeDir?: s
   if (existsSync(legacyInDir) || existsSync(legacyInMain)) {
     throw new BacklogError(
       'MIGRATION_REQUIRED',
-      `Found an old backlog at "${LEGACY_BACKLOG_DIR}/${LEGACY_CONFIG_FILE}". Run "pnpm lw migrate" to migrate it to "${LOOMWORK_DIR}/${LOOMWORK_CONFIG_FILE}".`,
+      `Found an old backlog at "${LEGACY_BACKLOG_DIR}/${LEGACY_CONFIG_FILE}". Run "loomwork migrate" to migrate it to "${LOOMWORK_DIR}/${LOOMWORK_CONFIG_FILE}".`,
     );
   }
 
   throw new BacklogError(
     'NOT_INITIALIZED',
-    `The backlog is not initialized in "${backlogDir}". Run "pnpm lw init" first.`,
+    `The backlog is not initialized in "${backlogDir}". Run "loomwork init" first.`,
   );
 }

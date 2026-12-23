@@ -147,10 +147,10 @@ merged into other branches.
 \`@loomwork/core\` API:
 
 \`\`\`bash
-pnpm lw board
-pnpm lw list
-pnpm lw show <PREFIJO>-0001
-pnpm lw check
+loomwork board
+loomwork list
+loomwork show <PREFIX>-0001
+loomwork check
 \`\`\`
 
 The core validates schemas, dependencies, the state machine and role permissions,
