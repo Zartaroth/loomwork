@@ -1,5 +1,11 @@
 # loomwork
 
+## 0.2.1
+
+### Patch Changes
+
+- 70903a4: `agents sync` and `agents check` accept a project's own `CLAUDE.md` or `GEMINI.md` that already has an `@AGENTS.md` line: it is kept as is (also with `--force`) instead of reported as a conflict.
+
 ## 0.2.0
 
 ### Minor Changes
