@@ -17,7 +17,7 @@ async function runCodeGit(cwd: string, args: readonly string[]): Promise<string>
   } catch (error) {
     const err = error as { stderr?: string; message?: string };
     const detail = err.stderr?.trim() || err.message || String(error);
-    throw new BacklogError('GIT_ERROR', `Error ejecutando git ${args.join(' ')}: ${detail}`);
+    throw new BacklogError('GIT_ERROR', `git ${args.join(' ')} failed: ${detail}`);
   }
 }
 
@@ -41,15 +41,12 @@ async function runGitPatchId(cwd: string, diffInput: string): Promise<string> {
       stderr += chunk;
     });
     child.on('error', (err) => {
-      reject(new BacklogError('GIT_ERROR', `Error ejecutando git patch-id: ${err.message}`));
+      reject(new BacklogError('GIT_ERROR', `git patch-id failed: ${err.message}`));
     });
     child.on('close', (code) => {
       if (code !== 0) {
         reject(
-          new BacklogError(
-            'GIT_ERROR',
-            `Error ejecutando git patch-id: ${stderr.trim() || `exit ${code}`}`,
-          ),
+          new BacklogError('GIT_ERROR', `git patch-id failed: ${stderr.trim() || `exit ${code}`}`),
         );
         return;
       }
