@@ -40,8 +40,8 @@ describe('LW-0044 AC2: only `loomwork` is publishable', () => {
     expect(cli.bin).toEqual({ loomwork: 'dist/loomwork.mjs' });
   });
 
-  it('the author is left to the Owner: no guessed value', () => {
-    expect(cli).not.toHaveProperty('author');
+  it('the author is the one the Owner gave (LW-0049), not a guessed value', () => {
+    expect(cli.author).toBe('Jose David Salazar Benavente <jsalazarbenavente20@gmail.com>');
   });
 
   it('keeps the files list and has no runtime dependencies', () => {

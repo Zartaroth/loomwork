@@ -1,5 +1,16 @@
 # @loomwork/core
 
+## 0.2.0
+
+### Minor Changes
+
+- 09c2fea: Add `loomwork metrics`: lead time, cycle time, review rounds, plan rejections, blocked time and weekly throughput from the backlog history, grouped by role, epic, phase, size or type (`--since`, `--group`, `--json`).
+- 739fb68: `upgrade` and `migrate` are Owner/Orchestrator only (a worker gets `PERMISSION_DENIED`; `--dry-run` stays open). They run pre-flight checks first (git identity, clean backlog worktree, no lock held), migration 0001 rolls back on failure, and `origin/backlog` is kept unless you pass `--delete-legacy-remote`.
+
+### Patch Changes
+
+- 8e08cb2: Fix `verify` failing with "maxBuffer length exceeded" after a rebase on large histories: the patch-id search now covers only `<base>..HEAD` and streams `git log -p` into `git patch-id`. `red` re-records a red commit that a rebase rewrote.
+
 ## 0.1.0
 
 ### Minor Changes
