@@ -39,8 +39,16 @@ describe('LW-0023 AC5: board --serve in the CLI', () => {
     await expect(run(['board', '--serve', '--web'])).rejects.toMatchObject({
       stderr: expect.stringContaining('--serve cannot be combined with --web'),
     });
-    await expect(run(['board', '--serve', '--json'])).rejects.toMatchObject({
-      stderr: expect.stringContaining('--serve cannot be combined with --json'),
+    const jsonError = await run(['board', '--serve', '--json']).then(
+      () => null,
+      (error: { stdout: string }) => JSON.parse(error.stdout) as unknown,
+    );
+    expect(jsonError).toMatchObject({
+      ok: false,
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: expect.stringContaining('--serve cannot be combined with --json'),
+      },
     });
     await expect(run(['board', '--serve', '--source', '/nowhere'])).rejects.toMatchObject({
       stderr: expect.stringContaining('LOOMWORK_BOARD_SECRET'),
