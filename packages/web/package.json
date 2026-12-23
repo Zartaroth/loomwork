@@ -1,6 +1,6 @@
 {
   "name": "@loomwork/web",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "description": "Localhost HTTP and SSE server hosting @loomwork/board-ui for Loomwork",
   "type": "module",
