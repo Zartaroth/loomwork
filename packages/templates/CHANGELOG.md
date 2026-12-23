@@ -1,5 +1,11 @@
 # @loomwork/templates
 
+## 0.2.1
+
+### Patch Changes
+
+- @loomwork/core@0.2.1
+
 ## 0.2.0
 
 ### Patch Changes
