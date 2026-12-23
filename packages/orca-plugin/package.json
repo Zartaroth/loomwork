@@ -10,7 +10,8 @@
     "package": "pnpm run build && pnpm --filter loomwork run build && node ../../scripts/lw.mjs orca package",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json",
-    "test:unit": "node scripts/check-bundles.mjs && vitest run",
+    "test:unit": "node scripts/check-bundles.mjs && vitest run --project=unit",
+    "test:integration": "vitest run --project=integration",
     "test": "node scripts/check-bundles.mjs && vitest run"
   },
   "prettier": "@loomwork/config/prettier",

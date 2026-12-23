@@ -35,10 +35,22 @@ export default defineConfig({
       },
       {
         test: {
-          name: 'orca-plugin',
+          name: 'orca-plugin:unit',
           root: './packages/orca-plugin',
           environment: 'node',
           include: ['src/**/*.test.ts'],
+          exclude: ['src/**/*.integration.test.ts'],
+          restoreMocks: true,
+        },
+      },
+      {
+        test: {
+          name: 'orca-plugin:integration',
+          root: './packages/orca-plugin',
+          environment: 'node',
+          include: ['src/**/*.integration.test.ts'],
+          fileParallelism: false,
+          testTimeout: 30_000,
           restoreMocks: true,
         },
       },
