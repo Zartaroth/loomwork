@@ -4,6 +4,7 @@ import type { TemplateVars } from '@loomwork/templates';
 import {
   OUTPUT_PATHS,
   generateAgentFiles,
+  mergeAiderConfig,
   hasGeneratedHeader,
   type AgentTool,
   type GeneratedFile,
@@ -32,12 +33,28 @@ function readIfExists(file: string): string | null {
   return existsSync(file) ? readFileSync(file, 'utf8') : null;
 }
 
+/**
+ * `AGENTS.md` and `.aider.conf.yml` are the project's files that Loomwork edits in place;
+ * every other target is replaced only when it carries the generated header. An aider
+ * config that cannot be merged stays a conflict.
+ */
+function isOwnedByLoomwork(target: string, current: string): boolean {
+  if (target === OUTPUT_PATHS.agentsMd) {
+    return true;
+  }
+  if (target === OUTPUT_PATHS.aiderConfig) {
+    return mergeAiderConfig(current) !== null;
+  }
+  return hasGeneratedHeader(current);
+}
+
 /** Compares what the generator would write with what is on disk. Reads only. */
 export function planSync(input: PlanInput): SyncPlan {
   const agentsMd = readIfExists(path.join(input.root, OUTPUT_PATHS.agentsMd));
   const files = generateAgentFiles({
     tools: input.tools,
     agentsMd,
+    aiderConfig: readIfExists(path.join(input.root, OUTPUT_PATHS.aiderConfig)),
     templateVars: input.templateVars,
   });
   const missing: GeneratedFile[] = [];
@@ -50,7 +67,7 @@ export function planSync(input: PlanInput): SyncPlan {
       missing.push(file);
     } else if (current === file.content) {
       unchanged.push(file);
-    } else if (file.path === OUTPUT_PATHS.agentsMd || hasGeneratedHeader(current)) {
+    } else if (isOwnedByLoomwork(file.path, current)) {
       drifted.push(file);
     } else {
       conflicts.push(file);

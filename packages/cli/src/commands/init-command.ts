@@ -189,7 +189,7 @@ export function registerInitCommand(
       )
       .option(
         '--tools <list>',
-        'AI tools separated by commas (claude,codex,antigravity,cursor,copilot)',
+        'AI tools separated by commas (claude,codex,antigravity,cursor,copilot,windsurf,aider,zed)',
       )
       .option('--no-automation', 'Do not create the Orca sync automation')
       .option('--no-github', 'Do not set up GitHub Projects')

@@ -6,13 +6,16 @@ Instructions are written once in `@loomwork/agents` and generated for each
 tool. The project gets `AGENTS.md` as the common base, which most tools read,
 plus what each tool needs on top:
 
-| Tool                     | Instructions                                                            | Skills or rules                                                                                              | Docs                                                                                                                                                          |
-| ------------------------ | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Claude Code              | `CLAUDE.md` containing `@AGENTS.md`                                     | `.claude/skills/<name>/SKILL.md` and `references/`                                                           | [Skills](https://code.claude.com/docs/en/skills)                                                                                                              |
-| Codex (OpenAI)           | `AGENTS.md`                                                             | `.agents/skills/<name>/` (Agent Skills format)                                                               | [Skills](https://developers.openai.com/codex/skills)                                                                                                          |
-| Antigravity / Gemini CLI | `AGENTS.md`; `GEMINI.md` containing `@AGENTS.md` (Gemini CLI default)   | `.agents/skills/<name>/`, the same folder as Codex                                                           | [Antigravity skills](https://antigravity.google/docs/skills), [GEMINI.md](https://geminicli.com/docs/cli/gemini-md/)                                          |
-| Cursor                   | `AGENTS.md` (read natively)                                             | `.cursor/rules/loomwork-<name>.mdc`, one per skill: `description`, `alwaysApply: false`, references inlined  | [Rules](https://cursor.com/docs/context/rules)                                                                                                                |
-| GitHub Copilot           | `.github/copilot-instructions.md` (points to `AGENTS.md`, lists skills) | `.github/instructions/loomwork-<name>.instructions.md`: `description` only, no `applyTo`, references inlined | [Repository instructions](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions) |
+| Tool                     | Instructions                                                                                      | Skills or rules                                                                                              | Docs                                                                                                                                                          |
+| ------------------------ | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude Code              | `CLAUDE.md` containing `@AGENTS.md`                                                               | `.claude/skills/<name>/SKILL.md` and `references/`                                                           | [Skills](https://code.claude.com/docs/en/skills)                                                                                                              |
+| Codex (OpenAI)           | `AGENTS.md`                                                                                       | `.agents/skills/<name>/` (Agent Skills format)                                                               | [Skills](https://developers.openai.com/codex/skills)                                                                                                          |
+| Antigravity / Gemini CLI | `AGENTS.md`; `GEMINI.md` containing `@AGENTS.md` (Gemini CLI default)                             | `.agents/skills/<name>/`, the same folder as Codex                                                           | [Antigravity skills](https://antigravity.google/docs/skills), [GEMINI.md](https://geminicli.com/docs/cli/gemini-md/)                                          |
+| Cursor                   | `AGENTS.md` (read natively)                                                                       | `.cursor/rules/loomwork-<name>.mdc`, one per skill: `description`, `alwaysApply: false`, references inlined  | [Rules](https://cursor.com/docs/context/rules)                                                                                                                |
+| GitHub Copilot           | `.github/copilot-instructions.md` (points to `AGENTS.md`, lists skills)                           | `.github/instructions/loomwork-<name>.instructions.md`: `description` only, no `applyTo`, references inlined | [Repository instructions](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions) |
+| Windsurf                 | `AGENTS.md` (read natively)                                                                       | `.windsurf/rules/loomwork-<name>.md`: `trigger: model_decision` and `description`, references inlined        | [Memories and rules](https://docs.windsurf.com/windsurf/cascade/memories) (moved to [docs.devin.ai](https://docs.devin.ai/desktop/cascade/memories))          |
+| Aider                    | `AGENTS.md` and `CONVENTIONS.md` (generated: workflow, skill list, worker skill)                  | `read:` in `.aider.conf.yml` lists both files; the file is merged, never replaced                            | [Conventions](https://aider.chat/docs/usage/conventions.html), [YAML config](https://aider.chat/docs/config/aider_conf.html)                                  |
+| Zed                      | `.rules`, a copy of `AGENTS.md` (Zed uses the first match, and `.rules` comes before `AGENTS.md`) | `.agents/skills/<name>/`, the same folder as Codex                                                           | [Instructions](https://zed.dev/docs/ai/instructions), [Skills](https://zed.dev/docs/ai/skills)                                                                |
 
 Skill names already start with `loomwork-`, so the Cursor and Copilot files keep a single prefix. A path shared by
 several tools (`AGENTS.md`, `.agents/skills/`) is written once.
@@ -29,13 +32,20 @@ one, and inside the block in `AGENTS.md`.
   markers the block is appended; without a file, the `@loomwork/templates`
   `AGENTS.md` is used.
 - **Which tools.** Distinct `roster.<role>.tool` values (`claude`, `codex`,
-  `antigravity` or `gemini`, `cursor`, `copilot`; `manual` has no target); the optional
+  `antigravity` or `gemini`, `cursor`, `copilot`, `windsurf`, `aider`, `zed`; `manual` has no target); the optional
   `agents.tools` list in `loomwork.yaml` overrides them, and `--tools` overrides both
   for one run. Unknown tools are reported and skipped.
 - **Stale and conflicting files.** `sync` deletes generated files no selected tool
   produces any more, only if they carry the header. A target that exists without the
   header is the project's own: `sync` reports a conflict and leaves it, `check`
   fails on it, and `sync --force` overwrites it.
+- **`.aider.conf.yml`.** The project's own file: `sync` adds `AGENTS.md` and
+  `CONVENTIONS.md` to its `read:` list once (a string value becomes a list), keeps every
+  other key and comment, and never deletes it. A file that is not valid YAML, or whose
+  `read:` is not a string or a list, is reported as a conflict and `--force` does not
+  replace it: add the two entries by hand.
+- **Zed `.rules`.** Regenerated from `AGENTS.md` on every sync, so editing `AGENTS.md`
+  makes `check` report `.rules` as drifted until `sync` runs.
 - **Embedded skills.** The skills are compiled into a generated module checked by
   `bundle:check`, so the bundled CLI reads no files from the package.
 
