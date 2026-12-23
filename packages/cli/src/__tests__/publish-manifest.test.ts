@@ -41,7 +41,7 @@ describe('LW-0044 AC2: only `loomwork` is publishable', () => {
   });
 
   it('the author is the one the Owner gave (LW-0049), not a guessed value', () => {
-    expect(cli.author).toBe('Jose David Salazar Benavente <jsalazarbenavente20@gmail.com>');
+    expect(cli.author).toBe('Jose David Salazar Benavente <jsalazarbenavente2014@gmail.com>');
   });
 
   it('keeps the files list and has no runtime dependencies', () => {
