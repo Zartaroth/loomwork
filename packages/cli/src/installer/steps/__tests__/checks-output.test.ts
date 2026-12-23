@@ -24,6 +24,6 @@ describe('AC4: output of a failing required check', () => {
     expect(index('Node')).toBeLessThan(index('GitHub CLI'));
     expect(lines.filter((line) => line.includes('git init'))).toHaveLength(1);
     expect(index('git init')).toBeGreaterThan(index('GitHub CLI'));
-    expect(lines.at(-1)).toContain('git init');
+    expect(lines.filter((line) => line.startsWith('✖'))).toHaveLength(1);
   });
 });
