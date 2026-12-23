@@ -27,6 +27,7 @@ export async function writeAll(input: WriteInput, backlog: BacklogPort): Promise
     prefix: input.project.prefix,
     language: input.project.language,
     roster: input.roster,
+    agentsTools: input.tools,
     ...(input.phases !== undefined && input.phases.length > 0
       ? { phases: toPhaseConfigs(input.phases) }
       : {}),

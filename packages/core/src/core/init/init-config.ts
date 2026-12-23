@@ -31,6 +31,8 @@ export interface BacklogInitOptions {
   phases?: readonly PhaseConfig[];
   /** Tool/model roster per role; by default all set to `manual`. */
   roster?: RosterConfig;
+  /** Agent targets to persist as `agents.tools` (omitted: the key is not written). */
+  agentsTools?: readonly string[];
 }
 
 export const DEFAULT_MANUAL_ROSTER: RosterConfig = {
@@ -119,6 +121,7 @@ export function buildBacklogConfig(options: BacklogInitOptions = {}): BacklogCon
       fieldIds: {},
     },
     orca: {},
+    ...(options.agentsTools === undefined ? {} : { agents: { tools: [...options.agentsTools] } }),
   };
 
   const validation = BacklogConfigSchema.safeParse(config);
