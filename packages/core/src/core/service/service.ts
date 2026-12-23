@@ -22,6 +22,7 @@ import {
 import { runMigrations, type MigrateOptions, type MigrateSummary } from '../../migrations/index.ts';
 import { runBacklogCheck, type CheckResult } from '../check/index.ts';
 import * as epicOps from '../epics/index.ts';
+import { computeFlowMetrics, type FlowMetrics, type FlowMetricsOptions } from '../metrics/index.ts';
 import { runInitBacklog, type BacklogInitOptions } from '../init/index.ts';
 import { runMutationImportWorkflow } from '../mutation/index.ts';
 import * as sectionOps from '../sections/index.ts';
@@ -101,6 +102,15 @@ export class BacklogService {
 
   async listTicketsFull(): Promise<Ticket[]> {
     return readAllTickets(await this.rt.resolveInitializedDir());
+  }
+
+  /** Flow metrics (lead time, cycle time, review rounds…) from the history of every ticket. */
+  async metrics(options: FlowMetricsOptions = {}): Promise<FlowMetrics> {
+    const tickets = await readAllTickets(await this.rt.resolveInitializedDir());
+    return computeFlowMetrics(
+      tickets.map((ticket) => ticket.frontmatter),
+      options,
+    );
   }
 
   async listEpicsFull(): Promise<Epic[]> {

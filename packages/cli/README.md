@@ -21,4 +21,15 @@ Run `loomwork --help` to see all commands grouped by purpose:
 - **Tests:** `test`, `red`, `verify`, `unlock-test`
 - **Epics:** `epic create|edit|list|show|close|discard|reopen`
 - **Sync:** `sync`, `agents` (LW-0016), `orca package [--dev] [--out <dir>]`
-- **Diagnostics:** `whoami`, `check`, `as <role> [--tier <tier>] -- <command...>`
+- **Diagnostics:** `whoami`, `check`, `metrics`, `as <role> [--tier <tier>] -- <command...>`
+
+## Flow metrics
+
+`loomwork metrics [--since <date>] [--group role|epic|phase|size|type] [--json]` reads the
+history of every ticket and reports lead time (created → done), cycle time (first
+`in-progress` → done), review rounds (`request-changes`), plan rejections (`plan-reject`),
+blocked time and throughput per week (Monday UTC). Each group shows the median and p85 of the
+times; discarded tickets are left out and counted apart. `--since` keeps tickets done on or
+after the date (or created on or after it, if not done). The default table groups by role;
+`--json` prints `{ ok, metrics }` with a `version` field (currently `1`) and per-ticket detail.
+Tokens per role are not reported: the tools do not expose them in a way Loomwork can read.
