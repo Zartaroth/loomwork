@@ -17,7 +17,7 @@ export function scriptedPort(answers: Record<string, unknown> = {}): ScriptedPor
     text: async (q) => pick(q.id, q.initial ?? ''),
     confirm: async (q) => pick(q.id, q.initial ?? true),
     multiselect: async (q) => pick(q.id, q.initial ?? []),
-    select: async <T>(q: SelectQuestion<T>) =>
+    select: async <T extends string>(q: SelectQuestion<T>) =>
       pick(q.id, q.initial ?? (q.options.find((o) => o.disabled !== true) as { value: T }).value),
   };
 }

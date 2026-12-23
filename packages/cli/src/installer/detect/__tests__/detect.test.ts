@@ -84,11 +84,11 @@ describe('AC3: detection with an injected environment', () => {
     const root = '/work/demo';
     expect(detectExisting(makeDetectEnv({ root, files: [`${root}/.backlog`] }))).toEqual({
       loomwork: false,
-      fivoldBacklog: true,
+      legacyBacklog: true,
     });
     expect(detectExisting(makeDetectEnv({ root, files: [`${root}/.loomwork`] }))).toEqual({
       loomwork: true,
-      fivoldBacklog: false,
+      legacyBacklog: false,
     });
   });
 

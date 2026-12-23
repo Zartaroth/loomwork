@@ -65,6 +65,7 @@ export async function buildCliBundle(outRoot = CLI_ROOT) {
     target: 'node22',
     define: {
       __LOOMWORK_VERSION__: JSON.stringify(pkg.version),
+      __LOOMWORK_NODE_RANGE__: JSON.stringify(pkg.engines?.node ?? '>=22'),
     },
     banner: {
       js: [

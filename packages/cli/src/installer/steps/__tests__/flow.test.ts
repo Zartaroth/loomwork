@@ -58,7 +58,7 @@ describe('AC4: the scripted flow', () => {
     const select = prompts.select;
     prompts.select = async (q) => {
       if (q.id === 'mode') {
-        options = q.options as typeof options;
+        options = q.options as unknown as typeof options;
       }
       return select(q);
     };

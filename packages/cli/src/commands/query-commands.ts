@@ -5,7 +5,6 @@ import { runGithubSync, runGithubSyncInit, type GitHubPort } from '@loomwork/git
 import {
   formatCheck,
   formatDorReport,
-  formatInitResult,
   formatMigrateSummary,
   formatSyncInitResult,
   formatSyncResult,
@@ -22,9 +21,8 @@ import {
   parseEpicId,
   parsePhase,
   parseTicketId,
-  readPhasesFile,
-  readRosterFile,
 } from '../lib/index.ts';
+import { registerInitCommand } from './init-command.ts';
 
 /** `LOOMWORK_SYNC_INIT_LOCK_TIMEOUT_MS` shortens how long `sync --init` waits for a running sync. */
 function resolveInitLockOptions(env: NodeJS.ProcessEnv): { timeoutMs?: number } {
@@ -39,42 +37,7 @@ export function registerQueryCommands(
   callerCwd: string,
   env: NodeJS.ProcessEnv = process.env,
 ): void {
-  addJsonOption(
-    program
-      .command('init')
-      .description(
-        'Create the loomwork orphan branch, the .loomwork/ worktree and the loomwork.yaml v2 configuration',
-      )
-      .option('--name <name>', 'Project name (default: the repository folder)')
-      .option('--prefix <PREFIX>', 'Ticket id prefix, e.g. LW (default: derived from the name)')
-      .option('--language <language>', 'BCP 47 language tag (default en)')
-      .option('--areas <areas>', 'Allowed areas separated by commas (default core,docs,repo)')
-      .option(
-        '--phases <file.yaml>',
-        'YAML file with the list of phases { id, name, description } (default: only 0 · Backlog)',
-      )
-      .option(
-        '--roster <file.yaml>',
-        'YAML file with the roster { orchestrator, builder, solver, runner }',
-      ),
-  ).action(async (opts: Record<string, string | undefined>, cmd: Command) => {
-    const res = await getService().init({
-      name: opts.name,
-      prefix: opts.prefix,
-      language: opts.language,
-      areas: opts.areas
-        ?.split(',')
-        .map((a) => a.trim())
-        .filter(Boolean),
-      phases: opts.phases !== undefined ? await readPhasesFile(opts.phases, callerCwd) : undefined,
-      roster: opts.roster !== undefined ? await readRosterFile(opts.roster, callerCwd) : undefined,
-    });
-    if (isJsonMode(cmd)) {
-      printJson({ ok: true, result: res });
-      return;
-    }
-    writeStdout(formatInitResult(res));
-  });
+  registerInitCommand(program, getService, callerCwd, { env });
 
   addJsonOption(
     program
