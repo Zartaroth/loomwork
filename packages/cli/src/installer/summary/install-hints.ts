@@ -4,6 +4,9 @@ const INSTALL_HINTS: Readonly<Record<string, string>> = {
   codex: 'npm install -g @openai/codex (https://github.com/openai/codex)',
   antigravity: 'download Antigravity from https://antigravity.google',
   cursor: 'download Cursor from https://cursor.com',
+  windsurf: 'download Windsurf from https://windsurf.com',
+  aider: 'python -m pip install aider-install && aider-install (https://aider.chat)',
+  zed: 'download Zed from https://zed.dev',
 };
 
 /** Copilot lives inside the editor and cannot be detected from a terminal: it has no hint. */

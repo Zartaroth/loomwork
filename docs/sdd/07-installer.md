@@ -86,13 +86,13 @@ and says that nothing external was changed.
 
 ## 7.2 Detection
 
-| What              | How                                                                                                                                                                                                                        |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| AI tools          | Binaries on `PATH` (`claude`, `codex`, `agy`/`antigravity`, `gemini`, `cursor`) and config folders (`~/.claude`, `~/.codex`, `~/.gemini`, `.cursor/`)                                                                      |
-| Orca              | `$ORCA_CLI_COMMAND`, `orca-ide`, or the Orca CLI shim, and then `orca status` (never the bare `orca` on Linux: it can be the screen reader)                                                                                |
-| GitHub            | `gh auth status` and its scopes; offers `gh auth refresh -s project`                                                                                                                                                       |
-| Existing Loomwork | An existing `.loomwork/` or a Fivold-style `.backlog/`: offers migration instead of init                                                                                                                                   |
-| Package manager   | Lockfile (`pnpm-lock.yaml`, `package-lock.json`, `yarn.lock`, `bun.lockb`, `uv.lock`…). In Orca mode, the installer writes `orca.yaml` with `scripts.setup` installing dependencies, so every worker worktree starts ready |
+| What              | How                                                                                                                                                                                                                                                        |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AI tools          | Binaries on `PATH` (`claude`, `codex`, `agy`/`antigravity`, `gemini`, `cursor`, `windsurf`, `aider`, `zed`) and config folders (`~/.claude`, `~/.codex`, `~/.gemini`, `.cursor/`, `~/.codeium/windsurf`, `.windsurf/`, `.aider.conf.yml`, `~/.config/zed`) |
+| Orca              | `$ORCA_CLI_COMMAND`, `orca-ide`, or the Orca CLI shim, and then `orca status` (never the bare `orca` on Linux: it can be the screen reader)                                                                                                                |
+| GitHub            | `gh auth status` and its scopes; offers `gh auth refresh -s project`                                                                                                                                                                                       |
+| Existing Loomwork | An existing `.loomwork/` or a Fivold-style `.backlog/`: offers migration instead of init                                                                                                                                                                   |
+| Package manager   | Lockfile (`pnpm-lock.yaml`, `package-lock.json`, `yarn.lock`, `bun.lockb`, `uv.lock`…). In Orca mode, the installer writes `orca.yaml` with `scripts.setup` installing dependencies, so every worker worktree starts ready                                 |
 
 Detection is a set of pure functions over an injected environment (PATH
 lookup, file existence, command runner), so tests never touch the real machine.

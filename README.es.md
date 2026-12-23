@@ -168,13 +168,16 @@ lista todos los comandos.
 Las instrucciones se escriben una vez y se generan para cada herramienta
 ([SDD §6.1](docs/sdd/06-agent-instructions.md#61-one-source-many-tools)):
 
-| Herramienta              | Instrucciones                     | Skills o reglas                                        |
-| ------------------------ | --------------------------------- | ------------------------------------------------------ |
-| Claude Code              | `CLAUDE.md` con `@AGENTS.md`      | `.claude/skills/<name>/SKILL.md`                       |
-| Codex (OpenAI)           | `AGENTS.md`                       | `.agents/skills/<name>/`                               |
-| Antigravity / Gemini CLI | `AGENTS.md` y `GEMINI.md`         | `.agents/skills/<name>/`                               |
-| Cursor                   | `AGENTS.md`                       | `.cursor/rules/loomwork-<name>.mdc`                    |
-| GitHub Copilot           | `.github/copilot-instructions.md` | `.github/instructions/loomwork-<name>.instructions.md` |
+| Herramienta              | Instrucciones                              | Skills o reglas                                        |
+| ------------------------ | ------------------------------------------ | ------------------------------------------------------ |
+| Claude Code              | `CLAUDE.md` con `@AGENTS.md`               | `.claude/skills/<name>/SKILL.md`                       |
+| Codex (OpenAI)           | `AGENTS.md`                                | `.agents/skills/<name>/`                               |
+| Antigravity / Gemini CLI | `AGENTS.md` y `GEMINI.md`                  | `.agents/skills/<name>/`                               |
+| Cursor                   | `AGENTS.md`                                | `.cursor/rules/loomwork-<name>.mdc`                    |
+| GitHub Copilot           | `.github/copilot-instructions.md`          | `.github/instructions/loomwork-<name>.instructions.md` |
+| Windsurf                 | `AGENTS.md`                                | `.windsurf/rules/loomwork-<name>.md`                   |
+| Aider                    | `AGENTS.md`, `CONVENTIONS.md`              | entradas `read:` fusionadas en `.aider.conf.yml`       |
+| Zed                      | `.rules` (mismo contenido que `AGENTS.md`) | `.agents/skills/<name>/`                               |
 
 `loomwork agents sync` escribe estos archivos y `loomwork agents check` falla
 cuando faltan, se editaron o están desactualizados. Los archivos generados

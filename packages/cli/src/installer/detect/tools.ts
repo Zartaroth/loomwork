@@ -15,6 +15,9 @@ const PROBES: readonly ToolProbe[] = [
   { tool: 'codex', binaries: ['codex'], folders: ['~/.codex'] },
   { tool: 'antigravity', binaries: ['agy', 'antigravity', 'gemini'], folders: ['~/.gemini'] },
   { tool: 'cursor', binaries: ['cursor'], folders: ['.cursor'] },
+  { tool: 'windsurf', binaries: ['windsurf'], folders: ['~/.codeium/windsurf', '.windsurf'] },
+  { tool: 'aider', binaries: ['aider'], folders: ['~/.aider.conf.yml', '.aider.conf.yml'] },
+  { tool: 'zed', binaries: ['zed', 'zeditor'], folders: ['~/.config/zed'] },
 ];
 
 function resolveFolder(folder: string, env: DetectEnv): string {
