@@ -37,7 +37,7 @@ export function registerQueryCommands(
   callerCwd: string,
   env: NodeJS.ProcessEnv = process.env,
 ): void {
-  registerInitCommand(program, getService, callerCwd, { env });
+  registerInitCommand(program, getService, callerCwd, { env, getGitHub });
 
   addJsonOption(
     program

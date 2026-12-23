@@ -43,7 +43,9 @@ describe('AC4: write step never overwrites', () => {
     writeFileSync(path.join(root, '.gitignore'), 'node_modules/\n');
     const report = await writeAll(input(root), fakeBacklog());
     expect(report.gitignore).toBe('updated');
-    expect(readFileSync(path.join(root, '.gitignore'), 'utf8')).toBe('node_modules/\n.loomwork/\n');
+    expect(readFileSync(path.join(root, '.gitignore'), 'utf8')).toBe(
+      'node_modules/\n.loomwork/\n.loomwork-cache/\n',
+    );
   });
 });
 

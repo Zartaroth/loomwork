@@ -1,10 +1,13 @@
 import type { Command } from 'commander';
 import type { BacklogService } from '@loomwork/core';
+import type { GitHubPort } from '@loomwork/github';
 import { printJson, formatInitResult, writeStderr, writeStdout } from '../format/index.ts';
 import {
   InstallerCancelledError,
   createClackPort,
   createRealDetectEnv,
+  createGithubPort,
+  createOrcaPort,
   createYesPort,
   requiredNodeRange,
   runInstaller,
@@ -29,12 +32,22 @@ interface InitFlags {
   base?: string;
   importIssues?: boolean;
   backlogOnly?: boolean;
+  /** `--no-automation` gives false. */
+  automation?: boolean;
+  /** `--no-github` gives false. */
+  github?: boolean;
 }
 
 export interface InitCommandOptions {
   readonly env: NodeJS.ProcessEnv;
   /** Whether prompts can be shown. Defaults to stdin and stdout being terminals. */
   readonly isTty?: () => boolean;
+  /** Enables `sync --init` in the installer. Without it GitHub is only reported. */
+  readonly getGitHub?: () => GitHubPort;
+}
+
+function missingGitHub(): GitHubPort {
+  throw new Error('GitHub is not available in this build.');
 }
 
 function splitList(raw: string | undefined): string[] | undefined {
@@ -97,6 +110,8 @@ async function runGuided(
         phases: flags.phases,
         base: flags.base,
         importIssues: flags.importIssues,
+        automation: flags.automation,
+        github: flags.github,
       },
       io: {
         prompts: flags.yes === true ? createYesPort() : createClackPort(),
@@ -110,6 +125,13 @@ async function runGuided(
             id: (await getService().propose(input)).ticket.frontmatter.id,
           }),
         },
+        orca: createOrcaPort(),
+        github: createGithubPort({
+          getService,
+          getGitHub: options.getGitHub ?? missingGitHub,
+          env: options.env,
+          root,
+        }),
       },
     });
     if (json) {
@@ -169,6 +191,8 @@ export function registerInitCommand(
         '--tools <list>',
         'AI tools separated by commas (claude,codex,antigravity,cursor,copilot)',
       )
+      .option('--no-automation', 'Do not create the Orca sync automation')
+      .option('--no-github', 'Do not set up GitHub Projects')
       .option('--name <name>', 'Project name (default: the repository folder)')
       .option('--prefix <PREFIX>', 'Ticket id prefix, e.g. LW (default: derived from the name)')
       .option('--language <language>', 'BCP 47 language tag (default en)')

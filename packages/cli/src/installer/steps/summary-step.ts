@@ -12,6 +12,8 @@ export const summaryStep: Step = async (state, io) => {
     detection: state.detection,
     orcaMode: state.orca.mode,
     githubHint: state.githubHint,
+    orcaSetup: state.orcaSetup,
+    githubSetup: state.githubSetup,
     report: state.written,
   });
   io.out(formatSummary(summary));

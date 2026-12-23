@@ -1,7 +1,10 @@
 import type { Detection } from '../detect/index.ts';
 import type { WriteReport } from '../write/index.ts';
 import { IMPORT_NOTE } from '../modes/index.ts';
+import type { GithubSetup } from '../github/index.ts';
+import type { OrcaSetup } from '../orca/index.ts';
 import { installHint } from './install-hints.ts';
+import { describeSetup } from './setup.ts';
 import type { MissingTool, SummaryModel } from './types.ts';
 
 export interface SummaryInput {
@@ -10,6 +13,8 @@ export interface SummaryInput {
   readonly detection: Detection;
   readonly orcaMode: 'orca' | 'manual';
   readonly githubHint: string | null;
+  readonly orcaSetup?: OrcaSetup;
+  readonly githubSetup?: GithubSetup | null;
   readonly report: WriteReport;
 }
 
@@ -57,6 +62,10 @@ function ticketNotes(report: WriteReport): string[] {
 
 export function buildSummary(input: SummaryInput): SummaryModel {
   const { report } = input;
+  const setup = describeSetup(
+    input.orcaSetup ?? { plugin: null, automation: null },
+    input.githubSetup ?? null,
+  );
   const orcaFile = report.orcaYaml === 'created' ? ['orca.yaml'] : [];
   const gitignore = report.gitignore === 'unchanged' ? [] : ['.gitignore'];
   return {
@@ -84,6 +93,8 @@ export function buildSummary(input: SummaryInput): SummaryModel {
       packageManager: input.detection.packageManager,
     },
     missingTools: missingTools(input.tools, input.detection),
+    setup: setup.lines,
+    projectUrl: setup.projectUrl,
     warnings: [...(input.githubHint === null ? [] : [input.githubHint]), ...ticketNotes(report)],
     firstTicket: report.tickets?.first ?? null,
     imported: report.tickets?.imported ?? [],

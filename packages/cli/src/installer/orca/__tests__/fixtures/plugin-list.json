@@ -1,0 +1,159 @@
+{
+  "ok": true,
+  "result": {
+    "plugins": [
+      {
+        "pluginKey": "stablyai.orca-github-vscode-theme",
+        "consentFingerprint": "sha256-T1PNoYwrqgwDVLtfmj7L5e0Sq02OEbqHPC8RFhICuUU=",
+        "name": "GitHub Themes for Orca",
+        "version": "1.0.0",
+        "publisher": "stablyai",
+        "description": "GitHub's own VS Code themes: Light Default, Dark Default, Dark Dimmed and the high-contrast variants.",
+        "execution": "data",
+        "types": ["app-theme", "terminal-theme"],
+        "license": "MIT",
+        "repository": "https://github.com/stablyai/orca-plugins/tree/main/plugins/github-vscode-theme",
+        "status": "idle",
+        "needsReconsent": false,
+        "isDev": false,
+        "official": true,
+        "bundled": true,
+        "capabilities": [],
+        "panels": [],
+        "customEditors": [],
+        "newFiles": [],
+        "fonts": [],
+        "commands": [],
+        "statusBarItems": [],
+        "hooks": [],
+        "hasWorker": false,
+        "mcpServers": [],
+        "vmRecipes": [],
+        "restarts": 0,
+        "source": {
+          "kind": "bundled",
+          "reference": "bundled:stablyai.orca-github-vscode-theme",
+          "resolvedCommit": null,
+          "contentHash": "7e17af8557dd0163ee0bc74aca3a6eb227f00bdd4b2ca04a68d78d891a24afb3"
+        }
+      },
+      {
+        "pluginKey": "stablyai.orca-vscode-default-themes",
+        "consentFingerprint": "sha256-T1PNoYwrqgwDVLtfmj7L5e0Sq02OEbqHPC8RFhICuUU=",
+        "name": "VS Code Default Themes for Orca",
+        "version": "1.0.0",
+        "publisher": "stablyai",
+        "description": "Unofficial ports of VS Code's default color themes: Dark Modern, Light Modern, Dark+ and Light+.",
+        "execution": "data",
+        "types": ["app-theme"],
+        "license": "MIT",
+        "repository": "https://github.com/stablyai/orca-plugins/tree/main/plugins/vscode-default-themes",
+        "status": "idle",
+        "needsReconsent": false,
+        "isDev": false,
+        "official": true,
+        "bundled": true,
+        "capabilities": [],
+        "panels": [],
+        "customEditors": [],
+        "newFiles": [],
+        "fonts": [],
+        "commands": [],
+        "statusBarItems": [],
+        "hooks": [],
+        "hasWorker": false,
+        "mcpServers": [],
+        "vmRecipes": [],
+        "restarts": 0,
+        "source": {
+          "kind": "bundled",
+          "reference": "bundled:stablyai.orca-vscode-default-themes",
+          "resolvedCommit": null,
+          "contentHash": "ce11b29f4c21bedeaa3613e7ce9c4a6863f800e6945754ad1e36d04e24991139"
+        }
+      },
+      {
+        "pluginKey": "local.loomwork",
+        "consentFingerprint": "sha256-3ThR5pOPUza7/oRh6vkBuOH19IX58a4ntvkEhEkBAAA=",
+        "name": "Loomwork",
+        "version": "0.1.0",
+        "publisher": "local",
+        "description": "Tablero Kanban en la barra lateral de Orca para ver y gestionar el backlog de example (@example/backlog).",
+        "execution": "trusted-worker",
+        "types": ["instructions", "panel", "editor", "worker"],
+        "license": "UNLICENSED",
+        "status": "running",
+        "needsReconsent": false,
+        "isDev": false,
+        "official": false,
+        "bundled": false,
+        "capabilities": [
+          {
+            "kind": "workspace:read",
+            "description": "Read your projects and workspaces (names, branches, paths and agent status) and the terminals in them, and get notified when they change"
+          },
+          {
+            "kind": "workspace:write",
+            "description": "Open and rename your workspaces, hide projects from the sidebar or show them again, focus their terminals, open their files in Orca, and run its built-in commands"
+          },
+          {
+            "kind": "agent:read",
+            "description": "Get notified when agent status changes"
+          },
+          {
+            "kind": "settings:own",
+            "description": "Read and change the plugin's own settings"
+          },
+          {
+            "kind": "storage:own",
+            "description": "Store data in the plugin's own storage folder"
+          }
+        ],
+        "panels": [
+          {
+            "id": "kanban",
+            "title": "Backlog",
+            "icon": "layers",
+            "tabKey": "plugin:local.example-backlog/kanban"
+          }
+        ],
+        "customEditors": [
+          {
+            "id": "board",
+            "title": "Tablero Backlog",
+            "extensions": [".exampleboard"],
+            "filenames": ["tablero.exampleboard"],
+            "priority": "default",
+            "contentKind": "text",
+            "frame": "any"
+          }
+        ],
+        "newFiles": [],
+        "fonts": [],
+        "commands": [
+          {
+            "id": "openBoard",
+            "title": "Backlog: abrir tablero",
+            "context": "global",
+            "handler": {
+              "type": "worker"
+            },
+            "keybindings": []
+          }
+        ],
+        "statusBarItems": [],
+        "hooks": [],
+        "hasWorker": true,
+        "mcpServers": [],
+        "vmRecipes": [],
+        "restarts": 0,
+        "source": {
+          "kind": "local-path",
+          "reference": "/home/user/Proyectos/SoftwareDeveloper/example-platform/tools/orca-backlog/dist/example-backlog",
+          "resolvedCommit": null,
+          "contentHash": "f71dd24edca2d56a22aa76dcb1fafc710fc469eac6c7407a51d55a8c18fb420b"
+        }
+      }
+    ]
+  }
+}
