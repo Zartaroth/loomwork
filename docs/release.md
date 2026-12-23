@@ -16,7 +16,7 @@ runtime dependencies.
       _rewrite history_, or you have decided what to do about it. A public
       repository exposes every branch and commit, including the `loomwork`
       branch.
-- [ ] `package.json` of the CLI: fill in `author` (it is left to you on purpose).
+- [ ] `package.json` of the CLI names you as `author` (set in v0.2.0, LW-0049).
 - [ ] The name is still free: `npm view loomwork` answers `404`.
 - [ ] From a clean checkout of `main`:
 

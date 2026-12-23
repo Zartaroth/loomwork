@@ -4,6 +4,7 @@
   "private": false,
   "description": "Loomwork CLI: single writer and workflow binary for project backlogs",
   "license": "MIT",
+  "author": "Jose David Salazar Benavente <jsalazarbenavente20@gmail.com>",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Zartaroth/loomwork.git"
