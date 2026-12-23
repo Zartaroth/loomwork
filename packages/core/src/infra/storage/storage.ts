@@ -89,12 +89,12 @@ export async function readBacklogConfig(backlogDir: string): Promise<BacklogConf
       if (existsSync(legacyPath)) {
         throw new BacklogError(
           'MIGRATION_REQUIRED',
-          `Found "${legacyPath}" not yet migrated to "${CONFIG_FILE}". Run "pnpm lw migrate" first.`,
+          `Found "${legacyPath}" not yet migrated to "${CONFIG_FILE}". Run "loomwork migrate" first.`,
         );
       }
       throw new BacklogError(
         'NOT_INITIALIZED',
-        `"${filePath}" does not exist. Run "pnpm lw init" first.`,
+        `"${filePath}" does not exist. Run "loomwork init" first.`,
       );
     }
     throw error;

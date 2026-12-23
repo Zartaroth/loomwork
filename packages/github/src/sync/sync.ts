@@ -31,7 +31,7 @@ export async function runGithubSync(
   if (!dryRun && !config.github.projectId) {
     throw new BacklogError(
       'NOT_INITIALIZED',
-      'The github section of loomwork.yaml must be initialized first. Run "pnpm lw sync --init" first.',
+      'The github section of loomwork.yaml must be initialized first. Run "loomwork sync --init" first.',
     );
   }
 

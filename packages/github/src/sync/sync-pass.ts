@@ -71,13 +71,13 @@ export async function runSingleSyncPass(
       projectDetails = await github.getProjectDetails(found.id);
     } else {
       warnings.push(
-        `The Project v2 "${projectTitle}" is not initialized in loomwork.yaml or on GitHub yet (run "pnpm lw sync --init" before a real sync).`,
+        `The Project v2 "${projectTitle}" is not initialized in loomwork.yaml or on GitHub yet (run "loomwork sync --init" before a real sync).`,
       );
     }
   } else {
     throw new BacklogError(
       'NOT_INITIALIZED',
-      'The github section of loomwork.yaml must be initialized first. Run "pnpm lw sync --init" first.',
+      'The github section of loomwork.yaml must be initialized first. Run "loomwork sync --init" first.',
     );
   }
 
