@@ -1,5 +1,6 @@
 import type { Detection } from '../detect/index.ts';
 import type { WriteReport } from '../write/index.ts';
+import { IMPORT_NOTE } from '../modes/index.ts';
 import { installHint } from './install-hints.ts';
 import type { MissingTool, SummaryModel } from './types.ts';
 
@@ -40,6 +41,20 @@ function missingTools(tools: readonly string[], detection: Detection): MissingTo
   });
 }
 
+function ticketNotes(report: WriteReport): string[] {
+  const { tickets } = report;
+  if (tickets === undefined) {
+    return [];
+  }
+  return [
+    ...(tickets.importRequested ? [IMPORT_NOTE] : []),
+    ...(tickets.pullRequestsSkipped > 0
+      ? [`${tickets.pullRequestsSkipped} pull requests were skipped: only issues are imported.`]
+      : []),
+    ...tickets.errors,
+  ];
+}
+
 export function buildSummary(input: SummaryInput): SummaryModel {
   const { report } = input;
   const orcaFile = report.orcaYaml === 'created' ? ['orca.yaml'] : [];
@@ -59,6 +74,7 @@ export function buildSummary(input: SummaryInput): SummaryModel {
       ...report.docs.skipped,
       ...report.agents.skipped,
       ...(report.orcaYaml === 'skipped' ? ['orca.yaml'] : []),
+      ...(report.base?.skipped ?? []),
     ],
     unchanged: report.agents.unchanged,
     detected: {
@@ -68,7 +84,10 @@ export function buildSummary(input: SummaryInput): SummaryModel {
       packageManager: input.detection.packageManager,
     },
     missingTools: missingTools(input.tools, input.detection),
-    warnings: input.githubHint === null ? [] : [input.githubHint],
+    warnings: [...(input.githubHint === null ? [] : [input.githubHint]), ...ticketNotes(report)],
+    firstTicket: report.tickets?.first ?? null,
+    imported: report.tickets?.imported ?? [],
+    baseCopied: report.base?.copied.length ?? 0,
     nextStep:
       'Review and commit the new files (nothing outside .loomwork/ was committed). Then open your orchestrator and run its start skill.',
     report,

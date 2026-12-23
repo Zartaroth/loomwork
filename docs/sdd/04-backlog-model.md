@@ -46,6 +46,7 @@ assignee: { dispatch, session, worktree } # Orca mode / --worktree; null when un
 branch: feature/…
 pr: 44
 github: { issue, item }
+importedFrom: { issue, url } # optional: a proposal imported from a GitHub issue
 plan: { approved: true, by: orchestrator, at: … } # only size L
 history: […]
 comments: […]
@@ -59,6 +60,13 @@ comments: […]
 
 ## Report ← Worker: evidence table at review time
 ```
+
+`importedFrom` is set only on proposals the installer imports from open GitHub
+issues. It is not a sync reference: `github` stays `null` while the ticket is a
+proposal, so a rejected import never touches the original issue. Approving the
+proposal (`proposed → backlog`) copies `importedFrom.issue` into `github`, and
+from then on the sync adopts that issue: it prefixes the title with `[ID]` and
+manages its labels.
 
 The core owns the front matter and the checkboxes. Section bodies change only
 through CLI commands (`ticket plan`, `ticket task done T2`, `ticket log`,

@@ -1,25 +1,38 @@
+import { MODE_IDS, isModeId, repoHasFiles, resolveMode } from '../modes/index.ts';
 import type { Step } from './state.ts';
 
-const COMING_SOON = 'LW-0018';
-
-/** Step 2: only "new" is available in this version. */
+/** Step 2: new, from a base or adopt. `--mode` scripts it; `--yes` picks from the repository. */
 export const modeStep: Step = async (state, io) => {
-  const requested = state.flags.mode ?? 'new';
-  if (requested !== 'new') {
+  const requested = state.flags.mode;
+  if (requested !== undefined && !isModeId(requested)) {
     return {
       ...state,
-      stopped: { reason: `Mode "${requested}" is coming soon (${COMING_SOON}). Use --mode new.` },
+      stopped: { reason: `Unknown mode "${requested}". Use --mode ${MODE_IDS.join('|')}.` },
     };
   }
-  await io.prompts.select({
+  const hasFiles = await repoHasFiles(state.detectEnv);
+  const suggested = requested ?? resolveMode(hasFiles, state.flags.base);
+  const mode = await io.prompts.select({
     id: 'mode',
     message: 'How do you want to start?',
-    initial: 'new',
+    initial: suggested,
     options: [
-      { value: 'new', label: 'New project', hint: 'a short interview and draft docs' },
-      { value: 'base', label: 'From a base', hint: 'coming soon', disabled: true },
-      { value: 'adopt', label: 'Adopt an existing repo', hint: 'coming soon', disabled: true },
+      {
+        value: 'new',
+        label: 'New project',
+        hint: 'a short interview and draft docs',
+      },
+      {
+        value: 'base',
+        label: 'From a base',
+        hint: 'copy a template repository and keep its docs',
+      },
+      {
+        value: 'adopt',
+        label: 'Adopt an existing repo',
+        hint: hasFiles ? 'this repository already has files' : 'survey the code and docs',
+      },
     ],
   });
-  return { ...state, mode: 'new' };
+  return { ...state, mode };
 };

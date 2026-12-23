@@ -34,7 +34,12 @@ export function makeIo(
 ): { io: InstallerIo; tickets: FakeTickets; backlog: ReturnType<typeof fakeBacklog> } {
   const tickets = fakeTickets();
   const backlog = fakeBacklog();
-  const io = { prompts, out: (line: string) => lines.push(line), backlog, tickets } as InstallerIo;
+  const io = {
+    prompts,
+    out: (line: string) => lines.push(line),
+    backlog,
+    tickets,
+  } as unknown as InstallerIo;
   return { io, tickets, backlog };
 }
 

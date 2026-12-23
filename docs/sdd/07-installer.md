@@ -7,25 +7,24 @@ for CI and for agents (`--yes`, `--mode`, `--tools`…).
 
 ## 7.0 Invocation
 
-| Command                            | What it does                                                                                                |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `loomwork init` in a terminal      | The guided installer                                                                                        |
-| `loomwork init --yes [flags]`      | The same flow without prompts: flags (`--name`, `--prefix`, `--language`, `--tools`, `--mode`) and defaults |
-| `loomwork init --backlog-only`     | Only the backlog: the `loomwork` branch, the `.loomwork/` worktree and `loomwork.yaml`                      |
-| `loomwork init` without a terminal | Same as `--backlog-only`, plus one line saying that `--yes` runs the full install                           |
+| Command                            | What it does                                                                                                                                                   |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `loomwork init` in a terminal      | The guided installer                                                                                                                                           |
+| `loomwork init --yes [flags]`      | The same flow without prompts: flags (`--name`, `--prefix`, `--language`, `--tools`, `--mode`, `--goal`, `--phases`, `--base`, `--import-issues`) and defaults |
+| `loomwork init --backlog-only`     | Only the backlog: the `loomwork` branch, the `.loomwork/` worktree and `loomwork.yaml`                                                                         |
+| `loomwork init` without a terminal | Same as `--backlog-only`, plus one line saying that `--yes` runs the full install                                                                              |
 
 Scripts and tests that called the old `init` keep working. The installer never
 commits anything outside `.loomwork/`: the summary tells the Owner to review
 and commit.
 
 **What the installer covers today.** The frame: checks, detection, the step
-flow, the **New** mode with a minimal interview (name, language, ticket
-prefix), AI tools, the Orca report, the roster proposal, the GitHub report,
-the write step and the summary. The prompts are `@clack/prompts`, bundled into
-`dist/loomwork.mjs`, so the published CLI has no runtime dependencies. Still
-to come: the full interview, the **From a base** and **Adopt** modes and issue
-imports (LW-0018); the Orca plugin, the sync automation, GitHub project
-creation and `upgrade` (LW-0019). The two later modes show as "coming soon".
+flow, the three modes (**New**, **From a base** and **Adopt**) with the optional
+import of open GitHub issues, AI tools, the Orca report, the roster proposal,
+the GitHub report, the write step and the summary. The prompts are
+`@clack/prompts`, bundled into `dist/loomwork.mjs`, so the published CLI has no
+runtime dependencies. Still to come: the Orca plugin, the sync automation,
+GitHub project creation and `upgrade` (LW-0019).
 
 ## 7.1 Steps
 
@@ -69,18 +68,64 @@ are generated, and the summary says how to install them.
 
 ## 7.3 Modes in detail
 
-- **New.** A short interview (name, one-paragraph goal, language, ticket
-  prefix, phases or "decide later"). The installer writes draft documents
-  marked `status: draft`, and the first ticket asks the Orchestrator to complete
-  the constitution and SDD with the Owner.
-- **From a base.** A template repository URL or path. Its own `AGENTS.md`,
-  ADRs and docs are kept and indexed; Loomwork's files are added around them.
+`--mode new|base|adopt` scripts the choice. With `--yes` and no `--mode`, the
+installer picks **Adopt** when `HEAD` has files besides `.gitignore`, **From a
+base** when `--base` is given, and **New** otherwise. In every mode the first
+ticket is created only when the backlog is new, so running `init` again never
+adds a second one. If the tickets cannot be created, the files stay written and
+the summary says why.
+
+- **New** (`--goal "…" --phases "Build,Ship"`).
+  - The interview asks for the name, a one-paragraph goal, the language, the
+    ticket prefix and the phases (a comma-separated list, or empty to decide
+    later). The phases go to the backlog init, with ids from 1.
+  - The goal fills `docs/sdd/01-vision-and-scope.md` through the optional
+    template variable `goal`. When it is empty the template renders a short
+    "to be written with the Owner" line in the project language.
+  - Every document written under `docs/` starts with `status: draft`
+    frontmatter. `AGENTS.md` is the generated entry point and is not a draft.
+  - First ticket: role `orchestrator`, type `docs`, size M, "Complete the
+    constitution and SDD with the Owner". Its spec points to the
+    `loomwork-init-docs` skill and lists the draft files.
+- **From a base** (`--base <git-url|path>`).
+  - A path is copied. A URL is cloned with `git clone --depth 1` into a
+    temporary folder outside the repository (through the injected command
+    runner), copied and removed.
+  - `.git` is excluded and links are not followed. A file the target already
+    has is never overwritten: it is listed as skipped.
+  - The base's own `AGENTS.md`, ADRs and docs are kept. Loomwork's templates
+    are written only where a file is missing (not marked as drafts), and the
+    agents block is appended to the base's `AGENTS.md`.
+  - First ticket: role `orchestrator`, type `docs`, size M, to reconcile the
+    base docs with Loomwork's structure (`loomwork-init-docs`), listing the
+    documents the base brought.
 - **Adopt.**
-  - Reads the README, docs, ADRs and the package manifests.
-  - Optionally imports open GitHub issues as `proposed` tickets.
-  - Creates a ticket for the Orchestrator to draft the constitution and SDD
-    from the code (`loomwork-adopt` skill).
+  - Scan: README, contributing guide, `docs/`, the ADR folders (`docs/adr`,
+    `docs/decisions`, `adr/`) and the package manifests (`package.json`,
+    `pyproject.toml`, `go.mod`, `Cargo.toml`…). The survey names the stack,
+    the docs and ADRs found, and the `test`, `lint`, `typecheck` and `build`
+    scripts of `package.json`.
+  - Templates are written only where a file is missing. Existing docs are
+    never touched.
+  - First ticket: role `orchestrator`, type `docs`, size L, "Adopt: draft the
+    constitution and SDD from the code". Its spec embeds the survey and points
+    to the `loomwork-adopt` and `loomwork-init-docs` skills.
   - Nothing is published or approved without the Owner.
+- **Issue import** (Adopt and From a base; `--import-issues`, or a prompt that
+  defaults to no).
+  - Open issues are read with
+    `gh issue list --state open --json number,title,body,labels,url` through
+    the injected runner (the only way the installer talks to GitHub). Pull
+    requests are skipped.
+  - Each issue becomes a `proposed` ticket under the first ticket: the
+    original title, a spec with the link and the body under "Imported from
+    GitHub", and `importedFrom: { issue, url }`. Bugs (by label) are typed
+    `bug`, the rest `feature`.
+  - Importing does not change the issue. **When the Owner approves an import,
+    it is linked to its GitHub issue, and from then on the sync prefixes the
+    issue's title with `[ID]` and manages its labels.** A rejected import
+    leaves `github` empty, so the original issue is never touched (§4.2). The
+    prompt and the summary say this plainly.
 
 ## 7.4 Idempotency and updates
 

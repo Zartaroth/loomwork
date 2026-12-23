@@ -1,4 +1,5 @@
 import type { TemplateVars } from '@loomwork/templates';
+import { toPhaseConfigs } from '../modes/new/index.ts';
 import { writeAgents } from './agents.ts';
 import { writeDocs } from './docs.ts';
 import { writeGitignore } from './gitignore.ts';
@@ -12,6 +13,7 @@ function templateVars(input: WriteInput): TemplateVars {
     language: input.project.language,
     packageManager: input.packageManager ?? 'pnpm',
     date: new Date().toISOString().slice(0, 10),
+    goal: input.goal ?? '',
   };
 }
 
@@ -25,9 +27,14 @@ export async function writeAll(input: WriteInput, backlog: BacklogPort): Promise
     prefix: input.project.prefix,
     language: input.project.language,
     roster: input.roster,
+    ...(input.phases !== undefined && input.phases.length > 0
+      ? { phases: toPhaseConfigs(input.phases) }
+      : {}),
   });
   const vars = templateVars(input);
-  const docs = writeDocs(input.root, input.project.language, vars);
+  const docs = writeDocs(input.root, input.project.language, vars, {
+    draft: input.draftDocs === true,
+  });
   const agents = writeAgents(input.root, input.tools, vars);
   return {
     backlog: {

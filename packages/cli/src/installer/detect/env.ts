@@ -24,8 +24,14 @@ export interface DetectEnv {
   /** Absolute path of `binary` on PATH, or null. */
   which(binary: string): string | null;
   exists(target: string): boolean;
-  run(command: string, args: readonly string[]): Promise<CommandResult>;
+  run(
+    command: string,
+    args: readonly string[],
+    options?: { readonly timeoutMs?: number },
+  ): Promise<CommandResult>;
 }
+
+const DEFAULT_TIMEOUT_MS = 15_000;
 
 function findOnPath(
   binary: string,
@@ -44,12 +50,17 @@ function findOnPath(
   return null;
 }
 
-function runCommand(command: string, args: readonly string[], cwd: string): Promise<CommandResult> {
+function runCommand(
+  command: string,
+  args: readonly string[],
+  cwd: string,
+  timeoutMs: number,
+): Promise<CommandResult> {
   return new Promise((resolve) => {
     execFile(
       command,
       [...args],
-      { cwd, encoding: 'utf8', timeout: 15_000 },
+      { cwd, encoding: 'utf8', timeout: timeoutMs, maxBuffer: 16 * 1024 * 1024 },
       (error, stdout, stderr) => {
         const code = error === null ? 0 : typeof error.code === 'number' ? error.code : 127;
         resolve({ code, stdout, stderr });
@@ -71,6 +82,7 @@ export function createRealDetectEnv(
     nodeVersion: process.version,
     which: (binary) => findOnPath(binary, env.PATH, process.platform),
     exists: (target) => existsSync(target),
-    run: (command, args) => runCommand(command, args, root),
+    run: (command, args, options) =>
+      runCommand(command, args, root, options?.timeoutMs ?? DEFAULT_TIMEOUT_MS),
   };
 }
