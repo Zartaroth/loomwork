@@ -1,11 +1,31 @@
 {
   "name": "loomwork",
   "version": "0.1.0",
-  "private": true,
+  "private": false,
   "description": "Loomwork CLI: single writer and workflow binary for project backlogs",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Zartaroth/loomwork.git"
+  },
+  "homepage": "https://github.com/Zartaroth/loomwork#readme",
+  "bugs": {
+    "url": "https://github.com/Zartaroth/loomwork/issues"
+  },
+  "keywords": [
+    "backlog",
+    "kanban",
+    "tickets",
+    "workflow",
+    "tdd",
+    "ai-agents",
+    "orca",
+    "cli",
+    "github"
+  ],
   "type": "module",
   "bin": {
-    "loomwork": "./dist/loomwork.mjs"
+    "loomwork": "dist/loomwork.mjs"
   },
   "engines": {
     "node": ">=22"
@@ -16,6 +36,9 @@
     "README.md",
     "LICENSE"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "node scripts/bundle.mjs",
     "bundle:check": "node scripts/check-bundle.mjs",

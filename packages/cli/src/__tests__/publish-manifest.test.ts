@@ -8,6 +8,10 @@ import { describe, expect, it } from 'vitest';
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 const CLI_DIR = path.join(ROOT_DIR, 'packages/cli');
 
+interface PackReport {
+  files: { path: string }[];
+}
+
 type Manifest = Record<string, unknown>;
 
 function readManifest(dir: string): Manifest {
@@ -30,6 +34,10 @@ describe('LW-0044 AC2: only `loomwork` is publishable', () => {
     expect(cli.bugs).toEqual({ url: 'https://github.com/Zartaroth/loomwork/issues' });
     expect(Array.isArray(cli.keywords)).toBe(true);
     expect((cli.keywords as string[]).length).toBeGreaterThan(2);
+  });
+
+  it('declares the bin without the ./ prefix, so npm publish does not rewrite it', () => {
+    expect(cli.bin).toEqual({ loomwork: 'dist/loomwork.mjs' });
   });
 
   it('the author is left to the Owner: no guessed value', () => {
@@ -60,7 +68,9 @@ describe('LW-0044 AC2: only `loomwork` is publishable', () => {
         env: iso.env,
         encoding: 'utf8',
       });
-      const [pack] = JSON.parse(out) as { files: { path: string }[] }[];
+      // npm 10/11 print an array, npm 12 an object keyed by package name.
+      const parsed = JSON.parse(out) as PackReport[] | Record<string, PackReport>;
+      const pack = Array.isArray(parsed) ? parsed[0] : parsed.loomwork;
       const files = (pack?.files ?? []).map((file) => file.path);
       const checks = (await import(
         /* @vite-ignore */ pathToFileURL(path.join(ROOT_DIR, 'scripts/smoke/checks.mjs')).href
