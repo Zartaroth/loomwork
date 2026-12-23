@@ -60,9 +60,18 @@ El roster de `loomwork.yaml` asigna a cada rol una herramienta y un modelo.
 npx loomwork init
 ```
 
-Hasta el primer release, ejecuta el instalador desde el repositorio:
-`npx github:Zartaroth/loomwork init`. El instalador guiado te lleva por uno de
-tres modos:
+`npx loomwork init` funcionará tras el primer release. Hasta entonces,
+compila la CLI desde el código fuente y ejecútala dentro del repositorio que
+quieres configurar:
+
+```bash
+git clone https://github.com/Zartaroth/loomwork.git
+cd loomwork && pnpm install && pnpm build
+cd /path/to/your-repo
+node /path/to/loomwork/packages/cli/dist/loomwork.mjs init
+```
+
+El instalador guiado te lleva por uno de tres modos:
 
 - **New:** una entrevista sobre nombre, idioma, objetivo y fases.
 - **From a base:** copia un repositorio plantilla y conserva sus docs.
