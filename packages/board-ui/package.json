@@ -1,6 +1,6 @@
 {
   "name": "@loomwork/board-ui",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Framework-free Kanban and backlog board UI shared across Loomwork hosts",
   "type": "module",

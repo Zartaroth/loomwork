@@ -1,6 +1,6 @@
 {
   "name": "@loomwork/github",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "GitHub Projects mirror for Loomwork: issues, epics as sub-issues, configurable fields, and merged PR sync",
   "type": "module",
