@@ -2,8 +2,11 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { FileOutcome } from './types.ts';
 
-/** Only the backlog worktree: `.backlog/` belongs to legacy migrations, not to a new install. */
-export const GITIGNORE_LINES = ['.loomwork/'] as const;
+/**
+ * The backlog worktree and the installer's cache (the packaged Orca plugin). `.backlog/` belongs
+ * to legacy migrations, not to a new install.
+ */
+export const GITIGNORE_LINES = ['.loomwork/', '.loomwork-cache/'] as const;
 
 function isPresent(lines: readonly string[], wanted: string): boolean {
   const bare = wanted.replace(/\/$/, '');

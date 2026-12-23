@@ -20,6 +20,9 @@ export interface SummaryModel {
   };
   /** Chosen tools that were not detected on this machine. */
   readonly missingTools: readonly MissingTool[];
+  /** What the Orca and GitHub steps did. */
+  readonly setup: readonly string[];
+  readonly projectUrl: string | null;
   readonly warnings: readonly string[];
   /** The first ticket, when one was created. */
   readonly firstTicket: { readonly id: string; readonly title: string } | null;

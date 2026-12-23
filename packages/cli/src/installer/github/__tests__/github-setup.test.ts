@@ -98,6 +98,9 @@ describe('AC3: GitHub Projects', () => {
     const off = makeFakeMachine({ noOrca: true, ghScopes: "'project'" });
     const skipped = await install(off, { yes: true, github: false });
     expect(skipped.counts).toEqual({ refresh: 0, init: 0 });
-    expect(off.ghCalls()).toEqual([]);
+    // Detection still reads `gh auth status`; nothing else touches gh.
+    expect(
+      off.ghCalls().filter((call) => call.args[0] !== 'auth' || call.args[1] !== 'status'),
+    ).toEqual([]);
   });
 });

@@ -37,6 +37,7 @@ export function formatSummary(summary: SummaryModel): string {
       'Chosen tools that are not installed',
       summary.missingTools.map((missing) => missing.hint),
     ),
+    ...section('Setup', summary.setup),
     ...section('Notes', summary.warnings),
     '',
     `Next: ${summary.nextStep}`,

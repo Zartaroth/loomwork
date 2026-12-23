@@ -13,6 +13,7 @@ import { registerOrcaCommands } from './orca/index.ts';
 import { registerQueryCommands } from './query-commands.ts';
 import { registerTddCommands } from './tdd-commands.ts';
 import { registerTicketMutationCommands } from './ticket-mutation-commands.ts';
+import { registerUpgradeCommand } from './upgrade/index.ts';
 import { registerTicketWorkflowCommands } from './ticket-workflow-commands.ts';
 
 export { addJsonOption, isJsonMode } from '../lib/index.ts';
@@ -45,6 +46,7 @@ export function registerCommands(
   registerEpicCommands(program, getService, callerCwd, onAfterWrite);
   registerOrcaCommands(program, callerCwd);
   registerAgentsCommand(program, getService, callerCwd);
+  registerUpgradeCommand(program, getService, callerCwd, { env });
   if (options.runAsInner) {
     registerAsCommand(program, env, options.runAsInner);
   }

@@ -1,9 +1,11 @@
 import type { DetectEnv } from '../detect/index.ts';
 import { checksStep } from './checks-step.ts';
+import { githubInitStep } from './github-init-step.ts';
 import { githubStep } from './github-step.ts';
 import { interviewStep } from './interview-step.ts';
 import { modeStep } from './mode-step.ts';
 import { orcaStep } from './orca-step.ts';
+import { orcaSyncStep } from './orca-sync-step.ts';
 import { rosterStep } from './roster-step.ts';
 import {
   STEP_IDS,
@@ -24,8 +26,10 @@ export const STEPS: Readonly<Record<StepId, Step>> = {
   tools: toolsStep,
   orca: orcaStep,
   roster: rosterStep,
+  'orca-sync': orcaSyncStep,
   github: githubStep,
   write: writeStep,
+  'github-init': githubInitStep,
   summary: summaryStep,
 };
 
@@ -55,7 +59,9 @@ function initialState(options: InstallerOptions): InstallerState {
     tools: [],
     orca: { mode: 'manual' },
     roster: {},
+    orcaSetup: { plugin: null, automation: null },
     githubHint: null,
+    githubSetup: null,
     written: null,
     summary: null,
   };

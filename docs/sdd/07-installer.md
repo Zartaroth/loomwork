@@ -7,12 +7,15 @@ for CI and for agents (`--yes`, `--mode`, `--tools`…).
 
 ## 7.0 Invocation
 
-| Command                            | What it does                                                                                                                                                   |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `loomwork init` in a terminal      | The guided installer                                                                                                                                           |
-| `loomwork init --yes [flags]`      | The same flow without prompts: flags (`--name`, `--prefix`, `--language`, `--tools`, `--mode`, `--goal`, `--phases`, `--base`, `--import-issues`) and defaults |
-| `loomwork init --backlog-only`     | Only the backlog: the `loomwork` branch, the `.loomwork/` worktree and `loomwork.yaml`                                                                         |
-| `loomwork init` without a terminal | Same as `--backlog-only`, plus one line saying that `--yes` runs the full install                                                                              |
+| Command                                         | What it does                                                                                                                                                   |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `loomwork init` in a terminal                   | The guided installer                                                                                                                                           |
+| `loomwork init --yes [flags]`                   | The same flow without prompts: flags (`--name`, `--prefix`, `--language`, `--tools`, `--mode`, `--goal`, `--phases`, `--base`, `--import-issues`) and defaults |
+| `loomwork init --backlog-only`                  | Only the backlog: the `loomwork` branch, the `.loomwork/` worktree and `loomwork.yaml`                                                                         |
+| `loomwork init` without a terminal              | Same as `--backlog-only`, plus one line saying that `--yes` runs the full install                                                                              |
+| `loomwork init --no-automation`                 | Install without creating the Orca sync automation                                                                                                              |
+| `loomwork init --no-github`                     | Install without touching GitHub Projects                                                                                                                       |
+| `loomwork upgrade [--yes] [--dry-run] [--json]` | Bring an installed project up to the current Loomwork ([§7.4](#74-idempotency-and-updates))                                                                    |
 
 Scripts and tests that called the old `init` keep working. The installer never
 commits anything outside `.loomwork/`: the summary tells the Owner to review
@@ -20,11 +23,10 @@ and commit.
 
 **What the installer covers today.** The frame: checks, detection, the step
 flow, the three modes (**New**, **From a base** and **Adopt**) with the optional
-import of open GitHub issues, AI tools, the Orca report, the roster proposal,
-the GitHub report, the write step and the summary. The prompts are
-`@clack/prompts`, bundled into `dist/loomwork.mjs`, so the published CLI has no
-runtime dependencies. Still to come: the Orca plugin, the sync automation,
-GitHub project creation and `upgrade` (LW-0019).
+import of open GitHub issues, AI tools, the Orca plugin and sync automation, the
+roster proposal, the GitHub scope check and Project creation, the write step and
+the summary. The prompts are `@clack/prompts`, bundled into `dist/loomwork.mjs`,
+so the published CLI has no runtime dependencies.
 
 ## 7.1 Steps
 
@@ -46,6 +48,35 @@ flowchart TD
   H --> I[Write: .loomwork branch + worktree,<br/>docs templates, AGENTS.md + tool files,<br/>skills, .gitignore]
   I --> J[Summary + next step:<br/>open your orchestrator and run its start skill]
 ```
+
+**Orca and GitHub steps (details).**
+
+- **Plugin** (`orca` step, Orca mode, Orca running). The installer packages the
+  plugin like `loomwork orca package` into
+  `<repo>/.loomwork-cache/orca-plugin/loomwork/` (git-ignored, no symlinks) and
+  runs `plugin install <dir> --json` through the detected Orca command. If a
+  plugin with id `loomwork` is already installed, it reports it and skips. It
+  never uses the `-dev` id. When Orca answers `approval_required` (exit 3), the
+  installer does **not** approve: approving capabilities is the Owner's
+  decision. It lists the access Orca asks for, prints the exact `--approve`
+  command and goes on.
+- **Automation** (`orca-sync` step, after the roster). If no automation named
+  `Loomwork · sync` exists for this repository, it creates one (default yes
+  interactively, `--yes` creates it, `--no-automation` skips it):
+  every 10 minutes; a **precheck** that runs `loomwork sync --json`
+  (`node_modules/.bin/loomwork` first, then `PATH`) and exits 1, skipping the
+  agent, when the result is ok with no warnings; a prompt in the project
+  language that asks the agent to run `loomwork sync --dry-run` and summarize
+  the warnings in 3–5 lines without changing anything; and the roster's
+  `runner` tool and model, or else the cheapest selected tool Orca can launch
+  (`claude`, `codex`, `antigravity`).
+- **GitHub** (`github` step, then `github-init` after the write). Without the
+  `project` scope the installer offers `gh auth refresh -s project`
+  interactively; with `--yes` it prints the command instead, because it opens a
+  browser. With auth and scope it runs `sync --init` (Project, fields, labels,
+  milestones, epic issues; default yes, `--yes` runs it, `--no-github` skips
+  it) once the backlog exists, and the summary shows the Project URL. Failures
+  are reported and never abort the install.
 
 ## 7.2 Detection
 
@@ -130,5 +161,18 @@ the summary says why.
 ## 7.4 Idempotency and updates
 
 Running `init` again detects what exists and offers only the missing steps.
-`loomwork upgrade` updates generated files and runs backlog migrations,
-showing a diff before writing.
+
+`loomwork upgrade [--yes] [--dry-run] [--json]` brings an installed project up
+to the current Loomwork:
+
+1. runs the pending backlog migrations (`migrate`);
+2. regenerates the agent files for the configured tools (`agents sync`);
+3. in Orca mode, repackages the plugin and reinstalls it when its version
+   changed (the same approval rule as the installer: it never approves).
+
+Before writing it prints the plan: the migrations to run, then the agent files
+created, updated or removed, as a unified diff for updated files. It asks for
+confirmation unless `--yes` (without a terminal and without `--yes` it prints
+the plan and exits 1). `--dry-run` prints the plan and writes nothing. It is
+idempotent: a second run prints "Nothing to do". Files that exist without the
+generated header are listed and left alone.

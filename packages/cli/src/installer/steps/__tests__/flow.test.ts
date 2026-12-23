@@ -37,8 +37,10 @@ describe('AC4: the scripted flow', () => {
       'tools',
       'orca',
       'roster',
+      'orca-sync',
       'github',
       'write',
+      'github-init',
       'summary',
     ]);
     expect(state.completed).toEqual(STEP_IDS);

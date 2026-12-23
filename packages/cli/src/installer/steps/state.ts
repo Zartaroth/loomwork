@@ -1,6 +1,8 @@
 import type { RosterConfig } from '@loomwork/core';
 import type { Detection, DetectEnv } from '../detect/index.ts';
 import type { CheckResult } from '../checks/index.ts';
+import type { GithubPort, GithubSetup } from '../github/index.ts';
+import type { OrcaPort, OrcaSetup } from '../orca/index.ts';
 import type { PromptPort } from '../prompts/index.ts';
 import type { SummaryModel } from '../summary/index.ts';
 import type { ModeId, Survey, TicketsPort } from '../modes/index.ts';
@@ -13,8 +15,10 @@ export const STEP_IDS = [
   'tools',
   'orca',
   'roster',
+  'orca-sync',
   'github',
   'write',
+  'github-init',
   'summary',
 ] as const;
 export type StepId = (typeof STEP_IDS)[number];
@@ -35,6 +39,10 @@ export interface InstallerFlags {
   readonly base?: string;
   /** Base and Adopt: import the open GitHub issues as proposals. */
   readonly importIssues?: boolean;
+  /** `--no-automation` sets it to false. */
+  readonly automation?: boolean;
+  /** `--no-github` sets it to false. */
+  readonly github?: boolean;
 }
 
 export interface InstallerState {
@@ -67,7 +75,10 @@ export interface InstallerState {
   readonly tools: readonly string[];
   readonly orca: { readonly mode: 'orca' | 'manual' };
   readonly roster: RosterConfig;
+  /** What the Orca step did: plugin and automation. */
+  readonly orcaSetup: OrcaSetup;
   readonly githubHint: string | null;
+  readonly githubSetup: GithubSetup | null;
   readonly written: WriteReport | null;
   readonly summary: SummaryModel | null;
 }
@@ -78,6 +89,10 @@ export interface InstallerIo {
   readonly backlog: BacklogPort;
   /** The core ticket service; without it the modes write files but create no tickets. */
   readonly tickets?: TicketsPort;
+  /** Packaging of the Orca plugin. Absent: the installer does not touch Orca. */
+  readonly orca?: OrcaPort;
+  /** `gh` and `sync --init`. Absent: the installer only reports GitHub. */
+  readonly github?: GithubPort;
 }
 
 export type Step = (state: InstallerState, io: InstallerIo) => Promise<InstallerState>;

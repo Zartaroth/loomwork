@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { existsSync, mkdirSync, symlinkSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -16,7 +17,25 @@ afterEach(async () => {
   await Promise.all(tempDirs.splice(0).map((dir) => fs.rm(dir, { recursive: true, force: true })));
 });
 
+/** A PATH with only `node` and `git`: no test may reach the Owner's Orca CLI. */
+function minimalPath(): string {
+  const bin = path.join(os.tmpdir(), `lw-upgrade-bin-${process.pid}`);
+  mkdirSync(bin, { recursive: true });
+  for (const name of ['git', 'node']) {
+    const found = (process.env.PATH ?? '')
+      .split(path.delimiter)
+      .map((dir) => path.join(dir, name))
+      .find((candidate) => existsSync(candidate));
+    if (found !== undefined && !existsSync(path.join(bin, name))) {
+      symlinkSync(found, path.join(bin, name));
+    }
+  }
+  return bin;
+}
+
 function cleanEnv(cwd: string): NodeJS.ProcessEnv {
+  // An empty home hides the Orca CLI shim: no test may reach the Owner's Orca.
+  const home = path.join(cwd, '..', 'home');
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     INIT_CWD: cwd,
@@ -24,7 +43,9 @@ function cleanEnv(cwd: string): NodeJS.ProcessEnv {
     BACKLOG_DISABLE_PUSH: '1',
     // Never reach a real Orca from a test.
     ORCA_CLI_COMMAND: '',
-    PATH: '/nonexistent',
+    PATH: minimalPath(),
+    HOME: home,
+    USERPROFILE: home,
   };
   for (const key of ['ORCA_AGENT_SESSION_ID', 'ORCA_TERMINAL_HANDLE', 'VITEST']) {
     delete env[key];
@@ -65,7 +86,10 @@ async function makeOutdatedRepo(): Promise<{ repo: string; configPath: string }>
   await fs.writeFile(path.join(repo, 'README.md'), '# Repo\n');
   await git(repo, ['add', 'README.md']);
   await git(repo, ['commit', '-m', 'chore: init']);
-  await run(['init', '--backlog-only', '--prefix', 'LW', '--language', 'en'], repo);
+  const initRun = await run(['init', '--backlog-only', '--prefix', 'LW', '--language', 'en'], repo);
+  if (initRun.code !== 0) {
+    throw new Error(initRun.out);
+  }
   const configPath = path.join(repo, '.loomwork', 'loomwork.yaml');
   const config = parseYaml(await fs.readFile(configPath, 'utf8')) as Record<string, unknown>;
   config.github = {
