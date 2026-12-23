@@ -4,5 +4,5 @@
     "types": ["node"],
     "allowJs": true
   },
-  "include": ["eslint", "vitest", "*.js", "*.mjs"]
+  "include": ["eslint", "vitest", "test-env", "*.js", "*.mjs"]
 }

@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BacklogService } from '../../../vendor/backlog-core.mjs';
 import type { BacklogSnapshot } from '@loomwork/board-ui';
 import type { JsonValue, OrcaWorkerApi } from '../../types/orca-api.ts';
@@ -174,12 +174,29 @@ function createMockOrcaWorker(repoDir: string, loomworkPath = '') {
   };
 }
 
+// This file keeps the real `process.env` on purpose: it never spawns the CLI. The worker runs
+// in-process and reads the identity variables itself, so the tests must set them on
+// `process.env`. Every key a test touches is saved before it and restored in afterEach, so
+// nothing leaks to the next test or file.
+const TOUCHED_ENV_KEYS = [
+  'ORCA_AGENT_SESSION_ID',
+  'ORCA_TERMINAL_HANDLE',
+  'BACKLOG_DISABLE_PUSH',
+  'LOOMWORK_DISABLE_SYNC',
+] as const;
+const savedEnv = new Map<string, string | undefined>();
+
+beforeEach(() => {
+  for (const key of TOUCHED_ENV_KEYS) savedEnv.set(key, process.env[key]);
+});
+
 afterEach(async () => {
   deactivate();
-  delete process.env.ORCA_AGENT_SESSION_ID;
-  delete process.env.ORCA_TERMINAL_HANDLE;
-  delete process.env.BACKLOG_DISABLE_PUSH;
-  delete process.env.LOOMWORK_DISABLE_SYNC;
+  for (const key of TOUCHED_ENV_KEYS) {
+    const value = savedEnv.get(key);
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
   while (tempDirs.length > 0) {
     const dir = tempDirs.pop();
     if (dir) {

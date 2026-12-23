@@ -81,7 +81,10 @@ export interface SettingsApi {
 
 export interface WorkerHostApi {
   has(method: string): boolean;
-  call(method: 'workspace.readContext', params?: Record<string, never>): Promise<WorkspaceContext | null>;
+  call(
+    method: 'workspace.readContext',
+    params?: Record<string, never>,
+  ): Promise<WorkspaceContext | null>;
   call(
     method: 'workspace.list',
     params?: { includeStatus?: boolean },
@@ -91,7 +94,10 @@ export interface WorkerHostApi {
     method: 'editor.open',
     params: { workspaceId: string; path: string },
   ): Promise<{ opened: true }>;
-  call(method: 'agents.list', params?: { workspaceId?: string }): Promise<{ agents: OrcaAgentSummary[] }>;
+  call(
+    method: 'agents.list',
+    params?: { workspaceId?: string },
+  ): Promise<{ agents: OrcaAgentSummary[] }>;
   call(
     method: 'terminal.list',
     params: { workspaceId: string },
@@ -168,7 +174,11 @@ export interface OrcaFrameApi {
     ): Promise<{ opened: boolean; reason?: 'cancelled' | 'consent-unavailable' }>;
   };
   readonly document?: {
-    get(): Promise<{ version: number; readOnly: boolean; content: { kind: 'text'; text: string } | { kind: 'bytes'; bytes: ArrayBuffer } }>;
+    get(): Promise<{
+      version: number;
+      readOnly: boolean;
+      content: { kind: 'text'; text: string } | { kind: 'bytes'; bytes: ArrayBuffer };
+    }>;
     onDidChange(
       handler: (doc: {
         version: number;

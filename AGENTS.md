@@ -49,6 +49,22 @@ mistakes not to repeat are in [docs/lessons.md](docs/lessons.md).
 10. **Ask, don't guess.** Product and scope decisions the spec leaves open go to
     the Orchestrator (`orca orchestration ask` in Orca mode).
 
+## Testing
+
+A test that spawns a process (the CLI, git through it, a script) never reaches the Owner's
+real Orca, GitHub or backlog ([lessons](docs/lessons.md) #17):
+
+- Build the env with `createIsolatedEnv` from `@loomwork/config/test-env`, never from
+  `process.env` (no spread, no `env: process.env`). It gives a temporary HOME, a PATH that
+  holds only symlinks to `node`, `git` and `sh` (ask for more with `tools`), and no `ORCA_*`,
+  `GH_*`, `GITHUB_*` or `LOOMWORK_*` variable beyond the ones it sets on purpose.
+- In the CLI tests use `isolatedCliEnv({ orca: 'fake' | 'absent' })` (`packages/cli/src/__tests__/support`):
+  `fake` is a logging Orca that answers from the real fixtures; in core tests use
+  `isolatedCoreEnv` (`packages/core/src/test-support`).
+- `no-raw-env-spawn.test.ts` fails when a test file that spawns reads `process.env` into the
+  child. A line that really must read it carries `// isolated-env: allow — <reason>`.
+- Check a change with a logging fake `orca-ide` and `gh` first on PATH: both logs must stay empty.
+
 ## Backlog
 
 Loomwork's own backlog lives on the `loomwork` orphan branch, checked out as

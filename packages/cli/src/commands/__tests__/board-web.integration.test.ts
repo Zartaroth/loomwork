@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { afterEach, describe, expect, it } from 'vitest';
+import { isolatedCliEnv } from '../../__tests__/support/isolated-env.ts';
 
 const execFileAsync = promisify(execFile);
 const CLI_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -52,22 +53,7 @@ async function makeTempBacklogRepo(): Promise<string> {
 }
 
 function cleanEnv(cwd: string): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = {
-    ...process.env,
-    INIT_CWD: cwd,
-    BACKLOG_DISABLE_SYNC: '1',
-    BACKLOG_DISABLE_PUSH: '1',
-  };
-  for (const key of [
-    'ORCA_AGENT_SESSION_ID',
-    'ORCA_TERMINAL_HANDLE',
-    'VITEST',
-    'LOOMWORK_ROLE',
-    'LOOMWORK_TIER',
-  ]) {
-    delete env[key];
-  }
-  return env;
+  return isolatedCliEnv({ extra: { INIT_CWD: cwd } });
 }
 
 describe('AC5: loomwork board --web CLI command', () => {

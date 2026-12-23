@@ -55,6 +55,8 @@ async function expectBacklogError(promise: Promise<unknown>): Promise<BacklogErr
   throw new Error('Expected a BacklogError');
 }
 
+// `process.env.TRACE_FILE` below is text inside the fake runner script, not an env this test builds:
+// the test spawns nothing, and the runner only needs node.
 async function writeTraceRunner(repoDir: string): Promise<string> {
   const scriptPath = path.join(repoDir, 'trace-runner.mjs');
   await fs.writeFile(

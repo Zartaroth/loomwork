@@ -7,6 +7,7 @@ import { promisify } from 'node:util';
 import { afterEach, describe, expect, it } from 'vitest';
 import { BacklogError, BacklogService, type ActorContext, type TicketId } from '../../../index.ts';
 import { readBacklogConfig, writeBacklogConfig } from '../../../infra/index.ts';
+import { isolatedCoreEnv } from '../../../test-support/isolated-env.ts';
 
 const execFileAsync = promisify(execFile);
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../../..');
@@ -103,22 +104,7 @@ async function createReady(orch: BacklogService, title: string): Promise<TicketI
 }
 
 async function runLw(args: string[], cwd: string): Promise<{ stdout: string; stderr: string }> {
-  const env: NodeJS.ProcessEnv = {
-    ...process.env,
-    BACKLOG_DISABLE_SYNC: '1',
-    BACKLOG_DISABLE_PUSH: '1',
-    INIT_CWD: cwd,
-    LOOMWORK_ROLE: 'orchestrator',
-  };
-  for (const key of [
-    'ORCA_AGENT_SESSION_ID',
-    'ORCA_TERMINAL_HANDLE',
-    'ORCA_CLI_COMMAND',
-    'LOOMWORK_TIER',
-    'VITEST',
-  ]) {
-    delete env[key];
-  }
+  const env = isolatedCoreEnv({ INIT_CWD: cwd, LOOMWORK_ROLE: 'orchestrator' });
   return execFileAsync(process.execPath, [LW_SCRIPT, ...args], { cwd, env, encoding: 'utf8' });
 }
 

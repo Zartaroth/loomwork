@@ -109,6 +109,8 @@ async function prepareTicket(
   return { id, workerForTicket };
 }
 
+// `process.env.TRACE_FILE` below is text inside the fake runner script, not an env this test builds:
+// the test spawns nothing, and the runner only needs node.
 async function writeFakeRunnerScript(repoDir: string): Promise<string> {
   const scriptPath = path.join(repoDir, 'scripts/fake-runner.mjs');
   await fs.mkdir(path.dirname(scriptPath), { recursive: true });

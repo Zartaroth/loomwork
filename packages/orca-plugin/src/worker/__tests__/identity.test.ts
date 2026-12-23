@@ -22,7 +22,6 @@ describe('worker identity (owner)', () => {
   it('always resolves owner even if the process inherits worker variables', async () => {
     const service = createOwnerBacklogService({
       env: {
-        ...process.env,
         ORCA_AGENT_SESSION_ID: 'fake-worker-session',
         ORCA_TERMINAL_HANDLE: 'structworker_fake',
         LOOMWORK_ROLE: 'worker',
