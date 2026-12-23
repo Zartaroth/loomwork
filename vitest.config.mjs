@@ -65,6 +65,15 @@ export default defineConfig({
       },
       {
         test: {
+          name: 'templates',
+          root: './packages/templates',
+          environment: 'node',
+          include: ['src/**/*.test.ts'],
+          restoreMocks: true,
+        },
+      },
+      {
+        test: {
           name: 'core:unit',
           root: './packages/core',
           environment: 'node',
