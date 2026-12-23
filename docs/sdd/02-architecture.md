@@ -4,17 +4,17 @@
 
 A pnpm + Turborepo monorepo, written in TypeScript and published as one CLI.
 
-| Package                 | Path                   | Role                                                                                                                                           |
-| ----------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@loomwork/core`        | `packages/core`        | The single writer: schema, state machine, roles, storage, git, Definition of Ready, WIP, lessons hooks. Public API used by every other package |
-| `@loomwork/github`      | `packages/github`      | GitHub Projects v2 mirror, epics as parent/sub-issues, and merged PR sync                                                                      |
-| `@loomwork/board-ui`    | `packages/board-ui`    | The Kanban UI, framework-free, shared by the Orca plugin and the web board                                                                     |
-| `@loomwork/orca-plugin` | `packages/orca-plugin` | Orca panel and full-width editor, a host of `board-ui`                                                                                         |
-| `@loomwork/web`         | `packages/web`         | `loomwork board`: a localhost server hosting `board-ui`                                                                                        |
-| `@loomwork/agents`      | `packages/agents`      | Skill and instruction sources, plus the generator that writes them for each AI tool                                                            |
-| `@loomwork/templates`   | `packages/templates`   | Constitution, SDD, ADR, AGENTS.md and lessons templates, in several languages                                                                  |
-| `loomwork`              | `packages/cli`         | The published binary: subcommands of every package and the `init` installer                                                                    |
-| `@loomwork/config`      | `packages/config`      | Shared ESLint, TypeScript, Vitest and Prettier settings                                                                                        |
+| Package                 | Path                   | Role                                                                                                                                                              |
+| ----------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@loomwork/core`        | `packages/core`        | The single writer: schema, state machine, roles, storage, git, Definition of Ready, WIP, lessons hooks. Public API used by every other package                    |
+| `@loomwork/github`      | `packages/github`      | GitHub Projects v2 mirror, epics as parent/sub-issues, and merged PR sync                                                                                         |
+| `@loomwork/board-ui`    | `packages/board-ui`    | The Kanban UI, framework-free, shared by the Orca plugin and the web board                                                                                        |
+| `@loomwork/orca-plugin` | `packages/orca-plugin` | Orca panel and full-width editor, a host of `board-ui`                                                                                                            |
+| `@loomwork/web`         | `packages/web`         | `loomwork board`: a localhost server hosting `board-ui`                                                                                                           |
+| `@loomwork/agents`      | `packages/agents`      | Skill and instruction sources, plus the generator that writes them for each AI tool                                                                               |
+| `@loomwork/templates`   | `packages/templates`   | Constitution, SDD, ADR, lessons and AGENTS.md templates in English and Spanish, compiled into a generated module and rendered with `renderTemplate` / `renderAll` |
+| `loomwork`              | `packages/cli`         | The published binary: subcommands of every package and the `init` installer                                                                                       |
+| `@loomwork/config`      | `packages/config`      | Shared ESLint, TypeScript, Vitest and Prettier settings                                                                                                           |
 
 Dependencies point inwards: everything depends on `core`; `core` depends on
 nothing of Loomwork. `board-ui` knows nothing about Orca or HTTP: each host
