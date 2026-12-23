@@ -41,7 +41,7 @@ export function fixtureTicket(options: FixtureOptions): TicketFrontmatter {
     ...(options.epic === undefined ? {} : { epic: options.epic }),
     title: `Ticket ${options.id}`,
     type: options.type,
-    phase: options.phase ?? 1,
+    phase: options.phase === undefined ? 1 : options.phase,
     area: ['core'],
     role: options.role,
     size: options.size,

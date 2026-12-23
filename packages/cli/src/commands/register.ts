@@ -8,6 +8,7 @@ import { registerBoardCommand } from './board-command.ts';
 import { registerBriefCommand } from './brief-command.ts';
 import { registerConfigCommands } from './config-commands.ts';
 import { registerEpicCommands } from './epic-commands.ts';
+import { registerMetricsCommand } from './metrics-command.ts';
 import { registerMutationImportCommand } from './mutation-import-command.ts';
 import { registerOrcaCommands } from './orca/index.ts';
 import { registerQueryCommands } from './query-commands.ts';
@@ -38,6 +39,7 @@ export function registerCommands(
   registerQueryCommands(program, getService, getGitHub, callerCwd, env);
   registerBoardCommand(program, getService, callerCwd);
   registerBriefCommand(program, getService);
+  registerMetricsCommand(program, getService);
   registerConfigCommands(program, getService, onAfterWrite);
   registerTicketMutationCommands(program, getService, callerCwd, onAfterWrite);
   registerTicketWorkflowCommands(program, getService, callerCwd, onAfterWrite);

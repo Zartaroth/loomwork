@@ -196,3 +196,21 @@ branch) is accepted when the action matches `^[a-z][a-z-]*$`. It is kept
 byte-for-byte, extra fields included, when any command writes the ticket back;
 `check` reports it as an `UNKNOWN_HISTORY_ACTION` warning, never an error, and
 follows its `to` when it names a valid state.
+
+## 4.8 Flow metrics
+
+`loomwork metrics` computes flow metrics from the `history` of each ticket; it
+writes nothing. Per ticket: lead time (`created` → last move to `done`), cycle
+time (first move to `in-progress` → `done`), review rounds (moves
+`in-review` → `in-progress`, i.e. `request-changes`), plan rejections (moves
+`plan-review` → `planning`, i.e. `plan-reject`) and blocked time (time in
+`blocked`; a ticket blocked now counts until now). Per group (`role`, `epic`,
+`phase`, `size` or `type`): the median and p85 (nearest rank) of lead and cycle
+time, the average review rounds over the done tickets, and totals. Throughput
+counts done tickets per week (Monday, UTC). Discarded tickets are left out and
+counted apart. `--since <date>` keeps tickets done on or after it (or created
+on or after it, when not done). `--json` has a `version` field, bumped on any
+breaking change of its shape.
+
+Tokens per role are not measured: the tools do not expose them in a way
+Loomwork can read today.
