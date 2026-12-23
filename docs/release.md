@@ -10,6 +10,10 @@ runtime dependencies.
 
 ## 1. Before you start
 
+Versions are cut on `release/vX.Y.Z` with `pnpm version-packages` (it runs
+`changeset version` and syncs `orca-plugin.json`), never with bare
+`changeset version`.
+
 - [ ] `develop` is green and the release PR (`release/vX.Y.Z`) is merged to `main`
       and tagged, as in [AGENTS.md](../AGENTS.md#rules) rule 3.
 - [ ] The history audit in the LW-0044 Report has no finding marked _rotate_ or
