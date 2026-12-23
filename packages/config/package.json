@@ -9,6 +9,10 @@
     "./eslint": "./eslint/index.js",
     "./prettier": "./prettier.config.js",
     "./vitest": "./vitest/index.js",
+    "./test-env": {
+      "types": "./test-env/index.d.ts",
+      "default": "./test-env/index.js"
+    },
     "./lint-staged": "./lint-staged.js"
   },
   "scripts": {
