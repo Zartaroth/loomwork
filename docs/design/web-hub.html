@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maqueta web Loomwork</title>
+<meta name="claude:search" content="Interactive mock-up of a project board web app. Switch between a summary of all projects, a kanban board per project and the AI team of each project, open tickets and generate a handover code. Follows the light or dark theme.">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--background,#fff);color:var(--foreground,#17191c);font:14px/1.5 var(--font-sans,Inter,system-ui,sans-serif)}
+.app{--bg:light-dark(#f6f5f2,#17181a);--card:light-dark(#fff,#202225);--ink:light-dark(#1b1d1f,#eceae5);--dim:light-dark(#5f6368,#a3a5a8);--line:light-dark(#dedbd4,#34373b);--hot:light-dark(#b3261e,#ff8a7a);--go:light-dark(#1f5fbf,#8ab8ff);--gofill:light-dark(#1f5fbf,#2f6fd0);--soft:light-dark(#e6eefb,#223049);--warn:light-dark(#8a5a00,#f0c064);
+ position:relative;container-type:inline-size;background:var(--bg);color:var(--ink);border-radius:var(--radius,10px);padding:16px;overflow:hidden;min-height:640px;scrollbar-color:var(--line) transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;text-align:start}
+:focus-visible{outline:2px solid var(--go);outline-offset:2px}
+svg{flex:none}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.mark{display:flex;align-items:center;gap:8px;font-weight:650;font-size:15px}
+.pick{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 10px;background:var(--card);border:1px solid var(--line);border-radius:7px;font-weight:550;white-space:nowrap}
+.sp{flex:1}
+.find{flex:1 1 150px;max-width:240px;min-height:36px;padding:0 10px;background:var(--card);border:1px solid var(--line);border-radius:7px}
+.lang{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}.lang button{min-height:34px;padding:0 10px;color:var(--dim)}.lang [aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:600}
+.menu{position:absolute;z-index:5;top:60px;left:16px;width:min(330px,calc(100% - 32px));background:var(--card);border:1px solid var(--line);border-radius:9px;box-shadow:0 12px 32px #0003;padding:6px}
+.menu button{display:flex;gap:10px;align-items:center;width:100%;min-height:44px;padding:6px 10px;border-radius:6px}.menu button:hover,.menu [aria-current=true]{background:var(--soft)}
+.menu small{display:block;color:var(--dim)}
+nav{display:flex;gap:20px;margin-bottom:18px;border-bottom:1px solid var(--line)}
+nav button{min-height:44px;color:var(--dim);border-bottom:2px solid transparent;margin-bottom:-1px}nav [aria-current=page]{color:var(--ink);font-weight:600;border-color:var(--go)}
+.dot{width:10px;height:10px;border-radius:3px;flex:none}
+h2{font-size:21px;line-height:1.2;margin:0 0 4px;font-weight:650;letter-spacing:-.01em}h3{font-size:14px;margin:22px 0 8px;font-weight:600}
+p{margin:0}.dim{color:var(--dim)}
+.list{background:var(--card);border:1px solid var(--line);border-radius:9px;margin-top:14px}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;width:100%;padding:11px 14px;border-top:1px solid var(--line)}.row:first-child{border:0}
+.row small{display:block;color:var(--dim);font-size:13px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 13px;border-radius:7px;border:1px solid var(--line);background:var(--card);font-weight:550;white-space:nowrap}.btn:hover{border-color:var(--dim)}.btn.go{background:var(--gofill);border-color:var(--gofill);color:#fff}
+.projs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:12px}
+.proj{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.proj header{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}.proj header b{margin-left:auto;font-size:22px;font-weight:650;font-variant-numeric:tabular-nums}
+.bar{display:flex;gap:2px;height:12px;border-radius:4px;overflow:hidden}.bar i{display:block}
+.counts{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px;color:var(--dim)}.counts b{color:var(--ink);font-weight:600}
+.proj .btn{margin-top:auto;align-self:start}
+.head{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:14px}
+.board{display:flex;gap:8px;overflow-x:auto;align-items:stretch;padding-bottom:8px;scrollbar-width:thin}
+.col{flex:1 0 158px;background:light-dark(#eceae5,#1d1f21);border-radius:9px;padding:8px}
+.col>h4{display:flex;justify-content:space-between;margin:2px 4px 8px;font-size:13px;font-weight:600}.col>h4 span{color:var(--dim);font-weight:500}
+.rail{flex:0 0 32px;border:1px dashed var(--line);border-radius:9px;color:var(--dim);font-size:13px;display:flex;justify-content:center;padding:12px 0}.rail span{writing-mode:vertical-rl}
+.card{display:block;width:100%;background:var(--card);border:1px solid var(--line);border-radius:7px;padding:9px 10px;margin-bottom:7px}.card:hover,.card[aria-current=true]{border-color:var(--go)}
+.card .id{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}.card strong{display:block;font-weight:550;line-height:1.35;margin:2px 0 6px;overflow-wrap:anywhere}
+.who{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--dim)}.live{width:7px;height:7px;border-radius:50%;background:var(--go)}.hot{color:var(--hot);font-weight:550}.warn{color:var(--warn);font-weight:550}
+.side{position:absolute;z-index:6;inset:0 0 0 auto;width:min(390px,100%);background:var(--card);border-left:1px solid var(--line);box-shadow:-14px 0 34px #0002;padding:18px;overflow:auto}
+.side header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.x{width:36px;height:36px;display:grid;place-items:center;border-radius:7px}.x:hover{background:var(--soft)}
+dl{display:grid;grid-template-columns:90px minmax(0,1fr);gap:6px 10px;margin:14px 0}dt{color:var(--dim)}dd{margin:0}
+.steps{list-style:none;padding:0;margin:0}.steps li{display:flex;gap:9px;padding:5px 0}.steps svg{margin-top:3px}
+.ais{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 16px}.ais button{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:7px}.ais [aria-pressed=true]{border-color:var(--go);background:var(--soft);font-weight:600}.ais small{display:block;color:var(--dim);font-weight:400}
+.say{background:var(--soft);border-radius:8px;padding:12px 14px;margin:10px 0;overflow-wrap:anywhere}.say code{font:13px var(--font-mono,ui-monospace,monospace);font-weight:600}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.none{border:1px dashed var(--line);border-radius:9px;padding:36px 20px;text-align:center}.none p{max-width:46ch;margin:6px auto 16px}
+.note{font-size:13px;color:var(--dim);margin-top:18px}
+@container(max-width:560px){.top{gap:8px}.lang button{padding:0 7px}.mark b{display:none}.board{flex-direction:column}.col,.rail{flex:none}.rail{padding:7px 12px;justify-content:start}.rail span{writing-mode:initial}.find{max-width:none;order:9;flex-basis:100%}.row{grid-template-columns:auto minmax(0,1fr)}.row>.btn{grid-column:2;justify-self:start}}
+</style></head><body>
+<div class="app" id="app"></div>
+<script>{
+const app=document.getElementById('app');
+const S={lang:'es',proj:null,view:'home',menu:false,ticket:null,hand:null,ai:'Codex',code:false,q:'',copied:false,add:false};
+const t=(es,en)=>S.lang==='es'?es:en;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const X='<svg width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 2l10 10M12 2L2 12"/></svg>';
+const DOWN='<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1.5 3.5L5 7l3.5-3.5"/></svg>';
+const TICK=ok=>`<svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="${ok?'var(--go)':'var(--line)'}" stroke-width="1.7"><circle cx="7.5" cy="7.5" r="6.4"/>${ok?'<path d="M4.6 7.8l2 2 3.8-4.2"/>':''}</svg>`;
+const MARK='<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke-width="3" stroke-linecap="round"><path d="M6 2v18M16 2v18" stroke="var(--dim)"/><path d="M2 7h6M14 7h6M2 15h18" stroke="var(--go)"/></svg>';
+const COLS=[['back','Pendiente','Backlog','light-dark(#c9c5bb,#4a4d52)'],['ready','Listo','Ready','light-dark(#a9b9d4,#4d6186)'],['doing','En curso','In progress','light-dark(#4d86d8,#5e97ea)'],['block','Bloqueado','Blocked','light-dark(#c4473c,#e0776b)'],['review','En revisión','In review','light-dark(#d9a441,#d9a441)'],['done','Hecho','Done','light-dark(#2b4a75,#a9c6f2)']];
+const P={
+ shop:{n:'Shop',c:'#c8553d',k:{back:9,ready:2,doing:2,block:0,review:1,done:27},team:[['Orquestador','Orchestrator','Claude','Opus 5.6','Codex'],['Constructor','Builder','Agy','Gemini 4 Hydrogen','Codex'],['Resolutor','Solver','Claude','Sonnet 5.5','Agy'],['Ejecutor','Runner','Claude','Haiku 5.5','Agy']],
+  tk:[['SHP-0010','ready','Exportar los pedidos','Export the orders','M',''],['SHP-0028','ready','Aviso al caducar la sesión','Notice when the session expires','S',''],['SHP-0023','doing','Historial de precios','Price history','M','Agy'],['SHP-0026','doing','Prueba inestable del carrito','Flaky cart test','S','Sonnet'],['SHP-0031','review','Plantillas de correo','Email templates','L','Agy'],['SHP-0009','done','Pantallas de catálogo','Catalogue screens','L','Agy'],['SHP-0015','done','Búsqueda por color','Search by colour','M','Sonnet']]},
+ loomwork:{n:'Loomwork',c:'#3f7d8c',k:{back:4,ready:0,doing:3,block:1,review:0,done:52},team:[['Orquestador','Orchestrator','Claude','Opus 5.6','Codex'],['Constructor','Builder','Agy','Gemini 4 Hydrogen','Claude'],['Resolutor','Solver','Claude','Sonnet 5.5','Codex'],['Ejecutor','Runner','Claude','Haiku 5.5','Agy']],
+  tk:[['LW-0059','back','Idioma de las pantallas','Screen language','S',''],['LW-0060','back','Web para todos los proyectos','One web for all projects','L',''],['LW-0056','block','Un tablero por proyecto','One board per project','L','Sonnet'],['LW-0057','doing','La pantalla no se corta','Nothing is cut off','M','Agy'],['LW-0058','doing','Avisar si falta una IA','Warn when an AI is missing','S','Sonnet'],['LW-0055','done','Publicar en npm','Publish to npm','M','Sonnet']]},
+ hex:{n:'notes-app',c:'#8a8d91',off:true}};
+const turn=[['loomwork','LW-0056','Plan por aprobar: un tablero por proyecto','Plan to approve: one board per project','Sonnet, hace 12 min','Sonnet, 12 min ago'],['shop','SHP-0031','PR lista para revisar: plantillas de correo','PR ready to review: email templates','Agy, hace 40 min','Agy, 40 min ago']];
+const on=()=>Object.entries(P).filter(([,p])=>!p.off);
+const dot=c=>`<span class="dot" style="background:${c}"></span>`;
+const bar=p=>`<div class="bar" role="img" aria-label="${t('Reparto de tickets','Ticket breakdown')}">${COLS.map(c=>p.k[c[0]]?`<i style="flex:${p.k[c[0]]};background:${c[3]}"></i>`:'').join('')}</div>`;
+const pct=p=>Math.round(100*p.k.done/Object.values(p.k).reduce((a,b)=>a+b));
+const find=id=>{for(const[k,p]of on()){const x=p.tk.find(y=>y[0]===id);if(x)return[k,p,x]}};
+const top=()=>`<div class="top"><span class="mark">${MARK}<b>Loomwork</b></span><button class="pick" id="pick" data-a="menu" aria-expanded="${S.menu}">${S.proj?dot(P[S.proj].c)+P[S.proj].n:t('Todos los proyectos','All projects')} ${DOWN}</button><span class="sp"></span><input class="find" id="find" aria-label="${t('Buscar ticket','Find a ticket')}" placeholder="${t('Buscar ticket','Find a ticket')}" value="${esc(S.q)}"><div class="lang">${['es','en'].map(l=>`<button data-a="lang:${l}" aria-pressed="${S.lang===l}">${l.toUpperCase()}</button>`).join('')}</div></div>`;
+const menu=()=>S.menu?`<div class="menu"><button data-a="proj:" aria-current="${!S.proj}"><span class="dot" style="border:2px solid var(--dim)"></span><span>${t('Todos los proyectos','All projects')}</span></button>${Object.entries(P).map(([k,p])=>`<button data-a="proj:${k}" aria-current="${S.proj===k}">${dot(p.c)}<span>${p.n}<small>${p.off?t('Sin Loomwork','No Loomwork'):`${p.k.doing} ${t('en curso','in progress')}`}</small></span></button>`).join('')}</div>`:'';
+const nav=()=>S.proj&&!P[S.proj].off?`<nav>${[['board','Tablero','Board'],['team','Equipo de IA','AI team']].map(([v,a,b])=>`<button data-a="view:${v}" ${S.view===v?'aria-current="page"':''}>${t(a,b)}</button>`).join('')}</nav>`:'<div style="height:18px"></div>';
+const home=()=>`<h2>${turn.length===1?t('1 cosa espera tu decisión','1 thing needs your decision'):turn.length+t(' cosas esperan tu decisión',' things need your decision')}</h2><p class="dim">${on().reduce((n,[,p])=>n+p.k.doing,0)} ${t('tickets en curso en 2 proyectos','tickets in progress across 2 projects')}</p>
+<div class="list">${turn.map(x=>`<div class="row">${dot(P[x[0]].c)}<span>${t(x[2],x[3])}<small>${P[x[0]].n}, ${x[1]}. ${t(x[4],x[5])}</small></span><button class="btn go" data-a="open:${x[1]}">${t('Revisar','Review')}</button></div>`).join('')}</div>
+<h3>${t('Proyectos','Projects')}</h3><div class="projs">${on().map(([k,p])=>`<section class="proj"><header>${dot(p.c)}${p.n}<b>${pct(p)} %</b></header>${bar(p)}<div class="counts">${COLS.filter(c=>p.k[c[0]]).map(c=>`<span><b>${p.k[c[0]]}</b> ${t(c[1],c[2]).toLowerCase()}</span>`).join('')}</div><p class="dim">${t('Orquesta','Orchestrated by')} ${p.team[0][2]} ${p.team[0][3]}</p><button class="btn" data-a="proj:${k}">${t('Abrir tablero','Open board')}</button></section>`).join('')}</div>`;
+const card=x=>`<button class="card" data-a="open:${x[0]}" aria-current="${S.ticket===x[0]}"><span class="id"><span>${x[0]}</span><span>${x[4]}</span></span><strong>${t(x[2],x[3])}</strong>${x[5]?`<span class="who">${x[1]==='doing'?'<i class="live"></i>':''}${x[5]}</span>`:''}${x[1]==='block'?`<span class="who hot">${t('Espera tu aprobación','Waiting for your approval')}</span>`:''}</button>`;
+const board=p=>{const q=S.q.toLowerCase(),hit=p.tk.filter(x=>(x[0]+x[2]+x[3]).toLowerCase().includes(q));return`<div class="head"><div><h2>${p.n}</h2><p class="dim">${pct(p)} % ${t('hecho','done')}</p></div><span class="sp"></span><button class="btn go" data-a="add">${t('Nuevo ticket','New ticket')}</button></div><div class="board">${COLS.map(c=>{const l=hit.filter(x=>x[1]===c[0]);return l.length?`<section class="col"><h4>${t(c[1],c[2])}<span>${q?l.length:p.k[c[0]]}</span></h4>${l.map(card).join('')}${!q&&p.k[c[0]]>l.length?`<p class="dim" style="font-size:13px;padding:0 4px">${t('y','and')} ${p.k[c[0]]-l.length} ${t('más','more')}</p>`:''}</section>`:`<div class="rail"><span>${t(c[1],c[2])}, ${q?0:p.k[c[0]]}</span></div>`}).join('')}</div>`};
+const team=p=>`<h2>${t('Quién trabaja en','Who works on')} ${p.n}</h2><p class="dim">${t('Cambia la IA de cualquier rol. El trabajo y las reglas se quedan en el proyecto.','Change the AI of any role. The work and the rules stay in the project.')}</p><div class="list">${p.team.map((r,i)=>`<div class="row">${dot(['#c8553d','#4d86d8','#d9a441','#8a8d91'][i])}<span><b>${t(r[0],r[1])}</b>: ${r[2]} ${r[3]}<small>${t('Sustituto si se agota el límite','Substitute when the limit runs out')}: ${r[4]}</small></span><button class="btn" data-a="hand:${i}">${i?t('Cambiar IA','Change AI'):t('Dar el relevo','Hand over')}</button></div>`).join('')}</div>`;
+const off=p=>`<div class="none"><h2>${t('Este proyecto no usa Loomwork','This project does not use Loomwork')}</h2><p class="dim">${t(`No hay tablero en ${p.n}, así que no se muestra ni se toca el de otro proyecto.`,`There is no board in ${p.n}, so no other project's board is shown or touched.`)}</p><button class="btn" data-a="proj:">${t('Ver mis proyectos','See my projects')}</button></div>`;
+const ticket=()=>{const[,p,x]=find(S.ticket),c=COLS.find(c=>c[0]===x[1]);const n={back:0,ready:1,doing:2,block:1,review:3,done:4}[x[1]];return`<aside class="side" aria-label="${x[0]}"><header><span class="dim">${p.n}, ${x[0]}</span><button class="x" data-a="close" aria-label="${t('Cerrar','Close')}">${X}</button></header><h2>${t(x[2],x[3])}</h2><dl><dt>${t('Estado','Status')}</dt><dd>${t(c[1],c[2])}</dd><dt>${t('Tamaño','Size')}</dt><dd>${x[4]}</dd><dt>IA</dt><dd>${x[5]||t('Sin asignar','Unassigned')}</dd></dl><ul class="steps">${[['Ticket definido','Ticket defined'],['Plan aprobado','Plan approved'],['Código y pruebas','Code and tests'],['Revisión y fusión','Review and merge']].map((s,i)=>`<li>${TICK(i<n)}${t(...s)}</li>`).join('')}</ul><div class="acts">${x[1]==='block'?`<button class="btn go" data-a="approve">${t('Aprobar plan','Approve plan')}</button><button class="btn" data-a="close">${t('Pedir cambios','Request changes')}</button>`:x[1]==='review'?`<button class="btn go" data-a="close">${t('Ver la PR','View the PR')}</button><button class="btn" data-a="close">${t('Pedir cambios','Request changes')}</button>`:''}</div></aside>`};
+const hand=()=>{const r=P[S.proj].team[S.hand],role=t(r[0],r[1]).toLowerCase(),code='K7QM-4XTR';return`<aside class="side" aria-label="${t('Dar el relevo','Hand over')}"><header><span class="dim">${P[S.proj].n}</span><button class="x" data-a="close" aria-label="${t('Cerrar','Close')}">${X}</button></header><h2>${S.hand?t('Cambiar','Change')+' '+role:t('Nuevo orquestador','New orchestrator')}</h2><p class="dim">${t('Ahora','Now')}: ${r[2]} ${r[3]}</p><div class="ais">${['Claude','Codex','Agy','Cursor'].map(a=>`<button data-a="ai:${a}" aria-pressed="${S.ai===a}">${a}<small>${a==='Cursor'?t('No instalado','Not installed'):t('Listo','Ready')}</small></button>`).join('')}</div>${S.ai==='Cursor'?`<p class="warn">${t('Instala Cursor en este equipo para poder elegirlo.','Install Cursor on this computer to choose it.')}</p>`:S.hand>0?`<p>${t('Se usará en el próximo ticket. Los que están en curso terminan con la IA que tienen.','It applies from the next ticket. Those in progress finish with the AI they have.')}</p><div class="acts"><button class="btn go" data-a="swap">${t('Usar','Use')} ${S.ai}</button></div>`:S.code?`<p>${t(`Pega esto en ${S.ai}:`,`Paste this into ${S.ai}:`)}</p><div class="say" id="say">${t(`Eres el ${role} de ${P[S.proj].n}. Ejecuta:`,`You are the ${role} of ${P[S.proj].n}. Run:`)} <code>loomwork join ${code}</code></div><p class="dim">${t('Sirve una sola vez y caduca en 10 minutos. Al usarlo, la IA anterior deja el rol.','It works once and expires in 10 minutes. When it is used, the previous AI leaves the role.')}</p><div class="acts"><button class="btn go" data-a="copy">${S.copied?t('Copiado','Copied'):t('Copiar frase','Copy phrase')}</button><button class="btn" data-a="close">${t('Cancelar relevo','Cancel handover')}</button></div>`:`<p>${t('La nueva IA recibirá las reglas, los tickets abiertos y lo que está pendiente.','The new AI will get the rules, the open tickets and what is pending.')}</p><div class="acts"><button class="btn go" data-a="code">${t('Generar código','Generate code')}</button></div>`}</aside>`};
+const add=()=>`<aside class="side" aria-label="${t('Nuevo ticket','New ticket')}"><header><span class="dim">${P[S.proj].n}</span><button class="x" data-a="close" aria-label="${t('Cerrar','Close')}">${X}</button></header><h2>${t('Nuevo ticket','New ticket')}</h2><form id="new"><label for="nt">${t('Qué hay que hacer','What needs doing')}</label><input class="find" id="nt" required style="max-width:none;width:100%;margin:6px 0 14px"><div class="acts"><button class="btn go">${t('Crear en','Create in')} ${P[S.proj].n}</button></div></form></aside>`;
+const draw=()=>{const p=P[S.proj];app.innerHTML=top()+menu()+nav()+(!p?home():p.off?off(p):S.view==='team'?team(p):board(p))+`<p class="note">${t('Maqueta con datos de ejemplo.','Mock-up with sample data.')}</p>`+(S.ticket?ticket():S.hand!==null?hand():S.add?add():'')};
+app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b){if(S.menu){S.menu=false;draw()}return}
+ const[a,v]=b.dataset.a.split(':');
+ if(a==='menu')S.menu=!S.menu;else S.menu=false;
+ S.add=a==='add';if(S.add)S.ticket=S.hand=null;
+ if(a==='approve'){const[,p,x]=find(S.ticket);x[1]='doing';p.k.block--;p.k.doing++;turn.splice(turn.findIndex(y=>y[1]===S.ticket),1);S.ticket=null}
+ if(a==='lang')S.lang=v;
+ if(a==='proj'){S.proj=v||null;S.view='board';S.ticket=S.hand=null;S.q=''}
+ if(a==='view'){S.view=v;S.ticket=S.hand=null}
+ if(a==='open'){S.ticket=v;S.hand=null;S.proj=find(v)[0];S.view='board'}
+ if(a==='close')S.ticket=S.hand=null;
+ if(a==='hand'){S.hand=+v;S.code=S.copied=false;S.ai=P[S.proj].team[v][4]}
+ if(a==='ai'){S.ai=v;S.code=S.copied=false}
+ if(a==='swap'){const w=P[S.proj].team[S.hand];if(w[2]!==S.ai){w[4]=w[2];w[2]=S.ai;w[3]=''}S.hand=null}
+ if(a==='code')S.code=true;
+ if(a==='copy'){navigator.clipboard?.writeText(document.getElementById('say').textContent).catch(()=>{});S.copied=true}
+ draw();if(S.add)document.getElementById('nt').focus()});
+app.addEventListener('submit',e=>{e.preventDefault();const v=esc(document.getElementById('nt').value.trim());if(!v)return;const p=P[S.proj];p.tk.unshift([(S.proj==='shop'?'SHP-00':'LW-00')+(70+p.tk.length),'back',v,v,'S','']);p.k.back++;S.add=false;draw()});
+app.addEventListener('input',e=>{if(e.target.id!=='find')return;S.q=e.target.value;if(!S.proj){S.proj='shop';S.view='board'}const i=e.target.selectionStart;draw();const f=document.getElementById('find');f.focus();f.setSelectionRange(i,i)});
+app.addEventListener('keydown',e=>{if(e.key==='Escape'){S.menu=S.add=false;S.ticket=S.hand=null;draw()}});
+draw();
+}</script></body></html>
