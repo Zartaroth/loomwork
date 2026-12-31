@@ -3,6 +3,8 @@ id: EPIC-01
 title: Reliable views, one board per project, easy AI handover
 phase: 2
 status: open
+github:
+  issue: 125
 created:
   at: 2026-12-31T00:58:07.070Z
   by: orchestrator
