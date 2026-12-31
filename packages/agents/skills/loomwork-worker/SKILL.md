@@ -104,4 +104,11 @@ held. When the ticket touches code, the same test rules apply.
 ## Done means
 
 Checks green, `loomwork verify <ID>` green, a Report with evidence, a PR open,
-the ticket in review. Then stop: the Orchestrator reviews and the Owner merges.
+the ticket in review. Then stop: the Orchestrator reviews and
+<!-- merge:owner -->
+
+the Owner merges.
+<!-- merge:orchestrator -->
+
+merges.
+<!-- /merge -->

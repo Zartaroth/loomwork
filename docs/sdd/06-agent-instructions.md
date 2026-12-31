@@ -31,12 +31,18 @@ one, and inside the block in `AGENTS.md`.
   summary and skills table). Text outside the markers is never changed; without
   markers the block is appended; without a file, the `@loomwork/templates`
   `AGENTS.md` is used.
+- **Who merges.** `workflow.merge` (`owner` by default, or `orchestrator`) is stated in the
+  `AGENTS.md` block, and each skill keeps only the variant of its rule: a variant is written
+  in the skill source between `<!-- merge:owner -->` / `<!-- merge:orchestrator -->` marker
+  lines and a closing `<!-- /merge -->` line, and no marker reaches a generated file. `sync`,
+  `check` and `upgrade` all read the rule from `loomwork.yaml`.
 - **Which tools.** The union of the distinct `roster.<role>.tool` values (`claude`, `codex`,
   `antigravity` or `gemini`, `cursor`, `copilot`, `windsurf`, `aider`, `zed`; `manual` has no target)
   and the optional `agents.tools` list in `loomwork.yaml`, which adds extra tools beyond the roster.
   `--tools` replaces both for one run. A role's tool therefore never goes without instructions.
   Unknown tools are reported and skipped.
-- **Changing a role's tool.** `loomwork config set` on `roster`, `roster.<role>` or
+- **Changing a role's tool.** `loomwork roster set <role> <tool>` does it in one step and runs the
+  sync (see [3.5](03-roles-and-workflow.md#35-changing-the-ai-of-a-role)). `loomwork config set` on `roster`, `roster.<role>` or
   `roster.<role>.tool` refuses a tool that is not in that list (or `manual`) and names the
   known ones; nothing is committed. A file that already holds an unknown tool still loads, and
   `agents check` warns about it. After a roster change that needs new files, `config set` says to

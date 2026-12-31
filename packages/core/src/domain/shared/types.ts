@@ -209,6 +209,15 @@ export interface RosterEntry {
   tool: string;
   model?: string;
   effort?: string;
+  /** Substitutes in order of preference; nothing applies one without the Owner's command. */
+  fallback?: RosterSubstitute[];
+}
+
+/** A replacement AI for a role: the same fields as an entry, without a list of its own. */
+export interface RosterSubstitute {
+  tool: string;
+  model?: string;
+  effort?: string;
 }
 
 /**

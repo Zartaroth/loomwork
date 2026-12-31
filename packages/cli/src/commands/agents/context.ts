@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { resolveTools, type AgentTool, type ResolvedTools } from '@loomwork/agents';
-import type { BacklogService } from '@loomwork/core';
+import { mergeRuleOf, type BacklogService, type MergeRule } from '@loomwork/core';
 import type { TemplateVars } from '@loomwork/templates';
 
 /** The repository root of the directory the CLI was invoked from (`INIT_CWD`). */
@@ -45,6 +45,8 @@ export interface AgentsContext {
   readonly toolsOverridden: boolean;
   readonly selection: ResolvedTools;
   readonly templateVars: TemplateVars;
+  /** `workflow.merge`: who merges, which the generated instructions state. */
+  readonly merge: MergeRule;
 }
 
 function parseFlagTools(raw: string | undefined): string[] | null {
@@ -77,6 +79,7 @@ export async function loadAgentsContext(
     roster,
     toolsOverridden: flagTools !== null,
     selection,
+    merge: mergeRuleOf(config),
     templateVars: {
       projectName: config.project.name,
       ticketPrefix: config.project.ticketPrefix,

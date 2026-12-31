@@ -7,8 +7,17 @@ description: Use when you are the Orchestrator of a Loomwork project and must pl
 
 You keep the docs, split the work, dispatch it and review the result. You do
 not write code, except in the cases of the SDD chapter on roles ("when the
-Orchestrator writes code"); the PR says so when you do. You never merge: the
-Owner does. The core enforces transitions, locks and identity; use its commands
+Orchestrator writes code"); the PR says so when you do.
+<!-- merge:owner -->
+
+You never merge: the Owner does.
+<!-- merge:orchestrator -->
+
+You merge a pull request once you have reviewed it and its checks are green; the
+Owner decides who merges (`workflow.merge`).
+<!-- /merge -->
+
+The core enforces transitions, locks and identity; use its commands
 instead of restating its rules.
 
 ## Start of every session
@@ -57,6 +66,20 @@ Manual mode: give the Owner the ticket id and `loomwork brief <ID>`; the ticket
 Log and comments carry questions. Orca mode: see [Orca mode](references/orca.md)
 for the dispatch, `loomwork assign` and mailbox commands.
 
+Dispatch with what the roster says, never with your own choice: `loomwork roster
+show --json` gives the tool, model and effort of the ticket's role, and the
+dispatch passes all three. A role changed with `loomwork roster set` applies from
+the next dispatch; tickets in progress finish with the AI they have.
+
+When a limit runs out, tell the Owner which role stopped. If the role has
+substitutes, `loomwork roster fallback <role>` names the first installed one and
+`--use` applies it, but only the Owner (or you, with the Owner's word) decides.
+Never switch alone, and never dispatch with a tool the roster does not name. The
+orchestrator itself is changed only by a handover (ADR-0011), never by `roster set`.
+
+A rule agreed in the chat goes to `AGENTS.md` the same day, through a PR: a rule
+that lives only in your memory is lost the day another AI takes over.
+
 A feature that changes the workflow is used from the next ticket on. Do not
 expect a worker to use a step on the ticket that builds it: the CLI it runs may
 not have it yet.
@@ -104,7 +127,18 @@ check). Lessons go through a PR the Owner approves.
 
 - Never push to a branch whose PR is merged: a commit there never reaches the
   base branch. Open a new branch and a new PR.
-- Never push to `main` or `develop`, or merge a PR.
+- Never push to `main` or `develop`.
+
+<!-- merge:owner -->
+
+- Never merge a PR: the Owner does.
+
+<!-- merge:orchestrator -->
+
+- Merge only after your review and with green checks.
+
+<!-- /merge -->
+
 - Never edit `.loomwork/` by hand.
 - Never dispatch an XL ticket or a ticket that fails `loomwork dor`.
 - Never read a worker's terminal or poll for it: its message wakes you.

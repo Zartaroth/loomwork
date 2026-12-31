@@ -23,27 +23,51 @@ export function isKnownRosterTool(tool: string): boolean {
   return KNOWN_ROSTER_TOOLS.includes(tool.trim().toLowerCase());
 }
 
-/** The roles a `config set` key can change the tool of: `roster`, `roster.<role>`, `roster.<role>.tool`. */
-function rosterRolesTouchedBy(config: BacklogConfig, segments: readonly string[]): string[] {
+/** What a `config set` key can change in the roster: the tool of a role, its substitutes, or both. */
+interface RosterKeyTouch {
+  readonly roles: string[];
+  readonly tool: boolean;
+  readonly fallback: boolean;
+}
+
+/** `roster`, `roster.<role>`, `roster.<role>.tool` and `roster.<role>.fallback`. */
+function rosterKeyTouch(config: BacklogConfig, segments: readonly string[]): RosterKeyTouch {
   const [head, role, leaf, ...rest] = segments;
-  if (head !== 'roster' || rest.length > 0 || (leaf !== undefined && leaf !== 'tool')) {
-    return [];
+  const none = { roles: [], tool: false, fallback: false };
+  if (
+    head !== 'roster' ||
+    rest.length > 0 ||
+    (leaf !== undefined && !['tool', 'fallback'].includes(leaf))
+  ) {
+    return none;
   }
-  return role === undefined ? Object.keys(config.roster) : [role];
+  return {
+    roles: role === undefined ? Object.keys(config.roster) : [role],
+    tool: leaf !== 'fallback',
+    fallback: leaf !== 'tool',
+  };
 }
 
 /**
- * Refuses a roster tool that no target knows, for the roles that `segments` (a split `config set`
- * key) changes. Files that already hold an unknown tool still load: only a write is checked.
+ * Refuses a roster tool that no target knows, in the roles that `segments` (a split `config set`
+ * key) changes: the tool of the role and the tools of its substitutes. Files that already hold
+ * an unknown tool still load: only a write is checked.
  */
 export function assertKnownRosterTools(config: BacklogConfig, segments: readonly string[]): void {
-  for (const role of rosterRolesTouchedBy(config, segments)) {
-    const tool = config.roster[role]?.tool;
-    if (tool !== undefined && !isKnownRosterTool(tool)) {
-      throw new BacklogError(
-        'VALIDATION_ERROR',
-        `Unknown tool "${tool}" for the roster role "${role}". Known tools: ${KNOWN_ROSTER_TOOLS.join(', ')}.`,
-      );
+  const touch = rosterKeyTouch(config, segments);
+  for (const role of touch.roles) {
+    const entry = config.roster[role];
+    const tools = [
+      ...(touch.tool && entry?.tool !== undefined ? [entry.tool] : []),
+      ...(touch.fallback ? (entry?.fallback ?? []).map((item) => item.tool) : []),
+    ];
+    for (const tool of tools) {
+      if (!isKnownRosterTool(tool)) {
+        throw new BacklogError(
+          'VALIDATION_ERROR',
+          `Unknown tool "${tool}" for the roster role "${role}". Known tools: ${KNOWN_ROSTER_TOOLS.join(', ')}.`,
+        );
+      }
     }
   }
 }

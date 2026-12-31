@@ -66,6 +66,14 @@ export const AgentsConfigSchema = z.strictObject({
   tools: z.array(z.string().min(1)).optional(),
 });
 
+export const MERGE_RULES = ['owner', 'orchestrator'] as const;
+
+export const WorkflowConfigSchema = z.strictObject({
+  merge: z
+    .enum(MERGE_RULES, { error: 'workflow.merge must be "owner" or "orchestrator".' })
+    .optional(),
+});
+
 export const BacklogConfigSchema = z
   .strictObject({
     schemaVersion: z.literal(4),
@@ -81,6 +89,7 @@ export const BacklogConfigSchema = z
     dor: DorConfigSchema.optional(),
     tdd: TddConfigSchema.optional(),
     agents: AgentsConfigSchema.optional(),
+    workflow: WorkflowConfigSchema.optional(),
   })
   .superRefine((config, ctx) => {
     const declaredAreas = new Set(config.fields.areas);

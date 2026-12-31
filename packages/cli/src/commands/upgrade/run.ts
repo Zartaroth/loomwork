@@ -72,6 +72,7 @@ export async function applyUpgrade(
     root: context.root,
     tools: context.selection.tools,
     templateVars: context.templateVars,
+    merge: context.merge,
   });
   lines.push(
     `✔ Agent files: ${synced.created.length} created, ${synced.updated.length} updated, ${synced.removed.length} removed`,
