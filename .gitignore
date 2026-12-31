@@ -7,3 +7,5 @@ coverage/
 .loomwork/
 .backlog/
 examples/demo/
+test-results/
+playwright-report/
