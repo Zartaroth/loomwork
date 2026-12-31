@@ -92,6 +92,8 @@ node /path/to/loomwork/packages/cli/dist/loomwork.mjs init
 
 ## Flujo diario
 
+¿Lo usas como Owner? Empieza por la [guía de uso](docs/guide.es.md).
+
 Un ticket pasa por diez estados. Solo el core lo mueve, y cada transición
 comprueba el rol, las dependencias y la Definition of Ready.
 

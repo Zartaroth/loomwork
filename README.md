@@ -91,6 +91,8 @@ node /path/to/loomwork/packages/cli/dist/loomwork.mjs init
 
 ## Daily workflow
 
+Using it as the Owner? Start with the [usage guide](docs/guide.md).
+
 A ticket moves through ten statuses. Only the core moves it, and each
 transition checks the role, the dependencies and the Definition of Ready.
 

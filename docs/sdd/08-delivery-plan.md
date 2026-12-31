@@ -23,6 +23,9 @@ first adopted project.
 - Publish on npm and make the repository public: done on 2026-12-23 with
   `loomwork@0.2.2` ([release guide](../release.md)).
 - More tools: Windsurf, Aider, Zed and others.
+- EPIC-01, reliable views and easy change of AI: project isolation, layout tests
+  in a real browser, interface language, one web for every project (ADR-0010),
+  handover and substitutes (ADR-0011).
 - Metrics: lead time, cycle time, review rounds and plan rejections ship as
   `loomwork metrics` ([04 §4.8](04-backlog-model.md#48-flow-metrics)); tokens
   per role wait until tools expose them.
