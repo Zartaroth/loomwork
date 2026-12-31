@@ -34,8 +34,22 @@
 }
 
 /* ../board-ui/src/styles/tokens.css */
+:root {
+  color-scheme: light;
+  --tone-accent: var(--lw-primary);
+  --tone-success: color-mix(in srgb, #16a34a 85%, var(--lw-foreground) 15%);
+  --tone-warning: color-mix(in srgb, #d97706 85%, var(--lw-foreground) 15%);
+  --tone-danger: var(--lw-destructive);
+  --tone-violet: color-mix(in srgb, #7c3aed 82%, var(--lw-primary) 18%);
+  --tone-blue: var(--lw-primary);
+  --tone-neutral: var(--lw-muted-foreground);
+  --surface-subtle: color-mix(in srgb, var(--lw-muted) 65%, transparent);
+  --surface-card: var(--lw-card, var(--lw-background));
+  --border-subtle: color-mix(in srgb, var(--lw-border) 82%, transparent);
+  --shadow-sm: 0 1px 2px color-mix(in srgb, var(--lw-foreground) 10%, transparent);
+  --shadow-lg: 0 16px 40px color-mix(in srgb, var(--lw-foreground) 24%, transparent);
+}
 :where(html.dark, [data-theme=dark]) {
-  color-scheme: dark;
   --lw-background: #0f172a;
   --lw-foreground: #f8fafc;
   --lw-muted: #1e293b;
@@ -55,8 +69,10 @@
   --lw-ring: #3b82f6;
 }
 @media (prefers-color-scheme: dark) {
-  :where(:root:not(.light):not([data-theme=light])) {
+  :root:not(.light):not([data-theme=light]) {
     color-scheme: dark;
+  }
+  :where(:root:not(.light):not([data-theme=light])) {
     --lw-background: #0f172a;
     --lw-foreground: #f8fafc;
     --lw-muted: #1e293b;
@@ -76,26 +92,16 @@
     --lw-ring: #3b82f6;
   }
 }
-:root {
-  color-scheme: light;
-  --tone-accent: var(--lw-primary);
-  --tone-success: color-mix(in srgb, #16a34a 85%, var(--lw-foreground) 15%);
-  --tone-warning: color-mix(in srgb, #d97706 85%, var(--lw-foreground) 15%);
-  --tone-danger: var(--lw-destructive);
-  --tone-violet: color-mix(in srgb, #7c3aed 82%, var(--lw-primary) 18%);
-  --tone-blue: var(--lw-primary);
-  --tone-neutral: var(--lw-muted-foreground);
-  --surface-subtle: color-mix(in srgb, var(--lw-muted) 65%, transparent);
-  --surface-card: var(--lw-card, var(--lw-background));
-  --border-subtle: color-mix(in srgb, var(--lw-border) 82%, transparent);
-  --shadow-sm: 0 1px 2px color-mix(in srgb, var(--lw-foreground) 10%, transparent);
-  --shadow-lg: 0 16px 40px color-mix(in srgb, var(--lw-foreground) 24%, transparent);
-}
 html.dark,
 [data-theme=dark] {
+  color-scheme: dark;
   --tone-success: color-mix(in srgb, #4ade80 88%, var(--lw-foreground) 12%);
   --tone-warning: color-mix(in srgb, #fbbf24 88%, var(--lw-foreground) 12%);
   --tone-violet: color-mix(in srgb, #a78bfa 86%, var(--lw-primary) 14%);
+}
+html.light,
+[data-theme=light] {
+  color-scheme: light;
 }
 
 /* ../board-ui/src/styles/base.css */
@@ -1465,7 +1471,7 @@ input[type=checkbox]:focus-visible {
 .modal-backdrop {
   position: absolute;
   inset: 0;
-  background: color-mix(in srgb, var(--lw-foreground) 38%, transparent);
+  background: rgba(2, 6, 23, 0.55);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1820,16 +1826,17 @@ input[type=checkbox]:focus-visible {
   --lw-font-sans: var(--orca-font-sans, system-ui, -apple-system, sans-serif);
   --lw-font-mono: var(--orca-font-mono, monospace);
 }
-:root,
 html,
 body {
   color-scheme: light dark;
   scrollbar-color: var(--lw-muted-foreground) var(--lw-background);
   scrollbar-width: thin;
 }
-:where(html.dark, [data-theme=dark]) {
+html.dark,
+[data-theme=dark] {
   color-scheme: dark;
 }
-:where(html.light, [data-theme=light]) {
+html.light,
+[data-theme=light] {
   color-scheme: light;
 }

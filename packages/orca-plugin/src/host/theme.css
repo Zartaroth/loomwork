@@ -23,7 +23,6 @@
   --lw-font-mono: var(--orca-font-mono, monospace);
 }
 
-:root,
 html,
 body {
   color-scheme: light dark;
@@ -31,10 +30,12 @@ body {
   scrollbar-width: thin;
 }
 
-:where(html.dark, [data-theme='dark']) {
+html.dark,
+[data-theme='dark'] {
   color-scheme: dark;
 }
 
-:where(html.light, [data-theme='light']) {
+html.light,
+[data-theme='light'] {
   color-scheme: light;
 }
