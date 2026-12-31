@@ -127,7 +127,7 @@ export function registerRosterCommand(
     if (current.fallback === undefined) {
       throw new BacklogError(
         'VALIDATION_ERROR',
-        `The role "${role}" has no fallback list. Add one with \`loomwork config set roster.${role} '{"tool":"${current.tool}","fallback":[{"tool":"<tool>"}]}'\`.`,
+        `The role "${role}" has no fallback list. Add one with \`loomwork config set roster.${role}.fallback '[{"tool":"<tool>"}]'\`.`,
       );
     }
     const proposal = firstInstalledSubstitute(current, installedCheck());
@@ -138,7 +138,7 @@ export function registerRosterCommand(
         `No installed substitute for "${role}" among: ${names}. Install one of them first.`,
       );
     }
-    const entry: RosterEntry = entryFromSubstitute(proposal.chosen, proposal.rest);
+    const entry: RosterEntry = entryFromSubstitute(proposal.chosen, proposal.rest, current);
     if (flags.use !== true) {
       if (isJsonMode(cmd)) {
         printJson({ ok: true, role, proposed: proposal.chosen, applied: false });
@@ -163,6 +163,7 @@ export function registerRosterCommand(
         role,
         proposed: proposal.chosen,
         applied: true,
+        previous: current,
         entry,
         files: applied.files,
       });
@@ -171,6 +172,16 @@ export function registerRosterCommand(
         applied,
         [],
         `roster ${role}: ${describeEntry(current)} -> ${describeEntry(entry)}`,
+      );
+      const back = [
+        'loomwork roster set',
+        role,
+        current.tool,
+        ...(current.model === undefined ? [] : ['--model', current.model]),
+        ...(current.effort === undefined ? [] : ['--effort', current.effort]),
+      ].join(' ');
+      writeStdout(
+        `${describeEntry(current)} is now the last substitute of "${role}". To go back: \`${back}\`.`,
       );
     }
     process.exitCode = ok ? 0 : 1;

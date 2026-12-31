@@ -77,7 +77,10 @@ Read before you write, and prefer changing configuration with commands:
   the next dispatch. The orchestrator is changed with a handover (ADR-0011), not with `roster set`.
 - Substitutes: `roster.<role>.fallback` is an ordered list of `{ tool, model?,
 effort? }`. When a limit runs out, `loomwork roster fallback <role>` names the
-  first installed one and `--use` applies it. Nothing switches by itself.
+  first installed one and `--use` applies it; the AI it replaces goes to the end of
+  the list, so you can go back. Set the list with
+  `loomwork config set roster.<role>.fallback '[{"tool":"<tool>"}]'`. Nothing
+  switches by itself.
 - Who merges: `loomwork config set workflow.merge '"orchestrator"'` (default
   `"owner"`), then `loomwork agents sync` so every instruction says it.
   `agents.tools` lists extra tools beyond the roster.

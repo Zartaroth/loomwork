@@ -37,10 +37,13 @@ describe('substitutes', () => {
   it('picks the first installed one and keeps the ones after it', () => {
     const picked = firstInstalledSubstitute(entry, (tool) => tool !== 'x');
     expect(picked?.chosen).toEqual({ tool: 'y', model: 'm' });
-    expect(entryFromSubstitute(picked!.chosen, picked!.rest)).toEqual({
+    expect(picked?.rest).toEqual([{ tool: 'x' }, { tool: 'z' }]);
+    expect(
+      entryFromSubstitute(picked!.chosen, picked!.rest, { tool: 'a', model: 'am', effort: 'e' }),
+    ).toEqual({
       tool: 'y',
       model: 'm',
-      fallback: [{ tool: 'z' }],
+      fallback: [{ tool: 'x' }, { tool: 'z' }, { tool: 'a', model: 'am', effort: 'e' }],
     });
   });
 

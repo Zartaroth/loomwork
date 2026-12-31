@@ -42,7 +42,10 @@ export function nextEntry(
   };
 }
 
-/** The first substitute of `entry` that `isInstalled` accepts, with the ones after it. */
+/**
+ * The first substitute of `entry` that `isInstalled` accepts, and the list without it: the ones
+ * skipped because they are not installed keep their place.
+ */
 export function firstInstalledSubstitute(
   entry: RosterEntry,
   isInstalled: (tool: string) => boolean,
@@ -50,18 +53,36 @@ export function firstInstalledSubstitute(
   const list = entry.fallback ?? [];
   const index = list.findIndex((item) => isInstalled(item.tool));
   const chosen = list[index];
-  return chosen === undefined ? null : { chosen, rest: list.slice(index + 1) };
+  return chosen === undefined
+    ? null
+    : { chosen, rest: [...list.slice(0, index), ...list.slice(index + 1)] };
 }
 
-/** The entry that applying a substitute leaves: its own fields, and the substitutes after it. */
+/** What the roster remembers of an entry that gets replaced: tool, model and effort. */
+export function asSubstitute(entry: RosterEntry): RosterSubstitute {
+  return {
+    tool: entry.tool,
+    ...(entry.model === undefined ? {} : { model: entry.model }),
+    ...(entry.effort === undefined ? {} : { effort: entry.effort }),
+  };
+}
+
+/**
+ * The entry that applying a substitute leaves: its own fields, the other substitutes in their
+ * places, and the AI it replaces at the end, so going back needs no memory.
+ */
 export function entryFromSubstitute(
   chosen: RosterSubstitute,
   rest: readonly RosterSubstitute[],
+  replaced: RosterEntry,
 ): RosterEntry {
+  const tool = normalizeToolName(chosen.tool);
+  const fallback =
+    normalizeToolName(replaced.tool) === tool ? [...rest] : [...rest, asSubstitute(replaced)];
   return {
-    tool: normalizeToolName(chosen.tool),
+    tool,
     ...(chosen.model === undefined ? {} : { model: chosen.model }),
     ...(chosen.effort === undefined ? {} : { effort: chosen.effort }),
-    ...(rest.length > 0 ? { fallback: [...rest] } : {}),
+    ...(fallback.length > 0 ? { fallback } : {}),
   };
 }

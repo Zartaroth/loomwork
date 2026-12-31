@@ -195,6 +195,53 @@ describe('AC2: unknown and missing tools', () => {
   });
 });
 
+describe('fallback lists', () => {
+  it('says how to go back to the replaced AI, with its model', async () => {
+    const repo = await makeRepo();
+    await lw(['roster', 'set', 'solver', 'claude', '--model', 'claude-sonnet-5-6'], repo, [
+      'claude',
+    ]);
+    await lw(
+      ['config', 'set', 'roster.solver.fallback', '[{"tool":"codex","model":"gpt-5.5"}]'],
+      repo,
+    );
+    const used = await lw(['roster', 'fallback', 'solver', '--use'], repo, ['codex']);
+    expect(used.code).toBe(0);
+    expect(used.out).toContain('loomwork roster set solver claude --model claude-sonnet-5-6');
+    expect((await rosterEntry(repo, 'solver')).fallback).toEqual([
+      { tool: 'claude', model: 'claude-sonnet-5-6' },
+    ]);
+  });
+
+  it('refuses an unknown tool in every key that can write a fallback list', async () => {
+    const repo = await makeRepo();
+    const before = await configYaml(repo);
+    const bad = [
+      ['roster.builder.fallback', '[{"tool":"zzz"}]'],
+      ['roster.builder', '{"tool":"codex","fallback":[{"tool":"zzz"}]}'],
+      [
+        'roster',
+        '{"orchestrator":{"tool":"manual"},"builder":{"tool":"codex","fallback":[{"tool":"zzz"}]}}',
+      ],
+    ];
+    for (const [key, value] of bad) {
+      const result = await lw(['config', 'set', key ?? '', value ?? ''], repo);
+      expect(result.code, key).toBe(1);
+      expect(result.out, key).toMatch(/unknown tool "zzz"/i);
+    }
+    expect(await configYaml(repo)).toBe(before);
+    expect(
+      (await lw(['config', 'set', 'roster.builder.fallback', '[{"tool":"codex"}]'], repo)).code,
+    ).toBe(0);
+  });
+
+  it('suggests a command that keeps the model when a role has no list', async () => {
+    const repo = await makeRepo();
+    const result = await lw(['roster', 'fallback', 'solver'], repo);
+    expect(result.out).toContain(`config set roster.solver.fallback '[{"tool":"<tool>"}]'`);
+  });
+});
+
 describe('AC3: fallback and permissions', () => {
   const fallbackEntry = JSON.stringify({
     tool: 'antigravity',
@@ -219,10 +266,12 @@ describe('AC3: fallback and permissions', () => {
     const used = await lw(['roster', 'fallback', 'builder', '--use', '--json'], repo, ['codex']);
     expect(used.code).toBe(0);
     expect((JSON.parse(used.out) as { applied: boolean }).applied).toBe(true);
-    expect(await rosterEntry(repo, 'builder')).toMatchObject({
+    // codex takes over; cursor was skipped and keeps its place; the replaced AI goes last.
+    expect(await rosterEntry(repo, 'builder')).toEqual({
       tool: 'codex',
       model: 'gpt-5.5',
       effort: 'high',
+      fallback: [{ tool: 'cursor' }, { tool: 'antigravity' }],
     });
     expect((await lw(['agents', 'check'], repo)).code).toBe(0);
   });

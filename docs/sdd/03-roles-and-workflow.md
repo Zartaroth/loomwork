@@ -85,7 +85,7 @@ The pull request says so.
   longer write.
 - **A limit that runs out:** `roster.<role>.fallback` lists the substitutes in
   order (`{ tool, model?, effort? }`). `loomwork roster fallback <role>` proposes
-  the first installed one and `--use` applies it. Nothing switches by itself.
+  the first installed one and `--use` applies it: the substitute takes over, the ones skipped because they are not installed keep their place, and the AI it replaces (tool, model, effort) goes to the end of the list, so going back needs no memory (with A and [B, C], B takes over with [C, A]). Add a list with `loomwork config set roster.<role>.fallback '[{"tool":"<tool>"}]'`; an unknown tool in it is refused like in the role. Nothing switches by itself.
 - **Who merges:** `workflow.merge` is `owner` (default) or `orchestrator`. The
   generated `AGENTS.md` block and the skills say it. The core still marks a
   ticket `done` when the sync sees the PR merged, whoever merged it.

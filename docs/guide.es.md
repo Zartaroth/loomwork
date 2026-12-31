@@ -76,9 +76,10 @@ archivos que cambió). Herramientas: `claude`, `codex`, `antigravity`, `cursor`,
 
 **Un worker:** nada más. El siguiente dispatch usa la nueva IA.
 
-**Cuando se acaba un límite:** lista sustitutos en `loomwork.yaml` (`fallback`
-bajo el rol, por orden de preferencia). `loomwork roster fallback builder` dice
-cuál usaría, el primero instalado; `--use` lo aplica. Nada cambia solo.
+**Cuando se acaba un límite:** lista sustitutos por orden de preferencia:
+`loomwork config set roster.builder.fallback '[{"tool":"claude"}]'`. `loomwork roster fallback builder` dice
+cuál usaría, el primero instalado; `--use` lo aplica y la IA reemplazada pasa al final de la lista, para poder
+volver. Nada cambia solo.
 
 **Quién fusiona:** tú, por defecto. Para que lo haga el orquestador, ejecuta
 `loomwork config set workflow.merge '"orchestrator"'` y luego

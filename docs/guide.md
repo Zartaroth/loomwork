@@ -76,10 +76,11 @@ it changed). Tools: `claude`, `codex`, `antigravity`, `cursor`, `copilot`,
 
 **A worker:** nothing else. The next dispatch uses the new AI.
 
-**When a limit runs out:** list substitutes in `loomwork.yaml` (`fallback` under
-the role, in order of preference). `loomwork roster fallback builder` says which
-one it would use, the first that is installed; `--use` applies it. Nothing
-switches by itself.
+**When a limit runs out:** list substitutes in order of preference:
+`loomwork config set roster.builder.fallback '[{"tool":"claude"}]'`. `loomwork roster fallback builder` says which
+one it would use, the first that is installed; `--use` applies it, and the AI it
+replaces goes to the end of the list, so you can go back. Nothing switches by
+itself.
 
 **Who merges:** you, by default. To let the orchestrator merge, run
 `loomwork config set workflow.merge '"orchestrator"'` and then
