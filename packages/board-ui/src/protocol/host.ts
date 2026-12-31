@@ -1,3 +1,5 @@
+import type { SupportedStatusLanguage } from '@loomwork/core';
+import type { InterfaceLanguageSetting } from '../i18n/types.ts';
 import type { OpenBoardResponse } from './types.ts';
 
 export type BoardMode = 'sidebar' | 'editor';
@@ -18,6 +20,8 @@ export interface BoardHostActions {
   openProjectBoard?: (projectKey: string) => void | Promise<OpenBoardResponse | void>;
   /** Copies text to the clipboard; the board falls back to the browser clipboard when absent. */
   copyText?: (text: string) => void | Promise<unknown>;
+  /** Changes the interface language; when provided, the header renders an ES / EN control. */
+  setLanguage?: (language: SupportedStatusLanguage) => void | Promise<unknown>;
 }
 
 export interface BoardCapabilities {
@@ -25,6 +29,7 @@ export interface BoardCapabilities {
   focusWorkerChat: boolean;
   openBoard: boolean;
   openProjectBoard: boolean;
+  setLanguage: boolean;
 }
 
 export interface BoardHost {
@@ -39,7 +44,11 @@ export interface BoardHost {
    * follows the project the host reports as active.
    */
   resolveProjectKey?: () => Promise<string | null>;
-  /** Language of the host, for screens that have no backlog language yet. */
+  /** Preferred interface language (`auto`, `en`, or `es`). Defaults to `auto`. */
+  language?: InterfaceLanguageSetting;
+  /** Async resolver for hosts that read the interface language from plugin settings. */
+  resolveLanguage?: () => Promise<InterfaceLanguageSetting>;
+  /** Language of the host, for `auto` resolution and screens without a backlog language yet. */
   locale?: string;
   onReady?: () => void;
 }

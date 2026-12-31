@@ -15,11 +15,14 @@ import {
   STATUS_META,
   transitionButtonLabel,
 } from './icons.ts';
-import { getPanelStrings } from '../i18n/index.ts';
+import {
+  getPanelStrings,
+  translateTransitionDescription,
+  translateTransitionReason,
+} from '../i18n/index.ts';
 import { isCardCritical } from './card-view.ts';
 import { buildHistoryTimeline, renderDorWarning, renderTddSection } from './drawer-sections.ts';
-import type { PanelAppState } from '../state/index.ts';
-import { findTicketCard } from '../state/index.ts';
+import { findTicketCard, resolveStateLanguage, type PanelAppState } from '../state/index.ts';
 
 export function renderDetailDrawerHtml(state: PanelAppState): string {
   if (state.surface === 'editor' && !state.editorFallbackDrawerOpen) {
@@ -30,7 +33,7 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
     return '';
   }
   const viewMode = resolveViewMode(state.surface, state.viewportWidth);
-  const language = state.snapshot?.language;
+  const language = resolveStateLanguage(state);
   const t = getPanelStrings(language);
 
   const fm = card.frontmatter;
@@ -41,7 +44,7 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
   const specChecklist = extractChecklistStats(sections.spec);
   const planStats = extractChecklistStats(sections.plan);
   const logEntries = parseLogTimelineEntries(sections.log);
-  const historyTimeline = buildHistoryTimeline(card, language);
+  const historyTimeline = buildHistoryTimeline(card, config, language);
   const byId = new Map(
     state.snapshot?.tickets.map((ticket) => [ticket.frontmatter.id, ticket]) ?? [],
   );
@@ -61,20 +64,23 @@ export function renderDetailDrawerHtml(state: PanelAppState): string {
         data-transition-to="${tr.to}"
         data-requires-reason="${tr.spec.requiresReason ? '1' : '0'}"
         data-requires-pr="${tr.spec.requiresPr ? '1' : '0'}"
-        title="${escapeHtmlText(tr.spec.description)}"
+        title="${escapeHtmlText(translateTransitionDescription(fm.status, tr.to, tr.spec.description, language))}"
       >${escapeHtmlText(transitionButtonLabel(fm.status, tr.to, config, language))}</button>`;
     })
     .join('');
 
   const blockedTransitionsHtml = card.allowedTransitions
     .filter((tr) => !tr.allowed)
-    .map(
-      (tr) => `
-      <div class="blocked-transition-row" title="${escapeHtmlText(tr.reason ?? '')}">
+    .map((tr) => {
+      const reason = tr.reason
+        ? translateTransitionReason(tr.reason, config, language)
+        : t.drawer.notAllowed;
+      return `
+      <div class="blocked-transition-row" title="${escapeHtmlText(reason)}">
         <span class="blocked-target">→ ${escapeHtmlText(getColumnLabel(tr.to, config, language))}</span>
-        <span class="blocked-reason">${escapeHtmlText(tr.reason ?? t.drawer.notAllowed)}</span>
-      </div>`,
-    )
+        <span class="blocked-reason">${escapeHtmlText(reason)}</span>
+      </div>`;
+    })
     .join('');
 
   const depsHtml =

@@ -1,4 +1,33 @@
-import type { BoardHost } from '@loomwork/board-ui';
+import {
+  normalizeInterfaceLanguage,
+  type BoardHost,
+  type InterfaceLanguageSetting,
+} from '@loomwork/board-ui';
+
+const INTERFACE_LANGUAGE_STORAGE_KEY = 'loomwork.interfaceLanguage';
+
+function readStoredInterfaceLanguage(): InterfaceLanguageSetting {
+  try {
+    if (typeof localStorage === 'undefined') {
+      return 'auto';
+    }
+    return (
+      normalizeInterfaceLanguage(localStorage.getItem(INTERFACE_LANGUAGE_STORAGE_KEY)) ?? 'auto'
+    );
+  } catch {
+    return 'auto';
+  }
+}
+
+function writeStoredInterfaceLanguage(language: InterfaceLanguageSetting): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(INTERFACE_LANGUAGE_STORAGE_KEY, language);
+    }
+  } catch {
+    // Ignore storage failures (e.g. private browsing restrictions)
+  }
+}
 
 function isSafeExternalUrl(rawUrl: string): boolean {
   try {
@@ -40,6 +69,8 @@ export function createWebBoardHost(token: string, options: WebBoardHostOptions =
   return {
     mode: 'sidebar',
     readOnly: options.readOnly === true,
+    language: readStoredInterfaceLanguage(),
+    locale: typeof navigator !== 'undefined' ? navigator.language : undefined,
     transport: {
       request: async <T = unknown>(method: string, payload?: unknown): Promise<T> => {
         const res = await fetch(`/api/${encodeURIComponent(method)}`, {
@@ -106,6 +137,9 @@ export function createWebBoardHost(token: string, options: WebBoardHostOptions =
         if (isSafeExternalUrl(url)) {
           window.open(url, '_blank', 'noopener,noreferrer');
         }
+      },
+      setLanguage: (language) => {
+        writeStoredInterfaceLanguage(language);
       },
     },
   };

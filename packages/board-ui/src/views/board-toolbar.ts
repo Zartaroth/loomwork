@@ -15,7 +15,7 @@ import {
   STATUS_META,
 } from './icons.ts';
 import { getPanelStrings } from '../i18n/index.ts';
-import type { PanelAppState } from '../state/index.ts';
+import { resolveStateLanguage, type PanelAppState } from '../state/index.ts';
 
 function hasAnyFilter(state: PanelAppState): boolean {
   const f = state.filters;
@@ -29,7 +29,7 @@ function hasAnyFilter(state: PanelAppState): boolean {
 }
 
 function renderFilterSelectsHtml(state: PanelAppState): string {
-  const language = state.snapshot?.language;
+  const language = resolveStateLanguage(state);
   const t = getPanelStrings(language);
   const f = state.filters;
   const roles = getConfiguredPanelRoles(state.snapshot?.config);
@@ -71,7 +71,7 @@ function renderFilterSelectsHtml(state: PanelAppState): string {
 }
 
 function renderSearchInputHtml(state: PanelAppState, compact: boolean): string {
-  const t = getPanelStrings(state.snapshot?.language);
+  const t = getPanelStrings(resolveStateLanguage(state));
   return `
     <div class="search-wrap">
       <input
@@ -88,7 +88,7 @@ function renderSearchInputHtml(state: PanelAppState, compact: boolean): string {
 }
 
 export function renderFiltersBar(state: PanelAppState, viewMode: BoardViewMode): string {
-  const t = getPanelStrings(state.snapshot?.language);
+  const t = getPanelStrings(resolveStateLanguage(state));
   const activeAny = hasAnyFilter(state);
   const selectsHtml = renderFilterSelectsHtml(state);
 
@@ -145,7 +145,7 @@ export function renderPhaseBar(state: PanelAppState): string {
   if (!snapshot || !snapshot.config) {
     return '';
   }
-  const language = snapshot.language;
+  const language = resolveStateLanguage(state);
   const t = getPanelStrings(language);
   const filteredWithoutPhase = filterTickets(snapshot.tickets, state.filters, {
     includePhase: false,

@@ -1,5 +1,5 @@
 import type { BacklogConfig, SupportedStatusLanguage, TicketStatus } from '@loomwork/core';
-import { getPanelStrings, type PanelStrings } from '../i18n/index.ts';
+import { en, es, getPanelStrings, type PanelStrings } from '../i18n/index.ts';
 
 export const STATUS_META: Record<TicketStatus, { tone: string }> = {
   proposed: { tone: 'violet' },
@@ -20,7 +20,7 @@ export function getColumnLabel(
   language?: SupportedStatusLanguage | null,
 ): string {
   const configured = config?.statuses?.find((item) => item.id === status)?.column?.trim();
-  if (configured) {
+  if (configured && configured !== en.statuses[status] && configured !== es.statuses[status]) {
     return configured;
   }
   return getPanelStrings(language).statuses[status];

@@ -117,7 +117,7 @@ function validateEnvTier(raw: string | undefined): string | null {
 
 /**
  * Resolves the calling actor according to the precedence of §2.3:
- * 1. worktree enlazado → worker
+ * 1. linked worktree → worker
  * 2. orca-worker (Orca session/terminal) → worker
  * 3. explicit LOOMWORK_ROLE / LOOMWORK_TIER variables → env
  * 4. Orca session without a worker → orchestrator
@@ -317,7 +317,7 @@ export class OrcaActorResolver implements ActorResolutionPort {
         dispatchId: null,
         terminalHandle,
         orcaAgent: null,
-        reason: `Modo manual: LOOMWORK_ROLE=${role}.`,
+        reason: `Manual mode: LOOMWORK_ROLE=${role}.`,
       };
     }
 

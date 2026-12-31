@@ -15,9 +15,9 @@ import type {
   CreateTicketPayload,
   EditTicketPayload,
 } from '../protocol/index.ts';
-import type { PanelAppState } from './state.ts';
+import { resolveStateLanguage, type PanelAppState } from './state.ts';
 import { findTicketCard } from './state.ts';
-import { getPanelStrings } from '../i18n/index.ts';
+import { getPanelStrings, translateTransitionReason } from '../i18n/index.ts';
 
 export function parsePhaseInput(raw: string): TicketPhase {
   if (raw === 'null' || raw === '') {
@@ -104,7 +104,8 @@ export function applyDragStylesOnDom(root: HTMLElement, state: PanelAppState): v
   if (!draggedCard) {
     return;
   }
-  const t = getPanelStrings(state.snapshot?.language);
+  const language = resolveStateLanguage(state);
+  const t = getPanelStrings(language);
   const cols = root.querySelectorAll<HTMLElement>('[data-status-col]');
   for (const col of cols) {
     const status = col.dataset.statusCol as TicketStatus | undefined;
@@ -132,7 +133,13 @@ export function applyDragStylesOnDom(root: HTMLElement, state: PanelAppState): v
     const match = draggedCard.allowedTransitions.find((item) => item.to === status);
     const allowed = Boolean(match?.allowed);
     const reason = match
-      ? (match.reason ?? match.spec.description)
+      ? match.allowed
+        ? match.spec.description
+        : translateTransitionReason(
+            match.reason ?? match.spec.description,
+            state.snapshot?.config,
+            language,
+          )
       : `${t.drag.transitionNotAllowedPrefix} "${draggedCard.frontmatter.status}" → "${status}".`;
 
     const hintEl = document.createElement('div');

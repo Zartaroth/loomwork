@@ -1,5 +1,6 @@
 import {
   mountBoard,
+  normalizeInterfaceLanguage,
   type BoardHost,
   type BoardInstance,
   type BoardMode,
@@ -52,11 +53,33 @@ export function createOrcaBoardHost(mode: BoardMode, orca: OrcaFrameApi): BoardH
   return {
     mode,
     locale: orca.locale,
+    resolveLanguage: async () => {
+      try {
+        return normalizeInterfaceLanguage(await orca.settings?.get('language')) ?? 'auto';
+      } catch {
+        return 'auto';
+      }
+    },
     ...(mode === 'editor' ? { resolveProjectKey: () => readBoardFileProjectKey(orca) } : {}),
     transport: {
       request: <T = unknown>(method: string, payload?: unknown) =>
         orca.plugin.request<T>(method, payload),
       subscribe: <T = unknown>(event: string, handler: (payload: T) => void) => {
+        if (event === 'language') {
+          if (!orca.settings?.onDidChange) {
+            return () => {};
+          }
+          const disposable = orca.settings.onDidChange((change) => {
+            if (change.key === 'language') {
+              void Promise.resolve(orca.settings.get('language'))
+                .then((val) => {
+                  handler((normalizeInterfaceLanguage(val) ?? 'auto') as T);
+                })
+                .catch(() => undefined);
+            }
+          });
+          return () => disposable.dispose();
+        }
         const disposable =
           event === 'theme'
             ? orca.on('theme', (payload) => handler(payload as T))

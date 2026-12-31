@@ -9,18 +9,41 @@ import {
 import { renderFiltersBar, renderPhaseBar } from './board-toolbar.ts';
 import { getColumnDropEvaluation, renderKanbanCard, renderWipBadge } from './card-view.ts';
 import { escapeHtmlText, getColumnLabel, renderExpandIconSvg, STATUS_META } from './icons.ts';
-import { getPanelStrings } from '../i18n/index.ts';
+import {
+  getPanelStrings,
+  translateBackendError,
+  translateTransitionReason,
+} from '../i18n/index.ts';
 import { renderCompactListHtml } from './list-view.ts';
 import { renderNoLoomworkHtml } from './no-loomwork-view.ts';
-import { findTicketCard, type PanelAppState } from '../state/index.ts';
+import { findTicketCard, resolveStateLanguage, type PanelAppState } from '../state/index.ts';
 
 export function renderBoardHtml(state: PanelAppState): string {
   const viewMode = resolveViewMode(state.surface, state.viewportWidth);
   const snapshot = state.snapshot;
-  const language = snapshot?.language;
+  const language = resolveStateLanguage(state);
   const t = getPanelStrings(language);
   const proposalsCount =
     snapshot?.tickets.filter((item) => item.frontmatter.status === 'proposed').length ?? 0;
+
+  const langSwitchBtn = state.capabilities.setLanguage
+    ? `<div class="lang-switch" role="group" aria-label="${escapeHtmlText(t.board.languageSwitchAria)}">
+        <button
+          type="button"
+          class="btn btn-ghost lang-switch-btn${language === 'es' ? ' is-active' : ''}"
+          data-set-language="es"
+          aria-pressed="${language === 'es' ? 'true' : 'false'}"
+          title="${escapeHtmlText(t.board.switchToSpanishTitle)}"
+        >ES</button>
+        <button
+          type="button"
+          class="btn btn-ghost lang-switch-btn${language === 'en' ? ' is-active' : ''}"
+          data-set-language="en"
+          aria-pressed="${language === 'en' ? 'true' : 'false'}"
+          title="${escapeHtmlText(t.board.switchToEnglishTitle)}"
+        >EN</button>
+      </div>`
+    : '';
 
   const openBoardBtn =
     state.surface !== 'editor' && state.capabilities.openBoard
@@ -86,6 +109,7 @@ export function renderBoardHtml(state: PanelAppState): string {
           ${repoBadgeHtml}
         </div>
         <div class="topbar-actions">
+          ${langSwitchBtn}
           ${openBoardBtn}
           ${refreshBtnHtml}
         </div>
@@ -115,6 +139,7 @@ export function renderBoardHtml(state: PanelAppState): string {
       <div class="topbar-actions">
         ${proposalsBtnHtml}
         ${newTicketBtnHtml}
+        ${langSwitchBtn}
         ${openBoardBtn}
         ${refreshBtnHtml}
       </div>
@@ -167,19 +192,23 @@ export function renderBoardHtml(state: PanelAppState): string {
   if (snapshot?.status === 'not-initialized' && snapshot.project !== undefined) {
     return `
       ${headerHtml}
-      ${renderNoLoomworkHtml(snapshot, Boolean(state.capabilities.openProjectBoard))}
+      ${renderNoLoomworkHtml(snapshot, Boolean(state.capabilities.openProjectBoard), language)}
     `;
   }
 
   if (!snapshot || snapshot.status !== 'ready') {
     const isError = snapshot?.status === 'error';
+    const rawSnapshotErr = snapshot?.errorMessage;
+    const displayErr = rawSnapshotErr
+      ? translateBackendError(snapshot?.errorCode, rawSnapshotErr, snapshot?.config, language)
+      : t.board.notInitializedBody;
     return `
       ${headerHtml}
       ${errorBannerHtml}
       <section class="empty-screen">
         <div class="empty-card">
           <h2>${escapeHtmlText(isError ? t.board.loadErrorHeading : t.board.notInitializedHeading)}</h2>
-          <p>${escapeHtmlText(snapshot?.errorMessage ?? t.board.notInitializedBody)}</p>
+          <p>${escapeHtmlText(displayErr)}</p>
           <div class="empty-actions">
             <button type="button" id="btn-retry-load" class="btn btn-primary btn-sm">${escapeHtmlText(t.board.retry)}</button>
           </div>
@@ -197,7 +226,7 @@ export function renderBoardHtml(state: PanelAppState): string {
       ? `<div class="banner banner-danger" role="alert">
           <div class="banner-body">
             <strong>${escapeHtmlText(t.board.dragRejected)} (${escapeHtmlText(state.rejectedDrag.ticketId)}: ${escapeHtmlText(getColumnLabel(state.rejectedDrag.from, snapshot.config, language))} → ${escapeHtmlText(getColumnLabel(state.rejectedDrag.to, snapshot.config, language))})</strong>
-            <span>${escapeHtmlText(state.rejectedDrag.reason)}</span>
+            <span>${escapeHtmlText(translateTransitionReason(state.rejectedDrag.reason, snapshot.config, language))}</span>
           </div>
           <button type="button" class="btn-close-banner" data-dismiss-banner="drag" aria-label="${escapeHtmlText(t.board.dismissBannerAria)}">×</button>
         </div>`
@@ -250,7 +279,8 @@ export function renderBoardHtml(state: PanelAppState): string {
         dropOverlay = `<div class="drop-hint drop-hint-ok">${escapeHtmlText(hint)}</div>`;
       } else {
         dropClass = state.dragOverColumn === status ? 'drop-disabled is-over' : 'drop-disabled';
-        dropOverlay = `<div class="drop-hint drop-hint-no" title="${escapeHtmlText(evalRes.reason)}">${escapeHtmlText(evalRes.reason)}</div>`;
+        const reason = translateTransitionReason(evalRes.reason, snapshot.config, language);
+        dropOverlay = `<div class="drop-hint drop-hint-no" title="${escapeHtmlText(reason)}">${escapeHtmlText(reason)}</div>`;
       }
     }
 

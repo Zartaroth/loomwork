@@ -419,6 +419,39 @@
     return out.join("\n");
   }
 
+  // ../board-ui/src/i18n/resolve.ts
+  function normalizeInterfaceLanguage(raw) {
+    if (typeof raw !== "string") {
+      return null;
+    }
+    const normalized = raw.trim().toLowerCase();
+    if (normalized === "auto" || normalized === "en" || normalized === "es") {
+      return normalized;
+    }
+    return null;
+  }
+  function resolveLocaleLanguage(locale) {
+    if (typeof locale !== "string") {
+      return null;
+    }
+    const base = locale.trim().toLowerCase().split(/[-_]/)[0];
+    if (base === "es" || base === "en") {
+      return base;
+    }
+    return null;
+  }
+  function resolveInterfaceLanguage(options) {
+    const explicit = normalizeInterfaceLanguage(options.setting);
+    if (explicit === "en" || explicit === "es") {
+      return explicit;
+    }
+    const fromLocale = resolveLocaleLanguage(options.hostLocale);
+    if (fromLocale) {
+      return fromLocale;
+    }
+    return resolveLocaleLanguage(options.projectLanguage) ?? "en";
+  }
+
   // ../board-ui/src/state/state.ts
   function createInitialPanelState(options) {
     const surface = options?.mode ?? options?.surface ?? "sidebar";
@@ -428,7 +461,8 @@
         openWorktree: options?.capabilities?.openWorktree ?? false,
         focusWorkerChat: options?.capabilities?.focusWorkerChat ?? false,
         openBoard: options?.capabilities?.openBoard ?? surface !== "editor",
-        openProjectBoard: options?.capabilities?.openProjectBoard ?? false
+        openProjectBoard: options?.capabilities?.openProjectBoard ?? false,
+        setLanguage: options?.capabilities?.setLanguage ?? false
       },
       readOnly: options?.readOnly ?? false,
       viewportWidth: options?.viewportWidth ?? 1024,
@@ -451,6 +485,9 @@
       fatalMessage: null,
       modal: { kind: "none" }
     };
+  }
+  function resolveStateLanguage(state) {
+    return state.uiLanguage ?? state.snapshot?.language ?? resolveLocaleLanguage(state.snapshot?.config?.project.language) ?? "en";
   }
   function findTicketCard(state, id) {
     if (!id || !state.snapshot) {
@@ -552,7 +589,8 @@
       depsDoneTitle: "All dependencies are done",
       moveToPrefix: "Move to",
       rolePrefix: "Role:",
-      closeModalAria: "Close dialog"
+      closeModalAria: "Close dialog",
+      total: "total"
     },
     statuses: {
       proposed: "Proposals",
@@ -589,6 +627,35 @@
       markDone: "Mark done",
       discardedToBacklog: "Reopen",
       discard: "Discard"
+    },
+    transitionDescriptions: {
+      "proposed->backlog": "Approve proposal and move it to the backlog",
+      "proposed->discarded": "Reject proposal with a reason",
+      "backlog->ready": "Prepare ticket for dispatch (requires its dependencies done)",
+      "ready->backlog": "Return ticket to the backlog",
+      "ready->planning": "Start planning the ticket",
+      "planning->plan-review": "Send plan to review (size L/XL)",
+      "planning->in-progress": "Send plan and start execution (size S/M)",
+      "plan-review->in-progress": "Approve plan and move to execution",
+      "plan-review->planning": "Reject plan with a reason and return to planning",
+      "planning->ready": "Return to ready from planning and clear the assignment",
+      "plan-review->ready": "Return to ready from plan-review and clear the assignment",
+      "in-progress->ready": "Return to ready and clear the worker assignment",
+      "blocked->ready": "Return blocked ticket to ready and clear the assignment",
+      "in-progress->blocked": "Block ticket with a reason",
+      "blocked->in-progress": "Resume blocked ticket",
+      "in-progress->in-review": "Send to review with an open PR",
+      "in-review->in-progress": "Request changes on the PR",
+      "in-review->done": "Mark as done after the PR is merged or closed manually",
+      "in-progress->done": "Close owner work as done without a PR",
+      "backlog->discarded": "Discard ticket from the backlog",
+      "ready->discarded": "Discard ticket in ready",
+      "planning->discarded": "Discard ticket in planning",
+      "plan-review->discarded": "Discard ticket in plan-review",
+      "in-progress->discarded": "Discard ticket in progress",
+      "blocked->discarded": "Discard blocked ticket",
+      "in-review->discarded": "Discard ticket in review",
+      "discarded->backlog": "Reopen discarded ticket to the backlog"
     },
     prStates: {
       open: "Open",
@@ -640,6 +707,9 @@
       openBoardLabel: "Open in large view",
       refreshTitle: "Refresh backlog",
       refreshAria: "Refresh",
+      languageSwitchAria: "Interface language",
+      switchToSpanishTitle: "Switch interface to Spanish",
+      switchToEnglishTitle: "Switch interface to English",
       loadErrorHeading: "The backlog could not be loaded",
       notInitializedHeading: "Backlog not initialized",
       notInitializedBody: "Open a workspace with an initialized .loomwork/ (loomwork init) or set a path in Settings \u2192 Loomwork \u2192 loomworkPath.",
@@ -780,6 +850,40 @@
       openBoardFailed: "Could not open the board in a tab.",
       boardWithoutProject: 'This board is not linked to a project that is open. Open it again with "Loomwork: open board" from the project.'
     },
+    errorCodes: {
+      PROJECT_MISMATCH: "This board belongs to a project that is not open any more. Open it again from the project.",
+      PERMISSION_DENIED: "You do not have permission to perform this action.",
+      VALIDATION_ERROR: "The submitted data is not valid.",
+      DOR_FAILED: "The ticket does not meet the Definition of Ready.",
+      TRANSITION_NOT_ALLOWED: "This status transition is not allowed.",
+      NOT_FOUND: "The requested ticket or resource was not found.",
+      UNKNOWN_ERROR: "An unexpected error occurred."
+    },
+    dor: {
+      sectionsMissingPrefix: "Missing or empty Spec sections (### headings):",
+      doneWhenMissing: '"Done when" needs at least one checkbox (- [ ] AC1 \u2026).',
+      acceptanceIdsMissing: '"Done when" needs at least one acceptance criterion with an id (- [ ] AC1 \u2026).',
+      acceptanceIdsDuplicatePrefix: '"Done when" repeats acceptance ids:',
+      sizeTooBigPrefix: "Size",
+      sizeTooBigSuffix: "is too big for ready: split it into S, M or L tickets.",
+      depsPendingPrefix: "Dependencies not done:",
+      roleInvalidPrefix: "Role",
+      roleInvalidSuffix: "is not in the roster",
+      bugRegressionMissing: 'A bug must name its regression test in "Done when".',
+      missingSuffix: "missing"
+    },
+    transitionReasons: {
+      alreadyInStatusPrefix: "Already in status",
+      notAllowedByRolePrefix: "This role cannot perform this transition:",
+      allowedRolesPrefix: "Allowed roles:",
+      workerOwnTicketPrefix: "A worker can only move its own assigned ticket:",
+      workerNotAssignedSuffix: "is not assigned to its session or dispatch.",
+      sizeNotAllowedPrefix: "Tickets of this size cannot move there:",
+      allowedSizesPrefix: "Allowed sizes:",
+      pendingDepsPrefix: "Unfinished dependencies:",
+      missingDepSuffix: "does not exist",
+      definitionOfReadyPrefix: "Definition of Ready:"
+    },
     noLoomwork: {
       noProject: "No project in focus",
       body: "This project does not use Loomwork.",
@@ -814,7 +918,8 @@
       depsDoneTitle: "Todas las dependencias est\xE1n hechas",
       moveToPrefix: "Mover a",
       rolePrefix: "Rol:",
-      closeModalAria: "Cerrar di\xE1logo"
+      closeModalAria: "Cerrar di\xE1logo",
+      total: "total"
     },
     statuses: {
       proposed: "Propuestas",
@@ -851,6 +956,35 @@
       markDone: "Marcar hecho",
       discardedToBacklog: "Reabrir",
       discard: "Descartar"
+    },
+    transitionDescriptions: {
+      "proposed->backlog": "Aprobar propuesta y moverla al backlog",
+      "proposed->discarded": "Rechazar propuesta con motivo",
+      "backlog->ready": "Preparar ticket para despacho (requiere sus dependencias hechas)",
+      "ready->backlog": "Devolver ticket al backlog",
+      "ready->planning": "Iniciar la planificaci\xF3n del ticket",
+      "planning->plan-review": "Enviar plan a revisi\xF3n (tama\xF1o L/XL)",
+      "planning->in-progress": "Enviar plan e iniciar ejecuci\xF3n (tama\xF1o S/M)",
+      "plan-review->in-progress": "Aprobar plan y pasar a ejecuci\xF3n",
+      "plan-review->planning": "Rechazar plan con motivo y volver a planificaci\xF3n",
+      "planning->ready": "Devolver a listo desde planificaci\xF3n y limpiar la asignaci\xF3n",
+      "plan-review->ready": "Devolver a listo desde revisi\xF3n del plan y limpiar la asignaci\xF3n",
+      "in-progress->ready": "Devolver a listo y limpiar la asignaci\xF3n del worker",
+      "blocked->ready": "Devolver ticket bloqueado a listo y limpiar la asignaci\xF3n",
+      "in-progress->blocked": "Bloquear ticket con motivo",
+      "blocked->in-progress": "Reanudar ticket bloqueado",
+      "in-progress->in-review": "Enviar a revisi\xF3n con PR abierto",
+      "in-review->in-progress": "Pedir cambios en el PR",
+      "in-review->done": "Marcar como hecho tras fusionar el PR o cerrarlo manualmente",
+      "in-progress->done": "Cerrar trabajo del owner como hecho sin PR",
+      "backlog->discarded": "Descartar ticket del backlog",
+      "ready->discarded": "Descartar ticket en listo",
+      "planning->discarded": "Descartar ticket en planificaci\xF3n",
+      "plan-review->discarded": "Descartar ticket en revisi\xF3n del plan",
+      "in-progress->discarded": "Descartar ticket en curso",
+      "blocked->discarded": "Descartar ticket bloqueado",
+      "in-review->discarded": "Descartar ticket en revisi\xF3n",
+      "discarded->backlog": "Reabrir ticket descartado al backlog"
     },
     prStates: {
       open: "Abierto",
@@ -902,6 +1036,9 @@
       openBoardLabel: "Abrir en grande",
       refreshTitle: "Actualizar backlog",
       refreshAria: "Actualizar",
+      languageSwitchAria: "Idioma de la interfaz",
+      switchToSpanishTitle: "Cambiar interfaz a espa\xF1ol",
+      switchToEnglishTitle: "Cambiar interfaz a ingl\xE9s",
       loadErrorHeading: "No se pudo cargar el backlog",
       notInitializedHeading: "Backlog sin inicializar",
       notInitializedBody: "Abre un workspace con .loomwork/ inicializado (loomwork init) o configura una ruta en Settings \u2192 Loomwork \u2192 loomworkPath.",
@@ -1042,6 +1179,40 @@
       openBoardFailed: "No se pudo abrir la vista grande en una pesta\xF1a.",
       boardWithoutProject: 'Este tablero no est\xE1 vinculado a un proyecto abierto. \xC1brelo de nuevo con "Loomwork: open board" desde el proyecto.'
     },
+    errorCodes: {
+      PROJECT_MISMATCH: "Este tablero pertenece a un proyecto que ya no est\xE1 abierto. \xC1brelo de nuevo desde el proyecto.",
+      PERMISSION_DENIED: "No tienes permiso para realizar esta acci\xF3n.",
+      VALIDATION_ERROR: "Los datos enviados no son v\xE1lidos.",
+      DOR_FAILED: "El ticket no cumple la Definition of Ready.",
+      TRANSITION_NOT_ALLOWED: "Esta transici\xF3n de estado no est\xE1 permitida.",
+      NOT_FOUND: "No se encontr\xF3 el ticket o recurso solicitado.",
+      UNKNOWN_ERROR: "Ocurri\xF3 un error inesperado."
+    },
+    dor: {
+      sectionsMissingPrefix: "Faltan secciones de la Spec o est\xE1n vac\xEDas (t\xEDtulos ###):",
+      doneWhenMissing: '"Hecho cuando" necesita al menos una casilla (- [ ] AC1 \u2026).',
+      acceptanceIdsMissing: '"Hecho cuando" necesita al menos un criterio de aceptaci\xF3n con id (- [ ] AC1 \u2026).',
+      acceptanceIdsDuplicatePrefix: '"Hecho cuando" repite ids de aceptaci\xF3n:',
+      sizeTooBigPrefix: "El tama\xF1o",
+      sizeTooBigSuffix: "es demasiado grande para listo: div\xEDdelo en tickets S, M o L.",
+      depsPendingPrefix: "Dependencias sin terminar:",
+      roleInvalidPrefix: "El rol",
+      roleInvalidSuffix: "no est\xE1 en el roster",
+      bugRegressionMissing: 'Un bug debe nombrar su test de regresi\xF3n en "Hecho cuando".',
+      missingSuffix: "falta"
+    },
+    transitionReasons: {
+      alreadyInStatusPrefix: "Ya est\xE1 en estado",
+      notAllowedByRolePrefix: "Este rol no puede realizar esta transici\xF3n:",
+      allowedRolesPrefix: "Roles permitidos:",
+      workerOwnTicketPrefix: "Un worker solo puede mover su propio ticket asignado:",
+      workerNotAssignedSuffix: "no est\xE1 asignado a su sesi\xF3n o despacho.",
+      sizeNotAllowedPrefix: "Los tickets de este tama\xF1o no pueden pasar ah\xED:",
+      allowedSizesPrefix: "Tama\xF1os permitidos:",
+      pendingDepsPrefix: "Dependencias sin terminar:",
+      missingDepSuffix: "no existe",
+      definitionOfReadyPrefix: "Definition of Ready:"
+    },
     noLoomwork: {
       noProject: "Ning\xFAn proyecto en foco",
       body: "Este proyecto no usa Loomwork.",
@@ -1052,6 +1223,147 @@
       openBoardAria: "Abrir el tablero de {name}"
     }
   };
+
+  // ../board-ui/src/i18n/translate.ts
+  var STATUS_SET = new Set(Object.keys(en.statuses));
+  function getStrings(language) {
+    return language === "es" ? es : en;
+  }
+  function formatStatusId(rawStatus, config, language) {
+    if (!STATUS_SET.has(rawStatus)) {
+      return rawStatus;
+    }
+    const status = rawStatus;
+    const configured = config?.statuses?.find((item) => item.id === status)?.column?.trim();
+    if (configured && configured !== en.statuses[status] && configured !== es.statuses[status]) {
+      return configured;
+    }
+    return getStrings(language).statuses[status];
+  }
+  function translateTransitionDescription(from, to, fallback, language) {
+    const t = getStrings(language);
+    return t.transitionDescriptions[`${from}->${to}`] ?? fallback;
+  }
+  function translateDorRuleMessage(rule, language) {
+    if (language !== "es") {
+      return rule.message;
+    }
+    const d = es.dor;
+    const msg = rule.message;
+    const secMatch = /^Missing or empty Spec sections \(### headings\):\s*(.+?)\.?$/i.exec(msg);
+    if (rule.id === "sections" && secMatch?.[1]) {
+      return `${d.sectionsMissingPrefix} ${secMatch[1]}.`;
+    }
+    if (rule.id === "done-when") {
+      return d.doneWhenMissing;
+    }
+    const dupMatch = /^"Done when" repeats acceptance ids:\s*(.+?)\.?$/i.exec(msg);
+    if (rule.id === "acceptance-ids") {
+      return dupMatch?.[1] ? `${d.acceptanceIdsDuplicatePrefix} ${dupMatch[1]}.` : d.acceptanceIdsMissing;
+    }
+    const sizeMatch = /^Size\s+(\S+)\s+is too big/i.exec(msg);
+    if (rule.id === "size" && sizeMatch?.[1]) {
+      return `${d.sizeTooBigPrefix} ${sizeMatch[1]} ${d.sizeTooBigSuffix}`;
+    }
+    const depsMatch = /^Dependencies not done:\s*(.+?)\.?$/i.exec(msg);
+    if (rule.id === "deps" && depsMatch?.[1]) {
+      const localizedList = depsMatch[1].replaceAll("(missing)", `(${d.missingSuffix})`);
+      return `${d.depsPendingPrefix} ${localizedList}.`;
+    }
+    const roleMatch = /^Role\s+"([^"]+)"\s+is not in the roster\s*(\([^)]+\))?\.?$/i.exec(msg);
+    if (rule.id === "role" && roleMatch?.[1]) {
+      return `${d.roleInvalidPrefix} "${roleMatch[1]}" ${d.roleInvalidSuffix}${roleMatch[2] ? ` ${roleMatch[2]}` : ""}.`;
+    }
+    if (rule.id === "bug-regression-test") {
+      return d.bugRegressionMissing;
+    }
+    return msg;
+  }
+  function translateTransitionReason(reason, config, language) {
+    if (language !== "es") {
+      return reason;
+    }
+    const tr = es.transitionReasons;
+    if (reason.startsWith("Definition of Ready:")) {
+      const body = reason.slice("Definition of Ready:".length).trim();
+      const translatedBody = body.replace(/\bmissing\b/gi, es.dor.missingSuffix).replace(/Missing or empty Spec sections \(### headings\):/gi, es.dor.sectionsMissingPrefix).replace(
+        /"Done when" needs at least one checkbox \(- \[ \] AC1 …\)\./gi,
+        es.dor.doneWhenMissing
+      ).replace(
+        /"Done when" needs at least one acceptance criterion with an id \(- \[ \] AC1 …\)\./gi,
+        es.dor.acceptanceIdsMissing
+      ).replace(/Dependencies not done:/gi, es.dor.depsPendingPrefix).replace(
+        /A bug must name its regression test in "Done when"\./gi,
+        es.dor.bugRegressionMissing
+      );
+      return `${tr.definitionOfReadyPrefix} ${translatedBody}`;
+    }
+    const alreadyMatch = /^Ticket\s+(\S+)\s+is already in status\s+"([^"]+)"\.?$/i.exec(reason);
+    if (alreadyMatch?.[1] && alreadyMatch[2]) {
+      return `${alreadyMatch[1]}: ${tr.alreadyInStatusPrefix} "${formatStatusId(alreadyMatch[2], config, language)}".`;
+    }
+    const machineMatch = /^Transition not allowed by the state machine:\s*"([^"]+)"\s*→\s*"([^"]+)"\.?$/i.exec(reason);
+    if (machineMatch?.[1] && machineMatch[2]) {
+      return `${es.drag.transitionNotAllowedPrefix} "${formatStatusId(machineMatch[1], config, language)}" \u2192 "${formatStatusId(machineMatch[2], config, language)}".`;
+    }
+    const roleMatch = /^Role\s+"([^"]+)"\s+\(([^)]+)\)\s+cannot move a ticket from\s+"([^"]+)"\s+to\s+"([^"]+)"\.\s+Allowed roles:\s*(.+?)\.?$/i.exec(
+      reason
+    );
+    if (roleMatch?.[1] && roleMatch[3] && roleMatch[4] && roleMatch[5]) {
+      return `${tr.notAllowedByRolePrefix} ${roleMatch[1]} (${formatStatusId(roleMatch[3], config, language)} \u2192 ${formatStatusId(roleMatch[4], config, language)}). ${tr.allowedRolesPrefix} ${roleMatch[5]}.`;
+    }
+    const workerMatch = /^Worker\s+"([^"]+)"\s+can only move its own assigned ticket\s+\(([^)]+)\s+is not assigned to its session or dispatch\)\.?$/i.exec(
+      reason
+    );
+    if (workerMatch?.[1] && workerMatch[2]) {
+      return `${tr.workerOwnTicketPrefix} ${workerMatch[1]} (${workerMatch[2]} ${tr.workerNotAssignedSuffix})`;
+    }
+    const sizeMatch = /^Tickets of size\s+"([^"]+)"\s+cannot move from\s+"([^"]+)"\s+to\s+"([^"]+)"\s+\(allowed sizes:\s*([^)]+)\)\.?$/i.exec(
+      reason
+    );
+    if (sizeMatch?.[1] && sizeMatch[2] && sizeMatch[3] && sizeMatch[4]) {
+      return `${tr.sizeNotAllowedPrefix} ${sizeMatch[1]} (${formatStatusId(sizeMatch[2], config, language)} \u2192 ${formatStatusId(sizeMatch[3], config, language)}). ${tr.allowedSizesPrefix} ${sizeMatch[4]}.`;
+    }
+    const depsMatch = /^Cannot move\s+\S+\s+to\s+"([^"]+)"\s+because it has unfinished dependencies:\s*(.+?)\.?$/i.exec(
+      reason
+    );
+    if (depsMatch?.[1] && depsMatch[2]) {
+      const localizedDeps = depsMatch[2].replaceAll("(does not exist)", `(${tr.missingDepSuffix})`);
+      return `${tr.pendingDepsPrefix} ${localizedDeps} (\u2192 ${formatStatusId(depsMatch[1], config, language)}).`;
+    }
+    return reason;
+  }
+  function translateBackendError(errorCode, errorMessage, config, language) {
+    const t = getStrings(language);
+    const raw = errorMessage?.trim() ?? "";
+    if (language === "es") {
+      if (errorCode === "PROJECT_MISMATCH") {
+        return t.errorCodes.PROJECT_MISMATCH;
+      }
+      if (raw) {
+        const translatedReason = translateTransitionReason(raw, config, language);
+        if (translatedReason !== raw) {
+          return translatedReason;
+        }
+        if (raw === "Could not open the backlog board.") {
+          return t.errors.openBoardFailed;
+        }
+        if (raw === "There is no initialized .loomwork/ directory to open the board.") {
+          return t.board.notInitializedBody;
+        }
+      }
+      if (errorCode && errorCode in t.errorCodes) {
+        return raw || t.errorCodes[errorCode];
+      }
+    }
+    if (raw) {
+      return raw;
+    }
+    if (errorCode && errorCode in t.errorCodes) {
+      return t.errorCodes[errorCode];
+    }
+    return t.errors.operationFailed;
+  }
 
   // ../board-ui/src/i18n/index.ts
   function getPanelStrings(language) {
@@ -1124,7 +1436,8 @@
     if (!draggedCard) {
       return;
     }
-    const t = getPanelStrings(state.snapshot?.language);
+    const language = resolveStateLanguage(state);
+    const t = getPanelStrings(language);
     const cols = root.querySelectorAll("[data-status-col]");
     for (const col of cols) {
       const status = col.dataset.statusCol;
@@ -1149,7 +1462,11 @@
       }
       const match = draggedCard.allowedTransitions.find((item) => item.to === status);
       const allowed = Boolean(match?.allowed);
-      const reason = match ? match.reason ?? match.spec.description : `${t.drag.transitionNotAllowedPrefix} "${draggedCard.frontmatter.status}" \u2192 "${status}".`;
+      const reason = match ? match.allowed ? match.spec.description : translateTransitionReason(
+        match.reason ?? match.spec.description,
+        state.snapshot?.config,
+        language
+      ) : `${t.drag.transitionNotAllowedPrefix} "${draggedCard.frontmatter.status}" \u2192 "${status}".`;
       const hintEl = document.createElement("div");
       if (allowed) {
         col.classList.add("drop-allowed");
@@ -1282,7 +1599,11 @@
         const input = form.querySelector("#comment-input");
         const text = input?.value.trim() ?? "";
         if (text.length > 0) {
-          void executeMutation("backlog.comment", { id: state.selectedTicketId, text });
+          void executeMutation(
+            "backlog.comment",
+            { id: state.selectedTicketId, text },
+            { clearCommentDraft: true }
+          );
         }
         return;
       }
@@ -1477,7 +1798,7 @@
   };
   function getColumnLabel(status, config, language) {
     const configured = config?.statuses?.find((item) => item.id === status)?.column?.trim();
-    if (configured) {
+    if (configured && configured !== en.statuses[status] && configured !== es.statuses[status]) {
       return configured;
     }
     return getPanelStrings(language).statuses[status];
@@ -1578,8 +1899,8 @@
 
   // ../board-ui/src/views/no-loomwork-view.ts
   var INIT_COMMAND = "npx loomwork init";
-  function renderNoLoomworkHtml(snapshot, canOpenOther) {
-    const t = getPanelStrings(snapshot.language);
+  function renderNoLoomworkHtml(snapshot, canOpenOther, language) {
+    const t = getPanelStrings(language ?? snapshot.language);
     const text = t.noLoomwork;
     const others = (snapshot.otherBoards ?? []).filter((board) => board.key !== null);
     const name = snapshot.project?.name ?? text.noProject;
@@ -1622,7 +1943,7 @@
   function handleProjectClick(target, state, actions, render) {
     const copyBtn = target.closest("#btn-copy-init");
     if (copyBtn) {
-      const strings = getPanelStrings(state.snapshot?.language).noLoomwork;
+      const strings = getPanelStrings(resolveStateLanguage(state)).noLoomwork;
       void copyToClipboard(INIT_COMMAND, actions).then(() => {
         copyBtn.textContent = strings.copied;
         setTimeout(() => {
@@ -1637,7 +1958,7 @@
     if (openBtn?.dataset.openBoardKey && actions.openProjectBoard) {
       void Promise.resolve(actions.openProjectBoard(openBtn.dataset.openBoardKey)).then((res) => {
         if (res && typeof res === "object" && "ok" in res && !res.ok) {
-          state.errorBanner = res.error ?? getPanelStrings(state.snapshot?.language).errors.openBoardFailed;
+          state.errorBanner = res.error ?? getPanelStrings(resolveStateLanguage(state)).errors.openBoardFailed;
           render();
         }
       }).catch((error) => {
@@ -1674,13 +1995,22 @@
         void refreshBacklog();
         return;
       }
+      const langBtn = target.closest("[data-set-language]");
+      if (langBtn) {
+        const nextLang = langBtn.dataset.setLanguage;
+        if (nextLang === "es" || nextLang === "en") {
+          handlers.setLanguage?.(nextLang);
+        }
+        return;
+      }
       if (target.closest("#btn-open-board") && actions.openBoard) {
-        const fallback = getPanelStrings(state.snapshot?.language).errors.openBoardFailed;
+        const language = resolveStateLanguage(state);
+        const fallback = getPanelStrings(language).errors.openBoardFailed;
         void Promise.resolve(actions.openBoard()).then((res) => {
           if (res && typeof res === "object" && "ok" in res && !res.ok) {
             const errObj = res;
-            const msg = typeof errObj.error === "string" && errObj.error.trim() || typeof errObj.errorMessage === "string" && errObj.errorMessage.trim() || fallback;
-            state.errorBanner = msg;
+            const raw = typeof errObj.error === "string" && errObj.error.trim() || typeof errObj.errorMessage === "string" && errObj.errorMessage.trim() || "";
+            state.errorBanner = raw ? translateBackendError(void 0, raw, state.snapshot?.config, language) : fallback;
             render();
           }
         }).catch((error) => {
@@ -1939,7 +2269,7 @@
     return f.role !== "all" || f.area !== "all" || f.type !== "all" || f.priority !== "all" || f.search.trim().length > 0;
   }
   function renderFilterSelectsHtml(state) {
-    const language = state.snapshot?.language;
+    const language = resolveStateLanguage(state);
     const t = getPanelStrings(language);
     const f = state.filters;
     const roles = getConfiguredPanelRoles(state.snapshot?.config);
@@ -1973,7 +2303,7 @@
   `;
   }
   function renderSearchInputHtml(state, compact) {
-    const t = getPanelStrings(state.snapshot?.language);
+    const t = getPanelStrings(resolveStateLanguage(state));
     return `
     <div class="search-wrap">
       <input
@@ -1989,7 +2319,7 @@
   `;
   }
   function renderFiltersBar(state, viewMode) {
-    const t = getPanelStrings(state.snapshot?.language);
+    const t = getPanelStrings(resolveStateLanguage(state));
     const activeAny = hasAnyFilter(state);
     const selectsHtml = renderFilterSelectsHtml(state);
     if (viewMode === "list") {
@@ -2033,7 +2363,7 @@
     if (!snapshot || !snapshot.config) {
       return "";
     }
-    const language = snapshot.language;
+    const language = resolveStateLanguage(state);
     const t = getPanelStrings(language);
     const filteredWithoutPhase = filterTickets(snapshot.tickets, state.filters, {
       includePhase: false
@@ -2127,7 +2457,7 @@
     };
   }
   function buildTicketBadges(card, state) {
-    const language = state.snapshot?.language;
+    const language = resolveStateLanguage(state);
     const t = getPanelStrings(language);
     const fm = card.frontmatter;
     const agentLabel = card.liveAgent ? t.agentStates[card.liveAgent.state] ?? card.liveAgent.label : "";
@@ -2163,14 +2493,14 @@
     const criticalAreas = config?.tdd?.criticalAreas ?? [];
     return fm.area.some((area) => criticalAreas.includes(area));
   }
-  function failingDorRules(card) {
+  function failingDorRules(card, language) {
     if (card.frontmatter.status !== "ready" || !card.dor || card.dor.ready) {
       return [];
     }
-    return card.dor.rules.filter((r) => !r.ok).map((r) => `${r.id}: ${r.message}`);
+    return card.dor.rules.filter((r) => !r.ok).map((r) => `${r.id}: ${translateDorRuleMessage(r, language)}`);
   }
   function renderDorBadge(card, language) {
-    const failing = failingDorRules(card);
+    const failing = failingDorRules(card, language);
     if (failing.length === 0) {
       return "";
     }
@@ -2181,11 +2511,11 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
   function renderWipBadge(wip, language) {
     const t = getPanelStrings(language);
     const over = wip.over.length > 0;
-    const title = over ? `${t.card.wipOverPrefix} ${wip.over.map((v) => `${v.actorKey ?? "total"} ${v.active.length}/${v.limit}`).join(", ")}` : `${t.card.wipActiveHintPrefix} ${wip.maxActivePerActor} ${t.card.wipActiveHintSuffix}`;
+    const title = over ? `${t.card.wipOverPrefix} ${wip.over.map((v) => `${v.actorKey ?? t.common.total} ${v.active.length}/${v.limit}`).join(", ")}` : `${t.card.wipActiveHintPrefix} ${wip.maxActivePerActor} ${t.card.wipActiveHintSuffix}`;
     return `<span class="wip-badge${over ? " is-over" : ""}" title="${escapeHtmlText(title)}">WIP ${wip.active}/${wip.maxActive}</span>`;
   }
   function renderKanbanCard(card, state) {
-    const language = state.snapshot?.language;
+    const language = resolveStateLanguage(state);
     const t = getPanelStrings(language);
     const fm = card.frontmatter;
     const isFocused = state.focusedTicketId === fm.id;
@@ -2232,7 +2562,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
   `;
   }
   function renderCompactListRow(card, state) {
-    const language = state.snapshot?.language;
+    const language = resolveStateLanguage(state);
     const t = getPanelStrings(language);
     const fm = card.frontmatter;
     const isFocused = state.focusedTicketId === fm.id;
@@ -2278,7 +2608,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
 
   // ../board-ui/src/views/list-view.ts
   function renderCompactListHtml(state, grouped) {
-    const language = state.snapshot?.language;
+    const language = resolveStateLanguage(state);
     const t = getPanelStrings(language);
     const groupsHtml = KANBAN_STATUS_ORDER.map((status) => {
       const meta = STATUS_META[status];
@@ -2316,9 +2646,25 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
   function renderBoardHtml(state) {
     const viewMode = resolveViewMode(state.surface, state.viewportWidth);
     const snapshot = state.snapshot;
-    const language = snapshot?.language;
+    const language = resolveStateLanguage(state);
     const t = getPanelStrings(language);
     const proposalsCount = snapshot?.tickets.filter((item) => item.frontmatter.status === "proposed").length ?? 0;
+    const langSwitchBtn = state.capabilities.setLanguage ? `<div class="lang-switch" role="group" aria-label="${escapeHtmlText(t.board.languageSwitchAria)}">
+        <button
+          type="button"
+          class="btn btn-ghost lang-switch-btn${language === "es" ? " is-active" : ""}"
+          data-set-language="es"
+          aria-pressed="${language === "es" ? "true" : "false"}"
+          title="${escapeHtmlText(t.board.switchToSpanishTitle)}"
+        >ES</button>
+        <button
+          type="button"
+          class="btn btn-ghost lang-switch-btn${language === "en" ? " is-active" : ""}"
+          data-set-language="en"
+          aria-pressed="${language === "en" ? "true" : "false"}"
+          title="${escapeHtmlText(t.board.switchToEnglishTitle)}"
+        >EN</button>
+      </div>` : "";
     const openBoardBtn = state.surface !== "editor" && state.capabilities.openBoard ? `<button
           type="button"
           id="btn-open-board"
@@ -2361,6 +2707,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
           ${repoBadgeHtml}
         </div>
         <div class="topbar-actions">
+          ${langSwitchBtn}
           ${openBoardBtn}
           ${refreshBtnHtml}
         </div>
@@ -2389,6 +2736,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       <div class="topbar-actions">
         ${proposalsBtnHtml}
         ${newTicketBtnHtml}
+        ${langSwitchBtn}
         ${openBoardBtn}
         ${refreshBtnHtml}
       </div>
@@ -2433,18 +2781,20 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
     if (snapshot?.status === "not-initialized" && snapshot.project !== void 0) {
       return `
       ${headerHtml}
-      ${renderNoLoomworkHtml(snapshot, Boolean(state.capabilities.openProjectBoard))}
+      ${renderNoLoomworkHtml(snapshot, Boolean(state.capabilities.openProjectBoard), language)}
     `;
     }
     if (!snapshot || snapshot.status !== "ready") {
       const isError = snapshot?.status === "error";
+      const rawSnapshotErr = snapshot?.errorMessage;
+      const displayErr = rawSnapshotErr ? translateBackendError(snapshot?.errorCode, rawSnapshotErr, snapshot?.config, language) : t.board.notInitializedBody;
       return `
       ${headerHtml}
       ${errorBannerHtml}
       <section class="empty-screen">
         <div class="empty-card">
           <h2>${escapeHtmlText(isError ? t.board.loadErrorHeading : t.board.notInitializedHeading)}</h2>
-          <p>${escapeHtmlText(snapshot?.errorMessage ?? t.board.notInitializedBody)}</p>
+          <p>${escapeHtmlText(displayErr)}</p>
           <div class="empty-actions">
             <button type="button" id="btn-retry-load" class="btn btn-primary btn-sm">${escapeHtmlText(t.board.retry)}</button>
           </div>
@@ -2459,7 +2809,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       state.rejectedDrag ? `<div class="banner banner-danger" role="alert">
           <div class="banner-body">
             <strong>${escapeHtmlText(t.board.dragRejected)} (${escapeHtmlText(state.rejectedDrag.ticketId)}: ${escapeHtmlText(getColumnLabel(state.rejectedDrag.from, snapshot.config, language))} \u2192 ${escapeHtmlText(getColumnLabel(state.rejectedDrag.to, snapshot.config, language))})</strong>
-            <span>${escapeHtmlText(state.rejectedDrag.reason)}</span>
+            <span>${escapeHtmlText(translateTransitionReason(state.rejectedDrag.reason, snapshot.config, language))}</span>
           </div>
           <button type="button" class="btn-close-banner" data-dismiss-banner="drag" aria-label="${escapeHtmlText(t.board.dismissBannerAria)}">\xD7</button>
         </div>` : "",
@@ -2500,7 +2850,8 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
           dropOverlay = `<div class="drop-hint drop-hint-ok">${escapeHtmlText(hint)}</div>`;
         } else {
           dropClass = state.dragOverColumn === status ? "drop-disabled is-over" : "drop-disabled";
-          dropOverlay = `<div class="drop-hint drop-hint-no" title="${escapeHtmlText(evalRes.reason)}">${escapeHtmlText(evalRes.reason)}</div>`;
+          const reason = translateTransitionReason(evalRes.reason, snapshot.config, language);
+          dropOverlay = `<div class="drop-hint drop-hint-no" title="${escapeHtmlText(reason)}">${escapeHtmlText(reason)}</div>`;
         }
       }
       if (effectiveCollapsed) {
@@ -2568,7 +2919,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
 
   // ../board-ui/src/views/drawer-sections.ts
   function renderDorWarning(card, language) {
-    const failing = failingDorRules(card);
+    const failing = failingDorRules(card, language);
     if (failing.length === 0) {
       return "";
     }
@@ -2611,18 +2962,25 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       </div>
     </div>`;
   }
-  function buildHistoryTimeline(card, language) {
+  function buildHistoryTimeline(card, config, language) {
     const t = getPanelStrings(language);
     const ha = t.historyActions;
+    const formatStatus = (raw) => {
+      if (typeof raw !== "string" || raw.length === 0) return "?";
+      if (raw in t.statuses) {
+        return getColumnLabel(raw, config, language);
+      }
+      return raw;
+    };
     const entries = [];
     for (const h of card.frontmatter.history) {
       let title = h.action;
       if (h.action === "create") {
-        title = `${ha.createPrefix} ${h.to ?? "backlog"}`;
+        title = `${ha.createPrefix} ${formatStatus(h.to ?? "backlog")}`;
       } else if (h.action === "propose") {
         title = ha.propose;
       } else if (h.action === "move") {
-        title = `${ha.movePrefix} ${h.from ?? "?"} \u2192 ${h.to ?? "?"}`;
+        title = `${ha.movePrefix} ${formatStatus(h.from)} \u2192 ${formatStatus(h.to)}`;
       } else if (h.action === "approve") {
         title = ha.approve;
       } else if (h.action === "reject") {
@@ -2671,7 +3029,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       return "";
     }
     const viewMode = resolveViewMode(state.surface, state.viewportWidth);
-    const language = state.snapshot?.language;
+    const language = resolveStateLanguage(state);
     const t = getPanelStrings(language);
     const fm = card.frontmatter;
     const config = state.snapshot?.config;
@@ -2681,7 +3039,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
     const specChecklist = extractChecklistStats(sections.spec);
     const planStats = extractChecklistStats(sections.plan);
     const logEntries = parseLogTimelineEntries(sections.log);
-    const historyTimeline = buildHistoryTimeline(card, language);
+    const historyTimeline = buildHistoryTimeline(card, config, language);
     const byId = new Map(
       state.snapshot?.tickets.map((ticket) => [ticket.frontmatter.id, ticket]) ?? []
     );
@@ -2693,16 +3051,17 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
         data-transition-to="${tr.to}"
         data-requires-reason="${tr.spec.requiresReason ? "1" : "0"}"
         data-requires-pr="${tr.spec.requiresPr ? "1" : "0"}"
-        title="${escapeHtmlText(tr.spec.description)}"
+        title="${escapeHtmlText(translateTransitionDescription(fm.status, tr.to, tr.spec.description, language))}"
       >${escapeHtmlText(transitionButtonLabel(fm.status, tr.to, config, language))}</button>`;
     }).join("");
-    const blockedTransitionsHtml = card.allowedTransitions.filter((tr) => !tr.allowed).map(
-      (tr) => `
-      <div class="blocked-transition-row" title="${escapeHtmlText(tr.reason ?? "")}">
+    const blockedTransitionsHtml = card.allowedTransitions.filter((tr) => !tr.allowed).map((tr) => {
+      const reason = tr.reason ? translateTransitionReason(tr.reason, config, language) : t.drawer.notAllowed;
+      return `
+      <div class="blocked-transition-row" title="${escapeHtmlText(reason)}">
         <span class="blocked-target">\u2192 ${escapeHtmlText(getColumnLabel(tr.to, config, language))}</span>
-        <span class="blocked-reason">${escapeHtmlText(tr.reason ?? t.drawer.notAllowed)}</span>
-      </div>`
-    ).join("");
+        <span class="blocked-reason">${escapeHtmlText(reason)}</span>
+      </div>`;
+    }).join("");
     const depsHtml = fm.deps.length > 0 ? fm.deps.map((depId) => {
       const dep = byId.get(depId);
       const done = dep?.frontmatter.status === "done";
@@ -2902,7 +3261,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
     if (modal.kind === "none") {
       return "";
     }
-    const language = state.snapshot?.language;
+    const language = resolveStateLanguage(state);
     const t = getPanelStrings(language);
     const phases = state.snapshot?.config?.phases ?? [];
     const areas = state.snapshot?.config?.fields.areas ?? [];
@@ -3068,7 +3427,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
             </div>
             <label class="area-check">
               <input type="checkbox" name="markReady" />
-              <span>${escapeHtmlText(t.modals.markReadyPrefix)} <strong>${escapeHtmlText(t.modals.markReadyStatus)}</strong> ${escapeHtmlText(t.modals.markReadySuffix)}</span>
+              <span>${escapeHtmlText(t.modals.markReadyPrefix)} <strong>${escapeHtmlText(getColumnLabel("ready", state.snapshot?.config, language))}</strong> ${escapeHtmlText(t.modals.markReadySuffix)}</span>
             </label>
             <div class="modal-footer">
               <button type="button" class="btn btn-secondary btn-sm" data-close-modal="1">${escapeHtmlText(t.common.cancel)}</button>
@@ -3087,7 +3446,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
     if (!state.proposalsOpen || !state.snapshot) {
       return "";
     }
-    const language = state.snapshot.language;
+    const language = resolveStateLanguage(state);
     const t = getPanelStrings(language);
     const proposals = state.snapshot.tickets.filter((item) => item.frontmatter.status === "proposed");
     const itemsHtml = proposals.length > 0 ? proposals.map((card) => {
@@ -3143,6 +3502,179 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
   `;
   }
 
+  // ../board-ui/src/mount/draft.ts
+  function getModalIdentityKey(modal) {
+    if (modal.kind === "none") return "none";
+    if (modal.kind === "create") return "create";
+    if (modal.kind === "edit") return `edit:${modal.ticketId}`;
+    if (modal.kind === "convert-proposal") return `convert:${modal.ticketId}`;
+    return `transition:${modal.ticketId}:${modal.from}:${modal.to}`;
+  }
+  function readFieldValue(form, name) {
+    const el = form.elements.namedItem(name);
+    if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) {
+      return el.value;
+    }
+    return "";
+  }
+  function writeFieldValue(form, name, value) {
+    const el = form.elements.namedItem(name);
+    if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) {
+      el.value = value;
+    }
+  }
+  function readCheckedValues(form, name) {
+    return [...form.querySelectorAll(`input[name="${name}"]`)].filter((input) => input.checked).map((input) => input.value);
+  }
+  function writeCheckedValues(form, name, values) {
+    const set = new Set(values);
+    for (const input of form.querySelectorAll(`input[name="${name}"]`)) {
+      input.checked = set.has(input.value);
+    }
+  }
+  function captureFocus(root) {
+    if (typeof document === "undefined") {
+      return void 0;
+    }
+    const active = document.activeElement;
+    if (!(active instanceof HTMLElement) || !root.contains(active)) {
+      return void 0;
+    }
+    let selector = "";
+    if (active.id) {
+      selector = `#${active.id}`;
+    } else {
+      const form = active.closest("form");
+      const name = active.getAttribute("name");
+      if (form?.id && name) {
+        selector = `#${form.id} [name="${name}"]`;
+      }
+    }
+    if (!selector) {
+      return void 0;
+    }
+    const isTextInput = active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement;
+    return {
+      selector,
+      selectionStart: isTextInput ? active.selectionStart : null,
+      selectionEnd: isTextInput ? active.selectionEnd : null
+    };
+  }
+  function captureFormDraft(root, state, prevModalKey, prevSelectedTicketId) {
+    const modalKey = getModalIdentityKey(state.modal);
+    const commentInput = root.querySelector("#comment-input");
+    const commentText = commentInput && prevSelectedTicketId !== null && state.selectedTicketId === prevSelectedTicketId ? commentInput.value : null;
+    const draft = {
+      modalKey,
+      selectedTicketId: state.selectedTicketId,
+      commentText,
+      focus: captureFocus(root)
+    };
+    if (modalKey !== prevModalKey) {
+      return draft;
+    }
+    const transitionForm = root.querySelector("#modal-transition-form");
+    if (transitionForm && state.modal.kind === "transition") {
+      draft.transitionForm = {
+        reason: readFieldValue(transitionForm, "reason"),
+        pr: readFieldValue(transitionForm, "pr"),
+        branch: readFieldValue(transitionForm, "branch")
+      };
+    }
+    const ticketForm = root.querySelector("#modal-ticket-form");
+    if (ticketForm && (state.modal.kind === "create" || state.modal.kind === "edit")) {
+      draft.ticketForm = {
+        title: readFieldValue(ticketForm, "title"),
+        type: readFieldValue(ticketForm, "type"),
+        phase: readFieldValue(ticketForm, "phase"),
+        role: readFieldValue(ticketForm, "role"),
+        size: readFieldValue(ticketForm, "size"),
+        priority: readFieldValue(ticketForm, "priority"),
+        branch: readFieldValue(ticketForm, "branch"),
+        areas: readCheckedValues(ticketForm, "area"),
+        deps: readFieldValue(ticketForm, "deps"),
+        body: readFieldValue(ticketForm, "body")
+      };
+    }
+    const convertForm = root.querySelector("#modal-convert-form");
+    if (convertForm && state.modal.kind === "convert-proposal") {
+      const markReadyEl = convertForm.elements.namedItem("markReady");
+      draft.convertForm = {
+        parent: readFieldValue(convertForm, "parent"),
+        type: readFieldValue(convertForm, "type"),
+        phase: readFieldValue(convertForm, "phase"),
+        role: readFieldValue(convertForm, "role"),
+        size: readFieldValue(convertForm, "size"),
+        priority: readFieldValue(convertForm, "priority"),
+        areas: readCheckedValues(convertForm, "area"),
+        markReady: markReadyEl instanceof HTMLInputElement ? markReadyEl.checked : false
+      };
+    }
+    return draft;
+  }
+  function restoreFormDraft(root, state, draft) {
+    if (draft.commentText !== null && draft.commentText.length > 0) {
+      const commentInput = root.querySelector("#comment-input");
+      if (commentInput) {
+        commentInput.value = draft.commentText;
+      }
+    }
+    if (draft.transitionForm) {
+      const form = root.querySelector("#modal-transition-form");
+      if (form) {
+        writeFieldValue(form, "reason", draft.transitionForm.reason);
+        writeFieldValue(form, "pr", draft.transitionForm.pr);
+        writeFieldValue(form, "branch", draft.transitionForm.branch);
+      }
+    }
+    if (draft.ticketForm) {
+      const form = root.querySelector("#modal-ticket-form");
+      if (form) {
+        writeFieldValue(form, "title", draft.ticketForm.title);
+        writeFieldValue(form, "type", draft.ticketForm.type);
+        writeFieldValue(form, "phase", draft.ticketForm.phase);
+        writeFieldValue(form, "role", draft.ticketForm.role);
+        writeFieldValue(form, "size", draft.ticketForm.size);
+        writeFieldValue(form, "priority", draft.ticketForm.priority);
+        writeFieldValue(form, "branch", draft.ticketForm.branch);
+        writeCheckedValues(form, "area", draft.ticketForm.areas);
+        writeFieldValue(form, "deps", draft.ticketForm.deps);
+        const isDefaultTemplate = state.modal.kind === "create" && (draft.ticketForm.body === en.modals.defaultSpecTemplate || draft.ticketForm.body === es.modals.defaultSpecTemplate);
+        if (!isDefaultTemplate) {
+          writeFieldValue(form, "body", draft.ticketForm.body);
+        }
+      }
+    }
+    if (draft.convertForm) {
+      const form = root.querySelector("#modal-convert-form");
+      if (form) {
+        writeFieldValue(form, "parent", draft.convertForm.parent);
+        writeFieldValue(form, "type", draft.convertForm.type);
+        writeFieldValue(form, "phase", draft.convertForm.phase);
+        writeFieldValue(form, "role", draft.convertForm.role);
+        writeFieldValue(form, "size", draft.convertForm.size);
+        writeFieldValue(form, "priority", draft.convertForm.priority);
+        writeCheckedValues(form, "area", draft.convertForm.areas);
+        const markReadyEl = form.elements.namedItem("markReady");
+        if (markReadyEl instanceof HTMLInputElement) {
+          markReadyEl.checked = draft.convertForm.markReady;
+        }
+      }
+    }
+    if (draft.focus) {
+      const target = root.querySelector(draft.focus.selector);
+      if (target) {
+        target.focus();
+        if ((target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) && draft.focus.selectionStart !== null && draft.focus.selectionEnd !== null) {
+          try {
+            target.setSelectionRange(draft.focus.selectionStart, draft.focus.selectionEnd);
+          } catch {
+          }
+        }
+      }
+    }
+  }
+
   // ../board-ui/src/mount/transitions.ts
   function createTransitionTrigger(state, render, executeMutation) {
     return function triggerTransition(ticketId, to) {
@@ -3150,7 +3682,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       if (!card) {
         return;
       }
-      const evalRes = getColumnDropEvaluation(card, to, state.snapshot?.language);
+      const evalRes = getColumnDropEvaluation(card, to, resolveStateLanguage(state));
       if (!evalRes.allowed) {
         state.rejectedDrag = {
           ticketId,
@@ -3176,47 +3708,6 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
         return;
       }
       void executeMutation("backlog.move", { id: ticketId, to });
-    };
-  }
-
-  // ../board-ui/src/mount/viewport.ts
-  function measureWidth(root) {
-    const rectWidth = root.getBoundingClientRect().width;
-    if (rectWidth > 0) {
-      return Math.round(rectWidth);
-    }
-    if (typeof window !== "undefined" && window.innerWidth > 0) {
-      return window.innerWidth;
-    }
-    return 1024;
-  }
-  function observeViewportWidth(root, state, mode, render, onSameMode = () => {
-  }) {
-    if (mode === "editor") {
-      return () => {
-      };
-    }
-    const handleResize = () => {
-      const nextWidth = measureWidth(root);
-      const prevMode = resolveViewMode(state.surface, state.viewportWidth);
-      const nextMode = resolveViewMode(state.surface, nextWidth);
-      state.viewportWidth = nextWidth;
-      if (prevMode !== nextMode) {
-        render();
-      } else {
-        onSameMode();
-      }
-    };
-    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(handleResize) : null;
-    observer?.observe(root);
-    if (typeof window !== "undefined") {
-      window.addEventListener("resize", handleResize);
-    }
-    return () => {
-      observer?.disconnect();
-      if (typeof window !== "undefined") {
-        window.removeEventListener("resize", handleResize);
-      }
     };
   }
 
@@ -3262,6 +3753,119 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
     state.collapsedListGroups = {};
     state.kanbanColumnsExpanded = {};
     state.discardedExpanded = false;
+  }
+
+  // ../board-ui/src/mount/transport-events.ts
+  function subscribeTransportEvents(deps) {
+    const { root, mode, state, transport, currentKey, adoptSnapshot, onLanguageChange, render } = deps;
+    const unsubs = [
+      transport.subscribe("backlog.updated", (snapshot) => {
+        if (!adoptSnapshot(snapshot, "event")) {
+          return;
+        }
+        state.loading = false;
+        render();
+      }),
+      transport.subscribe("backlog.prUpdated", (event) => {
+        if (!isOwnProject(event.projectKey, currentKey())) {
+          return;
+        }
+        applyPrUpdateToSnapshot(state.snapshot, event);
+        render();
+      }),
+      transport.subscribe("backlog.agentUpdated", (event) => {
+        if (!isOwnProject(event.projectKey, currentKey())) {
+          return;
+        }
+        applyAgentUpdateToSnapshot(state.snapshot, event);
+        render();
+      }),
+      transport.subscribe("backlog.uiState", (uiState) => {
+        if (!isOwnProject(uiState.projectKey, currentKey())) {
+          return;
+        }
+        applyUiStatePatch(state, uiState);
+        render();
+      }),
+      transport.subscribe("backlog.ticketSelected", (event) => {
+        if (!isOwnProject(event.projectKey, currentKey())) {
+          return;
+        }
+        if (mode === "sidebar" && event.probeId) {
+          const isVisible = typeof document !== "undefined" && document.visibilityState === "visible" && root.getBoundingClientRect().width > 0;
+          if (isVisible) {
+            void transport.request("backlog.panelAck", { probeId: event.probeId, visible: true }).catch(() => void 0);
+          }
+        }
+        if (state.selectedTicketId === event.ticketId && !(mode === "editor" && event.ticketId === null && state.editorFallbackDrawerOpen)) {
+          return;
+        }
+        state.selectedTicketId = event.ticketId;
+        if (event.ticketId) {
+          state.focusedTicketId = event.ticketId;
+          state.proposalsOpen = false;
+        } else if (mode === "editor") {
+          state.editorFallbackDrawerOpen = false;
+        }
+        render();
+        if (mode === "editor" && event.ticketId) {
+          root.querySelector(`[data-ticket-id="${event.ticketId}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+        }
+      }),
+      transport.subscribe("theme", () => {
+        render();
+      }),
+      transport.subscribe("language", (nextLanguage) => {
+        onLanguageChange(normalizeInterfaceLanguage(nextLanguage) ?? "auto");
+        render();
+      })
+    ];
+    return () => {
+      for (const unsub of unsubs) {
+        unsub();
+      }
+    };
+  }
+
+  // ../board-ui/src/mount/viewport.ts
+  function measureWidth(root) {
+    const rectWidth = root.getBoundingClientRect().width;
+    if (rectWidth > 0) {
+      return Math.round(rectWidth);
+    }
+    if (typeof window !== "undefined" && window.innerWidth > 0) {
+      return window.innerWidth;
+    }
+    return 1024;
+  }
+  function observeViewportWidth(root, state, mode, render, onSameMode = () => {
+  }) {
+    if (mode === "editor") {
+      return () => {
+      };
+    }
+    const handleResize = () => {
+      const nextWidth = measureWidth(root);
+      const prevMode = resolveViewMode(state.surface, state.viewportWidth);
+      const nextMode = resolveViewMode(state.surface, nextWidth);
+      state.viewportWidth = nextWidth;
+      if (prevMode !== nextMode) {
+        render();
+      } else {
+        onSameMode();
+      }
+    };
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(handleResize) : null;
+    observer?.observe(root);
+    if (typeof window !== "undefined") {
+      window.addEventListener("resize", handleResize);
+    }
+    return () => {
+      observer?.disconnect();
+      if (typeof window !== "undefined") {
+        window.removeEventListener("resize", handleResize);
+      }
+    };
   }
 
   // ../board-ui/src/mount/phase-scroll.ts
@@ -3313,17 +3917,33 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
     const isBound = typeof host.resolveProjectKey === "function";
     let boundKey = null;
     let lastScrolledPhase = null;
+    let hostLanguageSetting = normalizeInterfaceLanguage(host.language) ?? "auto";
+    let renderedModalKey = "none";
+    let renderedSelectedTicketId = null;
     const state = createInitialPanelState({
       mode,
       capabilities: {
         openWorktree: Boolean(actions.openWorktree),
         focusWorkerChat: Boolean(actions.focusWorkerChat),
         openBoard: mode === "sidebar" && Boolean(actions.openBoard),
-        openProjectBoard: Boolean(actions.openProjectBoard)
+        openProjectBoard: Boolean(actions.openProjectBoard),
+        setLanguage: Boolean(actions.setLanguage)
       },
       viewportWidth: measureWidth(root),
       readOnly: host.readOnly === true
     });
+    function syncUiLanguage() {
+      const resolved = resolveInterfaceLanguage({
+        setting: hostLanguageSetting,
+        hostLocale: host.locale,
+        projectLanguage: state.snapshot?.language ?? state.snapshot?.config?.project.language
+      });
+      state.uiLanguage = resolved;
+      if (typeof document !== "undefined" && document.documentElement) {
+        document.documentElement.lang = resolved;
+      }
+      return resolved;
+    }
     function currentKey() {
       return isBound ? boundKey : state.snapshot?.projectKey ?? null;
     }
@@ -3346,10 +3966,8 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
           return false;
         }
       }
-      if (next.status !== "ready" && next.language === void 0 && host.locale?.startsWith("es")) {
-        next.language = "es";
-      }
       state.snapshot = next;
+      syncUiLanguage();
       if (previous && projectIdentity(previous) !== projectIdentity(next)) {
         resetStateForProject(state);
         void reloadUiState();
@@ -3375,7 +3993,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
         return true;
       }
       boundKey = await host.resolveProjectKey().catch(() => null);
-      state.fatalMessage = boundKey ? null : getPanelStrings(host.locale?.startsWith("es") ? "es" : "en").errors.boardWithoutProject;
+      state.fatalMessage = boundKey ? null : getPanelStrings(syncUiLanguage()).errors.boardWithoutProject;
       return boundKey !== null;
     }
     function applySurfaceClasses() {
@@ -3394,7 +4012,9 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       if (disposed) {
         return;
       }
+      syncUiLanguage();
       applySurfaceClasses();
+      const capturedDraft = captureFormDraft(root, state, renderedModalKey, renderedSelectedTicketId);
       const scrollPositions = /* @__PURE__ */ new Map();
       for (const col of root.querySelectorAll(".col-cards")) {
         const status = col.closest("[data-status-col]")?.dataset.statusCol;
@@ -3414,6 +4034,9 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
         renderProposalsTrayHtml(state),
         renderModalHtml(state)
       ].join("");
+      renderedModalKey = getModalIdentityKey(state.modal);
+      renderedSelectedTicketId = state.selectedTicketId;
+      restoreFormDraft(root, state, capturedDraft);
       const nextBoardEl = root.querySelector(".kanban-board");
       if (nextBoardEl) {
         nextBoardEl.scrollLeft = boardScrollLeft;
@@ -3460,7 +4083,16 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       state.loading = true;
       render();
       try {
-        if (!await resolveBoundKey()) {
+        const [, resolvedLang] = await Promise.all([
+          resolveBoundKey(),
+          host.resolveLanguage ? host.resolveLanguage().catch(() => null) : Promise.resolve(null)
+        ]);
+        const normalized = normalizeInterfaceLanguage(resolvedLang);
+        if (normalized) {
+          hostLanguageSetting = normalized;
+          syncUiLanguage();
+        }
+        if (isBound && boundKey === null) {
           return;
         }
         const snapshot = await transport.request("backlog.snapshot");
@@ -3514,7 +4146,12 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
           return res.ok;
         }
         if (!res.ok) {
-          state.errorBanner = res.errorMessage ?? getPanelStrings(state.snapshot?.language).errors.operationFailed;
+          state.errorBanner = translateBackendError(
+            res.errorCode,
+            res.errorMessage,
+            state.snapshot?.config,
+            syncUiLanguage()
+          );
           render();
           return false;
         }
@@ -3523,6 +4160,12 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
         }
         if (mutOptions.closeModal) {
           state.modal = { kind: "none" };
+        }
+        if (mutOptions.clearCommentDraft) {
+          const commentInput = root.querySelector("#comment-input");
+          if (commentInput) {
+            commentInput.value = "";
+          }
         }
         state.rejectedDrag = null;
         render();
@@ -3562,71 +4205,6 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
         }
       });
     }
-    function subscribeTransportEvents() {
-      const unsubs = [
-        transport.subscribe("backlog.updated", (snapshot) => {
-          if (!adoptSnapshot(snapshot, "event")) {
-            return;
-          }
-          state.loading = false;
-          render();
-        }),
-        transport.subscribe("backlog.prUpdated", (event) => {
-          if (!isOwnProject(event.projectKey, currentKey())) {
-            return;
-          }
-          applyPrUpdateToSnapshot(state.snapshot, event);
-          render();
-        }),
-        transport.subscribe("backlog.agentUpdated", (event) => {
-          if (!isOwnProject(event.projectKey, currentKey())) {
-            return;
-          }
-          applyAgentUpdateToSnapshot(state.snapshot, event);
-          render();
-        }),
-        transport.subscribe("backlog.uiState", (uiState) => {
-          if (!isOwnProject(uiState.projectKey, currentKey())) {
-            return;
-          }
-          applyUiStatePatch(state, uiState);
-          render();
-        }),
-        transport.subscribe("backlog.ticketSelected", (event) => {
-          if (!isOwnProject(event.projectKey, currentKey())) {
-            return;
-          }
-          if (mode === "sidebar" && event.probeId) {
-            const isVisible = typeof document !== "undefined" && document.visibilityState === "visible" && root.getBoundingClientRect().width > 0;
-            if (isVisible) {
-              void transport.request("backlog.panelAck", { probeId: event.probeId, visible: true }).catch(() => void 0);
-            }
-          }
-          if (state.selectedTicketId === event.ticketId && !(mode === "editor" && event.ticketId === null && state.editorFallbackDrawerOpen)) {
-            return;
-          }
-          state.selectedTicketId = event.ticketId;
-          if (event.ticketId) {
-            state.focusedTicketId = event.ticketId;
-            state.proposalsOpen = false;
-          } else if (mode === "editor") {
-            state.editorFallbackDrawerOpen = false;
-          }
-          render();
-          if (mode === "editor" && event.ticketId) {
-            root.querySelector(`[data-ticket-id="${event.ticketId}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
-          }
-        }),
-        transport.subscribe("theme", () => {
-          render();
-        })
-      ];
-      return () => {
-        for (const unsub of unsubs) {
-          unsub();
-        }
-      };
-    }
     const triggerTransition = createTransitionTrigger(state, render, executeMutation);
     const cleanupEvents = bindPanelEvents(root, state, actions, {
       render,
@@ -3634,9 +4212,25 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       executeMutation,
       triggerTransition,
       selectTicket,
-      syncUiState
+      syncUiState,
+      setLanguage: (language) => {
+        hostLanguageSetting = language;
+        void actions.setLanguage?.(language);
+        render();
+      }
     });
-    const cleanupTransport = subscribeTransportEvents();
+    const cleanupTransport = subscribeTransportEvents({
+      root,
+      mode,
+      state,
+      transport,
+      currentKey,
+      adoptSnapshot,
+      onLanguageChange: (setting) => {
+        hostLanguageSetting = setting;
+      },
+      render
+    });
     const cleanupViewport = observeViewportWidth(root, state, mode, render, () => {
       applySurfaceClasses();
       const tabsEl = root.querySelector(".phase-tabs");
@@ -3693,10 +4287,31 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
     return {
       mode,
       locale: orca2.locale,
+      resolveLanguage: async () => {
+        try {
+          return normalizeInterfaceLanguage(await orca2.settings?.get("language")) ?? "auto";
+        } catch {
+          return "auto";
+        }
+      },
       ...mode === "editor" ? { resolveProjectKey: () => readBoardFileProjectKey(orca2) } : {},
       transport: {
         request: (method, payload) => orca2.plugin.request(method, payload),
         subscribe: (event, handler) => {
+          if (event === "language") {
+            if (!orca2.settings?.onDidChange) {
+              return () => {
+              };
+            }
+            const disposable2 = orca2.settings.onDidChange((change) => {
+              if (change.key === "language") {
+                void Promise.resolve(orca2.settings.get("language")).then((val) => {
+                  handler(normalizeInterfaceLanguage(val) ?? "auto");
+                }).catch(() => void 0);
+              }
+            });
+            return () => disposable2.dispose();
+          }
           const disposable = event === "theme" ? orca2.on("theme", (payload) => handler(payload)) : orca2.plugin.on(event, handler);
           return () => disposable.dispose();
         }

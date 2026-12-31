@@ -1,13 +1,13 @@
 import { escapeHtmlText, formatRoleLabel, formatRoleTooltip, formatShortDate } from './icons.ts';
 import { getPanelStrings } from '../i18n/index.ts';
-import type { PanelAppState } from '../state/index.ts';
+import { resolveStateLanguage, type PanelAppState } from '../state/index.ts';
 
 export function renderProposalsTrayHtml(state: PanelAppState): string {
   if (!state.proposalsOpen || !state.snapshot) {
     return '';
   }
 
-  const language = state.snapshot.language;
+  const language = resolveStateLanguage(state);
   const t = getPanelStrings(language);
   const proposals = state.snapshot.tickets.filter((item) => item.frontmatter.status === 'proposed');
 

@@ -1,6 +1,6 @@
-import type { SupportedStatusLanguage } from '@loomwork/core';
+import type { BacklogConfig, SupportedStatusLanguage, TicketStatus } from '@loomwork/core';
 import type { TicketCardDto } from '../protocol/index.ts';
-import { escapeHtmlText, formatShortDate } from './icons.ts';
+import { escapeHtmlText, formatShortDate, getColumnLabel } from './icons.ts';
 import { getPanelStrings } from '../i18n/index.ts';
 import { failingDorRules } from './card-view.ts';
 
@@ -8,7 +8,7 @@ export function renderDorWarning(
   card: TicketCardDto,
   language?: SupportedStatusLanguage | null,
 ): string {
-  const failing = failingDorRules(card);
+  const failing = failingDorRules(card, language);
   if (failing.length === 0) {
     return '';
   }
@@ -84,19 +84,27 @@ export interface TimelineEntry {
 
 export function buildHistoryTimeline(
   card: TicketCardDto,
+  config?: BacklogConfig | null,
   language?: SupportedStatusLanguage | null,
 ): TimelineEntry[] {
   const t = getPanelStrings(language);
   const ha = t.historyActions;
+  const formatStatus = (raw?: unknown) => {
+    if (typeof raw !== 'string' || raw.length === 0) return '?';
+    if (raw in t.statuses) {
+      return getColumnLabel(raw as TicketStatus, config, language);
+    }
+    return raw;
+  };
   const entries: TimelineEntry[] = [];
   for (const h of card.frontmatter.history) {
     let title: string = h.action;
     if (h.action === 'create') {
-      title = `${ha.createPrefix} ${h.to ?? 'backlog'}`;
+      title = `${ha.createPrefix} ${formatStatus(h.to ?? 'backlog')}`;
     } else if (h.action === 'propose') {
       title = ha.propose;
     } else if (h.action === 'move') {
-      title = `${ha.movePrefix} ${h.from ?? '?'} → ${h.to ?? '?'}`;
+      title = `${ha.movePrefix} ${formatStatus(h.from)} → ${formatStatus(h.to)}`;
     } else if (h.action === 'approve') {
       title = ha.approve;
     } else if (h.action === 'reject') {

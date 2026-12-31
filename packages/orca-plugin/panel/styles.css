@@ -231,6 +231,35 @@ body {
   gap: 6px;
   flex-shrink: 0;
 }
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--lw-radius, 6px);
+  overflow: hidden;
+  background: var(--lw-secondary);
+}
+.lang-switch-btn {
+  height: 28px;
+  min-height: 28px;
+  padding: 0 7px;
+  font-size: 11px;
+  font-weight: 600;
+  border: none;
+  border-radius: 0;
+  color: var(--lw-muted-foreground);
+}
+.lang-switch-btn + .lang-switch-btn {
+  border-left: 1px solid var(--border-subtle);
+}
+.lang-switch-btn.is-active {
+  background: var(--lw-primary);
+  color: var(--lw-primary-foreground);
+}
+.lang-switch-btn.is-active:hover:not(:disabled) {
+  background: var(--lw-primary);
+  color: var(--lw-primary-foreground);
+}
 .btn {
   display: inline-flex;
   align-items: center;

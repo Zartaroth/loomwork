@@ -1,3 +1,4 @@
+import type { SupportedStatusLanguage } from '@loomwork/core';
 import type { BacklogSnapshot } from '../protocol/index.ts';
 import { getPanelStrings } from '../i18n/index.ts';
 import { escapeHtmlText } from './icons.ts';
@@ -8,8 +9,12 @@ export const INIT_COMMAND = 'npx loomwork init';
  * The screen of an active project that does not use Loomwork: its name, how to set it up and the
  * boards of the other open projects. It renders no control that writes.
  */
-export function renderNoLoomworkHtml(snapshot: BacklogSnapshot, canOpenOther: boolean): string {
-  const t = getPanelStrings(snapshot.language);
+export function renderNoLoomworkHtml(
+  snapshot: BacklogSnapshot,
+  canOpenOther: boolean,
+  language?: SupportedStatusLanguage | null,
+): string {
+  const t = getPanelStrings(language ?? snapshot.language);
   const text = t.noLoomwork;
   const others = (snapshot.otherBoards ?? []).filter((board) => board.key !== null);
   const name = snapshot.project?.name ?? text.noProject;

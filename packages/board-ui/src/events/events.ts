@@ -1,4 +1,4 @@
-import type { TicketId, TicketStatus } from '@loomwork/core';
+import type { SupportedStatusLanguage, TicketId, TicketStatus } from '@loomwork/core';
 import {
   DEFAULT_FILTERS,
   filterTickets,
@@ -6,8 +6,8 @@ import {
   isListGroupCollapsed,
 } from '../domain/index.ts';
 import type { BoardHostActions, PanelUiState } from '../protocol/index.ts';
-import { getPanelStrings } from '../i18n/index.ts';
-import { parsePhaseInput, type PanelAppState } from '../state/index.ts';
+import { getPanelStrings, translateBackendError } from '../i18n/index.ts';
+import { parsePhaseInput, resolveStateLanguage, type PanelAppState } from '../state/index.ts';
 import { bindChangeAndSubmitEvents } from './drawer-events.ts';
 import { bindDragAndKeyboardEvents } from './input-events.ts';
 import { handleProjectClick } from './project-events.ts';
@@ -18,11 +18,12 @@ export interface PanelEventHandlers {
   executeMutation: (
     method: string,
     payload: unknown,
-    options?: { closeModal?: boolean },
+    options?: { closeModal?: boolean; clearCommentDraft?: boolean },
   ) => Promise<boolean>;
   triggerTransition: (ticketId: TicketId, to: TicketStatus) => void;
   selectTicket: (ticketId: TicketId | null) => void;
   syncUiState: (patch: PanelUiState) => Promise<void>;
+  setLanguage?: (language: SupportedStatusLanguage) => void;
 }
 
 export function bindPanelEvents(
@@ -60,17 +61,29 @@ export function bindPanelEvents(
       return;
     }
 
+    const langBtn = target.closest<HTMLElement>('[data-set-language]');
+    if (langBtn) {
+      const nextLang = langBtn.dataset.setLanguage;
+      if (nextLang === 'es' || nextLang === 'en') {
+        handlers.setLanguage?.(nextLang);
+      }
+      return;
+    }
+
     if (target.closest('#btn-open-board') && actions.openBoard) {
-      const fallback = getPanelStrings(state.snapshot?.language).errors.openBoardFailed;
+      const language = resolveStateLanguage(state);
+      const fallback = getPanelStrings(language).errors.openBoardFailed;
       void Promise.resolve(actions.openBoard())
         .then((res) => {
           if (res && typeof res === 'object' && 'ok' in res && !res.ok) {
             const errObj = res as { error?: unknown; errorMessage?: unknown };
-            const msg =
+            const raw =
               (typeof errObj.error === 'string' && errObj.error.trim()) ||
               (typeof errObj.errorMessage === 'string' && errObj.errorMessage.trim()) ||
-              fallback;
-            state.errorBanner = msg;
+              '';
+            state.errorBanner = raw
+              ? translateBackendError(undefined, raw, state.snapshot?.config, language)
+              : fallback;
             render();
           }
         })

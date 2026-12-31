@@ -1,4 +1,10 @@
-import type { TicketFrontmatter, TicketId, TicketStatus } from '@loomwork/core';
+import type {
+  SupportedStatusLanguage,
+  TicketFrontmatter,
+  TicketId,
+  TicketStatus,
+} from '@loomwork/core';
+import { resolveLocaleLanguage } from '../i18n/resolve.ts';
 import {
   DEFAULT_FILTERS,
   isKanbanColumnCollapsed,
@@ -45,6 +51,8 @@ export interface PanelAppState {
   capabilities: BoardCapabilities;
   /** The host serves a read-only board: no view renders a control that writes. */
   readOnly: boolean;
+  /** Effective UI language resolved by the mount layer (`en` or `es`). */
+  uiLanguage?: SupportedStatusLanguage;
   viewportWidth: number;
   loading: boolean;
   busy: boolean;
@@ -82,6 +90,7 @@ export function createInitialPanelState(options?: {
       focusWorkerChat: options?.capabilities?.focusWorkerChat ?? false,
       openBoard: options?.capabilities?.openBoard ?? surface !== 'editor',
       openProjectBoard: options?.capabilities?.openProjectBoard ?? false,
+      setLanguage: options?.capabilities?.setLanguage ?? false,
     },
     readOnly: options?.readOnly ?? false,
     viewportWidth: options?.viewportWidth ?? 1024,
@@ -104,6 +113,17 @@ export function createInitialPanelState(options?: {
     fatalMessage: null,
     modal: { kind: 'none' },
   };
+}
+
+export function resolveStateLanguage(
+  state: Pick<PanelAppState, 'uiLanguage' | 'snapshot'>,
+): SupportedStatusLanguage {
+  return (
+    state.uiLanguage ??
+    state.snapshot?.language ??
+    resolveLocaleLanguage(state.snapshot?.config?.project.language) ??
+    'en'
+  );
 }
 
 export function findTicketCard(state: PanelAppState, id: TicketId | null): TicketCardDto | null {

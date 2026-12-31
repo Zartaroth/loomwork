@@ -6,8 +6,8 @@ import type {
 } from '@loomwork/core';
 import type { TicketCardDto } from '../protocol/index.ts';
 import { escapeHtmlText, formatRoleLabel, formatRoleTooltip, renderRoleIconSvg } from './icons.ts';
-import { getPanelStrings } from '../i18n/index.ts';
-import type { PanelAppState } from '../state/index.ts';
+import { getPanelStrings, translateDorRuleMessage } from '../i18n/index.ts';
+import { resolveStateLanguage, type PanelAppState } from '../state/index.ts';
 
 export function getColumnDropEvaluation(
   draggedCard: TicketCardDto,
@@ -52,7 +52,7 @@ function buildTicketBadges(
   areasHtml: string;
   dorBadge: string;
 } {
-  const language = state.snapshot?.language;
+  const language = resolveStateLanguage(state);
   const t = getPanelStrings(language);
   const fm = card.frontmatter;
   const agentLabel = card.liveAgent
@@ -115,15 +115,20 @@ export function isCardCritical(card: TicketCardDto, config?: BacklogConfig | nul
 }
 
 /** Definition of Ready rules a ticket in `ready` does not meet (empty if not applicable). */
-export function failingDorRules(card: TicketCardDto): string[] {
+export function failingDorRules(
+  card: TicketCardDto,
+  language?: SupportedStatusLanguage | null,
+): string[] {
   if (card.frontmatter.status !== 'ready' || !card.dor || card.dor.ready) {
     return [];
   }
-  return card.dor.rules.filter((r) => !r.ok).map((r) => `${r.id}: ${r.message}`);
+  return card.dor.rules
+    .filter((r) => !r.ok)
+    .map((r) => `${r.id}: ${translateDorRuleMessage(r, language)}`);
 }
 
 function renderDorBadge(card: TicketCardDto, language?: SupportedStatusLanguage | null): string {
-  const failing = failingDorRules(card);
+  const failing = failingDorRules(card, language);
   if (failing.length === 0) {
     return '';
   }
@@ -138,13 +143,13 @@ export function renderWipBadge(
   const t = getPanelStrings(language);
   const over = wip.over.length > 0;
   const title = over
-    ? `${t.card.wipOverPrefix} ${wip.over.map((v) => `${v.actorKey ?? 'total'} ${v.active.length}/${v.limit}`).join(', ')}`
+    ? `${t.card.wipOverPrefix} ${wip.over.map((v) => `${v.actorKey ?? t.common.total} ${v.active.length}/${v.limit}`).join(', ')}`
     : `${t.card.wipActiveHintPrefix} ${wip.maxActivePerActor} ${t.card.wipActiveHintSuffix}`;
   return `<span class="wip-badge${over ? ' is-over' : ''}" title="${escapeHtmlText(title)}">WIP ${wip.active}/${wip.maxActive}</span>`;
 }
 
 export function renderKanbanCard(card: TicketCardDto, state: PanelAppState): string {
-  const language = state.snapshot?.language;
+  const language = resolveStateLanguage(state);
   const t = getPanelStrings(language);
   const fm = card.frontmatter;
   const isFocused = state.focusedTicketId === fm.id;
@@ -198,7 +203,7 @@ export function renderKanbanCard(card: TicketCardDto, state: PanelAppState): str
 }
 
 export function renderCompactListRow(card: TicketCardDto, state: PanelAppState): string {
-  const language = state.snapshot?.language;
+  const language = resolveStateLanguage(state);
   const t = getPanelStrings(language);
   const fm = card.frontmatter;
   const isFocused = state.focusedTicketId === fm.id;
