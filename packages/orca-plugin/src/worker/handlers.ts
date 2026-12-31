@@ -1,8 +1,8 @@
-import type { BacklogService } from '../../vendor/backlog-core.mjs';
 import { agentEventToRecord, type TrackedAgentRecord } from '../domain/index.ts';
-import { BACKLOG_MUTATION_METHODS, executeBacklogMutation } from '@loomwork/board-ui/backend';
+import { BACKLOG_MUTATION_METHODS, readProjectKey } from '@loomwork/board-ui/backend';
 import type {
   BacklogSnapshot,
+  OpenBoardPayload,
   OpenBoardResponse,
   PanelAckPayload,
   PanelUiState,
@@ -17,11 +17,14 @@ import type { WorkerUiStateCoordinator } from './ui-state.ts';
 export interface WorkerHandlerHost {
   orca: OrcaWorkerApi;
   uiState: WorkerUiStateCoordinator;
-  buildSnapshot(refreshEnv?: boolean): Promise<BacklogSnapshot>;
-  broadcastSnapshot(): Promise<void>;
-  getOwnerService(): BacklogService;
-  runMutation(fn: () => Promise<void>): Promise<WorkerMutationResponse>;
-  openBoard(): Promise<OpenBoardResponse>;
+  /** `backlog.snapshot` and `backlog.refresh`: the board of the key, or the active project without one. */
+  readSnapshot(input: unknown): Promise<BacklogSnapshot>;
+  activeSnapshot(): Promise<BacklogSnapshot>;
+  broadcastSnapshots(): Promise<void>;
+  /** The project a request names; throws `PROJECT_MISMATCH` when it is missing or not known. */
+  requireProject(projectKey: string | null): Promise<unknown>;
+  runMutation(method: string, input: unknown): Promise<WorkerMutationResponse>;
+  openBoard(input: OpenBoardPayload | undefined): Promise<OpenBoardResponse>;
   upsertAgentRecord(record: TrackedAgentRecord): void;
   setFocusedContext(context: WorkspaceContext | null): void;
   refreshEnvironment(): Promise<void>;
@@ -30,12 +33,12 @@ export interface WorkerHandlerHost {
 export function registerWorkerPanelHandlers(host: WorkerHandlerHost): Disposable[] {
   const { orca, uiState } = host;
   return [
-    orca.panels.handle('backlog.snapshot', async () => host.buildSnapshot(true)),
-    orca.panels.handle('backlog.refresh', async () => host.buildSnapshot(true)),
+    orca.panels.handle('backlog.snapshot', async (input) => host.readSnapshot(input)),
+    orca.panels.handle('backlog.refresh', async (input) => host.readSnapshot(input)),
 
     ...BACKLOG_MUTATION_METHODS.map((method) =>
       orca.panels.handle<unknown, WorkerMutationResponse>(method, async (input) =>
-        host.runMutation(() => executeBacklogMutation(host.getOwnerService(), method, input)),
+        host.runMutation(method, input),
       ),
     ),
 
@@ -71,13 +74,20 @@ export function registerWorkerPanelHandlers(host: WorkerHandlerHost): Disposable
       },
     ),
 
-    orca.panels.handle<Record<string, never>, PanelUiState>('backlog.getUiState', async () =>
-      uiState.getUiState(),
+    orca.panels.handle<{ projectKey?: string | null }, PanelUiState>(
+      'backlog.getUiState',
+      async (input) => {
+        const key = readProjectKey(input);
+        await host.requireProject(key);
+        return uiState.getUiState(key as string);
+      },
     ),
 
     orca.panels.handle<PanelUiState, { ok: true }>('backlog.setUiState', async (input) => {
-      const merged = await uiState.setUiState(input);
-      orca.panels.post('backlog.uiState', merged);
+      const key = readProjectKey(input);
+      await host.requireProject(key);
+      const merged = await uiState.setUiState(key as string, input);
+      orca.panels.post('backlog.uiState', { ...merged, projectKey: key });
       return { ok: true };
     }),
 
@@ -91,15 +101,16 @@ export function registerWorkerPanelHandlers(host: WorkerHandlerHost): Disposable
       async (input) => uiState.selectTicket(input),
     ),
 
-    orca.panels.handle<Record<string, never>, OpenBoardResponse>('backlog.openBoard', async () =>
-      host.openBoard(),
+    orca.panels.handle<OpenBoardPayload | undefined, OpenBoardResponse>(
+      'backlog.openBoard',
+      async (input) => host.openBoard(input),
     ),
 
     orca.panels.handle<{ path: string }, BacklogSnapshot>(
       'backlog.setLoomworkPath',
       async (input) => {
         await orca.settings.set('loomworkPath', input.path);
-        return host.buildSnapshot(true);
+        return host.activeSnapshot();
       },
     ),
   ];
@@ -109,7 +120,7 @@ export function registerWorkerCommandsAndEvents(host: WorkerHandlerHost): Dispos
   const { orca } = host;
   return [
     orca.commands.register('openBoard', async () => {
-      const res = await host.openBoard();
+      const res = await host.openBoard(undefined);
       if (!res.ok) {
         throw new Error(res.error ?? 'Could not open the backlog board.');
       }
@@ -118,20 +129,18 @@ export function registerWorkerCommandsAndEvents(host: WorkerHandlerHost): Dispos
 
     orca.events.on('agent.status.changed', async (payload) => {
       host.upsertAgentRecord(agentEventToRecord(payload));
-      await host.broadcastSnapshot();
+      await host.broadcastSnapshots();
     }),
 
     orca.events.on('workspace.changed', async (payload) => {
       host.setFocusedContext(payload.context);
       await host.refreshEnvironment();
-      await host.broadcastSnapshot();
+      await host.broadcastSnapshots();
     }),
 
     orca.settings.onDidChange((change) => {
       if (change.key === 'loomworkPath') {
-        void host.buildSnapshot(true).then((snapshot) => {
-          orca.panels.post('backlog.updated', snapshot);
-        });
+        void host.refreshEnvironment().then(() => host.broadcastSnapshots());
       }
     }),
   ];

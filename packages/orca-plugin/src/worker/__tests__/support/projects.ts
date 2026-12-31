@@ -105,13 +105,13 @@ export class ProjectLab {
     return dir;
   }
 
-  /** A `gh` that answers MERGED for a repository whose folder name starts with `merged`, else OPEN. */
+  /** A `gh` that answers MERGED for the repository folder `alpha` and OPEN for any other. */
   installFakeGh(): void {
     writeExecutable(
       path.join(this.iso.binDir, 'gh'),
       `#!/bin/sh
-case "$(basename "$PWD")" in
-  alpha*) echo '{"state":"MERGED","url":"https://example.invalid/alpha/pull/44","isDraft":false,"reviewDecision":null}' ;;
+case "$(pwd -P)" in
+  */alpha) echo '{"state":"MERGED","url":"https://example.invalid/alpha/pull/44","isDraft":false,"reviewDecision":null}' ;;
   *) echo '{"state":"OPEN","url":"https://example.invalid/beta/pull/44","isDraft":false,"reviewDecision":null}' ;;
 esac
 `,

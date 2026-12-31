@@ -221,6 +221,8 @@ describe('worker activation and handlers', () => {
     expect(initial.actor.role).toBe('owner');
     expect(initial.actor.actor).toBe('owner');
     expect(initial.tickets).toHaveLength(0);
+    const projectKey = initial.projectKey;
+    expect(projectKey).toBeTruthy();
     expect(initial.epics).toEqual([]);
 
     const epicSvc = new BacklogService({
@@ -245,6 +247,7 @@ describe('worker activation and handlers', () => {
     expect(afterEpic.epics).toEqual([{ id: 'EPIC-01', title: 'Épica de prueba', status: 'open' }]);
 
     const created1 = await mock.request<WorkerMutationResponse>('backlog.create', {
+      projectKey,
       title: 'Ticket padre',
       type: 'feature',
       phase: 0,
@@ -260,6 +263,7 @@ describe('worker activation and handlers', () => {
     expect(created1.snapshot?.tickets).toHaveLength(1);
 
     const created2 = await mock.request<WorkerMutationResponse>('backlog.create', {
+      projectKey,
       title: 'Ticket dependiente',
       type: 'feature',
       phase: 0,
@@ -274,6 +278,7 @@ describe('worker activation and handlers', () => {
     expect(created2.ok).toBe(true);
 
     const rejected = await mock.request<WorkerMutationResponse>('backlog.move', {
+      projectKey,
       id: 'FIV-0002',
       to: 'ready',
     });
@@ -282,6 +287,7 @@ describe('worker activation and handlers', () => {
     expect(rejected.errorMessage).toContain('FIV-0001');
 
     const commented = await mock.request<WorkerMutationResponse>('backlog.comment', {
+      projectKey,
       id: 'FIV-0001',
       text: 'Comentario desde el panel del titular',
     });
@@ -306,16 +312,20 @@ describe('worker activation and handlers', () => {
 
     // Persistence and merge of collapsedListGroups and filters in storage (selection not saved)
     await mock.request('backlog.setUiState', {
+      projectKey,
       collapsedListGroups: { done: true },
       filters: { phase: 0, role: 'builder', area: 'all', type: 'all', priority: 'all', search: '' },
     });
-    await mock.request('backlog.setUiState', { discardedExpanded: true });
+    await mock.request('backlog.setUiState', {
+      projectKey,
+      discardedExpanded: true,
+    });
     const savedUiState = await mock.request<{
       collapsedListGroups?: Record<string, boolean>;
       discardedExpanded?: boolean;
       filters?: { role?: string };
       selectedTicketId?: unknown;
-    }>('backlog.getUiState');
+    }>('backlog.getUiState', { projectKey });
     expect(savedUiState.collapsedListGroups).toEqual({ done: true });
     expect(savedUiState.discardedExpanded).toBe(true);
     expect(savedUiState.filters?.role).toBe('builder');
@@ -328,7 +338,9 @@ describe('worker activation and handlers', () => {
       panelVisible: boolean;
     }>('backlog.selectTicket', { ticketId: 'FIV-0001', fromSurface: 'editor' });
     expect(noPanelRes).toEqual({ ok: true, selectedTicketId: 'FIV-0001', panelVisible: false });
-    const afterSelectUiState = await mock.request<Record<string, unknown>>('backlog.getUiState');
+    const afterSelectUiState = await mock.request<Record<string, unknown>>('backlog.getUiState', {
+      projectKey,
+    });
     expect(afterSelectUiState.selectedTicketId).toBeUndefined();
 
     // Selection from the editor with a visible panel answering panelAck -> panelVisible: true

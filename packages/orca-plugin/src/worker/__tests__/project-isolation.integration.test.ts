@@ -185,6 +185,28 @@ describe('LW-0056 AC2: a mutation goes only to the project whose key it carries'
   });
 });
 
+describe('LW-0056 the key never reaches the ticket', () => {
+  it('edits a ticket with the key in the request and stores no projectKey in it', async () => {
+    const a = await lab.createProject('alpha');
+    await lab.addTicket(a, 'To rename');
+    const mock = createMultiProjectOrca({
+      workspaces: [{ id: 'ws_a', path: a.repoDir, branch: 'develop' }],
+      focus: 'ws_a',
+    });
+    await activate(mock.orca);
+    const projectKey = keyOf(await mock.request<BacklogSnapshot>('backlog.snapshot'));
+    const res = await mock.request<WorkerMutationResponse>('backlog.edit', {
+      projectKey,
+      id: 'LW-0001',
+      title: 'Renamed',
+    });
+    expect(res.ok).toBe(true);
+    const [ticket] = await lab.service(a.repoDir).listTicketsFull();
+    expect(ticket?.frontmatter.title).toBe('Renamed');
+    expect(JSON.stringify(ticket?.frontmatter)).not.toContain('projectKey');
+  });
+});
+
 describe('LW-0056 AC3: each watched project has its own watcher', () => {
   it('posts a refresh of A when A changes while focus is on B, never for B', async () => {
     const a = await lab.createProject('alpha');
