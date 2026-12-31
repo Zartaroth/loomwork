@@ -68,7 +68,24 @@ The pull request says so.
   the Owner. Technical decisions the docs can settle are made by the
   Orchestrator and recorded as a ticket comment.
 
-## 3.5 Evidence
+## 3.5 Changing the AI of a role
+
+> Planned ([ADR-0011](../decisions/0011-role-handover.md)): each command below
+> ships with its ticket in EPIC-01.
+
+- **A worker:** `loomwork roster set builder codex`. It applies from the next
+  ticket.
+- **The Orchestrator:** the Owner runs `loomwork handover codex` and pastes the
+  sentence it prints into the new AI, which runs `loomwork join <code>` and gets
+  the relay: rules, work in progress and what is waiting. The previous one can no
+  longer write.
+- **A limit that runs out:** Loomwork proposes the substitute of the roster and
+  the Owner confirms.
+
+A rule agreed in a chat goes to `AGENTS.md` the same day. If it stays in the
+memory of one AI, the next one will not know it.
+
+## 3.6 Evidence
 
 Every worker report lists the commands run and their results (constitution V).
 The project's AGENTS.md defines which checks apply to which areas.
