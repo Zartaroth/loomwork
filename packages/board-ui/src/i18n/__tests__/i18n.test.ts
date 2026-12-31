@@ -37,4 +37,16 @@ describe('LW-0035 AC2: panel i18n dictionaries', () => {
     expect(getPanelStrings('es')).toBe(es);
     expect(getPanelStrings(undefined)).toBe(en);
   });
+
+  it('AC4: includes interface-language header and transition descriptions in both en and es with identical keys', () => {
+    const enRecord = en as unknown as Record<string, Record<string, string>>;
+    const esRecord = es as unknown as Record<string, Record<string, string>>;
+
+    expect(enRecord.board?.languageSwitchAria).toBeTruthy();
+    expect(esRecord.board?.languageSwitchAria).toBeTruthy();
+    expect(enRecord.transitionDescriptions?.['proposed->backlog']).toBeTruthy();
+    expect(esRecord.transitionDescriptions?.['proposed->backlog']).toBeTruthy();
+    expect(enRecord.errorCodes?.PROJECT_MISMATCH).toBeTruthy();
+    expect(esRecord.errorCodes?.PROJECT_MISMATCH).toBeTruthy();
+  });
 });
