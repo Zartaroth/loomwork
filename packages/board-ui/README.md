@@ -27,10 +27,11 @@ const board = mountBoard(document.getElementById('app')!, host);
 - **`mode`**: `'sidebar'` (switches between compact list below `720px` and Kanban above) or `'editor'` (full-width Kanban board).
 - **`transport`**:
   - `request<T>(method, payload?)`: handles `backlog.snapshot`, `backlog.refresh`, `backlog.getUiState`, `backlog.setUiState`, `backlog.create`, `backlog.edit`, `backlog.move`, `backlog.approve`, `backlog.comment`, `backlog.convertProposal`, `backlog.selectTicket`, and `backlog.panelAck`.
-  - `subscribe<T>(event, handler)`: returns an unsubscribe callback for `backlog.updated`, `backlog.prUpdated`, `backlog.agentUpdated`, `backlog.uiState`, `backlog.ticketSelected`, and `theme`.
+  - `subscribe<T>(event, handler)`: returns an unsubscribe callback for `backlog.updated`, `backlog.prUpdated`, `backlog.agentUpdated`, `backlog.uiState`, `backlog.ticketSelected`, `theme`, and `language`.
 - **`actions`**:
   - `openExternal(url)`: required; opens PR and Markdown links.
-  - `openWorktree?(workspaceId)`, `focusWorkerChat?(terminalId)`, `openBoard?()`: optional; buttons for omitted actions are not rendered.
+  - `openWorktree?(workspaceId)`, `focusWorkerChat?(terminalId)`, `openBoard?()`, `setLanguage?(language)`: optional; controls for omitted actions are not rendered.
+- **`language?` / `resolveLanguage?` / `locale?`**: optional interface language preference (`'auto' | 'en' | 'es'`, defaulting to `'auto'`) and host locale; `'auto'` follows `locale` and falls back to `project.language`.
 - **`onReady?()`**: optional callback invoked after the initial snapshot load completes.
 
 ## Styling and theme tokens

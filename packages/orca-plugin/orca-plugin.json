@@ -54,6 +54,15 @@
         "type": "string",
         "default": "",
         "placeholder": "/path/to/repo/.loomwork"
+      },
+      {
+        "key": "language",
+        "title": "Interface language",
+        "description": "Language of the Loomwork screens; auto follows Orca and falls back to project.language",
+        "type": "string",
+        "default": "auto",
+        "enum": ["auto", "en", "es"],
+        "enumLabels": ["Auto", "English", "Español"]
       }
     ]
   },

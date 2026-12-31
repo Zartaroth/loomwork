@@ -1,6 +1,6 @@
 import type { BoardHostActions } from '../protocol/index.ts';
 import { getPanelStrings } from '../i18n/index.ts';
-import type { PanelAppState } from '../state/index.ts';
+import { resolveStateLanguage, type PanelAppState } from '../state/index.ts';
 import { INIT_COMMAND } from '../views/no-loomwork-view.ts';
 
 async function copyToClipboard(text: string, actions: BoardHostActions): Promise<void> {
@@ -23,7 +23,7 @@ export function handleProjectClick(
 ): boolean {
   const copyBtn = target.closest<HTMLElement>('#btn-copy-init');
   if (copyBtn) {
-    const strings = getPanelStrings(state.snapshot?.language).noLoomwork;
+    const strings = getPanelStrings(resolveStateLanguage(state)).noLoomwork;
     void copyToClipboard(INIT_COMMAND, actions)
       .then(() => {
         copyBtn.textContent = strings.copied;
@@ -43,7 +43,7 @@ export function handleProjectClick(
       .then((res) => {
         if (res && typeof res === 'object' && 'ok' in res && !res.ok) {
           state.errorBanner =
-            res.error ?? getPanelStrings(state.snapshot?.language).errors.openBoardFailed;
+            res.error ?? getPanelStrings(resolveStateLanguage(state)).errors.openBoardFailed;
           render();
         }
       })

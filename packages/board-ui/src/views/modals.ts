@@ -8,7 +8,7 @@ import {
 } from '../domain/index.ts';
 import { escapeHtmlText, formatRoleLabel, formatRoleTooltip, getColumnLabel } from './icons.ts';
 import { getPanelStrings } from '../i18n/index.ts';
-import { findTicketCard, type PanelAppState } from '../state/index.ts';
+import { findTicketCard, resolveStateLanguage, type PanelAppState } from '../state/index.ts';
 
 function renderPhaseOptions(
   selected: TicketPhase,
@@ -44,7 +44,7 @@ export function renderModalHtml(state: PanelAppState): string {
   if (modal.kind === 'none') {
     return '';
   }
-  const language = state.snapshot?.language;
+  const language = resolveStateLanguage(state);
   const t = getPanelStrings(language);
   const phases = state.snapshot?.config?.phases ?? [];
   const areas = state.snapshot?.config?.fields.areas ?? [];
@@ -227,7 +227,7 @@ export function renderModalHtml(state: PanelAppState): string {
             </div>
             <label class="area-check">
               <input type="checkbox" name="markReady" />
-              <span>${escapeHtmlText(t.modals.markReadyPrefix)} <strong>${escapeHtmlText(t.modals.markReadyStatus)}</strong> ${escapeHtmlText(t.modals.markReadySuffix)}</span>
+              <span>${escapeHtmlText(t.modals.markReadyPrefix)} <strong>${escapeHtmlText(getColumnLabel('ready', state.snapshot?.config, language))}</strong> ${escapeHtmlText(t.modals.markReadySuffix)}</span>
             </label>
             <div class="modal-footer">
               <button type="button" class="btn btn-secondary btn-sm" data-close-modal="1">${escapeHtmlText(t.common.cancel)}</button>

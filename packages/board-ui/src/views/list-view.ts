@@ -3,13 +3,13 @@ import { isListGroupCollapsed, KANBAN_STATUS_ORDER, type filterTickets } from '.
 import { renderCompactListRow } from './card-view.ts';
 import { escapeHtmlText, getColumnLabel, renderChevronIconSvg, STATUS_META } from './icons.ts';
 import { getPanelStrings } from '../i18n/index.ts';
-import type { PanelAppState } from '../state/index.ts';
+import { resolveStateLanguage, type PanelAppState } from '../state/index.ts';
 
 export function renderCompactListHtml(
   state: PanelAppState,
   grouped: Record<TicketStatus, ReturnType<typeof filterTickets>>,
 ): string {
-  const language = state.snapshot?.language;
+  const language = resolveStateLanguage(state);
   const t = getPanelStrings(language);
   const groupsHtml = KANBAN_STATUS_ORDER.map((status: TicketStatus) => {
     const meta = STATUS_META[status];

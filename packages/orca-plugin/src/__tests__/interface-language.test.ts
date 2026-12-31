@@ -91,7 +91,7 @@ describe('LW-0059 Orca plugin language setting', () => {
     });
 
     currentLanguage = 'en';
-    settingsListener?.({ key: 'language' });
+    (settingsListener as ((change: { key: string }) => void) | null)?.({ key: 'language' });
     await new Promise((r) => setTimeout(r, 10));
 
     expect(received).toEqual(['en']);

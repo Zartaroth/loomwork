@@ -193,6 +193,7 @@ test.describe('LW-0057 real browser layout suite', () => {
 
     await page.setViewportSize({ width: 420, height: 800 });
     await page.goto(enFixture.sidebarUrl({ theme: 'light' }));
+    await page.waitForSelector('.list-row');
     await page.waitForSelector('.btn-open-board-label');
     const labelBox = await page.locator('.btn-open-board-label').boundingBox();
     expect(labelBox).not.toBeNull();
@@ -217,8 +218,9 @@ test.describe('LW-0057 real browser layout suite', () => {
       await page.emulateMedia({ colorScheme: theme });
       for (const width of LIST_WIDTHS) {
         await page.setViewportSize({ width, height: 840 });
-        await page.goto(esFixture.sidebarUrl({ theme }));
+        await page.goto(esFixture.sidebarUrl({ theme, lang: 'es' }));
         await page.waitForSelector('.topbar');
+        await expect(page.locator('html')).toHaveAttribute('lang', 'es');
         await assertCleanGeometry(page, width, { expectTwoRowHeader: true });
       }
     }

@@ -36,7 +36,7 @@ When loading or installing the plugin, Orca asks the Owner to approve `trusted-w
 | `workspace:read`  | Read the focused workspace (`workspace.readContext`) and list worktrees (`workspace.list`) to find the project of the focused workspace and the worktrees of each project. |
 | `workspace:write` | Open ticket worktrees (`workspace.open`), open the full board editor (`editor.open` on `.loomwork/board.loomwork`), and focus worker terminals.                            |
 | `agent:read`      | Subscribe to `agent.status.changed` and query `agents.list` for live worker status badges.                                                                                 |
-| `settings:own`    | Read the `loomworkPath` setting as an explicit override of the sidebar's project.                                                                                          |
+| `settings:own`    | Read the `loomworkPath` and `language` settings under Settings → Loomwork.                                                                                                 |
 | `storage:own`     | Persist cached GitHub PR statuses (`gh pr view`) and panel UI state across reloads.                                                                                        |
 
 ### One board per project

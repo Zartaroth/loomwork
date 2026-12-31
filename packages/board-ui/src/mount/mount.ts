@@ -1,39 +1,34 @@
-import type { TicketId } from '@loomwork/core';
+import type { SupportedStatusLanguage, TicketId } from '@loomwork/core';
 import { resolveViewMode } from '../domain/index.ts';
 import type {
-  AgentUpdatedEvent,
   BacklogSnapshot,
   BoardHost,
   BoardInstance,
   BoardMutationResponse,
   PanelUiState,
   PluginSurface,
-  PrUpdatedEvent,
   SelectTicketResponse,
-  TicketSelectedEvent,
 } from '../protocol/index.ts';
 import { bindPanelEvents } from '../events/index.ts';
-import { getPanelStrings } from '../i18n/index.ts';
+import {
+  getPanelStrings,
+  normalizeInterfaceLanguage,
+  resolveInterfaceLanguage,
+  translateBackendError,
+  type InterfaceLanguageSetting,
+} from '../i18n/index.ts';
 import {
   renderBoardHtml,
   renderDetailDrawerHtml,
   renderModalHtml,
   renderProposalsTrayHtml,
 } from '../views/index.ts';
-import {
-  applyAgentUpdateToSnapshot,
-  applyPrUpdateToSnapshot,
-  applyUiStatePatch,
-  createInitialPanelState,
-} from '../state/index.ts';
+import { applyUiStatePatch, createInitialPanelState } from '../state/index.ts';
+import { captureFormDraft, getModalIdentityKey, restoreFormDraft } from './draft.ts';
 import { createTransitionTrigger } from './transitions.ts';
+import { subscribeTransportEvents } from './transport-events.ts';
 import { measureWidth, observeViewportWidth } from './viewport.ts';
-import {
-  isOwnProject,
-  projectIdentity,
-  resetStateForProject,
-  scopePayload,
-} from './project-scope.ts';
+import { projectIdentity, resetStateForProject, scopePayload } from './project-scope.ts';
 import { syncPhaseTabsScroll, updatePhaseTabsFade } from './phase-scroll.ts';
 
 export function mountBoard(root: HTMLElement, host: BoardHost): BoardInstance {
@@ -45,6 +40,10 @@ export function mountBoard(root: HTMLElement, host: BoardHost): BoardInstance {
   const isBound = typeof host.resolveProjectKey === 'function';
   let boundKey: string | null = null;
   let lastScrolledPhase: string | null = null;
+  let hostLanguageSetting: InterfaceLanguageSetting =
+    normalizeInterfaceLanguage(host.language) ?? 'auto';
+  let renderedModalKey = 'none';
+  let renderedSelectedTicketId: TicketId | null = null;
 
   const state = createInitialPanelState({
     mode,
@@ -53,10 +52,24 @@ export function mountBoard(root: HTMLElement, host: BoardHost): BoardInstance {
       focusWorkerChat: Boolean(actions.focusWorkerChat),
       openBoard: mode === 'sidebar' && Boolean(actions.openBoard),
       openProjectBoard: Boolean(actions.openProjectBoard),
+      setLanguage: Boolean(actions.setLanguage),
     },
     viewportWidth: measureWidth(root),
     readOnly: host.readOnly === true,
   });
+
+  function syncUiLanguage(): SupportedStatusLanguage {
+    const resolved = resolveInterfaceLanguage({
+      setting: hostLanguageSetting,
+      hostLocale: host.locale,
+      projectLanguage: state.snapshot?.language ?? state.snapshot?.config?.project.language,
+    });
+    state.uiLanguage = resolved;
+    if (typeof document !== 'undefined' && document.documentElement) {
+      document.documentElement.lang = resolved;
+    }
+    return resolved;
+  }
 
   function currentKey(): string | null {
     return isBound ? boundKey : (state.snapshot?.projectKey ?? null);
@@ -89,10 +102,8 @@ export function mountBoard(root: HTMLElement, host: BoardHost): BoardInstance {
         return false;
       }
     }
-    if (next.status !== 'ready' && next.language === undefined && host.locale?.startsWith('es')) {
-      next.language = 'es';
-    }
     state.snapshot = next;
+    syncUiLanguage();
     if (previous && projectIdentity(previous) !== projectIdentity(next)) {
       resetStateForProject(state);
       void reloadUiState();
@@ -123,7 +134,7 @@ export function mountBoard(root: HTMLElement, host: BoardHost): BoardInstance {
     boundKey = await host.resolveProjectKey().catch(() => null);
     state.fatalMessage = boundKey
       ? null
-      : getPanelStrings(host.locale?.startsWith('es') ? 'es' : 'en').errors.boardWithoutProject;
+      : getPanelStrings(syncUiLanguage()).errors.boardWithoutProject;
     return boundKey !== null;
   }
 
@@ -144,7 +155,9 @@ export function mountBoard(root: HTMLElement, host: BoardHost): BoardInstance {
     if (disposed) {
       return;
     }
+    syncUiLanguage();
     applySurfaceClasses();
+    const capturedDraft = captureFormDraft(root, state, renderedModalKey, renderedSelectedTicketId);
 
     const scrollPositions = new Map<string, number>();
     for (const col of root.querySelectorAll<HTMLElement>('.col-cards')) {
@@ -166,6 +179,10 @@ export function mountBoard(root: HTMLElement, host: BoardHost): BoardInstance {
       renderProposalsTrayHtml(state),
       renderModalHtml(state),
     ].join('');
+
+    renderedModalKey = getModalIdentityKey(state.modal);
+    renderedSelectedTicketId = state.selectedTicketId;
+    restoreFormDraft(root, state, capturedDraft);
 
     const nextBoardEl = root.querySelector<HTMLElement>('.kanban-board');
     if (nextBoardEl) {
@@ -218,7 +235,16 @@ export function mountBoard(root: HTMLElement, host: BoardHost): BoardInstance {
     state.loading = true;
     render();
     try {
-      if (!(await resolveBoundKey())) {
+      const [, resolvedLang] = await Promise.all([
+        resolveBoundKey(),
+        host.resolveLanguage ? host.resolveLanguage().catch(() => null) : Promise.resolve(null),
+      ]);
+      const normalized = normalizeInterfaceLanguage(resolvedLang);
+      if (normalized) {
+        hostLanguageSetting = normalized;
+        syncUiLanguage();
+      }
+      if (isBound && boundKey === null) {
         return;
       }
       const snapshot = await transport.request<BacklogSnapshot>('backlog.snapshot');
@@ -266,7 +292,7 @@ export function mountBoard(root: HTMLElement, host: BoardHost): BoardInstance {
   async function executeMutation(
     method: string,
     payload: unknown,
-    mutOptions: { closeModal?: boolean } = {},
+    mutOptions: { closeModal?: boolean; clearCommentDraft?: boolean } = {},
   ): Promise<boolean> {
     if (state.readOnly) {
       return false;
@@ -280,8 +306,12 @@ export function mountBoard(root: HTMLElement, host: BoardHost): BoardInstance {
         return res.ok;
       }
       if (!res.ok) {
-        state.errorBanner =
-          res.errorMessage ?? getPanelStrings(state.snapshot?.language).errors.operationFailed;
+        state.errorBanner = translateBackendError(
+          res.errorCode,
+          res.errorMessage,
+          state.snapshot?.config,
+          syncUiLanguage(),
+        );
         render();
         return false;
       }
@@ -290,6 +320,12 @@ export function mountBoard(root: HTMLElement, host: BoardHost): BoardInstance {
       }
       if (mutOptions.closeModal) {
         state.modal = { kind: 'none' };
+      }
+      if (mutOptions.clearCommentDraft) {
+        const commentInput = root.querySelector<HTMLInputElement>('#comment-input');
+        if (commentInput) {
+          commentInput.value = '';
+        }
       }
       state.rejectedDrag = null;
       render();
@@ -334,88 +370,6 @@ export function mountBoard(root: HTMLElement, host: BoardHost): BoardInstance {
       });
   }
 
-  function subscribeTransportEvents(): () => void {
-    const unsubs = [
-      transport.subscribe<BacklogSnapshot>('backlog.updated', (snapshot) => {
-        if (!adoptSnapshot(snapshot, 'event')) {
-          return;
-        }
-        state.loading = false;
-        render();
-      }),
-
-      transport.subscribe<PrUpdatedEvent>('backlog.prUpdated', (event) => {
-        if (!isOwnProject(event.projectKey, currentKey())) {
-          return;
-        }
-        applyPrUpdateToSnapshot(state.snapshot, event);
-        render();
-      }),
-
-      transport.subscribe<AgentUpdatedEvent>('backlog.agentUpdated', (event) => {
-        if (!isOwnProject(event.projectKey, currentKey())) {
-          return;
-        }
-        applyAgentUpdateToSnapshot(state.snapshot, event);
-        render();
-      }),
-
-      transport.subscribe<PanelUiState>('backlog.uiState', (uiState) => {
-        if (!isOwnProject(uiState.projectKey, currentKey())) {
-          return;
-        }
-        applyUiStatePatch(state, uiState);
-        render();
-      }),
-
-      transport.subscribe<TicketSelectedEvent>('backlog.ticketSelected', (event) => {
-        if (!isOwnProject(event.projectKey, currentKey())) {
-          return;
-        }
-        if (mode === 'sidebar' && event.probeId) {
-          const isVisible =
-            typeof document !== 'undefined' &&
-            document.visibilityState === 'visible' &&
-            root.getBoundingClientRect().width > 0;
-          if (isVisible) {
-            void transport
-              .request('backlog.panelAck', { probeId: event.probeId, visible: true })
-              .catch(() => undefined);
-          }
-        }
-        if (
-          state.selectedTicketId === event.ticketId &&
-          !(mode === 'editor' && event.ticketId === null && state.editorFallbackDrawerOpen)
-        ) {
-          return;
-        }
-        state.selectedTicketId = event.ticketId;
-        if (event.ticketId) {
-          state.focusedTicketId = event.ticketId;
-          state.proposalsOpen = false;
-        } else if (mode === 'editor') {
-          state.editorFallbackDrawerOpen = false;
-        }
-        render();
-        if (mode === 'editor' && event.ticketId) {
-          root
-            .querySelector<HTMLElement>(`[data-ticket-id="${event.ticketId}"]`)
-            ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-        }
-      }),
-
-      transport.subscribe('theme', () => {
-        render();
-      }),
-    ];
-
-    return () => {
-      for (const unsub of unsubs) {
-        unsub();
-      }
-    };
-  }
-
   const triggerTransition = createTransitionTrigger(state, render, executeMutation);
   const cleanupEvents = bindPanelEvents(root, state, actions, {
     render,
@@ -424,8 +378,24 @@ export function mountBoard(root: HTMLElement, host: BoardHost): BoardInstance {
     triggerTransition,
     selectTicket,
     syncUiState,
+    setLanguage: (language) => {
+      hostLanguageSetting = language;
+      void actions.setLanguage?.(language);
+      render();
+    },
   });
-  const cleanupTransport = subscribeTransportEvents();
+  const cleanupTransport = subscribeTransportEvents({
+    root,
+    mode,
+    state,
+    transport,
+    currentKey,
+    adoptSnapshot,
+    onLanguageChange: (setting) => {
+      hostLanguageSetting = setting;
+    },
+    render,
+  });
   const cleanupViewport = observeViewportWidth(root, state, mode, render, () => {
     applySurfaceClasses();
     const tabsEl = root.querySelector<HTMLElement>('.phase-tabs');

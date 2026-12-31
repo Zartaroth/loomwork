@@ -37,6 +37,7 @@ export interface LayoutFixture {
     theme?: 'light' | 'dark';
     openBoardError?: string;
     hostTheme?: 'web' | 'plugin';
+    lang?: 'en' | 'es';
   }) => string;
   cleanup: () => Promise<void>;
 }
@@ -55,11 +56,14 @@ async function buildSidebarBundles(): Promise<{ js: string; webCss: string; plug
     const params = new URLSearchParams(window.location.search);
     const token = params.get('token') ?? '';
     const openBoardError = params.get('openBoardError');
+    const langParam = params.get('lang');
     const baseHost = createWebBoardHost(token);
+    const { setLanguage: _webSetLanguage, ...sidebarActions } = baseHost.actions;
     mountBoard(root, {
       ...baseHost,
+      ...(langParam === 'en' || langParam === 'es' ? { language: langParam } : {}),
       actions: {
-        ...baseHost.actions,
+        ...sidebarActions,
         openBoard: async () => {
           if (openBoardError) {
             return { ok: false, error: openBoardError };
@@ -304,6 +308,7 @@ export async function createLayoutFixture(language: 'en' | 'es' = 'en'): Promise
       if (opts.theme) params.set('theme', opts.theme);
       if (opts.openBoardError) params.set('openBoardError', opts.openBoardError);
       if (opts.hostTheme) params.set('hostTheme', opts.hostTheme);
+      if (opts.lang) params.set('lang', opts.lang);
       return `http://127.0.0.1:${harnessPort}/?${params.toString()}`;
     },
     cleanup: async () => {

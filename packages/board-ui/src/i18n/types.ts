@@ -1,6 +1,17 @@
 import type { TicketPriority, TicketStatus } from '@loomwork/core';
 import type { LiveAgentState, PrBadgeState } from '../protocol/index.ts';
 
+export type InterfaceLanguageSetting = 'auto' | 'en' | 'es';
+
+export type KnownBackendErrorCode =
+  | 'PROJECT_MISMATCH'
+  | 'PERMISSION_DENIED'
+  | 'VALIDATION_ERROR'
+  | 'DOR_FAILED'
+  | 'TRANSITION_NOT_ALLOWED'
+  | 'NOT_FOUND'
+  | 'UNKNOWN_ERROR';
+
 export interface PanelStrings {
   common: {
     role: string;
@@ -24,6 +35,7 @@ export interface PanelStrings {
     moveToPrefix: string;
     rolePrefix: string;
     closeModalAria: string;
+    total: string;
   };
   statuses: Record<TicketStatus, string>;
   priorities: Record<TicketPriority, string>;
@@ -46,6 +58,7 @@ export interface PanelStrings {
     discardedToBacklog: string;
     discard: string;
   };
+  transitionDescriptions: Record<string, string>;
   prStates: Record<PrBadgeState, string>;
   agentStates: Record<LiveAgentState, string>;
   toolbar: {
@@ -83,6 +96,9 @@ export interface PanelStrings {
     openBoardLabel: string;
     refreshTitle: string;
     refreshAria: string;
+    languageSwitchAria: string;
+    switchToSpanishTitle: string;
+    switchToEnglishTitle: string;
     loadErrorHeading: string;
     notInitializedHeading: string;
     notInitializedBody: string;
@@ -222,6 +238,32 @@ export interface PanelStrings {
     operationFailed: string;
     openBoardFailed: string;
     boardWithoutProject: string;
+  };
+  errorCodes: Record<KnownBackendErrorCode, string>;
+  dor: {
+    sectionsMissingPrefix: string;
+    doneWhenMissing: string;
+    acceptanceIdsMissing: string;
+    acceptanceIdsDuplicatePrefix: string;
+    sizeTooBigPrefix: string;
+    sizeTooBigSuffix: string;
+    depsPendingPrefix: string;
+    roleInvalidPrefix: string;
+    roleInvalidSuffix: string;
+    bugRegressionMissing: string;
+    missingSuffix: string;
+  };
+  transitionReasons: {
+    alreadyInStatusPrefix: string;
+    notAllowedByRolePrefix: string;
+    allowedRolesPrefix: string;
+    workerOwnTicketPrefix: string;
+    workerNotAssignedSuffix: string;
+    sizeNotAllowedPrefix: string;
+    allowedSizesPrefix: string;
+    pendingDepsPrefix: string;
+    missingDepSuffix: string;
+    definitionOfReadyPrefix: string;
   };
   noLoomwork: {
     noProject: string;

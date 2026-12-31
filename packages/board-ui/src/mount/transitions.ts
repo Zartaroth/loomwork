@@ -1,5 +1,5 @@
 import type { TicketId, TicketStatus } from '@loomwork/core';
-import { findTicketCard, type PanelAppState } from '../state/index.ts';
+import { findTicketCard, resolveStateLanguage, type PanelAppState } from '../state/index.ts';
 import { getColumnDropEvaluation } from '../views/index.ts';
 
 /**
@@ -16,7 +16,7 @@ export function createTransitionTrigger(
     if (!card) {
       return;
     }
-    const evalRes = getColumnDropEvaluation(card, to, state.snapshot?.language);
+    const evalRes = getColumnDropEvaluation(card, to, resolveStateLanguage(state));
     if (!evalRes.allowed) {
       state.rejectedDrag = {
         ticketId,

@@ -33,7 +33,7 @@ The Loomwork Orca plugin (id `loomwork`, name `Loomwork`):
 
 - sidebar panel (`Loomwork`): compact list when narrow, Kanban when wide;
 - full-width board (`Loomwork Board`) as a custom editor (`.loomwork/board.loomwork`);
-- command **Loomwork: open board** and optional `loomworkPath` setting (it pins the sidebar to one project and the header names it);
+- command **Loomwork: open board**, optional `loomworkPath` setting (it pins the sidebar to one project and the header names it), and `language` setting (`auto`, `en`, or `es` under Settings → Loomwork, separate from `project.language`; `auto` follows Orca's locale and falls back to `project.language`);
 - **one board per project, never another project's**: the sidebar follows the focused workspace resolved to its main checkout (a linked worktree is its project) with no fallback to other workspaces; a project without Loomwork gets a screen with its name, `npx loomwork init` and the list of the other open boards, with no control that writes; each snapshot carries a `projectKey` (canonical real path of the backlog directory) that every request and event carries back, the worker resolves the service from that key and refuses an unknown, foreign or missing one with `PROJECT_MISMATCH` without writing; the large view is bound to the key stored in its own `board.loomwork`; PR cache, UI state, live agents and worktree links are partitioned by project;
 - the detail opens in the sidebar, with an editor fallback;
 - live agent status per card;
@@ -60,7 +60,10 @@ the terminal column and WIP summary, and `--web` cannot be combined with
   query `?token=` on the page and SSE stream, `Authorization: Bearer <token>` or
   `X-Loomwork-Token` header on `POST /api/<method>` RPC calls);
 - live updates through Server-Sent Events (`GET /api/events`, emitting
-  `backlog.updated`) from a debounced file watcher on `.loomwork/`.
+  `backlog.updated`) from a debounced file watcher on `.loomwork/`;
+- an `ES / EN` interface language toggle in the header, remembered in the
+  browser (`localStorage`), defaulting to `auto` (browser locale, falling back
+  to `project.language`).
 
 **One web for every project** (planned,
 [ADR-0010](../decisions/0010-one-local-web-for-every-project.md)). The same
@@ -102,10 +105,13 @@ export interface BoardHost {
     openBoard?: () => void | Promise<OpenBoardResponse | void>;
     openProjectBoard?: (projectKey: string) => void | Promise<OpenBoardResponse | void>;
     copyText?: (text: string) => void | Promise<unknown>;
+    setLanguage?: (language: 'en' | 'es') => void | Promise<unknown>;
   };
   readOnly?: boolean;
   /** A surface bound to one project for its whole life (the large view). */
   resolveProjectKey?: () => Promise<string | null>;
+  language?: 'auto' | 'en' | 'es';
+  resolveLanguage?: () => Promise<'auto' | 'en' | 'es'>;
   locale?: string;
   onReady?: () => void;
 }
@@ -116,7 +122,15 @@ export interface BoardHost {
   `backlog.edit`, `backlog.approve`, `backlog.comment`, `backlog.convertProposal`,
   `backlog.selectTicket`, `backlog.panelAck`) and `subscribe` (`backlog.updated`,
   `backlog.prUpdated`, `backlog.agentUpdated`, `backlog.uiState`,
-  `backlog.ticketSelected`, `theme`).
+  `backlog.ticketSelected`, `theme`, `language`).
+- **Interface language**: separate from `project.language` (which stays the
+  language of `loomwork.yaml`, project files and the GitHub mirror). Hosts pass
+  `language` / `resolveLanguage` (`auto`, `en`, `es`) and `locale`, or emit
+  `language` events; `auto` uses the host/browser locale and falls back to
+  `project.language`. Changing the language updates `document.documentElement.lang`
+  and redraws the open view without losing unsent drafts. Known status column
+  ids are translated; custom column names configured by the project are shown
+  as written.
 - **Project scope**: a snapshot has `projectKey` (and `active`, `project` and
   `otherBoards` for a project without a board). Every request except reads of the
   active project carries `projectKey`; `backlog.updated`, `backlog.prUpdated`,

@@ -13,7 +13,7 @@ export interface DrawerEventDeps {
   executeMutation: (
     method: string,
     payload: unknown,
-    options?: { closeModal?: boolean },
+    options?: { closeModal?: boolean; clearCommentDraft?: boolean },
   ) => Promise<boolean | void>;
   syncUiState: (patch: PanelUiState) => Promise<void>;
 }
@@ -73,7 +73,11 @@ export function bindChangeAndSubmitEvents(
       const input = form.querySelector<HTMLInputElement>('#comment-input');
       const text = input?.value.trim() ?? '';
       if (text.length > 0) {
-        void executeMutation('backlog.comment', { id: state.selectedTicketId, text });
+        void executeMutation(
+          'backlog.comment',
+          { id: state.selectedTicketId, text },
+          { clearCommentDraft: true },
+        );
       }
       return;
     }

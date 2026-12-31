@@ -297,7 +297,7 @@ describe('LW-0059 interface language for board-ui', () => {
     root.querySelector<HTMLTextAreaElement>('#modal-ticket-form textarea[name="body"]')!.value =
       'Custom unsent spec body';
 
-    onLanguageChange?.('en');
+    (onLanguageChange as ((lang: string) => void) | null)?.('en');
     await flushAsync();
 
     expect(document.documentElement.lang).toBe('en');
