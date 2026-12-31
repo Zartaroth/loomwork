@@ -51,7 +51,7 @@ own, and one web must cover every project, with a selector and a summary.
   cookie on the first visit, so that it leaves the address bar and a reload
   works. Writes also need a header that a cross-site form cannot send.
 
-**The screens.** Three places: a **summary** that starts with what waits for the
+**The screens** ([interactive mock-up](../design/web-hub.html)). Three places: a **summary** that starts with what waits for the
 Owner (plans to approve, pull requests, blocked tickets) across projects; the
 **board** of one project; and its **AI team**
 ([ADR-0011](0011-role-handover.md)). Empty columns shrink to a rail. The
