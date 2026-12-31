@@ -23,6 +23,7 @@ export interface PanelStrings {
     depsDoneTitle: string;
     moveToPrefix: string;
     rolePrefix: string;
+    closeModalAria: string;
   };
   statuses: Record<TicketStatus, string>;
   priorities: Record<TicketPriority, string>;

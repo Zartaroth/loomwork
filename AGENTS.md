@@ -64,6 +64,7 @@ real Orca, GitHub or backlog ([lessons](docs/lessons.md) #17):
 - `no-raw-env-spawn.test.ts` fails when a test file that spawns reads `process.env` into the
   child. A line that really must read it carries `// isolated-env: allow — <reason>`.
 - Check a change with a logging fake `orca-ide` and `gh` first on PATH: both logs must stay empty.
+- **Browser layout suite:** `pnpm test:layout` (`pnpm --filter @loomwork/web run test:layout`) runs the Playwright geometry suite in `packages/web/layout-tests/` against the real bundled board page at 280, 320, 360, 420, 720, 1280 and 1600 px in light and dark themes (requires Chromium, e.g. `pnpm --filter @loomwork/web exec playwright install chromium`). `pnpm test` runs unit and integration tests without a browser.
 
 ## Backlog
 

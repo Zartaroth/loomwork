@@ -122,6 +122,16 @@ export interface BoardHost {
   `--lw-font-mono`). `@loomwork/board-ui/styles.css` includes default light and
   dark fallback palettes (and standalone `@loomwork/board-ui/themes/light.css`
   and `@loomwork/board-ui/themes/dark.css` stylesheets); hosts such as the Orca
-  plugin map their own `--orca-*` tokens onto `--lw-*`.
+  plugin map their own `--orca-*` tokens onto `--lw-*`, and scrollbars read
+  `--lw-muted-foreground` and `--lw-background` via `scrollbar-color` /
+  `scrollbar-width`.
+- **Responsive layout & collapsible columns**: below `720px` in sidebar mode,
+  the header splits into two rows (brand, truncated project name with full title,
+  open-board and refresh on row 1; WIP, proposals and new ticket on row 2), with
+  the open-board label visible from `420px` and scrollable phase tabs with
+  edge-fade indicators. In Kanban mode, empty columns collapse into narrow rails
+  (expanding on click or while dragging an allowed card) while non-empty columns
+  share the free width; explicit column expand/collapse choices persist in
+  `PanelUiState.kanbanColumnsExpanded`.
 
 The `bundle:check` discipline from Fivold applies to every generated artifact.

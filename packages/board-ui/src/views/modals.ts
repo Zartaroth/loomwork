@@ -58,7 +58,7 @@ export function renderModalHtml(state: PanelAppState): string {
         <div class="modal-card" role="dialog" aria-label="${escapeHtmlText(t.modals.confirmTransitionAria)}">
           <div class="modal-header">
             <h3>${escapeHtmlText(modal.ticketId)}: ${escapeHtmlText(getColumnLabel(modal.from, state.snapshot?.config, language))} → ${escapeHtmlText(getColumnLabel(modal.to, state.snapshot?.config, language))}</h3>
-            <button type="button" class="btn btn-ghost btn-icon" data-close-modal="1">×</button>
+            <button type="button" class="btn btn-ghost btn-icon" data-close-modal="1" aria-label="${escapeHtmlText(t.common.closeModalAria)}">×</button>
           </div>
           <form id="modal-transition-form" class="modal-form">
             ${
@@ -106,7 +106,7 @@ export function renderModalHtml(state: PanelAppState): string {
         <div class="modal-card modal-lg" role="dialog" aria-label="${escapeHtmlText(modal.kind === 'create' ? t.modals.newTicketAria : `${t.modals.editPrefix} ${fm?.id ?? ''}`)}">
           <div class="modal-header">
             <h3>${escapeHtmlText(modal.kind === 'create' ? t.modals.createHeading : `${t.modals.editPrefix} ${fm?.id ?? ''}`)}</h3>
-            <button type="button" class="btn btn-ghost btn-icon" data-close-modal="1">×</button>
+            <button type="button" class="btn btn-ghost btn-icon" data-close-modal="1" aria-label="${escapeHtmlText(t.common.closeModalAria)}">×</button>
           </div>
           <form id="modal-ticket-form" data-mode="${modal.kind}" data-ticket-id="${escapeHtmlText(fm?.id ?? '')}" class="modal-form">
             <label class="field">
@@ -182,7 +182,7 @@ export function renderModalHtml(state: PanelAppState): string {
         <div class="modal-card" role="dialog" aria-label="${escapeHtmlText(t.modals.convertAria)}">
           <div class="modal-header">
             <h3>${escapeHtmlText(`${t.modals.convertHeadingPrefix} ${fm.id} ${t.modals.convertHeadingSuffix}`)}</h3>
-            <button type="button" class="btn btn-ghost btn-icon" data-close-modal="1">×</button>
+            <button type="button" class="btn btn-ghost btn-icon" data-close-modal="1" aria-label="${escapeHtmlText(t.common.closeModalAria)}">×</button>
           </div>
           <form id="modal-convert-form" data-ticket-id="${escapeHtmlText(fm.id)}" class="modal-form">
             <label class="field">

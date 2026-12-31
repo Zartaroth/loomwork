@@ -180,6 +180,7 @@ export interface ConvertProposalPayload {
 
 export interface PanelUiState {
   discardedExpanded?: boolean;
+  kanbanColumnsExpanded?: Partial<Record<TicketStatus, boolean>>;
   collapsedListGroups?: Partial<Record<TicketStatus, boolean>>;
   filters?: BoardFilters;
   rejectedDragNotice?: {

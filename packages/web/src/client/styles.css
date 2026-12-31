@@ -11,4 +11,6 @@ body {
   background: var(--lw-background);
   color: var(--lw-foreground);
   font-family: var(--lw-font-sans);
+  scrollbar-color: var(--lw-muted-foreground) var(--lw-background);
+  scrollbar-width: thin;
 }

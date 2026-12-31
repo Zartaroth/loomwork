@@ -8,6 +8,7 @@ export {
   extractChecklistStats,
   filterTickets,
   groupTicketsByStatus,
+  isKanbanColumnCollapsed,
   isListGroupCollapsed,
   parseLogTimelineEntries,
   resolveCardSections,
