@@ -61,6 +61,13 @@ the terminal column and WIP summary, and `--web` cannot be combined with
 - live updates through Server-Sent Events (`GET /api/events`, emitting
   `backlog.updated`) from a debounced file watcher on `.loomwork/`.
 
+**One web for every project** (planned,
+[ADR-0010](../decisions/0010-one-local-web-for-every-project.md)). The same
+command will serve all the registered projects of the machine: a summary with
+what waits for the Owner, the board of each project and its AI team. The browser
+sends a `projectKey`, never a path; each project has its own service and
+watcher, and a write with a foreign key is refused.
+
 **Serve mode.** `loomwork board --serve --source <git-url|path>` runs the same
 server for deployment, **read-only** and behind named viewer tokens
 ([ADR-0009](../decisions/0009-deployable-read-only-board.md)). It binds to

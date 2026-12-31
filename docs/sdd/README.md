@@ -43,6 +43,8 @@ Each one has an ADR in [decisions/](../decisions/README.md).
 | D7  | Distributed as a Node CLI (`npx loomwork init`); MIT licence                                                                                   | 0007 |
 | D8  | Test contract: acceptance criteria with ids, red commit, locked tests, policy by type and size, separate tester for critical areas, cheap runs | 0008 |
 | D9  | Deployable read-only board: `board --serve`, a clone of the `loomwork` branch, named viewer tokens, Docker                                     | 0009 |
+| D10 | One local web for every registered project; every request carries its project and none writes to another                                        | 0010 |
+| D11 | Changing the AI: roster for workers, single-use code and relay for the orchestrator, substitutes the Owner confirms                            | 0011 |
 
 ## Open questions
 
