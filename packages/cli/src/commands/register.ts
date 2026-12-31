@@ -40,7 +40,7 @@ export function registerCommands(
   registerBoardCommand(program, getService, callerCwd);
   registerBriefCommand(program, getService);
   registerMetricsCommand(program, getService);
-  registerConfigCommands(program, getService, onAfterWrite);
+  registerConfigCommands(program, getService, callerCwd, onAfterWrite);
   registerTicketMutationCommands(program, getService, callerCwd, onAfterWrite);
   registerTicketWorkflowCommands(program, getService, callerCwd, onAfterWrite);
   registerTddCommands(program, getService, onAfterWrite);

@@ -1,4 +1,5 @@
 import type { CheckResult, ResolvedTools, SyncResult } from '@loomwork/agents';
+import type { RosterGap } from './roster-gaps.ts';
 import { writeStderr, writeStdout } from '../../format/index.ts';
 
 const SYNC_SECTIONS = [
@@ -40,12 +41,21 @@ export function printSyncReport(
   );
 }
 
-export function printCheckReport(result: CheckResult, tools: readonly string[]): void {
+export function printCheckReport(
+  result: CheckResult,
+  tools: readonly string[],
+  gaps: readonly RosterGap[],
+): void {
   if (result.ok) {
     writeStdout(`agents check: up to date (${tools.join(', ') || 'no tools'})`);
     return;
   }
   writeStdout('agents check: generated files are out of sync; run `loomwork agents sync`');
+  for (const gap of gaps) {
+    writeStdout(
+      `  role "${gap.role}" uses ${gap.tool}, which has no generated files: run \`loomwork agents sync\``,
+    );
+  }
   for (const [key, label] of CHECK_SECTIONS) {
     for (const file of result[key]) {
       writeStdout(`  ${label}: ${file}`);

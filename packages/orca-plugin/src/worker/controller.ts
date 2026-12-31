@@ -98,6 +98,7 @@ class BacklogWorkerController {
       upsertAgentRecord: (record) => upsertTrackedAgentRecord(this.agentRecords, record),
       setFocusedContext: (context) => {
         this.focusedContext = context;
+        this.registry.update(context, this.cachedWorkspaces);
       },
       refreshEnvironment: () => this.refreshOrcaEnvironment(),
     };
@@ -151,10 +152,10 @@ class BacklogWorkerController {
   private async snapshotOf(location: ProjectLocation): Promise<BacklogSnapshot> {
     await this.ensureReady();
     this.watchers.ensure(location);
-    return createProjectSnapshot({
+    const snapshot = await createProjectSnapshot({
       orca: this.orca,
       location,
-      active: location.key === this.registry.activeKey,
+      active: false,
       agentRecords: [...this.agentRecords.values()],
       projectWorkspaces: await this.registry.workspacesOf(location),
       prCache: this.prCache,
@@ -162,6 +163,12 @@ class BacklogWorkerController {
         this.orca.panels.post('backlog.prUpdated', { projectKey, prStates: updates });
       },
     });
+    // Decided now, not when the build started: the focus may have moved while it loaded
+    const current = await this.registry.resolveActive();
+    return {
+      ...snapshot,
+      active: current.kind === 'board' && current.location.key === location.key,
+    };
   }
 
   /** The project the user is looking at: its board, or the screen for a project without one. */
@@ -173,10 +180,10 @@ class BacklogWorkerController {
     if (active.kind === 'board') {
       return this.snapshotOf(active.location);
     }
-    return createProjectSnapshot({
+    const snapshot = await createProjectSnapshot({
       orca: this.orca,
       location: null,
-      active: true,
+      active: false,
       project: active.project,
       otherBoards: await this.registry.otherBoards(null),
       errorMessage: active.errorMessage,
@@ -185,6 +192,11 @@ class BacklogWorkerController {
       prCache: this.prCache,
       onPrUpdated: () => {},
     });
+    const current = await this.registry.resolveActive();
+    return {
+      ...snapshot,
+      active: current.kind === 'none' && current.project?.path === active.project?.path,
+    };
   }
 
   private async readSnapshot(input: unknown): Promise<BacklogSnapshot> {

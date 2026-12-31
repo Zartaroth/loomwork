@@ -137,7 +137,7 @@ describe('AC4: loomwork agents sync and check', () => {
 });
 
 describe('AC3: tool selection in the CLI', () => {
-  it('AC3: roster tools are the default, agents.tools overrides, --tools overrides both', async () => {
+  it('AC4: roster tools are the default, agents.tools adds extras, --tools overrides both', async () => {
     const repo = await makeTempRepo();
     await run(['config', 'set', 'roster.orchestrator.tool', '"claude"'], repo);
     const fromRoster = JSON.parse(
@@ -147,12 +147,12 @@ describe('AC3: tool selection in the CLI', () => {
     };
     expect(fromRoster.tools).toEqual(['claude']);
     await run(['config', 'set', 'agents.tools', '["codex"]'], repo);
-    const fromConfig = JSON.parse(
+    const withExtra = JSON.parse(
       (await exec(['agents', 'sync', '--dry-run', '--json'], repo)).out,
     ) as {
       tools: string[];
     };
-    expect(fromConfig.tools).toEqual(['codex']);
+    expect(withExtra.tools).toEqual(['claude', 'codex']);
     const fromFlag = JSON.parse(
       (await exec(['agents', 'sync', '--dry-run', '--json', '--tools', 'cursor'], repo)).out,
     ) as { tools: string[] };
@@ -165,5 +165,90 @@ describe('AC3: tool selection in the CLI', () => {
     const parsed = JSON.parse(result.out) as { tools: string[]; unknown: string[] };
     expect(parsed.tools).toEqual(['codex']);
     expect(parsed.unknown).toEqual(['emacs']);
+  });
+});
+
+describe('AC1: changing the tool of a role leaves it with instructions', () => {
+  it('AC1: check fails naming the role and the tool, and sync creates the files', async () => {
+    const repo = await makeTempRepo();
+    await run(['config', 'set', 'agents.tools', '["claude"]'], repo);
+    await exec(['agents', 'sync'], repo);
+    expect((await exec(['agents', 'check'], repo)).code).toBe(0);
+
+    await run(['config', 'set', 'roster.orchestrator', '{"tool":"cursor"}'], repo);
+
+    const check = await exec(['agents', 'check'], repo);
+    expect(check.code).not.toBe(0);
+    expect(check.out).toContain('orchestrator');
+    expect(check.out).toContain('cursor');
+    expect(check.out).toContain('loomwork agents sync');
+    const json = JSON.parse((await exec(['agents', 'check', '--json'], repo)).out) as {
+      ok: boolean;
+      rosterGaps: { role: string; tool: string }[];
+    };
+    expect(json.ok).toBe(false);
+    expect(json.rosterGaps).toEqual([{ role: 'orchestrator', tool: 'cursor' }]);
+
+    const sync = await exec(['agents', 'sync'], repo);
+    expect(sync.code).toBe(0);
+    expect(await exists(path.join(repo, '.cursor/rules/loomwork-worker.mdc'))).toBe(true);
+    expect(await exists(path.join(repo, '.claude/skills/loomwork-worker/SKILL.md'))).toBe(true);
+    expect((await exec(['agents', 'check'], repo)).code).toBe(0);
+  });
+
+  it('AC1: config set on the roster says to run agents sync when files are needed, and not otherwise', async () => {
+    const repo = await makeTempRepo();
+    await run(['config', 'set', 'agents.tools', '["claude"]'], repo);
+    await exec(['agents', 'sync'], repo);
+
+    const needed = await exec(['config', 'set', 'roster.orchestrator', '{"tool":"cursor"}'], repo);
+    expect(needed.code).toBe(0);
+    expect(needed.out).toContain('loomwork agents sync');
+    expect(await exists(path.join(repo, '.cursor'))).toBe(false);
+
+    await exec(['agents', 'sync'], repo);
+    const notNeeded = await exec(['config', 'set', 'roster.orchestrator.model', '"x"'], repo);
+    expect(notNeeded.out).not.toContain('loomwork agents sync');
+  });
+});
+
+describe('AC2: config set refuses an unknown roster tool', () => {
+  it('AC2: names the known tools plus manual, exits non-zero and commits nothing', async () => {
+    const repo = await makeTempRepo();
+    const log = () =>
+      execFileAsync('git', ['rev-list', '--count', 'HEAD'], {
+        cwd: path.join(repo, '.loomwork'),
+      }).then((result) => result.stdout.trim());
+    const before = await log();
+
+    const result = await exec(
+      ['config', 'set', 'roster.orchestrator', '{"tool":"noexiste"}'],
+      repo,
+    );
+
+    expect(result.code).not.toBe(0);
+    expect(result.out).toContain('noexiste');
+    expect(result.out).toContain('cursor');
+    expect(result.out).toContain('manual');
+    expect(await log()).toBe(before);
+  });
+});
+
+describe('AC3: an unknown roster tool already in the file', () => {
+  it('AC3: still loads, and check warns about it without failing', async () => {
+    const repo = await makeTempRepo();
+    const file = path.join(repo, '.loomwork/loomwork.yaml');
+    const yaml = await fs.readFile(file, 'utf8');
+    await fs.writeFile(file, yaml.replace(/tool: \w+/, 'tool: noexiste'), 'utf8');
+    await execFileAsync('git', ['commit', '-am', 'test: unknown tool'], {
+      cwd: path.join(repo, '.loomwork'),
+    });
+    const check = await exec(['agents', 'check'], repo);
+    expect(check.out).toContain('noexiste');
+    const json = JSON.parse((await exec(['agents', 'check', '--json'], repo)).out) as {
+      unknown: string[];
+    };
+    expect(json.unknown).toEqual(['noexiste']);
+    expect((await exec(['config', 'get', 'project.name'], repo)).code).toBe(0);
   });
 });

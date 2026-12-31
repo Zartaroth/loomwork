@@ -12,6 +12,7 @@ export {
   validateTicketAgainstConfig,
   type TicketConfigValidationTarget,
 } from './config-rules.ts';
+export { KNOWN_ROSTER_TOOLS, assertKnownRosterTools, isKnownRosterTool } from './roster-tools.ts';
 export {
   BacklogConfigSchema,
   DorConfigSchema,

@@ -80,8 +80,10 @@ export function mountBoard(root: HTMLElement, host: BoardHost): BoardInstance {
       if (next.projectKey !== boundKey) {
         return false;
       }
-    } else if (via === 'event' && projectIdentity(previous) !== projectIdentity(next)) {
-      if (next.active === false) {
+    } else if (projectIdentity(previous) !== projectIdentity(next) && next.active === false) {
+      // Not the project the host looks at: a late reply or a background update never moves a
+      // sidebar that already shows a project (one with nothing yet still takes a reply)
+      if (via === 'event' || previous !== null) {
         return false;
       }
     }

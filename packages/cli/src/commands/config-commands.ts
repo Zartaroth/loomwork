@@ -2,10 +2,13 @@ import type { Command } from 'commander';
 import { BacklogError, type BacklogService } from '@loomwork/core';
 import { printJson, writeStdout } from '../format/index.ts';
 import { addJsonOption, isJsonMode } from '../lib/index.ts';
+import { loadAgentsContext } from './agents/context.ts';
+import { rosterGapsOnDisk } from './agents/roster-gaps.ts';
 
 export function registerConfigCommands(
   program: Command,
   getService: () => BacklogService,
+  callerCwd: string,
   onAfterWrite?: () => void,
 ): void {
   const config = program
@@ -44,13 +47,21 @@ export function registerConfigCommands(
     if (result.commitSha !== null) {
       onAfterWrite?.();
     }
+    const needsAgentsSync = key.startsWith('roster')
+      ? rosterGapsOnDisk(await loadAgentsContext(getService, callerCwd, undefined)).length > 0
+      : false;
     if (isJsonMode(cmd)) {
-      printJson({ ok: true, ...result });
+      printJson({ ok: true, ...result, needsAgentsSync });
       return;
     }
     const shaSuffix = result.commitSha
       ? ` [commit ${result.commitSha.slice(0, 7)}]`
       : ' (unchanged)';
     writeStdout(`config ${result.key} updated${shaSuffix}`);
+    if (needsAgentsSync) {
+      writeStdout(
+        'The roster has tools without generated instructions: run `loomwork agents sync` to write them.',
+      );
+    }
   });
 }

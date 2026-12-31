@@ -24,7 +24,7 @@ The CLI exposes it as `loomwork agents sync` and `loomwork agents check`.
 | `src/embedded/`          | Typed access to the embedded skills                                          |
 | `src/generator/`         | Pure `generateAgentFiles`, the path table, headers and the `AGENTS.md` block |
 | `src/generator/targets/` | One module per tool                                                          |
-| `src/tools/`             | Tool selection: roster, `agents.tools`, `--tools`                            |
+| `src/tools/`             | Tool selection: roster plus `agents.tools`, or `--tools`                     |
 | `src/sync/`              | The only code that touches the disk: plan, write, remove, check              |
 
 ## Scripts

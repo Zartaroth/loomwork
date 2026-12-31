@@ -241,6 +241,42 @@ describe('LW-0056 AC3: each watched project has its own watcher', () => {
   });
 });
 
+describe('LW-0056 a late answer of a board that lost the focus', () => {
+  it('is not marked active when the focus moved to B while A was still loading', async () => {
+    const a = await lab.createProject('alpha');
+    const b = await lab.createProject('beta');
+    await lab.addTicket(a, 'Ticket of alpha');
+    await lab.slowDownBoardLoadOf('alpha', 1);
+    const mock = createMultiProjectOrca({
+      workspaces: [
+        { id: 'ws_a', path: a.repoDir, branch: 'develop' },
+        { id: 'ws_b', path: b.repoDir, branch: 'develop' },
+      ],
+      focus: 'ws_a',
+    });
+    await activate(mock.orca);
+    type Marked = BacklogSnapshot & { projectKey: string; active: boolean };
+
+    const slowReply = mock.request<Marked>('backlog.snapshot');
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    await mock.focus('ws_b');
+    const reply = await slowReply;
+
+    expect(reply.tickets).toHaveLength(1);
+    expect(reply.active).toBe(false);
+    await waitFor(() =>
+      mock.postsOf('backlog.updated').some((post) => (post.payload as Marked).tickets.length === 1),
+    );
+    const posted = mock.postsOf('backlog.updated').map((post) => post.payload as Marked);
+    const activePosts = posted.filter((snap) => snap.active);
+    expect(activePosts.length).toBeGreaterThan(0);
+    expect(activePosts.every((snap) => snap.tickets.length === 0)).toBe(true);
+    expect(posted.filter((snap) => snap.tickets.length === 1).every((snap) => !snap.active)).toBe(
+      true,
+    );
+  });
+});
+
 describe('LW-0056 AC4: nothing of A appears in B', () => {
   async function twoProjects() {
     const a = await lab.createProject('alpha');

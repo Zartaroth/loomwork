@@ -247,6 +247,53 @@ describe('LW-0056 surfaces never show or change another project', () => {
   });
 });
 
+describe('LW-0056 late answers never move a sidebar back', () => {
+  it('drops a late refresh reply of a project that is no longer the active one', async () => {
+    let answerRefresh: (value: BacklogSnapshot) => void = () => undefined;
+    const h = createHarness({
+      mode: 'sidebar',
+      onRequest: (method) => {
+        if (method === 'backlog.snapshot') return snapshot(KEY_A, 'Alpha ticket');
+        if (method === 'backlog.refresh') {
+          return new Promise<BacklogSnapshot>((resolve) => {
+            answerRefresh = resolve;
+          });
+        }
+        return {};
+      },
+    });
+    active = h.instance;
+    await flush();
+    h.root.querySelector<HTMLElement>('#btn-refresh')!.click();
+    await flush();
+
+    h.emit('backlog.updated', snapshot(KEY_B, 'Beta ticket', true));
+    await flush();
+    expect(h.root.textContent).toContain('Beta ticket');
+
+    answerRefresh(snapshot(KEY_A, 'Alpha late', false));
+    await flush();
+    expect(h.root.textContent).toContain('Beta ticket');
+    expect(h.root.textContent).not.toContain('Alpha late');
+  });
+
+  it('still takes a reply that is marked active', async () => {
+    const h = createHarness({
+      mode: 'sidebar',
+      onRequest: (method) => {
+        if (method === 'backlog.snapshot') return snapshot(KEY_A, 'Alpha ticket');
+        if (method === 'backlog.refresh') return snapshot(KEY_B, 'Beta now', true);
+        return {};
+      },
+    });
+    active = h.instance;
+    await flush();
+    h.root.querySelector<HTMLElement>('#btn-refresh')!.click();
+    await flush();
+    expect(h.root.textContent).toContain('Beta now');
+  });
+});
+
 describe('LW-0056 AC5: screen for a project without Loomwork', () => {
   it('names the project, offers the set-up command and the other boards, and writes nothing', async () => {
     const openProjectBoard = vi.fn();

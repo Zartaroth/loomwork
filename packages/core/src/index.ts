@@ -15,6 +15,7 @@ export {
   validateTicketAgainstConfig,
   BacklogConfigSchema,
   DorConfigSchema,
+  KNOWN_ROSTER_TOOLS,
   LoomworkConfigSchema,
   RosterSchema,
   WipConfigSchema,

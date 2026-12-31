@@ -3099,8 +3099,8 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
         if (next.projectKey !== boundKey) {
           return false;
         }
-      } else if (via === "event" && projectIdentity(previous) !== projectIdentity(next)) {
-        if (next.active === false) {
+      } else if (projectIdentity(previous) !== projectIdentity(next) && next.active === false) {
+        if (via === "event" || previous !== null) {
           return false;
         }
       }

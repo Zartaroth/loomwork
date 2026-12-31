@@ -31,7 +31,7 @@ export interface TestProject {
 }
 
 export class ProjectLab {
-  readonly iso: IsolatedEnv = createIsolatedEnv({ tools: ['cat'] });
+  readonly iso: IsolatedEnv = createIsolatedEnv({ tools: ['cat', 'sleep'] });
   private readonly dirs: string[] = [];
 
   async git(cwd: string, args: string[]): Promise<string> {
@@ -114,6 +114,27 @@ case "$(pwd -P)" in
   */alpha) echo '{"state":"MERGED","url":"https://example.invalid/alpha/pull/44","isDraft":false,"reviewDecision":null}' ;;
   *) echo '{"state":"OPEN","url":"https://example.invalid/beta/pull/44","isDraft":false,"reviewDecision":null}' ;;
 esac
+`,
+    );
+  }
+
+  /**
+   * Makes `git remote get-url` (run while a snapshot builds) take `seconds` in the repository
+   * folder `alpha`, so a test can move the focus while that board is still loading.
+   */
+  async slowDownBoardLoadOf(folder: string, seconds: number): Promise<void> {
+    const gitLink = path.join(this.iso.binDir, 'git');
+    const realGit = await fs.realpath(gitLink);
+    await fs.rm(gitLink);
+    writeExecutable(
+      gitLink,
+      `#!/bin/sh
+if [ "$1" = "remote" ]; then
+  case "$(pwd -P)" in
+    */${folder}) sleep ${seconds} ;;
+  esac
+fi
+exec ${realGit} "$@"
 `,
     );
   }
