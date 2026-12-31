@@ -28,6 +28,7 @@ import {
   createInitialPanelState,
   findTicketCard,
 } from '../state/index.ts';
+import { syncPhaseTabsScroll, updatePhaseTabsFade } from './phase-scroll.ts';
 
 function measureWidth(root: HTMLElement): number {
   const rectWidth = root.getBoundingClientRect().width;
@@ -45,6 +46,7 @@ export function mountBoard(root: HTMLElement, host: BoardHost): BoardInstance {
   const protocolSurface: PluginSurface = mode === 'editor' ? 'editor' : 'panel';
   let disposed = false;
   let readyNotified = false;
+  let lastScrolledPhase: string | null = null;
 
   const state = createInitialPanelState({
     mode,
@@ -64,6 +66,10 @@ export function mountBoard(root: HTMLElement, host: BoardHost): BoardInstance {
     root.classList.toggle('surface-panel', state.surface !== 'editor');
     root.classList.toggle('view-kanban', viewMode === 'kanban');
     root.classList.toggle('view-list', viewMode === 'list');
+    root.classList.toggle(
+      'view-narrow',
+      viewMode === 'list' && state.viewportWidth > 0 && state.viewportWidth < 420,
+    );
   }
 
   function render(): void {
@@ -83,6 +89,8 @@ export function mountBoard(root: HTMLElement, host: BoardHost): BoardInstance {
     const boardScrollLeft = boardEl?.scrollLeft ?? 0;
     const listEl = root.querySelector<HTMLElement>('.compact-list');
     const listScrollTop = listEl?.scrollTop ?? 0;
+    const phaseTabsEl = root.querySelector<HTMLElement>('.phase-tabs');
+    const phaseTabsScrollLeft = phaseTabsEl?.scrollLeft ?? 0;
 
     root.innerHTML = [
       renderBoardHtml(state),
@@ -105,12 +113,20 @@ export function mountBoard(root: HTMLElement, host: BoardHost): BoardInstance {
         col.scrollTop = scrollPositions.get(status) ?? 0;
       }
     }
+
+    const phaseKey = state.snapshot?.status === 'ready' ? String(state.filters.phase) : null;
+    const shouldScrollActivePhase = phaseKey !== null && phaseKey !== lastScrolledPhase;
+    if (phaseKey !== null) {
+      lastScrolledPhase = phaseKey;
+    }
+    syncPhaseTabsScroll(root, phaseTabsScrollLeft, shouldScrollActivePhase);
   }
 
   async function syncUiState(patch: PanelUiState): Promise<void> {
     try {
       const payload: PanelUiState = {
         discardedExpanded: state.discardedExpanded,
+        kanbanColumnsExpanded: state.kanbanColumnsExpanded,
         collapsedListGroups: state.collapsedListGroups,
         filters: state.filters,
         rejectedDragNotice: state.rejectedDrag,
@@ -350,6 +366,12 @@ export function mountBoard(root: HTMLElement, host: BoardHost): BoardInstance {
       state.viewportWidth = nextWidth;
       if (prevMode !== nextMode) {
         render();
+      } else {
+        applySurfaceClasses();
+        const tabsEl = root.querySelector<HTMLElement>('.phase-tabs');
+        if (tabsEl) {
+          updatePhaseTabsFade(tabsEl);
+        }
       }
     };
 

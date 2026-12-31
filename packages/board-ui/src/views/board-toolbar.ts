@@ -178,6 +178,8 @@ export function renderPhaseBar(state: PanelAppState): string {
       return `
         <button
           type="button"
+          role="tab"
+          aria-selected="${isActive ? 'true' : 'false'}"
           class="phase-tab${isActive ? ' is-active' : ''}"
           data-phase-select="${phaseValue}"
           title="${escapeHtmlText(labels.label)}"
@@ -203,8 +205,10 @@ export function renderPhaseBar(state: PanelAppState): string {
 
   return `
     <div class="phase-strip">
-      <div class="phase-tabs" role="tablist" aria-label="${escapeHtmlText(t.toolbar.phasesAria)}">
-        ${tabsHtml}
+      <div class="phase-tabs-wrap">
+        <div class="phase-tabs" role="tablist" aria-label="${escapeHtmlText(t.toolbar.phasesAria)}">
+          ${tabsHtml}
+        </div>
       </div>
       ${
         activeSummary && activeLabels

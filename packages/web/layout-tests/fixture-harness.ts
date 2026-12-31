@@ -226,7 +226,7 @@ export async function createLayoutFixture(language: 'en' | 'es' = 'en'): Promise
       '- Check narrow sidebar and wide Kanban layout.',
       '',
       '### Done when',
-      '- [ ] AC1 — Layout assertions pass cleanly',
+      '- [ ] AC1 — Regression test and layout assertions pass cleanly',
       ...Array.from({ length: 14 }, (_, idx) => `- [ ] AC${idx + 2} — Long checklist line ${idx + 1} for scroll`),
     ].join('\n');
 

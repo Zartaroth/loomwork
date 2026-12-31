@@ -366,7 +366,10 @@ test.describe('LW-0057 real browser layout suite', () => {
 
         const readyCol = document.querySelector<HTMLElement>('[data-status-col="ready"]')!;
         const inReviewCol = document.querySelector<HTMLElement>('[data-status-col="in-review"]')!;
-        const readyRect = readyCol.getBoundingClientRect();
+        const readyAllowed = readyCol.classList.contains('drop-allowed');
+        const readyCollapsedDuringDrag = readyCol.classList.contains('is-collapsed');
+        const readyWidthDuringDrag = readyCol.getBoundingClientRect().width;
+        const inReviewDisabled = inReviewCol.classList.contains('drop-disabled');
         const disallowedReason =
           inReviewCol.querySelector('.drop-hint-no')?.textContent?.trim() ?? '';
 
@@ -378,10 +381,10 @@ test.describe('LW-0057 real browser layout suite', () => {
         );
 
         return {
-          readyAllowed: readyCol.classList.contains('drop-allowed'),
-          readyCollapsedDuringDrag: readyCol.classList.contains('is-collapsed'),
-          readyWidthDuringDrag: readyRect.width,
-          inReviewDisabled: inReviewCol.classList.contains('drop-disabled'),
+          readyAllowed,
+          readyCollapsedDuringDrag,
+          readyWidthDuringDrag,
+          inReviewDisabled,
           disallowedReason,
         };
       });

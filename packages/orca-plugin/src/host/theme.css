@@ -22,3 +22,19 @@
   --lw-font-sans: var(--orca-font-sans, system-ui, -apple-system, sans-serif);
   --lw-font-mono: var(--orca-font-mono, monospace);
 }
+
+:root,
+html,
+body {
+  color-scheme: light dark;
+  scrollbar-color: var(--lw-muted-foreground) var(--lw-background);
+  scrollbar-width: thin;
+}
+
+:where(html.dark, [data-theme='dark']) {
+  color-scheme: dark;
+}
+
+:where(html.light, [data-theme='light']) {
+  color-scheme: light;
+}

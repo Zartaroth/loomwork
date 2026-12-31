@@ -1,6 +1,7 @@
 @import './themes/light.css';
 
 :where(html.dark, [data-theme='dark']) {
+  color-scheme: dark;
   --lw-background: #0f172a;
   --lw-foreground: #f8fafc;
   --lw-muted: #1e293b;
@@ -22,6 +23,7 @@
 
 @media (prefers-color-scheme: dark) {
   :where(:root:not(.light):not([data-theme='light'])) {
+    color-scheme: dark;
     --lw-background: #0f172a;
     --lw-foreground: #f8fafc;
     --lw-muted: #1e293b;
@@ -43,6 +45,7 @@
 }
 
 :root {
+  color-scheme: light;
   --tone-accent: var(--lw-primary);
   --tone-success: color-mix(in srgb, #16a34a 85%, var(--lw-foreground) 15%);
   --tone-warning: color-mix(in srgb, #d97706 85%, var(--lw-foreground) 15%);

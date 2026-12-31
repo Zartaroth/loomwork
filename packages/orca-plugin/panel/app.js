@@ -18,6 +18,16 @@
     }
     return status === "discarded";
   }
+  function isKanbanColumnCollapsed(status, itemCount, options) {
+    const override = options.kanbanColumnsExpanded[status];
+    if (override !== void 0) {
+      return !override;
+    }
+    if (status === "discarded") {
+      return !options.discardedExpanded;
+    }
+    return itemCount === 0;
+  }
   function countActiveDropdownFilters(filters) {
     let count = 0;
     if (filters.role !== "all") count += 1;
@@ -272,10 +282,14 @@
     return null;
   }
   function renderInline(raw) {
-    let html = escapeHtml(raw);
-    html = html.replace(/`([^`]+)`/g, "<code>$1</code>");
-    html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-    html = html.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+    const codeSpans = [];
+    const urls = [];
+    let html = escapeHtml(raw.replaceAll("\uE000", ""));
+    html = html.replace(/`([^`]+)`/g, (_m, code) => {
+      const idx = codeSpans.length;
+      codeSpans.push(`<code>${code}</code>`);
+      return `\uE000C${idx}\uE000`;
+    });
     html = html.replace(
       /\[([^\]]+)\]\(((?:[^()\s]+|\([^)]*\))+)\)/g,
       (_m, label, url) => {
@@ -283,9 +297,23 @@
         if (!safeUrl) {
           return label;
         }
-        return `<a href="${escapeHtml(safeUrl)}" data-external-href="${escapeHtml(safeUrl)}">${label}</a>`;
+        const idx = urls.length;
+        urls.push(escapeHtml(safeUrl));
+        return `<a href="\uE000U${idx}\uE000" data-external-href="\uE000U${idx}\uE000">${label}</a>`;
       }
     );
+    html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    html = html.replace(
+      /(^|[^\p{L}\p{N}_])__([^_\s](?:[^_]*?[^_\s])?)__(?=$|[^\p{L}\p{N}_])/gu,
+      "$1<strong>$2</strong>"
+    );
+    html = html.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+    html = html.replace(
+      /(^|[^\p{L}\p{N}_])_([^_\s](?:[^_]*?[^_\s])?)_(?=$|[^\p{L}\p{N}_])/gu,
+      "$1<em>$2</em>"
+    );
+    html = html.replace(/\uE000U(\d+)\uE000/g, (_m, idx) => urls[Number(idx)] ?? "");
+    html = html.replace(/\uE000C(\d+)\uE000/g, (_m, idx) => codeSpans[Number(idx)] ?? "");
     return html;
   }
   function renderMarkdownToHtml(markdown, options = {}) {
@@ -409,6 +437,7 @@
       filters: { ...DEFAULT_FILTERS },
       compactFiltersOpen: false,
       discardedExpanded: false,
+      kanbanColumnsExpanded: {},
       collapsedListGroups: {},
       focusedTicketId: null,
       selectedTicketId: null,
@@ -430,6 +459,9 @@
   function applyUiStatePatch(state, patch) {
     if (patch.discardedExpanded !== void 0) {
       state.discardedExpanded = patch.discardedExpanded;
+    }
+    if (patch.kanbanColumnsExpanded !== void 0) {
+      state.kanbanColumnsExpanded = { ...patch.kanbanColumnsExpanded };
     }
     if (patch.collapsedListGroups !== void 0) {
       state.collapsedListGroups = { ...patch.collapsedListGroups };
@@ -482,7 +514,10 @@
         if (isListGroupCollapsed(status, options.collapsedListGroups)) {
           continue;
         }
-      } else if (status === "discarded" && !options.discardedExpanded) {
+      } else if (isKanbanColumnCollapsed(status, grouped[status].length, {
+        discardedExpanded: options.discardedExpanded,
+        kanbanColumnsExpanded: options.kanbanColumnsExpanded ?? {}
+      })) {
         continue;
       }
       for (const card of grouped[status]) {
@@ -514,7 +549,8 @@
       depsPendingTitle: "Dependencies not finished yet",
       depsDoneTitle: "All dependencies are done",
       moveToPrefix: "Move to",
-      rolePrefix: "Role:"
+      rolePrefix: "Role:",
+      closeModalAria: "Close dialog"
     },
     statuses: {
       proposed: "Proposals",
@@ -765,7 +801,8 @@
       depsPendingTitle: "Dependencias a\xFAn sin terminar",
       depsDoneTitle: "Todas las dependencias est\xE1n hechas",
       moveToPrefix: "Mover a",
-      rolePrefix: "Rol:"
+      rolePrefix: "Rol:",
+      closeModalAria: "Cerrar di\xE1logo"
     },
     statuses: {
       proposed: "Propuestas",
@@ -1074,7 +1111,10 @@
       }
       const existingHint = col.querySelector(".drop-hint");
       existingHint?.remove();
-      col.classList.remove("drop-origin", "drop-allowed", "drop-disabled", "is-over");
+      for (const tempEl of col.querySelectorAll("[data-drag-temp]")) {
+        tempEl.remove();
+      }
+      col.classList.remove("drop-origin", "drop-allowed", "drop-disabled", "is-over", "is-drag-expanded");
       if (draggedCard.frontmatter.status === status) {
         col.classList.add("drop-origin");
         continue;
@@ -1087,6 +1127,46 @@
         col.classList.add("drop-allowed");
         hintEl.className = "drop-hint drop-hint-ok";
         hintEl.textContent = match?.spec.requiresReason ? t.drag.dropAskReason : match?.spec.requiresPr ? t.drag.dropAskPr : t.drag.dropHere;
+        if (col.classList.contains("is-collapsed")) {
+          const rail = col.querySelector(".collapsed-rail");
+          const titleText = rail?.querySelector(".collapsed-title")?.textContent ?? status;
+          const countText = rail?.querySelector(".col-count")?.textContent ?? "0";
+          if (rail) {
+            rail.hidden = true;
+          }
+          col.classList.remove("is-collapsed");
+          col.classList.add("is-drag-expanded");
+          col.dataset.dragExpanded = "1";
+          const headerEl = document.createElement("div");
+          headerEl.className = "col-header";
+          headerEl.dataset.dragTemp = "1";
+          const titleWrap = document.createElement("div");
+          titleWrap.className = "col-title-wrap";
+          const titleEl = document.createElement("h2");
+          titleEl.className = "col-title";
+          titleEl.textContent = titleText;
+          titleWrap.appendChild(titleEl);
+          const rightEl = document.createElement("div");
+          rightEl.className = "col-header-right";
+          const countEl = document.createElement("span");
+          countEl.className = "col-count";
+          countEl.textContent = countText;
+          rightEl.appendChild(countEl);
+          headerEl.appendChild(titleWrap);
+          headerEl.appendChild(rightEl);
+          hintEl.dataset.dragTemp = "1";
+          const cardsEl = document.createElement("div");
+          cardsEl.className = "col-cards";
+          cardsEl.dataset.dragTemp = "1";
+          const emptyEl = document.createElement("div");
+          emptyEl.className = "col-empty";
+          emptyEl.textContent = t.common.noTickets;
+          cardsEl.appendChild(emptyEl);
+          col.appendChild(headerEl);
+          col.appendChild(hintEl);
+          col.appendChild(cardsEl);
+          continue;
+        }
       } else {
         col.classList.add("drop-disabled");
         hintEl.className = "drop-hint drop-hint-no";
@@ -1096,7 +1176,9 @@
       const header = col.querySelector(".col-header");
       if (header && header.parentElement === col) {
         header.insertAdjacentElement("afterend", hintEl);
-      } else if (!col.classList.contains("is-collapsed")) {
+      } else if (col.classList.contains("is-collapsed")) {
+        col.appendChild(hintEl);
+      } else {
         col.prepend(hintEl);
       }
     }
@@ -1104,8 +1186,25 @@
   function clearDragStylesOnDom(root) {
     const cols = root.querySelectorAll("[data-status-col]");
     for (const col of cols) {
-      col.classList.remove("drop-origin", "drop-allowed", "drop-disabled", "is-over");
+      col.classList.remove(
+        "drop-origin",
+        "drop-allowed",
+        "drop-disabled",
+        "is-over",
+        "is-drag-expanded"
+      );
       col.querySelector(".drop-hint")?.remove();
+      for (const tempEl of col.querySelectorAll("[data-drag-temp]")) {
+        tempEl.remove();
+      }
+      if (col.dataset.dragExpanded === "1") {
+        delete col.dataset.dragExpanded;
+        col.classList.add("is-collapsed");
+        const rail = col.querySelector(".collapsed-rail");
+        if (rail) {
+          rail.hidden = false;
+        }
+      }
     }
     const draggingCards = root.querySelectorAll(".kanban-card.is-dragging");
     for (const card of draggingCards) {
@@ -1300,6 +1399,7 @@
         const order = getVisibleTicketOrder(grouped, KANBAN_STATUS_ORDER, {
           mode,
           discardedExpanded: state.discardedExpanded,
+          kanbanColumnsExpanded: state.kanbanColumnsExpanded,
           collapsedListGroups: state.collapsedListGroups
         });
         if (order.length === 0) {
@@ -1357,13 +1457,17 @@
         return;
       }
       if (target.closest("#btn-open-board") && actions.openBoard) {
+        const fallback = getPanelStrings(state.snapshot?.language).errors.openBoardFailed;
         void Promise.resolve(actions.openBoard()).then((res) => {
           if (res && typeof res === "object" && "ok" in res && !res.ok) {
-            state.errorBanner = res.error ?? getPanelStrings(state.snapshot?.language).errors.openBoardFailed;
+            const errObj = res;
+            const msg = typeof errObj.error === "string" && errObj.error.trim() || typeof errObj.errorMessage === "string" && errObj.errorMessage.trim() || fallback;
+            state.errorBanner = msg;
             render();
           }
         }).catch((error) => {
-          state.errorBanner = error instanceof Error ? error.message : String(error);
+          const msg = error instanceof Error ? error.message.trim() : String(error ?? "").trim();
+          state.errorBanner = msg || fallback;
           render();
         });
         return;
@@ -1414,9 +1518,39 @@
         render();
         return;
       }
+      const colToggleBtn = target.closest("[data-toggle-kanban-col]");
+      if (colToggleBtn) {
+        const status = colToggleBtn.dataset.toggleKanbanCol;
+        if (status) {
+          const filtered = state.snapshot ? filterTickets(state.snapshot.tickets, state.filters) : [];
+          const itemsCount = filtered.filter((item) => item.frontmatter.status === status).length;
+          const currentCollapsed = isKanbanColumnCollapsed(status, itemsCount, state);
+          const nextExpanded = currentCollapsed;
+          state.kanbanColumnsExpanded = {
+            ...state.kanbanColumnsExpanded,
+            [status]: nextExpanded
+          };
+          if (status === "discarded") {
+            state.discardedExpanded = nextExpanded;
+          }
+          void syncUiState({
+            kanbanColumnsExpanded: state.kanbanColumnsExpanded,
+            ...status === "discarded" ? { discardedExpanded: state.discardedExpanded } : {}
+          });
+          render();
+        }
+        return;
+      }
       if (target.closest("#btn-toggle-discarded")) {
         state.discardedExpanded = !state.discardedExpanded;
-        void syncUiState({});
+        state.kanbanColumnsExpanded = {
+          ...state.kanbanColumnsExpanded,
+          discarded: state.discardedExpanded
+        };
+        void syncUiState({
+          discardedExpanded: state.discardedExpanded,
+          kanbanColumnsExpanded: state.kanbanColumnsExpanded
+        });
         render();
         return;
       }
@@ -1823,6 +1957,8 @@
       return `
         <button
           type="button"
+          role="tab"
+          aria-selected="${isActive ? "true" : "false"}"
           class="phase-tab${isActive ? " is-active" : ""}"
           data-phase-select="${phaseValue}"
           title="${escapeHtmlText(labels.label)}"
@@ -1839,8 +1975,10 @@
     const activeLabels = activeSummary ? formatPhaseLabels(activeSummary.phase) : null;
     return `
     <div class="phase-strip">
-      <div class="phase-tabs" role="tablist" aria-label="${escapeHtmlText(t.toolbar.phasesAria)}">
-        ${tabsHtml}
+      <div class="phase-tabs-wrap">
+        <div class="phase-tabs" role="tablist" aria-label="${escapeHtmlText(t.toolbar.phasesAria)}">
+          ${tabsHtml}
+        </div>
       </div>
       ${activeSummary && activeLabels ? `
         <div class="phase-progress-wrap">
@@ -2088,35 +2226,77 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
           ${renderExpandIconSvg()}
           <span class="btn-open-board-label">${escapeHtmlText(t.board.openBoardLabel)}</span>
         </button>` : "";
-    const headerHtml = `
+    const projectLabel = snapshot?.source === "setting" ? t.board.manualPath : snapshot?.config?.project.name ?? "backlog";
+    const projectTitle = snapshot?.backlogDir ? `${projectLabel} \u2014 ${snapshot.backlogDir}` : projectLabel;
+    const repoBadgeHtml = snapshot?.status === "ready" ? `<span class="repo-badge" title="${escapeHtmlText(projectTitle)}">${escapeHtmlText(projectLabel)}</span>` : "";
+    const wipBadgeHtml = snapshot?.status === "ready" && snapshot.wip ? renderWipBadge(snapshot.wip, language) : "";
+    const warnBadgeHtml = snapshot && snapshot.checkIssuesCount > 0 ? `<span class="badge-warn" title="${escapeHtmlText(t.board.warningsTitle)}">${snapshot.checkIssuesCount} ${escapeHtmlText(t.board.warningsSuffix)}</span>` : "";
+    const proposalsBtnHtml = `
+    <button
+      type="button"
+      id="btn-proposals"
+      class="btn btn-secondary btn-sm${state.proposalsOpen ? " is-active" : ""}"
+    >
+      <span>${escapeHtmlText(t.board.proposals)}</span>
+      <span class="count-pill${proposalsCount > 0 ? " is-accent" : ""}">${proposalsCount}</span>
+    </button>
+  `;
+    const newTicketBtnHtml = state.readOnly ? "" : `<button type="button" id="btn-new-ticket" class="btn btn-primary btn-sm" ${snapshot?.status !== "ready" ? "disabled" : ""}>
+        ${escapeHtmlText(t.board.newTicket)}
+      </button>`;
+    const refreshBtnHtml = `
+    <button type="button" id="btn-refresh" class="btn btn-ghost btn-icon" title="${escapeHtmlText(t.board.refreshTitle)}" aria-label="${escapeHtmlText(t.board.refreshAria)}">
+      \u21BB
+    </button>
+  `;
+    const headerHtml = viewMode === "list" ? `
+    <header class="topbar topbar-list">
+      <div class="topbar-row topbar-row-primary">
+        <div class="brand">
+          <span class="brand-title">${escapeHtmlText(t.board.brandTitle)}</span>
+          ${repoBadgeHtml}
+        </div>
+        <div class="topbar-actions">
+          ${openBoardBtn}
+          ${refreshBtnHtml}
+        </div>
+      </div>
+      <div class="topbar-row topbar-row-secondary">
+        <div class="topbar-badges">
+          ${wipBadgeHtml}
+          ${warnBadgeHtml}
+        </div>
+        <div class="topbar-actions">
+          ${proposalsBtnHtml}
+          ${newTicketBtnHtml}
+        </div>
+      </div>
+    </header>
+  ` : `
     <header class="topbar">
       <div class="topbar-left">
         <div class="brand">
           <span class="brand-title">${escapeHtmlText(t.board.brandTitle)}</span>
-          ${snapshot?.status === "ready" ? `<span class="repo-badge" title="${escapeHtmlText(snapshot.backlogDir ?? "")}">${snapshot.source === "setting" ? escapeHtmlText(t.board.manualPath) : escapeHtmlText(snapshot.config?.project.name ?? "backlog")}</span>` : ""}
-          ${snapshot?.status === "ready" && snapshot.wip ? renderWipBadge(snapshot.wip, language) : ""}
-          ${snapshot && snapshot.checkIssuesCount > 0 ? `<span class="badge-warn" title="${escapeHtmlText(t.board.warningsTitle)}">${snapshot.checkIssuesCount} ${escapeHtmlText(t.board.warningsSuffix)}</span>` : ""}
+          ${repoBadgeHtml}
+          ${wipBadgeHtml}
+          ${warnBadgeHtml}
         </div>
       </div>
       <div class="topbar-actions">
-        <button
-          type="button"
-          id="btn-proposals"
-          class="btn btn-secondary btn-sm${state.proposalsOpen ? " is-active" : ""}"
-        >
-          <span>${escapeHtmlText(t.board.proposals)}</span>
-          <span class="count-pill${proposalsCount > 0 ? " is-accent" : ""}">${proposalsCount}</span>
-        </button>
-        ${state.readOnly ? "" : `<button type="button" id="btn-new-ticket" class="btn btn-primary btn-sm" ${snapshot?.status !== "ready" ? "disabled" : ""}>
-          ${escapeHtmlText(t.board.newTicket)}
-        </button>`}
+        ${proposalsBtnHtml}
+        ${newTicketBtnHtml}
         ${openBoardBtn}
-        <button type="button" id="btn-refresh" class="btn btn-ghost btn-icon" title="${escapeHtmlText(t.board.refreshTitle)}" aria-label="${escapeHtmlText(t.board.refreshAria)}">
-          \u21BB
-        </button>
+        ${refreshBtnHtml}
       </div>
     </header>
   `;
+    const errorBannerHtml = state.errorBanner ? `<div class="banner banner-danger" role="alert">
+        <div class="banner-body">
+          <strong>${escapeHtmlText(t.board.operationRejected)}</strong>
+          <span>${escapeHtmlText(state.errorBanner)}</span>
+        </div>
+        <button type="button" class="btn-close-banner" data-dismiss-banner="error" aria-label="${escapeHtmlText(t.board.dismissBannerAria)}">\xD7</button>
+      </div>` : "";
     if (state.loading && !snapshot) {
       return `
       ${headerHtml}
@@ -2136,6 +2316,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       const isError = snapshot?.status === "error";
       return `
       ${headerHtml}
+      ${errorBannerHtml}
       <section class="empty-screen">
         <div class="empty-card">
           <h2>${escapeHtmlText(isError ? t.board.loadErrorHeading : t.board.notInitializedHeading)}</h2>
@@ -2158,13 +2339,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
           </div>
           <button type="button" class="btn-close-banner" data-dismiss-banner="drag" aria-label="${escapeHtmlText(t.board.dismissBannerAria)}">\xD7</button>
         </div>` : "",
-      state.errorBanner ? `<div class="banner banner-danger" role="alert">
-          <div class="banner-body">
-            <strong>${escapeHtmlText(t.board.operationRejected)}</strong>
-            <span>${escapeHtmlText(state.errorBanner)}</span>
-          </div>
-          <button type="button" class="btn-close-banner" data-dismiss-banner="error" aria-label="${escapeHtmlText(t.board.dismissBannerAria)}">\xD7</button>
-        </div>` : ""
+      errorBannerHtml
     ].join("");
     const noMatches = snapshot.tickets.length > 0 && filtered.length === 0 ? `<div class="empty-filtered">
           <p>${escapeHtmlText(t.board.noFilterMatches)}</p>
@@ -2184,15 +2359,19 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       const meta = STATUS_META[status];
       const colLabel = getColumnLabel(status, snapshot.config, language);
       const items = grouped[status];
-      const isCollapsed = status === "discarded" && !state.discardedExpanded;
+      const isCollapsed = isKanbanColumnCollapsed(status, items.length, state);
       let dropClass = "";
       let dropOverlay = "";
+      let effectiveCollapsed = isCollapsed;
       if (draggedCard) {
         const evalRes = getColumnDropEvaluation(draggedCard, status, language);
         if (draggedCard.frontmatter.status === status) {
           dropClass = "drop-origin";
         } else if (evalRes.allowed) {
           dropClass = state.dragOverColumn === status ? "drop-allowed is-over" : "drop-allowed";
+          if (isCollapsed) {
+            effectiveCollapsed = false;
+          }
           const hint = evalRes.spec?.requiresReason ? t.drag.dropAskReason : evalRes.spec?.requiresPr ? t.drag.dropAskPr : t.drag.dropHere;
           dropOverlay = `<div class="drop-hint drop-hint-ok">${escapeHtmlText(hint)}</div>`;
         } else {
@@ -2200,7 +2379,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
           dropOverlay = `<div class="drop-hint drop-hint-no" title="${escapeHtmlText(evalRes.reason)}">${escapeHtmlText(evalRes.reason)}</div>`;
         }
       }
-      if (isCollapsed) {
+      if (effectiveCollapsed) {
         return `
         <section
           class="kanban-col is-collapsed ${dropClass}"
@@ -2209,13 +2388,17 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
         >
           <button
             type="button"
-            id="btn-toggle-discarded"
+            ${status === "discarded" ? 'id="btn-toggle-discarded"' : ""}
             class="collapsed-rail"
+            data-toggle-kanban-col="${status}"
+            aria-expanded="false"
+            aria-label="${escapeHtmlText(`${t.board.expandColTitlePrefix} ${colLabel} (${items.length})`)}"
             title="${escapeHtmlText(`${t.board.expandColTitlePrefix} ${colLabel} (${items.length})`)}"
           >
             <span class="col-count">${items.length}</span>
             <span class="collapsed-title">${escapeHtmlText(colLabel)}</span>
           </button>
+          ${dropOverlay}
         </section>
       `;
       }
@@ -2229,7 +2412,15 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
           </div>
           <div class="col-header-right">
             <span class="col-count">${items.length}</span>
-            ${status === "discarded" ? `<button type="button" id="btn-toggle-discarded" class="btn btn-ghost btn-xs" title="${escapeHtmlText(t.board.collapseColTitle)}">${escapeHtmlText(t.board.collapseCol)}</button>` : ""}
+            <button
+              type="button"
+              ${status === "discarded" ? 'id="btn-toggle-discarded"' : ""}
+              class="btn btn-ghost btn-xs col-collapse-btn"
+              data-toggle-kanban-col="${status}"
+              aria-expanded="true"
+              aria-label="${escapeHtmlText(`${t.board.collapseColTitle}: ${colLabel}`)}"
+              title="${escapeHtmlText(t.board.collapseColTitle)}"
+            >\xAB</button>
           </div>
         </div>
         ${dropOverlay}
@@ -2600,7 +2791,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
         <div class="modal-card" role="dialog" aria-label="${escapeHtmlText(t.modals.confirmTransitionAria)}">
           <div class="modal-header">
             <h3>${escapeHtmlText(modal.ticketId)}: ${escapeHtmlText(getColumnLabel(modal.from, state.snapshot?.config, language))} \u2192 ${escapeHtmlText(getColumnLabel(modal.to, state.snapshot?.config, language))}</h3>
-            <button type="button" class="btn btn-ghost btn-icon" data-close-modal="1">\xD7</button>
+            <button type="button" class="btn btn-ghost btn-icon" data-close-modal="1" aria-label="${escapeHtmlText(t.common.closeModalAria)}">\xD7</button>
           </div>
           <form id="modal-transition-form" class="modal-form">
             ${modal.requiresReason ? `<label class="field">
@@ -2633,7 +2824,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
         <div class="modal-card modal-lg" role="dialog" aria-label="${escapeHtmlText(modal.kind === "create" ? t.modals.newTicketAria : `${t.modals.editPrefix} ${fm?.id ?? ""}`)}">
           <div class="modal-header">
             <h3>${escapeHtmlText(modal.kind === "create" ? t.modals.createHeading : `${t.modals.editPrefix} ${fm?.id ?? ""}`)}</h3>
-            <button type="button" class="btn btn-ghost btn-icon" data-close-modal="1">\xD7</button>
+            <button type="button" class="btn btn-ghost btn-icon" data-close-modal="1" aria-label="${escapeHtmlText(t.common.closeModalAria)}">\xD7</button>
           </div>
           <form id="modal-ticket-form" data-mode="${modal.kind}" data-ticket-id="${escapeHtmlText(fm?.id ?? "")}" class="modal-form">
             <label class="field">
@@ -2708,7 +2899,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
         <div class="modal-card" role="dialog" aria-label="${escapeHtmlText(t.modals.convertAria)}">
           <div class="modal-header">
             <h3>${escapeHtmlText(`${t.modals.convertHeadingPrefix} ${fm.id} ${t.modals.convertHeadingSuffix}`)}</h3>
-            <button type="button" class="btn btn-ghost btn-icon" data-close-modal="1">\xD7</button>
+            <button type="button" class="btn btn-ghost btn-icon" data-close-modal="1" aria-label="${escapeHtmlText(t.common.closeModalAria)}">\xD7</button>
           </div>
           <form id="modal-convert-form" data-ticket-id="${escapeHtmlText(fm.id)}" class="modal-form">
             <label class="field">
@@ -2828,6 +3019,46 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
   `;
   }
 
+  // ../board-ui/src/mount/phase-scroll.ts
+  function updatePhaseTabsFade(tabsEl) {
+    const wrap = tabsEl.closest(".phase-tabs-wrap");
+    if (!wrap) {
+      return;
+    }
+    const maxScroll = Math.max(0, tabsEl.scrollWidth - tabsEl.clientWidth);
+    wrap.classList.toggle("can-scroll-left", tabsEl.scrollLeft > 1);
+    wrap.classList.toggle("can-scroll-right", maxScroll > 1 && tabsEl.scrollLeft < maxScroll - 1);
+  }
+  function syncPhaseTabsScroll(root, previousScrollLeft, scrollActiveIntoView) {
+    const tabsEl = root.querySelector(".phase-tabs");
+    if (!tabsEl) {
+      return;
+    }
+    tabsEl.scrollLeft = previousScrollLeft;
+    if (scrollActiveIntoView) {
+      const activeTab = tabsEl.querySelector(".phase-tab.is-active");
+      if (activeTab) {
+        const tabLeft = activeTab.offsetLeft;
+        const tabRight = tabLeft + activeTab.offsetWidth;
+        const viewLeft = tabsEl.scrollLeft;
+        const viewRight = viewLeft + tabsEl.clientWidth;
+        if (tabLeft < viewLeft) {
+          tabsEl.scrollLeft = Math.max(0, tabLeft - 12);
+        } else if (tabRight > viewRight) {
+          tabsEl.scrollLeft = Math.max(0, tabRight - tabsEl.clientWidth + 12);
+        }
+      }
+    }
+    tabsEl.addEventListener(
+      "scroll",
+      () => {
+        updatePhaseTabsFade(tabsEl);
+      },
+      { passive: true }
+    );
+    updatePhaseTabsFade(tabsEl);
+  }
+
   // ../board-ui/src/mount/mount.ts
   function measureWidth(root) {
     const rectWidth = root.getBoundingClientRect().width;
@@ -2844,6 +3075,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
     const protocolSurface = mode === "editor" ? "editor" : "panel";
     let disposed = false;
     let readyNotified = false;
+    let lastScrolledPhase = null;
     const state = createInitialPanelState({
       mode,
       capabilities: {
@@ -2861,6 +3093,10 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       root.classList.toggle("surface-panel", state.surface !== "editor");
       root.classList.toggle("view-kanban", viewMode === "kanban");
       root.classList.toggle("view-list", viewMode === "list");
+      root.classList.toggle(
+        "view-narrow",
+        viewMode === "list" && state.viewportWidth > 0 && state.viewportWidth < 420
+      );
     }
     function render() {
       if (disposed) {
@@ -2878,6 +3114,8 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       const boardScrollLeft = boardEl?.scrollLeft ?? 0;
       const listEl = root.querySelector(".compact-list");
       const listScrollTop = listEl?.scrollTop ?? 0;
+      const phaseTabsEl = root.querySelector(".phase-tabs");
+      const phaseTabsScrollLeft = phaseTabsEl?.scrollLeft ?? 0;
       root.innerHTML = [
         renderBoardHtml(state),
         renderDetailDrawerHtml(state),
@@ -2898,11 +3136,18 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
           col.scrollTop = scrollPositions.get(status) ?? 0;
         }
       }
+      const phaseKey = state.snapshot?.status === "ready" ? String(state.filters.phase) : null;
+      const shouldScrollActivePhase = phaseKey !== null && phaseKey !== lastScrolledPhase;
+      if (phaseKey !== null) {
+        lastScrolledPhase = phaseKey;
+      }
+      syncPhaseTabsScroll(root, phaseTabsScrollLeft, shouldScrollActivePhase);
     }
     async function syncUiState(patch) {
       try {
         const payload = {
           discardedExpanded: state.discardedExpanded,
+          kanbanColumnsExpanded: state.kanbanColumnsExpanded,
           collapsedListGroups: state.collapsedListGroups,
           filters: state.filters,
           rejectedDragNotice: state.rejectedDrag,
@@ -3108,6 +3353,12 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
         state.viewportWidth = nextWidth;
         if (prevMode !== nextMode) {
           render();
+        } else {
+          applySurfaceClasses();
+          const tabsEl = root.querySelector(".phase-tabs");
+          if (tabsEl) {
+            updatePhaseTabsFade(tabsEl);
+          }
         }
       };
       const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(handleResize) : null;

@@ -19,6 +19,8 @@
   border: 1px solid var(--border-subtle);
   border-radius: calc(var(--lw-radius, 6px) + 3px);
   box-shadow: var(--shadow-lg);
+  scrollbar-color: var(--lw-muted-foreground) var(--lw-background);
+  scrollbar-width: thin;
 }
 
 .modal-card.modal-lg {

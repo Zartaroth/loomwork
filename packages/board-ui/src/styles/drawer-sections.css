@@ -66,6 +66,8 @@
   border-radius: 6px;
   background: var(--lw-muted);
   overflow-x: auto;
+  scrollbar-color: var(--lw-muted-foreground) var(--lw-background);
+  scrollbar-width: thin;
 }
 
 /* Timeline */
