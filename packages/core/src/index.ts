@@ -17,10 +17,12 @@ export {
   DorConfigSchema,
   KNOWN_ROSTER_TOOLS,
   LoomworkConfigSchema,
+  mergeRuleOf,
   RosterSchema,
   WipConfigSchema,
   type BacklogConfig,
   type LoomworkConfig,
+  type MergeRule,
 } from './domain/config/index.ts';
 export {
   canonicalizeLegacyFrontmatter,
@@ -119,6 +121,7 @@ export {
   type ProposeType,
   type RosterConfig,
   type RosterEntry,
+  type RosterSubstitute,
   type RosterRole,
   type StatusConfig,
   type TicketArea,

@@ -46,7 +46,7 @@ const HELP_GROUPS: readonly HelpGroupSpec[] = [
   },
   {
     title: 'Sync',
-    commands: ['sync', 'agents', 'orca'],
+    commands: ['sync', 'agents', 'roster', 'orca'],
   },
   {
     title: 'Diagnostics',

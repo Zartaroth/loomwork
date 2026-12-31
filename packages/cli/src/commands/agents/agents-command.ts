@@ -36,6 +36,7 @@ export function registerAgentsCommand(
       root: context.root,
       tools: context.selection.tools,
       templateVars: context.templateVars,
+      merge: context.merge,
       dryRun,
       force: flags.force === true,
     });
@@ -66,6 +67,7 @@ export function registerAgentsCommand(
       root: context.root,
       tools: context.selection.tools,
       templateVars: context.templateVars,
+      merge: context.merge,
     });
     const rosterGaps = context.toolsOverridden ? [] : findRosterGaps(context, result.missing);
     if (isJsonMode(cmd)) {

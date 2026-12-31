@@ -27,6 +27,14 @@ export interface WipConfigInput {
   maxActivePerActor?: number;
 }
 
+/** Who merges a pull request once it is reviewed (`workflow.merge`). */
+export type MergeRule = 'owner' | 'orchestrator';
+
+/** `workflow` section of `loomwork.yaml`: rules of the project that the instructions repeat. */
+export interface WorkflowConfigInput {
+  merge?: MergeRule;
+}
+
 /**
  * Global configuration in `.loomwork/loomwork.yaml` (schema v4).
  */
@@ -61,6 +69,8 @@ export interface BacklogConfig {
   tdd?: TddConfigInput;
   /** Optional: AI tools to generate instructions for; overrides the roster tools. */
   agents?: { tools?: string[] };
+  /** Optional: project rules; `merge` defaults to `owner`. */
+  workflow?: WorkflowConfigInput;
 }
 
 export type LoomworkConfig = BacklogConfig;

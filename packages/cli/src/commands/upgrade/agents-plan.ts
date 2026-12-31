@@ -22,6 +22,7 @@ export async function planAgents(
     root: context.root,
     tools: context.selection.tools,
     templateVars: context.templateVars,
+    merge: context.merge,
   });
   const read = (rel: string): string => {
     const target = path.join(context.root, rel);

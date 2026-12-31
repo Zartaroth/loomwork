@@ -7,13 +7,13 @@ their results. A human Owner sits above it
 
 ## 3.1 Roles
 
-| Role | Who | Does | Never |
-|---|---|---|---|
-| **Owner** | Human | Sets priorities, approves the constitution, designs and ADRs, merges pull requests, closes work without a PR | — |
-| **Orchestrator** | The strongest model available | Keeps the SDD, ADRs and lessons up to date; writes epics and ticket specs; dispatches; reviews every PR and plan; answers workers | Writes code, except where delegating costs more ([3.3](#33-when-the-orchestrator-writes-code)); merges |
-| **Worker · builder** | A strong coding model | Builds: modules, screens, refactors, integrations | Changes scope; edits docs outside its ticket |
-| **Worker · solver** | A mid-size reasoning model | Small tasks that need judgement: bugs, failing checks, investigations | Same |
-| **Worker · runner** | A fast, cheap model | Large, mechanical work described by a rule and an example | Improvises when the rule does not fit: it asks |
+| Role                 | Who                           | Does                                                                                                                                                                  | Never                                                                                                                                             |
+| -------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Owner**            | Human                         | Sets priorities, approves the constitution, designs and ADRs, merges pull requests (unless `workflow.merge` gives that to the Orchestrator), closes work without a PR | —                                                                                                                                                 |
+| **Orchestrator**     | The strongest model available | Keeps the SDD, ADRs and lessons up to date; writes epics and ticket specs; dispatches; reviews every PR and plan; answers workers                                     | Writes code, except where delegating costs more ([3.3](#33-when-the-orchestrator-writes-code)); merges, unless `workflow.merge` is `orchestrator` |
+| **Worker · builder** | A strong coding model         | Builds: modules, screens, refactors, integrations                                                                                                                     | Changes scope; edits docs outside its ticket                                                                                                      |
+| **Worker · solver**  | A mid-size reasoning model    | Small tasks that need judgement: bugs, failing checks, investigations                                                                                                 | Same                                                                                                                                              |
+| **Worker · runner**  | A fast, cheap model           | Large, mechanical work described by a rule and an example                                                                                                             | Improvises when the rule does not fit: it asks                                                                                                    |
 
 The **roster** in `loomwork.yaml` maps each role to a tool and a model. For
 example, Fivold uses Claude Opus (orchestrator), Antigravity with Gemini
@@ -70,17 +70,25 @@ The pull request says so.
 
 ## 3.5 Changing the AI of a role
 
-> Planned ([ADR-0011](../decisions/0011-role-handover.md)): each command below
-> ships with its ticket in EPIC-01.
+> [ADR-0011](../decisions/0011-role-handover.md). `loomwork roster` ships with
+> LW-0062; `handover` and `join` ship with their own ticket in EPIC-01.
 
-- **A worker:** `loomwork roster set builder codex`. It applies from the next
-  ticket.
+- **A worker:** `loomwork roster set builder codex [--model m] [--effort e]`
+  (Owner and Orchestrator; `roster show` prints the roster). It refuses an
+  unknown tool, warns when the tool is not installed, drops the model and effort
+  of the previous brand, and regenerates the instructions as `agents sync` does,
+  naming the files it changed. It applies from the next dispatch, and a dispatch
+  always uses the tool, model and effort of the roster.
 - **The Orchestrator:** the Owner runs `loomwork handover codex` and pastes the
   sentence it prints into the new AI, which runs `loomwork join <code>` and gets
   the relay: rules, work in progress and what is waiting. The previous one can no
   longer write.
-- **A limit that runs out:** Loomwork proposes the substitute of the roster and
-  the Owner confirms.
+- **A limit that runs out:** `roster.<role>.fallback` lists the substitutes in
+  order (`{ tool, model?, effort? }`). `loomwork roster fallback <role>` proposes
+  the first installed one and `--use` applies it. Nothing switches by itself.
+- **Who merges:** `workflow.merge` is `owner` (default) or `orchestrator`. The
+  generated `AGENTS.md` block and the skills say it. The core still marks a
+  ticket `done` when the sync sees the PR merged, whoever merged it.
 
 A rule agreed in a chat goes to `AGENTS.md` the same day. If it stays in the
 memory of one AI, the next one will not know it.

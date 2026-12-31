@@ -8,6 +8,7 @@ import {
   hasGeneratedHeader,
   type AgentTool,
   type GeneratedFile,
+  type MergeRule,
 } from '../generator/index.ts';
 import { scanGeneratedFiles } from './scan.ts';
 
@@ -15,6 +16,8 @@ export interface PlanInput {
   readonly root: string;
   readonly tools: readonly AgentTool[];
   readonly templateVars?: Partial<TemplateVars>;
+  /** `workflow.merge`: who merges; `owner` when omitted. */
+  readonly merge?: MergeRule;
 }
 
 export interface SyncPlan {
@@ -68,6 +71,7 @@ export function planSync(input: PlanInput): SyncPlan {
     agentsMd,
     aiderConfig: readIfExists(path.join(input.root, OUTPUT_PATHS.aiderConfig)),
     templateVars: input.templateVars,
+    merge: input.merge,
   });
   const missing: GeneratedFile[] = [];
   const drifted: GeneratedFile[] = [];

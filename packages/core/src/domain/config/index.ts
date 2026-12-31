@@ -17,7 +17,17 @@ export {
   BacklogConfigSchema,
   DorConfigSchema,
   LoomworkConfigSchema,
+  MERGE_RULES,
   RosterSchema,
   WipConfigSchema,
+  WorkflowConfigSchema,
 } from './schema.ts';
-export type { BacklogConfig, DorConfigInput, LoomworkConfig, WipConfigInput } from './types.ts';
+export { mergeRuleOf } from './workflow.ts';
+export type {
+  BacklogConfig,
+  DorConfigInput,
+  LoomworkConfig,
+  MergeRule,
+  WipConfigInput,
+  WorkflowConfigInput,
+} from './types.ts';

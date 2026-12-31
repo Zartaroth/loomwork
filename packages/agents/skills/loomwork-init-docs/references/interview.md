@@ -14,7 +14,16 @@ documents as you go. Offer a default when the Owner is unsure.
 
 1. What must never happen (data loss, unreviewed merges, secrets in the repo)?
 2. What evidence do you want with every change (tests, checks, screenshots)?
+
+<!-- merge:owner -->
+
 3. Who approves what? (Normally: the Owner approves designs and merges.)
+
+<!-- merge:orchestrator -->
+
+3. Who approves what? (The Owner approves designs; the Orchestrator merges.)
+
+<!-- /merge -->
 
 ## Round 3: architecture and tooling
 

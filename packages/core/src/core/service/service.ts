@@ -88,6 +88,14 @@ export class BacklogService {
     }
   }
 
+  /** The roster commands are for the Owner and the Orchestrator, reading included. */
+  async assertCanManageRoster(): Promise<void> {
+    const perm = canActorPerformAction('roster', await this.whoami());
+    if (!perm.allowed) {
+      throw new BacklogError('PERMISSION_DENIED', perm.reason);
+    }
+  }
+
   async migrate(options: MigrateOptions = {}): Promise<MigrateSummary> {
     if (!options.dryRun) {
       await this.assertCanMigrate();

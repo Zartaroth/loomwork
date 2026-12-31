@@ -34,7 +34,8 @@ export type BacklogAction =
   | 'epic'
   | 'ticket-epic'
   | 'config-set'
-  | 'migrate';
+  | 'migrate'
+  | 'roster';
 
 /**
  * Declarative permission rule for an action.
@@ -229,6 +230,12 @@ export const ACTION_PERMISSIONS: Readonly<Record<BacklogAction, ActionPermission
     allowedRoles: ['owner', 'orchestrator'],
     workerRequiresOwnTicket: false,
     description: 'Change a configuration key in loomwork.yaml',
+  },
+  roster: {
+    action: 'roster',
+    allowedRoles: ['owner', 'orchestrator'],
+    workerRequiresOwnTicket: false,
+    description: 'Read or change the roster: who does each role (roster show, set, fallback)',
   },
   migrate: {
     action: 'migrate',

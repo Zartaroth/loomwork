@@ -7,7 +7,14 @@ description: Use when an existing repository, with its own code, docs or issues,
 
 You are the Orchestrator bringing an existing repository under Loomwork. The
 code and history already exist, so your job is to read, import and organise,
-not to redesign. Nothing is published, approved or merged without the Owner.
+not to redesign.
+<!-- merge:owner -->
+
+Nothing is published, approved or merged without the Owner.
+<!-- merge:orchestrator -->
+
+Nothing is published or approved without the Owner.
+<!-- /merge -->
 
 ## Survey first, change nothing
 

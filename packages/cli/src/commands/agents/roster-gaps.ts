@@ -24,6 +24,7 @@ export function findRosterGaps(context: AgentsContext, missing: readonly string[
       agentsMd: null,
       aiderConfig: null,
       templateVars: context.templateVars,
+      merge: context.merge,
     });
     if (files.some((file) => missingFiles.has(file.path))) {
       gaps.push({ role, tool });
@@ -38,6 +39,7 @@ export function rosterGapsOnDisk(context: AgentsContext): RosterGap[] {
     root: context.root,
     tools: context.selection.tools,
     templateVars: context.templateVars,
+    merge: context.merge,
   });
   return findRosterGaps(context, missing);
 }

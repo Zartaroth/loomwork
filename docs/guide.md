@@ -46,8 +46,8 @@ carries a key, so do not share it.
 - **Plan review:** a large ticket does not start until its plan is approved.
   The orchestrator normally does it, and asks you if the decision is yours.
 - **Blocked:** the ticket says why.
-- **In review:** a pull request is open. The Owner merges, unless you agreed
-  otherwise with the orchestrator and wrote it in `AGENTS.md`.
+- **In review:** a pull request is open. The Owner merges, unless `workflow.merge`
+  gives it to the orchestrator.
 - **Proposals:** ideas from the workers. Approve or reject them.
 
 ## What to say to the orchestrator
@@ -64,23 +64,32 @@ The roster in `loomwork.yaml` says which AI plays each role. The tickets, the
 rules and the documents belong to the project, so they stay.
 
 ```bash
-loomwork config set roster.builder '{"tool":"codex"}'
-loomwork agents sync     # writes the instructions of the new AI
+loomwork roster show
+loomwork roster set builder codex --model <model> --effort <level>
 loomwork agents check
 ```
 
-Tools: `claude`, `codex`, `antigravity`, `cursor`, `copilot`, `windsurf`,
-`aider`, `zed`. Add `"model"` and `"effort"` to choose them. If your
-`loomwork.yaml` has a list under `agents.tools`, add the new tool to it before
-`agents sync`.
+`roster set` checks the tool, warns if it is not installed, drops the model of
+the previous AI, and writes the instructions of the new one (it lists the files
+it changed). Tools: `claude`, `codex`, `antigravity`, `cursor`, `copilot`,
+`windsurf`, `aider`, `zed`.
 
-**A worker:** nothing else. The next ticket uses the new AI.
+**A worker:** nothing else. The next dispatch uses the new AI.
+
+**When a limit runs out:** list substitutes in `loomwork.yaml` (`fallback` under
+the role, in order of preference). `loomwork roster fallback builder` says which
+one it would use, the first that is installed; `--use` applies it. Nothing
+switches by itself.
+
+**Who merges:** you, by default. To let the orchestrator merge, run
+`loomwork config set workflow.merge '"orchestrator"'` and then
+`loomwork agents sync`: every instruction says it.
 
 **The orchestrator:**
 
 1. Ask the current one: "Write in AGENTS.md and in the tickets everything the
    next orchestrator needs."
-2. Change `roster.orchestrator` as above and commit the generated files.
+2. Change `roster.orchestrator` (`loomwork config set roster.orchestrator '{"tool":"codex"}'`, then `loomwork agents sync`) and commit the generated files.
 3. Close the old chat. Two orchestrators at once get in each other's way.
 4. Open the new AI in the project's **main folder** and say: "You are the
    orchestrator of this project. Load the loomwork-orchestrator skill, run

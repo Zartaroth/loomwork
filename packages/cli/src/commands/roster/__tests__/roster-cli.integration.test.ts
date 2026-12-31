@@ -111,12 +111,14 @@ describe('AC1: roster set changes the tool and regenerates the instructions', ()
       role: string;
       entry: Record<string, unknown>;
       warnings: string[];
-      files: { created: string[]; updated: string[]; removed: string[] };
+      files: { created: string[]; updated: string[]; removed: string[]; unchanged: string[] };
     };
     expect(json.ok).toBe(true);
     expect(json.entry).toEqual({ tool: 'codex' });
     expect(json.warnings).toEqual([]);
-    expect([...json.files.created, ...json.files.updated]).toContain('AGENTS.md');
+    // The previous brand's own file goes; the files codex shares with antigravity stay.
+    expect(json.files.removed).toContain('GEMINI.md');
+    expect(json.files.unchanged).toContain('AGENTS.md');
 
     expect(await rosterEntry(repo, 'builder')).toEqual({ tool: 'codex' });
     expect(await configYaml(repo)).not.toContain('gemini-4-hydrogen-high');

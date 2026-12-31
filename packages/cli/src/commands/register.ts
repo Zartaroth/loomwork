@@ -11,6 +11,7 @@ import { registerEpicCommands } from './epic-commands.ts';
 import { registerMetricsCommand } from './metrics-command.ts';
 import { registerMutationImportCommand } from './mutation-import-command.ts';
 import { registerOrcaCommands } from './orca/index.ts';
+import { registerRosterCommand } from './roster/index.ts';
 import { registerQueryCommands } from './query-commands.ts';
 import { registerTddCommands } from './tdd-commands.ts';
 import { registerTicketMutationCommands } from './ticket-mutation-commands.ts';
@@ -48,6 +49,7 @@ export function registerCommands(
   registerEpicCommands(program, getService, callerCwd, onAfterWrite);
   registerOrcaCommands(program, callerCwd);
   registerAgentsCommand(program, getService, callerCwd);
+  registerRosterCommand(program, getService, callerCwd, { env, onAfterWrite });
   registerUpgradeCommand(program, getService, callerCwd, { env });
   if (options.runAsInner) {
     registerAsCommand(program, env, options.runAsInner);

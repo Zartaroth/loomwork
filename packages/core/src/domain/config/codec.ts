@@ -5,11 +5,23 @@ import {
   formatZodIssues,
   type RosterConfig,
   type RosterEntry,
+  type RosterSubstitute,
 } from '../shared/index.ts';
 import { CURRENT_SCHEMA_VERSION } from '../shared/types.ts';
 import { cloneTddConfigInput } from '../tdd/index.ts';
 import { BacklogConfigSchema } from './schema.ts';
 import type { BacklogConfig } from './types.ts';
+
+function normalizeSubstitute(entry: RosterSubstitute): RosterSubstitute {
+  const ordered: RosterSubstitute = { tool: entry.tool };
+  if (entry.model !== undefined) {
+    ordered.model = entry.model;
+  }
+  if (entry.effort !== undefined) {
+    ordered.effort = entry.effort;
+  }
+  return ordered;
+}
 
 function normalizeRosterEntry(entry: RosterEntry): RosterEntry {
   const ordered: RosterEntry = { tool: entry.tool };
@@ -18,6 +30,9 @@ function normalizeRosterEntry(entry: RosterEntry): RosterEntry {
   }
   if (entry.effort !== undefined) {
     ordered.effort = entry.effort;
+  }
+  if (entry.fallback !== undefined) {
+    ordered.fallback = entry.fallback.map(normalizeSubstitute);
   }
   return ordered;
 }
@@ -170,6 +185,9 @@ export function serializeBacklogConfig(
   if (config.schemaVersion === 4 && config.agents !== undefined) {
     const { tools } = config.agents;
     (base as BacklogConfig).agents = tools === undefined ? {} : { tools: [...tools] };
+  }
+  if (config.schemaVersion === 4 && config.workflow !== undefined) {
+    (base as BacklogConfig).workflow = { ...config.workflow };
   }
 
   return stringifyYaml(base, { lineWidth: 0, sortMapEntries: false });

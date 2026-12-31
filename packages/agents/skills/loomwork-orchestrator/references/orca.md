@@ -4,8 +4,10 @@ These commands belong to the Orca orchestration CLI. Other tools use manual mode
 
 ## Dispatch
 
-1. Start the worker with the ticket brief as its task:
-   `orca orchestration worker-start --spec "<brief>" --worktree new --agent <agent> --json`
+1. Read the role's entry with `loomwork roster show --json` and start the worker
+   with the ticket brief as its task, passing the tool, model and effort of the
+   roster (leave out a flag the entry does not have):
+   `orca orchestration worker-start --spec "<brief>" --worktree new --agent <tool> --model <model> --effort <effort> --json`
 2. Link the ticket to the dispatch with
    `loomwork assign <ID> --dispatch <ctx_…> --worktree <path>`.
 3. The worker starts the ticket itself with `loomwork start`; do not move it for them.

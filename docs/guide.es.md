@@ -46,8 +46,8 @@ una clave, así que no la compartas.
 - **Revisión del plan:** un ticket grande no empieza hasta que se aprueba su
   plan. Normalmente lo hace el orquestador, y te pregunta si la decisión es tuya.
 - **Bloqueado:** el ticket dice por qué.
-- **En revisión:** hay un pull request abierto. Fusiona el Owner, salvo que hayas
-  acordado otra cosa con el orquestador y esté escrita en `AGENTS.md`.
+- **En revisión:** hay un pull request abierto. Fusiona el Owner, salvo que
+  `workflow.merge` se lo dé al orquestador.
 - **Propuestas:** ideas de los workers. Apruébalas o recházalas.
 
 ## Qué decirle al orquestador
@@ -64,23 +64,31 @@ El roster de `loomwork.yaml` dice qué IA hace cada rol. Los tickets, las reglas
 los documentos son del proyecto, así que se quedan.
 
 ```bash
-loomwork config set roster.builder '{"tool":"codex"}'
-loomwork agents sync     # escribe las instrucciones de la nueva IA
+loomwork roster show
+loomwork roster set builder codex --model <modelo> --effort <nivel>
 loomwork agents check
 ```
 
-Herramientas: `claude`, `codex`, `antigravity`, `cursor`, `copilot`, `windsurf`,
-`aider`, `zed`. Añade `"model"` y `"effort"` para elegirlos. Si tu
-`loomwork.yaml` tiene una lista en `agents.tools`, añade ahí la nueva herramienta
-antes de `agents sync`.
+`roster set` comprueba la herramienta, avisa si no está instalada, quita el
+modelo de la IA anterior y escribe las instrucciones de la nueva (lista los
+archivos que cambió). Herramientas: `claude`, `codex`, `antigravity`, `cursor`,
+`copilot`, `windsurf`, `aider`, `zed`.
 
-**Un worker:** nada más. El siguiente ticket usa la nueva IA.
+**Un worker:** nada más. El siguiente dispatch usa la nueva IA.
+
+**Cuando se acaba un límite:** lista sustitutos en `loomwork.yaml` (`fallback`
+bajo el rol, por orden de preferencia). `loomwork roster fallback builder` dice
+cuál usaría, el primero instalado; `--use` lo aplica. Nada cambia solo.
+
+**Quién fusiona:** tú, por defecto. Para que lo haga el orquestador, ejecuta
+`loomwork config set workflow.merge '"orchestrator"'` y luego
+`loomwork agents sync`: todas las instrucciones lo dicen.
 
 **El orquestador:**
 
 1. Pide al actual: «Escribe en AGENTS.md y en los tickets todo lo que necesite el
    próximo orquestador».
-2. Cambia `roster.orchestrator` como arriba y confirma los archivos generados.
+2. Cambia `roster.orchestrator` (`loomwork config set roster.orchestrator '{"tool":"codex"}'`, luego `loomwork agents sync`) y confirma los archivos generados.
 3. Cierra el chat anterior. Dos orquestadores a la vez se estorban.
 4. Abre la nueva IA en la **carpeta principal** del proyecto y dile: «Eres el
    orquestador de este proyecto. Carga la skill loomwork-orchestrator, ejecuta

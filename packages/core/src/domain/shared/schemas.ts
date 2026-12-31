@@ -133,7 +133,7 @@ export const PlainObjectSchema = z
     message: 'Must be a YAML object.',
   });
 
-export const RosterEntrySchema = z
+export const RosterSubstituteSchema = z
   .object({
     tool: z
       .string({ error: 'The "tool" field is required in every roster entry.' })
@@ -143,6 +143,10 @@ export const RosterEntrySchema = z
     effort: z.string().trim().min(1).optional(),
   })
   .strict();
+
+export const RosterEntrySchema = RosterSubstituteSchema.extend({
+  fallback: z.array(RosterSubstituteSchema).min(1, 'A fallback list needs an entry.').optional(),
+}).strict();
 
 export const PhasesArraySchema = z
   .array(PhaseConfigSchema)
