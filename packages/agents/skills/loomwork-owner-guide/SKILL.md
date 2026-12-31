@@ -51,6 +51,11 @@ Read before you write, and prefer changing configuration with commands:
 - `loomwork config get roster` and `loomwork config set <key> '<json>'`. Only
   the Owner or the Orchestrator can set a value; it is committed on the backlog
   branch.
+- Changing the tool of a role (`loomwork config set roster.<role> '{"tool":"cursor"}'`)
+  changes only the configuration: it refuses a tool Loomwork does not know and
+  lists the known ones (and `manual`). Then run `loomwork agents sync` so the new
+  tool gets its instructions; `loomwork agents check` fails until you do and
+  names the role and the tool. `agents.tools` lists extra tools beyond the roster.
 - WIP limits: `loomwork config get wip`. Only you can start a ticket over the
   limit: `loomwork start <ID> --force`; the history records it.
 - Definition of Ready: `loomwork config get dor` (required sections, whether

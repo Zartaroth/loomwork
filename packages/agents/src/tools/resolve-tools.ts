@@ -19,7 +19,7 @@ const NO_TARGET = new Set(['manual']);
 export interface ResolveToolsInput {
   /** `roster.<role>.tool` values. */
   readonly rosterTools: readonly string[];
-  /** `agents.tools` from `loomwork.yaml`. Overrides the roster. */
+  /** `agents.tools` from `loomwork.yaml`: extra tools beyond the roster. */
   readonly configTools?: readonly string[] | null;
   /** `--tools` flag. Overrides both. */
   readonly flagTools?: readonly string[] | null;
@@ -31,9 +31,12 @@ export interface ResolvedTools {
   readonly unknown: readonly string[];
 }
 
-/** Flag, then config, then roster; distinct targets in the canonical order. */
+/**
+ * `--tools` alone when given; otherwise the roster tools plus `agents.tools`.
+ * Distinct targets in the canonical order.
+ */
 export function resolveTools(input: ResolveToolsInput): ResolvedTools {
-  const requested = input.flagTools ?? input.configTools ?? input.rosterTools;
+  const requested = input.flagTools ?? [...input.rosterTools, ...(input.configTools ?? [])];
   const targets = new Set<AgentTool>();
   const unknown: string[] = [];
   for (const raw of requested) {
