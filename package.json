@@ -13,6 +13,7 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test:unit test:integration",
+    "test:layout": "pnpm --filter @loomwork/web run test:layout",
     "lw": "node scripts/lw.mjs",
     "smoke": "node scripts/smoke.mjs",
     "changeset": "changeset",

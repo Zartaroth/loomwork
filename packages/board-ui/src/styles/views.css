@@ -31,8 +31,9 @@
 }
 
 .surface-editor .kanban-col:not(.is-collapsed) {
-  flex: 1 0 180px;
-  max-width: 340px;
+  flex: 1 1 200px;
+  min-width: 180px;
+  max-width: none;
 }
 
 .view-list .side-drawer {
@@ -46,20 +47,36 @@
 }
 
 .view-list .repo-badge {
-  max-width: 86px;
+  max-width: none;
 }
 
 .view-list .topbar-actions {
   gap: 4px;
 }
 
-.view-list .btn-open-board {
+.view-list .btn-xs {
+  min-height: 28px;
+  height: auto;
+}
+
+.view-list.view-narrow .btn-open-board {
   width: 28px;
   padding: 0;
 }
 
-.view-list .btn-open-board-label {
+.view-list.view-narrow .btn-open-board-label {
   display: none;
+}
+
+@media (max-width: 419px) {
+  .view-list .btn-open-board {
+    width: 28px;
+    padding: 0;
+  }
+
+  .view-list .btn-open-board-label {
+    display: none;
+  }
 }
 
 .view-list .phase-strip {
@@ -69,14 +86,34 @@
   padding: 7px 10px;
 }
 
+.view-list .phase-tabs-wrap {
+  flex: 0 0 auto;
+  width: 100%;
+}
+
 .view-list .phase-progress-wrap {
   min-width: 0;
+  width: 100%;
   gap: 6px 8px;
 }
 
+.view-list .phase-progress-meta {
+  width: 100%;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.view-list .phase-progress-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .view-list .progress-track {
-  flex: 1 1 80px;
-  width: auto;
+  flex: 1 1 100%;
+  width: 100%;
+  min-width: 0;
 }
 
 .view-list .phase-breakdown {
@@ -125,6 +162,8 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  scrollbar-color: var(--lw-muted-foreground) var(--lw-background);
+  scrollbar-width: thin;
 }
 
 .list-group {
@@ -141,6 +180,7 @@
 
 .list-group-header {
   width: 100%;
+  min-height: 28px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -192,6 +232,7 @@
   display: flex;
   flex-direction: column;
   gap: 5px;
+  min-height: 28px;
   padding: 8px 10px 8px 11px;
   border-left: 3px solid var(--tone-neutral);
   border-bottom: 1px solid var(--border-subtle);
@@ -203,9 +244,15 @@
   border-bottom: none;
 }
 
-.list-row.prio-alta { border-left-color: var(--tone-danger); }
-.list-row.prio-media { border-left-color: var(--tone-warning); }
-.list-row.prio-baja { border-left-color: var(--tone-neutral); }
+.list-row.prio-alta {
+  border-left-color: var(--tone-danger);
+}
+.list-row.prio-media {
+  border-left-color: var(--tone-warning);
+}
+.list-row.prio-baja {
+  border-left-color: var(--tone-neutral);
+}
 
 .list-row:hover {
   background: color-mix(in srgb, var(--lw-accent) 50%, var(--surface-card));

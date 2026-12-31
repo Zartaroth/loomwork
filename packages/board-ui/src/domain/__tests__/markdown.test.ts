@@ -31,4 +31,16 @@ describe('renderMarkdownToHtml', () => {
     expect(html).not.toContain('href=');
     expect(html).toContain('<p>click</p>');
   });
+
+  it('renders _italics around `code`_ and _italics_ while preserving underscores in code and identifiers', () => {
+    const html = renderMarkdownToHtml(
+      'See _italics around `code`_ and _emphasis_ and __strong__ plus `snake_case_var` and plain_identifier and [link](https://example.com/a_b_c).',
+    );
+    expect(html).toContain('<em>italics around <code>code</code></em>');
+    expect(html).toContain('<em>emphasis</em>');
+    expect(html).toContain('<strong>strong</strong>');
+    expect(html).toContain('<code>snake_case_var</code>');
+    expect(html).toContain('plain_identifier');
+    expect(html).toContain('href="https://example.com/a_b_c"');
+  });
 });

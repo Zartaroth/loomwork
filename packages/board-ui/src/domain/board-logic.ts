@@ -43,6 +43,24 @@ export function isListGroupCollapsed(
   return status === 'discarded';
 }
 
+export function isKanbanColumnCollapsed(
+  status: TicketStatus,
+  itemCount: number,
+  options: {
+    discardedExpanded: boolean;
+    kanbanColumnsExpanded: Partial<Record<TicketStatus, boolean>>;
+  },
+): boolean {
+  const override = options.kanbanColumnsExpanded[status];
+  if (override !== undefined) {
+    return !override;
+  }
+  if (status === 'discarded') {
+    return !options.discardedExpanded;
+  }
+  return itemCount === 0;
+}
+
 export function countActiveDropdownFilters(filters: BoardFilters): number {
   let count = 0;
   if (filters.role !== 'all') count += 1;

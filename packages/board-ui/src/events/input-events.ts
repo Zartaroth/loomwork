@@ -143,6 +143,7 @@ export function bindDragAndKeyboardEvents(
       const order = getVisibleTicketOrder(grouped, KANBAN_STATUS_ORDER, {
         mode,
         discardedExpanded: state.discardedExpanded,
+        kanbanColumnsExpanded: state.kanbanColumnsExpanded,
         collapsedListGroups: state.collapsedListGroups,
       });
       if (order.length === 0) {

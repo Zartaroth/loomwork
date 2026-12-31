@@ -2,7 +2,7 @@
 .modal-backdrop {
   position: absolute;
   inset: 0;
-  background: color-mix(in srgb, var(--lw-foreground) 38%, transparent);
+  background: rgba(2, 6, 23, 0.55);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -19,6 +19,8 @@
   border: 1px solid var(--border-subtle);
   border-radius: calc(var(--lw-radius, 6px) + 3px);
   box-shadow: var(--shadow-lg);
+  scrollbar-color: var(--lw-muted-foreground) var(--lw-background);
+  scrollbar-width: thin;
 }
 
 .modal-card.modal-lg {

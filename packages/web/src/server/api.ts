@@ -198,7 +198,9 @@ export function createWebApiContext(options: WebApiOptions): WebApiContext {
     }
 
     if (method === 'backlog.setUiState') {
-      mergeUiState(payload as PanelUiState);
+      // The board serves one project: the key the client sends is not part of the saved state
+      const { projectKey: _projectKey, ...state } = payload;
+      mergeUiState(state as PanelUiState);
       sendJson(res, 200, { ok: true });
       return;
     }

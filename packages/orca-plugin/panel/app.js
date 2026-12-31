@@ -18,6 +18,16 @@
     }
     return status === "discarded";
   }
+  function isKanbanColumnCollapsed(status, itemCount, options) {
+    const override = options.kanbanColumnsExpanded[status];
+    if (override !== void 0) {
+      return !override;
+    }
+    if (status === "discarded") {
+      return !options.discardedExpanded;
+    }
+    return itemCount === 0;
+  }
   function countActiveDropdownFilters(filters) {
     let count = 0;
     if (filters.role !== "all") count += 1;
@@ -272,10 +282,14 @@
     return null;
   }
   function renderInline(raw) {
-    let html = escapeHtml(raw);
-    html = html.replace(/`([^`]+)`/g, "<code>$1</code>");
-    html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-    html = html.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+    const codeSpans = [];
+    const urls = [];
+    let html = escapeHtml(raw.replaceAll("\uE000", ""));
+    html = html.replace(/`([^`]+)`/g, (_m, code) => {
+      const idx = codeSpans.length;
+      codeSpans.push(`<code>${code}</code>`);
+      return `\uE000C${idx}\uE000`;
+    });
     html = html.replace(
       /\[([^\]]+)\]\(((?:[^()\s]+|\([^)]*\))+)\)/g,
       (_m, label, url) => {
@@ -283,9 +297,23 @@
         if (!safeUrl) {
           return label;
         }
-        return `<a href="${escapeHtml(safeUrl)}" data-external-href="${escapeHtml(safeUrl)}">${label}</a>`;
+        const idx = urls.length;
+        urls.push(escapeHtml(safeUrl));
+        return `<a href="\uE000U${idx}\uE000" data-external-href="\uE000U${idx}\uE000">${label}</a>`;
       }
     );
+    html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    html = html.replace(
+      /(^|[^\p{L}\p{N}_])__([^_\s](?:[^_]*?[^_\s])?)__(?=$|[^\p{L}\p{N}_])/gu,
+      "$1<strong>$2</strong>"
+    );
+    html = html.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+    html = html.replace(
+      /(^|[^\p{L}\p{N}_])_([^_\s](?:[^_]*?[^_\s])?)_(?=$|[^\p{L}\p{N}_])/gu,
+      "$1<em>$2</em>"
+    );
+    html = html.replace(/\uE000U(\d+)\uE000/g, (_m, idx) => urls[Number(idx)] ?? "");
+    html = html.replace(/\uE000C(\d+)\uE000/g, (_m, idx) => codeSpans[Number(idx)] ?? "");
     return html;
   }
   function renderMarkdownToHtml(markdown, options = {}) {
@@ -399,7 +427,8 @@
       capabilities: {
         openWorktree: options?.capabilities?.openWorktree ?? false,
         focusWorkerChat: options?.capabilities?.focusWorkerChat ?? false,
-        openBoard: options?.capabilities?.openBoard ?? surface !== "editor"
+        openBoard: options?.capabilities?.openBoard ?? surface !== "editor",
+        openProjectBoard: options?.capabilities?.openProjectBoard ?? false
       },
       readOnly: options?.readOnly ?? false,
       viewportWidth: options?.viewportWidth ?? 1024,
@@ -409,6 +438,7 @@
       filters: { ...DEFAULT_FILTERS },
       compactFiltersOpen: false,
       discardedExpanded: false,
+      kanbanColumnsExpanded: {},
       collapsedListGroups: {},
       focusedTicketId: null,
       selectedTicketId: null,
@@ -418,6 +448,7 @@
       dragOverColumn: null,
       rejectedDrag: null,
       errorBanner: null,
+      fatalMessage: null,
       modal: { kind: "none" }
     };
   }
@@ -430,6 +461,9 @@
   function applyUiStatePatch(state, patch) {
     if (patch.discardedExpanded !== void 0) {
       state.discardedExpanded = patch.discardedExpanded;
+    }
+    if (patch.kanbanColumnsExpanded !== void 0) {
+      state.kanbanColumnsExpanded = { ...patch.kanbanColumnsExpanded };
     }
     if (patch.collapsedListGroups !== void 0) {
       state.collapsedListGroups = { ...patch.collapsedListGroups };
@@ -482,7 +516,10 @@
         if (isListGroupCollapsed(status, options.collapsedListGroups)) {
           continue;
         }
-      } else if (status === "discarded" && !options.discardedExpanded) {
+      } else if (isKanbanColumnCollapsed(status, grouped[status].length, {
+        discardedExpanded: options.discardedExpanded,
+        kanbanColumnsExpanded: options.kanbanColumnsExpanded ?? {}
+      })) {
         continue;
       }
       for (const card of grouped[status]) {
@@ -514,7 +551,8 @@
       depsPendingTitle: "Dependencies not finished yet",
       depsDoneTitle: "All dependencies are done",
       moveToPrefix: "Move to",
-      rolePrefix: "Role:"
+      rolePrefix: "Role:",
+      closeModalAria: "Close dialog"
     },
     statuses: {
       proposed: "Proposals",
@@ -739,7 +777,17 @@
     },
     errors: {
       operationFailed: "The operation could not be completed.",
-      openBoardFailed: "Could not open the board in a tab."
+      openBoardFailed: "Could not open the board in a tab.",
+      boardWithoutProject: 'This board is not linked to a project that is open. Open it again with "Loomwork: open board" from the project.'
+    },
+    noLoomwork: {
+      noProject: "No project in focus",
+      body: "This project does not use Loomwork.",
+      commandLabel: "To set it up, run this in the project folder:",
+      copy: "Copy",
+      copied: "Copied",
+      otherBoardsHeading: "Open another project's board",
+      openBoardAria: "Open the board of {name}"
     }
   };
 
@@ -765,7 +813,8 @@
       depsPendingTitle: "Dependencias a\xFAn sin terminar",
       depsDoneTitle: "Todas las dependencias est\xE1n hechas",
       moveToPrefix: "Mover a",
-      rolePrefix: "Rol:"
+      rolePrefix: "Rol:",
+      closeModalAria: "Cerrar di\xE1logo"
     },
     statuses: {
       proposed: "Propuestas",
@@ -990,7 +1039,17 @@
     },
     errors: {
       operationFailed: "No se pudo completar la operaci\xF3n.",
-      openBoardFailed: "No se pudo abrir la vista grande en una pesta\xF1a."
+      openBoardFailed: "No se pudo abrir la vista grande en una pesta\xF1a.",
+      boardWithoutProject: 'Este tablero no est\xE1 vinculado a un proyecto abierto. \xC1brelo de nuevo con "Loomwork: open board" desde el proyecto.'
+    },
+    noLoomwork: {
+      noProject: "Ning\xFAn proyecto en foco",
+      body: "Este proyecto no usa Loomwork.",
+      commandLabel: "Para configurarlo, ejecuta esto en la carpeta del proyecto:",
+      copy: "Copiar",
+      copied: "Copiado",
+      otherBoardsHeading: "Abrir el tablero de otro proyecto",
+      openBoardAria: "Abrir el tablero de {name}"
     }
   };
 
@@ -1074,7 +1133,16 @@
       }
       const existingHint = col.querySelector(".drop-hint");
       existingHint?.remove();
-      col.classList.remove("drop-origin", "drop-allowed", "drop-disabled", "is-over");
+      for (const tempEl of col.querySelectorAll("[data-drag-temp]")) {
+        tempEl.remove();
+      }
+      col.classList.remove(
+        "drop-origin",
+        "drop-allowed",
+        "drop-disabled",
+        "is-over",
+        "is-drag-expanded"
+      );
       if (draggedCard.frontmatter.status === status) {
         col.classList.add("drop-origin");
         continue;
@@ -1087,6 +1155,46 @@
         col.classList.add("drop-allowed");
         hintEl.className = "drop-hint drop-hint-ok";
         hintEl.textContent = match?.spec.requiresReason ? t.drag.dropAskReason : match?.spec.requiresPr ? t.drag.dropAskPr : t.drag.dropHere;
+        if (col.classList.contains("is-collapsed")) {
+          const rail = col.querySelector(".collapsed-rail");
+          const titleText = rail?.querySelector(".collapsed-title")?.textContent ?? status;
+          const countText = rail?.querySelector(".col-count")?.textContent ?? "0";
+          if (rail) {
+            rail.hidden = true;
+          }
+          col.classList.remove("is-collapsed");
+          col.classList.add("is-drag-expanded");
+          col.dataset.dragExpanded = "1";
+          const headerEl = document.createElement("div");
+          headerEl.className = "col-header";
+          headerEl.dataset.dragTemp = "1";
+          const titleWrap = document.createElement("div");
+          titleWrap.className = "col-title-wrap";
+          const titleEl = document.createElement("h2");
+          titleEl.className = "col-title";
+          titleEl.textContent = titleText;
+          titleWrap.appendChild(titleEl);
+          const rightEl = document.createElement("div");
+          rightEl.className = "col-header-right";
+          const countEl = document.createElement("span");
+          countEl.className = "col-count";
+          countEl.textContent = countText;
+          rightEl.appendChild(countEl);
+          headerEl.appendChild(titleWrap);
+          headerEl.appendChild(rightEl);
+          hintEl.dataset.dragTemp = "1";
+          const cardsEl = document.createElement("div");
+          cardsEl.className = "col-cards";
+          cardsEl.dataset.dragTemp = "1";
+          const emptyEl = document.createElement("div");
+          emptyEl.className = "col-empty";
+          emptyEl.textContent = t.common.noTickets;
+          cardsEl.appendChild(emptyEl);
+          col.appendChild(headerEl);
+          col.appendChild(hintEl);
+          col.appendChild(cardsEl);
+          continue;
+        }
       } else {
         col.classList.add("drop-disabled");
         hintEl.className = "drop-hint drop-hint-no";
@@ -1096,7 +1204,9 @@
       const header = col.querySelector(".col-header");
       if (header && header.parentElement === col) {
         header.insertAdjacentElement("afterend", hintEl);
-      } else if (!col.classList.contains("is-collapsed")) {
+      } else if (col.classList.contains("is-collapsed")) {
+        col.appendChild(hintEl);
+      } else {
         col.prepend(hintEl);
       }
     }
@@ -1104,8 +1214,25 @@
   function clearDragStylesOnDom(root) {
     const cols = root.querySelectorAll("[data-status-col]");
     for (const col of cols) {
-      col.classList.remove("drop-origin", "drop-allowed", "drop-disabled", "is-over");
+      col.classList.remove(
+        "drop-origin",
+        "drop-allowed",
+        "drop-disabled",
+        "is-over",
+        "is-drag-expanded"
+      );
       col.querySelector(".drop-hint")?.remove();
+      for (const tempEl of col.querySelectorAll("[data-drag-temp]")) {
+        tempEl.remove();
+      }
+      if (col.dataset.dragExpanded === "1") {
+        delete col.dataset.dragExpanded;
+        col.classList.add("is-collapsed");
+        const rail = col.querySelector(".collapsed-rail");
+        if (rail) {
+          rail.hidden = false;
+        }
+      }
     }
     const draggingCards = root.querySelectorAll(".kanban-card.is-dragging");
     for (const card of draggingCards) {
@@ -1300,6 +1427,7 @@
         const order = getVisibleTicketOrder(grouped, KANBAN_STATUS_ORDER, {
           mode,
           discardedExpanded: state.discardedExpanded,
+          kanbanColumnsExpanded: state.kanbanColumnsExpanded,
           collapsedListGroups: state.collapsedListGroups
         });
         if (order.length === 0) {
@@ -1334,6 +1462,193 @@
     };
   }
 
+  // ../board-ui/src/views/icons.ts
+  var STATUS_META = {
+    proposed: { tone: "violet" },
+    backlog: { tone: "neutral" },
+    ready: { tone: "blue" },
+    planning: { tone: "blue" },
+    "plan-review": { tone: "amber" },
+    "in-progress": { tone: "accent" },
+    blocked: { tone: "danger" },
+    "in-review": { tone: "amber" },
+    done: { tone: "success" },
+    discarded: { tone: "muted" }
+  };
+  function getColumnLabel(status, config, language) {
+    const configured = config?.statuses?.find((item) => item.id === status)?.column?.trim();
+    if (configured) {
+      return configured;
+    }
+    return getPanelStrings(language).statuses[status];
+  }
+  var TRANSITION_KEY_BY_EDGE = {
+    "proposed->backlog": "proposedToBacklog",
+    "proposed->discarded": "proposedToDiscarded",
+    "backlog->ready": "backlogToReady",
+    "ready->backlog": "readyToBacklog",
+    "ready->planning": "readyToPlanning",
+    "planning->plan-review": "planningToPlanReview",
+    "planning->in-progress": "planningToInProgress",
+    "plan-review->in-progress": "planReviewToInProgress",
+    "plan-review->planning": "planReviewToPlanning",
+    "planning->ready": "unassign",
+    "plan-review->ready": "unassign",
+    "in-progress->ready": "unassign",
+    "blocked->ready": "unassign",
+    "in-progress->blocked": "inProgressToBlocked",
+    "blocked->in-progress": "blockedToInProgress",
+    "in-progress->in-review": "inProgressToInReview",
+    "in-review->in-progress": "inReviewToInProgress",
+    "in-review->done": "markDone",
+    "in-progress->done": "markDone",
+    "discarded->backlog": "discardedToBacklog"
+  };
+  function transitionButtonLabel(from, to, config, language) {
+    const t = getPanelStrings(language);
+    if (to === "discarded" && from !== "proposed") {
+      return t.transitions.discard;
+    }
+    const key = TRANSITION_KEY_BY_EDGE[`${from}->${to}`];
+    if (key) {
+      return t.transitions[key];
+    }
+    return `${t.common.moveToPrefix} ${getColumnLabel(to, config, language)}`;
+  }
+  function formatRoleLabel(role, language) {
+    if (!role) return getPanelStrings(language).common.role;
+    return role.split("-").map((part) => part.length > 0 ? part[0].toUpperCase() + part.slice(1) : part).join(" ");
+  }
+  function formatRoleTooltip(role, config, language) {
+    const t = getPanelStrings(language);
+    if (role === "owner") {
+      return `${t.common.rolePrefix} ${t.common.ownerHuman}`;
+    }
+    const entry = config?.roster?.[role];
+    if (!entry) {
+      return `${t.common.rolePrefix} ${role}`;
+    }
+    const details = [
+      entry.tool,
+      entry.model,
+      entry.effort ? `${t.common.effort}: ${entry.effort}` : null
+    ].filter(Boolean);
+    return details.length > 0 ? `${t.common.rolePrefix} ${role} (${details.join(" \xB7 ")})` : `${t.common.rolePrefix} ${role}`;
+  }
+  function renderRoleIconSvg(role) {
+    switch (role) {
+      case "builder":
+        return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><path d="M8 1.5l1.8 4.7L14.5 8l-4.7 1.8L8 14.5l-1.8-4.7L1.5 8l4.7-1.8z" fill="currentColor"/></svg>';
+      case "orchestrator":
+        return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg>';
+      case "solver":
+        return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><path d="M3 4.5h10M3 8h7M3 11.5h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+      case "runner":
+        return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><path d="M9.5 1.5L4 9h4l-1.5 5.5L12 7H8z" fill="currentColor"/></svg>';
+      case "owner":
+        return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><circle cx="8" cy="5.2" r="2.7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 13.5c.8-2.4 2.7-3.5 5-3.5s4.2 1.1 5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+      default:
+        return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="1.8" fill="currentColor"/></svg>';
+    }
+  }
+  function renderExpandIconSvg() {
+    return '<svg viewBox="0 0 16 16" class="ui-svg" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5L9 7M6.5 13.5h-4v-4M2.5 13.5L7 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+  function renderFilterIconSvg() {
+    return '<svg viewBox="0 0 16 16" class="ui-svg" aria-hidden="true"><path d="M2.5 3.5h11l-4.2 5v4l-2.6-1.3V8.5l-4.2-5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+  }
+  function renderChevronIconSvg() {
+    return '<svg viewBox="0 0 16 16" class="chevron-svg" aria-hidden="true"><path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+  function escapeHtmlText(value) {
+    return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+  }
+  function formatShortDate(iso, language) {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) {
+      return iso;
+    }
+    return new Intl.DateTimeFormat(language === "es" ? "es-ES" : "en-US", {
+      day: "2-digit",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit"
+    }).format(date);
+  }
+
+  // ../board-ui/src/views/no-loomwork-view.ts
+  var INIT_COMMAND = "npx loomwork init";
+  function renderNoLoomworkHtml(snapshot, canOpenOther) {
+    const t = getPanelStrings(snapshot.language);
+    const text = t.noLoomwork;
+    const others = (snapshot.otherBoards ?? []).filter((board) => board.key !== null);
+    const name = snapshot.project?.name ?? text.noProject;
+    const othersHtml = canOpenOther && others.length > 0 ? `<div class="no-loomwork-others">
+          <h3>${escapeHtmlText(text.otherBoardsHeading)}</h3>
+          <ul class="no-loomwork-list">
+            ${others.map(
+      (board) => `<li>
+              <button type="button" class="btn btn-secondary btn-sm" data-open-board-key="${escapeHtmlText(board.key ?? "")}"
+                aria-label="${escapeHtmlText(text.openBoardAria.replace("{name}", board.name))}"
+                title="${escapeHtmlText(board.path)}">${escapeHtmlText(board.name)}</button>
+            </li>`
+    ).join("")}
+          </ul>
+        </div>` : "";
+    return `
+    <section class="empty-screen no-loomwork">
+      <div class="empty-card">
+        <h2 class="no-loomwork-project" title="${escapeHtmlText(snapshot.project?.path ?? "")}">${escapeHtmlText(name)}</h2>
+        ${snapshot.project ? `<p>${escapeHtmlText(text.body)}</p>` : ""}
+        ${snapshot.project ? `<p class="no-loomwork-hint">${escapeHtmlText(text.commandLabel)}</p>
+        <div class="no-loomwork-command">
+          <code>${escapeHtmlText(INIT_COMMAND)}</code>
+          <button type="button" id="btn-copy-init" class="btn btn-secondary btn-sm">${escapeHtmlText(text.copy)}</button>
+        </div>` : ""}
+        ${othersHtml}
+      </div>
+    </section>
+  `;
+  }
+
+  // ../board-ui/src/events/project-events.ts
+  async function copyToClipboard(text, actions) {
+    if (actions.copyText) {
+      await actions.copyText(text);
+      return;
+    }
+    await navigator.clipboard.writeText(text);
+  }
+  function handleProjectClick(target, state, actions, render) {
+    const copyBtn = target.closest("#btn-copy-init");
+    if (copyBtn) {
+      const strings = getPanelStrings(state.snapshot?.language).noLoomwork;
+      void copyToClipboard(INIT_COMMAND, actions).then(() => {
+        copyBtn.textContent = strings.copied;
+        setTimeout(() => {
+          if (copyBtn.isConnected) {
+            copyBtn.textContent = strings.copy;
+          }
+        }, 1500);
+      }).catch(() => void 0);
+      return true;
+    }
+    const openBtn = target.closest("[data-open-board-key]");
+    if (openBtn?.dataset.openBoardKey && actions.openProjectBoard) {
+      void Promise.resolve(actions.openProjectBoard(openBtn.dataset.openBoardKey)).then((res) => {
+        if (res && typeof res === "object" && "ok" in res && !res.ok) {
+          state.errorBanner = res.error ?? getPanelStrings(state.snapshot?.language).errors.openBoardFailed;
+          render();
+        }
+      }).catch((error) => {
+        state.errorBanner = error instanceof Error ? error.message : String(error);
+        render();
+      });
+      return true;
+    }
+    return false;
+  }
+
   // ../board-ui/src/events/events.ts
   function bindPanelEvents(root, state, actions, handlers) {
     const { render, refreshBacklog, executeMutation, triggerTransition, selectTicket, syncUiState } = handlers;
@@ -1352,18 +1667,25 @@
         }
         return;
       }
+      if (handleProjectClick(target, state, actions, render)) {
+        return;
+      }
       if (target.closest("#btn-refresh") || target.closest("#btn-retry-load")) {
         void refreshBacklog();
         return;
       }
       if (target.closest("#btn-open-board") && actions.openBoard) {
+        const fallback = getPanelStrings(state.snapshot?.language).errors.openBoardFailed;
         void Promise.resolve(actions.openBoard()).then((res) => {
           if (res && typeof res === "object" && "ok" in res && !res.ok) {
-            state.errorBanner = res.error ?? getPanelStrings(state.snapshot?.language).errors.openBoardFailed;
+            const errObj = res;
+            const msg = typeof errObj.error === "string" && errObj.error.trim() || typeof errObj.errorMessage === "string" && errObj.errorMessage.trim() || fallback;
+            state.errorBanner = msg;
             render();
           }
         }).catch((error) => {
-          state.errorBanner = error instanceof Error ? error.message : String(error);
+          const msg = error instanceof Error ? error.message.trim() : String(error ?? "").trim();
+          state.errorBanner = msg || fallback;
           render();
         });
         return;
@@ -1414,9 +1736,39 @@
         render();
         return;
       }
+      const colToggleBtn = target.closest("[data-toggle-kanban-col]");
+      if (colToggleBtn) {
+        const status = colToggleBtn.dataset.toggleKanbanCol;
+        if (status) {
+          const filtered = state.snapshot ? filterTickets(state.snapshot.tickets, state.filters) : [];
+          const itemsCount = filtered.filter((item) => item.frontmatter.status === status).length;
+          const currentCollapsed = isKanbanColumnCollapsed(status, itemsCount, state);
+          const nextExpanded = currentCollapsed;
+          state.kanbanColumnsExpanded = {
+            ...state.kanbanColumnsExpanded,
+            [status]: nextExpanded
+          };
+          if (status === "discarded") {
+            state.discardedExpanded = nextExpanded;
+          }
+          void syncUiState({
+            kanbanColumnsExpanded: state.kanbanColumnsExpanded,
+            ...status === "discarded" ? { discardedExpanded: state.discardedExpanded } : {}
+          });
+          render();
+        }
+        return;
+      }
       if (target.closest("#btn-toggle-discarded")) {
         state.discardedExpanded = !state.discardedExpanded;
-        void syncUiState({});
+        state.kanbanColumnsExpanded = {
+          ...state.kanbanColumnsExpanded,
+          discarded: state.discardedExpanded
+        };
+        void syncUiState({
+          discardedExpanded: state.discardedExpanded,
+          kanbanColumnsExpanded: state.kanbanColumnsExpanded
+        });
         render();
         return;
       }
@@ -1581,120 +1933,6 @@
     };
   }
 
-  // ../board-ui/src/views/icons.ts
-  var STATUS_META = {
-    proposed: { tone: "violet" },
-    backlog: { tone: "neutral" },
-    ready: { tone: "blue" },
-    planning: { tone: "blue" },
-    "plan-review": { tone: "amber" },
-    "in-progress": { tone: "accent" },
-    blocked: { tone: "danger" },
-    "in-review": { tone: "amber" },
-    done: { tone: "success" },
-    discarded: { tone: "muted" }
-  };
-  function getColumnLabel(status, config, language) {
-    const configured = config?.statuses?.find((item) => item.id === status)?.column?.trim();
-    if (configured) {
-      return configured;
-    }
-    return getPanelStrings(language).statuses[status];
-  }
-  var TRANSITION_KEY_BY_EDGE = {
-    "proposed->backlog": "proposedToBacklog",
-    "proposed->discarded": "proposedToDiscarded",
-    "backlog->ready": "backlogToReady",
-    "ready->backlog": "readyToBacklog",
-    "ready->planning": "readyToPlanning",
-    "planning->plan-review": "planningToPlanReview",
-    "planning->in-progress": "planningToInProgress",
-    "plan-review->in-progress": "planReviewToInProgress",
-    "plan-review->planning": "planReviewToPlanning",
-    "planning->ready": "unassign",
-    "plan-review->ready": "unassign",
-    "in-progress->ready": "unassign",
-    "blocked->ready": "unassign",
-    "in-progress->blocked": "inProgressToBlocked",
-    "blocked->in-progress": "blockedToInProgress",
-    "in-progress->in-review": "inProgressToInReview",
-    "in-review->in-progress": "inReviewToInProgress",
-    "in-review->done": "markDone",
-    "in-progress->done": "markDone",
-    "discarded->backlog": "discardedToBacklog"
-  };
-  function transitionButtonLabel(from, to, config, language) {
-    const t = getPanelStrings(language);
-    if (to === "discarded" && from !== "proposed") {
-      return t.transitions.discard;
-    }
-    const key = TRANSITION_KEY_BY_EDGE[`${from}->${to}`];
-    if (key) {
-      return t.transitions[key];
-    }
-    return `${t.common.moveToPrefix} ${getColumnLabel(to, config, language)}`;
-  }
-  function formatRoleLabel(role, language) {
-    if (!role) return getPanelStrings(language).common.role;
-    return role.split("-").map((part) => part.length > 0 ? part[0].toUpperCase() + part.slice(1) : part).join(" ");
-  }
-  function formatRoleTooltip(role, config, language) {
-    const t = getPanelStrings(language);
-    if (role === "owner") {
-      return `${t.common.rolePrefix} ${t.common.ownerHuman}`;
-    }
-    const entry = config?.roster?.[role];
-    if (!entry) {
-      return `${t.common.rolePrefix} ${role}`;
-    }
-    const details = [
-      entry.tool,
-      entry.model,
-      entry.effort ? `${t.common.effort}: ${entry.effort}` : null
-    ].filter(Boolean);
-    return details.length > 0 ? `${t.common.rolePrefix} ${role} (${details.join(" \xB7 ")})` : `${t.common.rolePrefix} ${role}`;
-  }
-  function renderRoleIconSvg(role) {
-    switch (role) {
-      case "builder":
-        return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><path d="M8 1.5l1.8 4.7L14.5 8l-4.7 1.8L8 14.5l-1.8-4.7L1.5 8l4.7-1.8z" fill="currentColor"/></svg>';
-      case "orchestrator":
-        return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg>';
-      case "solver":
-        return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><path d="M3 4.5h10M3 8h7M3 11.5h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
-      case "runner":
-        return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><path d="M9.5 1.5L4 9h4l-1.5 5.5L12 7H8z" fill="currentColor"/></svg>';
-      case "owner":
-        return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><circle cx="8" cy="5.2" r="2.7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 13.5c.8-2.4 2.7-3.5 5-3.5s4.2 1.1 5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
-      default:
-        return '<svg viewBox="0 0 16 16" class="agent-svg" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="1.8" fill="currentColor"/></svg>';
-    }
-  }
-  function renderExpandIconSvg() {
-    return '<svg viewBox="0 0 16 16" class="ui-svg" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5L9 7M6.5 13.5h-4v-4M2.5 13.5L7 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  }
-  function renderFilterIconSvg() {
-    return '<svg viewBox="0 0 16 16" class="ui-svg" aria-hidden="true"><path d="M2.5 3.5h11l-4.2 5v4l-2.6-1.3V8.5l-4.2-5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
-  }
-  function renderChevronIconSvg() {
-    return '<svg viewBox="0 0 16 16" class="chevron-svg" aria-hidden="true"><path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  }
-  function escapeHtmlText(value) {
-    return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
-  }
-  function formatShortDate(iso, language) {
-    const date = new Date(iso);
-    if (Number.isNaN(date.getTime())) {
-      return iso;
-    }
-    return new Intl.DateTimeFormat(language === "es" ? "es-ES" : "en-US", {
-      day: "2-digit",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit"
-    }).format(date);
-  }
-
   // ../board-ui/src/views/board-toolbar.ts
   function hasAnyFilter(state) {
     const f = state.filters;
@@ -1823,6 +2061,8 @@
       return `
         <button
           type="button"
+          role="tab"
+          aria-selected="${isActive ? "true" : "false"}"
           class="phase-tab${isActive ? " is-active" : ""}"
           data-phase-select="${phaseValue}"
           title="${escapeHtmlText(labels.label)}"
@@ -1839,8 +2079,10 @@
     const activeLabels = activeSummary ? formatPhaseLabels(activeSummary.phase) : null;
     return `
     <div class="phase-strip">
-      <div class="phase-tabs" role="tablist" aria-label="${escapeHtmlText(t.toolbar.phasesAria)}">
-        ${tabsHtml}
+      <div class="phase-tabs-wrap">
+        <div class="phase-tabs" role="tablist" aria-label="${escapeHtmlText(t.toolbar.phasesAria)}">
+          ${tabsHtml}
+        </div>
       </div>
       ${activeSummary && activeLabels ? `
         <div class="phase-progress-wrap">
@@ -2088,35 +2330,77 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
           ${renderExpandIconSvg()}
           <span class="btn-open-board-label">${escapeHtmlText(t.board.openBoardLabel)}</span>
         </button>` : "";
-    const headerHtml = `
+    const projectLabel = snapshot?.source === "setting" ? `${t.board.manualPath}: ${snapshot.config?.project.name ?? "backlog"}` : snapshot?.config?.project.name ?? "backlog";
+    const projectTitle = snapshot?.backlogDir ? `${projectLabel} \u2014 ${snapshot.backlogDir}` : projectLabel;
+    const repoBadgeHtml = snapshot?.status === "ready" ? `<span class="repo-badge" title="${escapeHtmlText(projectTitle)}">${escapeHtmlText(projectLabel)}</span>` : "";
+    const wipBadgeHtml = snapshot?.status === "ready" && snapshot.wip ? renderWipBadge(snapshot.wip, language) : "";
+    const warnBadgeHtml = snapshot && snapshot.checkIssuesCount > 0 ? `<span class="badge-warn" title="${escapeHtmlText(t.board.warningsTitle)}">${snapshot.checkIssuesCount} ${escapeHtmlText(t.board.warningsSuffix)}</span>` : "";
+    const proposalsBtnHtml = `
+    <button
+      type="button"
+      id="btn-proposals"
+      class="btn btn-secondary btn-sm${state.proposalsOpen ? " is-active" : ""}"
+    >
+      <span>${escapeHtmlText(t.board.proposals)}</span>
+      <span class="count-pill${proposalsCount > 0 ? " is-accent" : ""}">${proposalsCount}</span>
+    </button>
+  `;
+    const newTicketBtnHtml = state.readOnly || snapshot?.status === "not-initialized" ? "" : `<button type="button" id="btn-new-ticket" class="btn btn-primary btn-sm" ${snapshot?.status !== "ready" ? "disabled" : ""}>
+        ${escapeHtmlText(t.board.newTicket)}
+      </button>`;
+    const refreshBtnHtml = `
+    <button type="button" id="btn-refresh" class="btn btn-ghost btn-icon" title="${escapeHtmlText(t.board.refreshTitle)}" aria-label="${escapeHtmlText(t.board.refreshAria)}">
+      \u21BB
+    </button>
+  `;
+    const headerHtml = viewMode === "list" ? `
+    <header class="topbar topbar-list">
+      <div class="topbar-row topbar-row-primary">
+        <div class="brand">
+          <span class="brand-title">${escapeHtmlText(t.board.brandTitle)}</span>
+          ${repoBadgeHtml}
+        </div>
+        <div class="topbar-actions">
+          ${openBoardBtn}
+          ${refreshBtnHtml}
+        </div>
+      </div>
+      <div class="topbar-row topbar-row-secondary">
+        <div class="topbar-badges">
+          ${wipBadgeHtml}
+          ${warnBadgeHtml}
+        </div>
+        <div class="topbar-actions">
+          ${proposalsBtnHtml}
+          ${newTicketBtnHtml}
+        </div>
+      </div>
+    </header>
+  ` : `
     <header class="topbar">
       <div class="topbar-left">
         <div class="brand">
           <span class="brand-title">${escapeHtmlText(t.board.brandTitle)}</span>
-          ${snapshot?.status === "ready" ? `<span class="repo-badge" title="${escapeHtmlText(snapshot.backlogDir ?? "")}">${snapshot.source === "setting" ? escapeHtmlText(t.board.manualPath) : escapeHtmlText(snapshot.config?.project.name ?? "backlog")}</span>` : ""}
-          ${snapshot?.status === "ready" && snapshot.wip ? renderWipBadge(snapshot.wip, language) : ""}
-          ${snapshot && snapshot.checkIssuesCount > 0 ? `<span class="badge-warn" title="${escapeHtmlText(t.board.warningsTitle)}">${snapshot.checkIssuesCount} ${escapeHtmlText(t.board.warningsSuffix)}</span>` : ""}
+          ${repoBadgeHtml}
+          ${wipBadgeHtml}
+          ${warnBadgeHtml}
         </div>
       </div>
       <div class="topbar-actions">
-        <button
-          type="button"
-          id="btn-proposals"
-          class="btn btn-secondary btn-sm${state.proposalsOpen ? " is-active" : ""}"
-        >
-          <span>${escapeHtmlText(t.board.proposals)}</span>
-          <span class="count-pill${proposalsCount > 0 ? " is-accent" : ""}">${proposalsCount}</span>
-        </button>
-        ${state.readOnly ? "" : `<button type="button" id="btn-new-ticket" class="btn btn-primary btn-sm" ${snapshot?.status !== "ready" ? "disabled" : ""}>
-          ${escapeHtmlText(t.board.newTicket)}
-        </button>`}
+        ${proposalsBtnHtml}
+        ${newTicketBtnHtml}
         ${openBoardBtn}
-        <button type="button" id="btn-refresh" class="btn btn-ghost btn-icon" title="${escapeHtmlText(t.board.refreshTitle)}" aria-label="${escapeHtmlText(t.board.refreshAria)}">
-          \u21BB
-        </button>
+        ${refreshBtnHtml}
       </div>
     </header>
   `;
+    const errorBannerHtml = state.errorBanner ? `<div class="banner banner-danger" role="alert">
+        <div class="banner-body">
+          <strong>${escapeHtmlText(t.board.operationRejected)}</strong>
+          <span>${escapeHtmlText(state.errorBanner)}</span>
+        </div>
+        <button type="button" class="btn-close-banner" data-dismiss-banner="error" aria-label="${escapeHtmlText(t.board.dismissBannerAria)}">\xD7</button>
+      </div>` : "";
     if (state.loading && !snapshot) {
       return `
       ${headerHtml}
@@ -2132,10 +2416,31 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       </div>
     `;
     }
+    if (!snapshot && state.fatalMessage) {
+      return `
+      ${headerHtml}
+      <section class="empty-screen">
+        <div class="empty-card">
+          <h2>${escapeHtmlText(t.board.loadErrorHeading)}</h2>
+          <p>${escapeHtmlText(state.fatalMessage)}</p>
+          <div class="empty-actions">
+            <button type="button" id="btn-retry-load" class="btn btn-primary btn-sm">${escapeHtmlText(t.board.retry)}</button>
+          </div>
+        </div>
+      </section>
+    `;
+    }
+    if (snapshot?.status === "not-initialized" && snapshot.project !== void 0) {
+      return `
+      ${headerHtml}
+      ${renderNoLoomworkHtml(snapshot, Boolean(state.capabilities.openProjectBoard))}
+    `;
+    }
     if (!snapshot || snapshot.status !== "ready") {
       const isError = snapshot?.status === "error";
       return `
       ${headerHtml}
+      ${errorBannerHtml}
       <section class="empty-screen">
         <div class="empty-card">
           <h2>${escapeHtmlText(isError ? t.board.loadErrorHeading : t.board.notInitializedHeading)}</h2>
@@ -2158,13 +2463,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
           </div>
           <button type="button" class="btn-close-banner" data-dismiss-banner="drag" aria-label="${escapeHtmlText(t.board.dismissBannerAria)}">\xD7</button>
         </div>` : "",
-      state.errorBanner ? `<div class="banner banner-danger" role="alert">
-          <div class="banner-body">
-            <strong>${escapeHtmlText(t.board.operationRejected)}</strong>
-            <span>${escapeHtmlText(state.errorBanner)}</span>
-          </div>
-          <button type="button" class="btn-close-banner" data-dismiss-banner="error" aria-label="${escapeHtmlText(t.board.dismissBannerAria)}">\xD7</button>
-        </div>` : ""
+      errorBannerHtml
     ].join("");
     const noMatches = snapshot.tickets.length > 0 && filtered.length === 0 ? `<div class="empty-filtered">
           <p>${escapeHtmlText(t.board.noFilterMatches)}</p>
@@ -2184,15 +2483,19 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       const meta = STATUS_META[status];
       const colLabel = getColumnLabel(status, snapshot.config, language);
       const items = grouped[status];
-      const isCollapsed = status === "discarded" && !state.discardedExpanded;
+      const isCollapsed = isKanbanColumnCollapsed(status, items.length, state);
       let dropClass = "";
       let dropOverlay = "";
+      let effectiveCollapsed = isCollapsed;
       if (draggedCard) {
         const evalRes = getColumnDropEvaluation(draggedCard, status, language);
         if (draggedCard.frontmatter.status === status) {
           dropClass = "drop-origin";
         } else if (evalRes.allowed) {
           dropClass = state.dragOverColumn === status ? "drop-allowed is-over" : "drop-allowed";
+          if (isCollapsed) {
+            effectiveCollapsed = false;
+          }
           const hint = evalRes.spec?.requiresReason ? t.drag.dropAskReason : evalRes.spec?.requiresPr ? t.drag.dropAskPr : t.drag.dropHere;
           dropOverlay = `<div class="drop-hint drop-hint-ok">${escapeHtmlText(hint)}</div>`;
         } else {
@@ -2200,7 +2503,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
           dropOverlay = `<div class="drop-hint drop-hint-no" title="${escapeHtmlText(evalRes.reason)}">${escapeHtmlText(evalRes.reason)}</div>`;
         }
       }
-      if (isCollapsed) {
+      if (effectiveCollapsed) {
         return `
         <section
           class="kanban-col is-collapsed ${dropClass}"
@@ -2209,13 +2512,17 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
         >
           <button
             type="button"
-            id="btn-toggle-discarded"
+            ${status === "discarded" ? 'id="btn-toggle-discarded"' : ""}
             class="collapsed-rail"
+            data-toggle-kanban-col="${status}"
+            aria-expanded="false"
+            aria-label="${escapeHtmlText(`${t.board.expandColTitlePrefix} ${colLabel} (${items.length})`)}"
             title="${escapeHtmlText(`${t.board.expandColTitlePrefix} ${colLabel} (${items.length})`)}"
           >
             <span class="col-count">${items.length}</span>
             <span class="collapsed-title">${escapeHtmlText(colLabel)}</span>
           </button>
+          ${dropOverlay}
         </section>
       `;
       }
@@ -2229,7 +2536,15 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
           </div>
           <div class="col-header-right">
             <span class="col-count">${items.length}</span>
-            ${status === "discarded" ? `<button type="button" id="btn-toggle-discarded" class="btn btn-ghost btn-xs" title="${escapeHtmlText(t.board.collapseColTitle)}">${escapeHtmlText(t.board.collapseCol)}</button>` : ""}
+            <button
+              type="button"
+              ${status === "discarded" ? 'id="btn-toggle-discarded"' : ""}
+              class="btn btn-ghost btn-xs col-collapse-btn"
+              data-toggle-kanban-col="${status}"
+              aria-expanded="true"
+              aria-label="${escapeHtmlText(`${t.board.collapseColTitle}: ${colLabel}`)}"
+              title="${escapeHtmlText(t.board.collapseColTitle)}"
+            >\xAB</button>
           </div>
         </div>
         ${dropOverlay}
@@ -2600,7 +2915,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
         <div class="modal-card" role="dialog" aria-label="${escapeHtmlText(t.modals.confirmTransitionAria)}">
           <div class="modal-header">
             <h3>${escapeHtmlText(modal.ticketId)}: ${escapeHtmlText(getColumnLabel(modal.from, state.snapshot?.config, language))} \u2192 ${escapeHtmlText(getColumnLabel(modal.to, state.snapshot?.config, language))}</h3>
-            <button type="button" class="btn btn-ghost btn-icon" data-close-modal="1">\xD7</button>
+            <button type="button" class="btn btn-ghost btn-icon" data-close-modal="1" aria-label="${escapeHtmlText(t.common.closeModalAria)}">\xD7</button>
           </div>
           <form id="modal-transition-form" class="modal-form">
             ${modal.requiresReason ? `<label class="field">
@@ -2633,7 +2948,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
         <div class="modal-card modal-lg" role="dialog" aria-label="${escapeHtmlText(modal.kind === "create" ? t.modals.newTicketAria : `${t.modals.editPrefix} ${fm?.id ?? ""}`)}">
           <div class="modal-header">
             <h3>${escapeHtmlText(modal.kind === "create" ? t.modals.createHeading : `${t.modals.editPrefix} ${fm?.id ?? ""}`)}</h3>
-            <button type="button" class="btn btn-ghost btn-icon" data-close-modal="1">\xD7</button>
+            <button type="button" class="btn btn-ghost btn-icon" data-close-modal="1" aria-label="${escapeHtmlText(t.common.closeModalAria)}">\xD7</button>
           </div>
           <form id="modal-ticket-form" data-mode="${modal.kind}" data-ticket-id="${escapeHtmlText(fm?.id ?? "")}" class="modal-form">
             <label class="field">
@@ -2708,7 +3023,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
         <div class="modal-card" role="dialog" aria-label="${escapeHtmlText(t.modals.convertAria)}">
           <div class="modal-header">
             <h3>${escapeHtmlText(`${t.modals.convertHeadingPrefix} ${fm.id} ${t.modals.convertHeadingSuffix}`)}</h3>
-            <button type="button" class="btn btn-ghost btn-icon" data-close-modal="1">\xD7</button>
+            <button type="button" class="btn btn-ghost btn-icon" data-close-modal="1" aria-label="${escapeHtmlText(t.common.closeModalAria)}">\xD7</button>
           </div>
           <form id="modal-convert-form" data-ticket-id="${escapeHtmlText(fm.id)}" class="modal-form">
             <label class="field">
@@ -2828,165 +3143,9 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
   `;
   }
 
-  // ../board-ui/src/mount/mount.ts
-  function measureWidth(root) {
-    const rectWidth = root.getBoundingClientRect().width;
-    if (rectWidth > 0) {
-      return Math.round(rectWidth);
-    }
-    if (typeof window !== "undefined" && window.innerWidth > 0) {
-      return window.innerWidth;
-    }
-    return 1024;
-  }
-  function mountBoard(root, host) {
-    const { mode, transport, actions } = host;
-    const protocolSurface = mode === "editor" ? "editor" : "panel";
-    let disposed = false;
-    let readyNotified = false;
-    const state = createInitialPanelState({
-      mode,
-      capabilities: {
-        openWorktree: Boolean(actions.openWorktree),
-        focusWorkerChat: Boolean(actions.focusWorkerChat),
-        openBoard: mode === "sidebar" && Boolean(actions.openBoard)
-      },
-      viewportWidth: measureWidth(root),
-      readOnly: host.readOnly === true
-    });
-    function applySurfaceClasses() {
-      const viewMode = resolveViewMode(state.surface, state.viewportWidth);
-      root.classList.toggle("read-only", state.readOnly);
-      root.classList.toggle("surface-editor", state.surface === "editor");
-      root.classList.toggle("surface-panel", state.surface !== "editor");
-      root.classList.toggle("view-kanban", viewMode === "kanban");
-      root.classList.toggle("view-list", viewMode === "list");
-    }
-    function render() {
-      if (disposed) {
-        return;
-      }
-      applySurfaceClasses();
-      const scrollPositions = /* @__PURE__ */ new Map();
-      for (const col of root.querySelectorAll(".col-cards")) {
-        const status = col.closest("[data-status-col]")?.dataset.statusCol;
-        if (status) {
-          scrollPositions.set(status, col.scrollTop);
-        }
-      }
-      const boardEl = root.querySelector(".kanban-board");
-      const boardScrollLeft = boardEl?.scrollLeft ?? 0;
-      const listEl = root.querySelector(".compact-list");
-      const listScrollTop = listEl?.scrollTop ?? 0;
-      root.innerHTML = [
-        renderBoardHtml(state),
-        renderDetailDrawerHtml(state),
-        renderProposalsTrayHtml(state),
-        renderModalHtml(state)
-      ].join("");
-      const nextBoardEl = root.querySelector(".kanban-board");
-      if (nextBoardEl) {
-        nextBoardEl.scrollLeft = boardScrollLeft;
-      }
-      const nextListEl = root.querySelector(".compact-list");
-      if (nextListEl) {
-        nextListEl.scrollTop = listScrollTop;
-      }
-      for (const col of root.querySelectorAll(".col-cards")) {
-        const status = col.closest("[data-status-col]")?.dataset.statusCol;
-        if (status && scrollPositions.has(status)) {
-          col.scrollTop = scrollPositions.get(status) ?? 0;
-        }
-      }
-    }
-    async function syncUiState(patch) {
-      try {
-        const payload = {
-          discardedExpanded: state.discardedExpanded,
-          collapsedListGroups: state.collapsedListGroups,
-          filters: state.filters,
-          rejectedDragNotice: state.rejectedDrag,
-          ...patch
-        };
-        await transport.request("backlog.setUiState", payload);
-      } catch {
-      }
-    }
-    function notifyHostReady() {
-      if (readyNotified) {
-        return;
-      }
-      readyNotified = true;
-      host.onReady?.();
-    }
-    async function loadInitial() {
-      state.loading = true;
-      render();
-      try {
-        const [snapshot, uiState] = await Promise.all([
-          transport.request("backlog.snapshot"),
-          transport.request("backlog.getUiState").catch(() => ({}))
-        ]);
-        if (disposed) {
-          return;
-        }
-        state.snapshot = snapshot;
-        applyUiStatePatch(state, uiState);
-      } catch (error) {
-        if (!disposed) {
-          state.errorBanner = error instanceof Error ? error.message : String(error);
-        }
-      } finally {
-        if (!disposed) {
-          state.loading = false;
-          render();
-          notifyHostReady();
-        }
-      }
-    }
-    async function refreshBacklog() {
-      state.busy = true;
-      try {
-        state.snapshot = await transport.request("backlog.refresh");
-        state.errorBanner = null;
-      } catch (error) {
-        state.errorBanner = error instanceof Error ? error.message : String(error);
-      } finally {
-        state.busy = false;
-        render();
-      }
-    }
-    async function executeMutation(method, payload, mutOptions = {}) {
-      if (state.readOnly) {
-        return false;
-      }
-      state.busy = true;
-      state.errorBanner = null;
-      try {
-        const res = await transport.request(method, payload);
-        if (!res.ok) {
-          state.errorBanner = res.errorMessage ?? getPanelStrings(state.snapshot?.language).errors.operationFailed;
-          render();
-          return false;
-        }
-        if (res.snapshot) {
-          state.snapshot = res.snapshot;
-        }
-        if (mutOptions.closeModal) {
-          state.modal = { kind: "none" };
-        }
-        state.rejectedDrag = null;
-        render();
-        return true;
-      } catch (error) {
-        state.errorBanner = error instanceof Error ? error.message : String(error);
-        render();
-        return false;
-      } finally {
-        state.busy = false;
-      }
-    }
-    function triggerTransition(ticketId, to) {
+  // ../board-ui/src/mount/transitions.ts
+  function createTransitionTrigger(state, render, executeMutation) {
+    return function triggerTransition(ticketId, to) {
       const card = findTicketCard(state, ticketId);
       if (!card) {
         return;
@@ -3017,6 +3176,364 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
         return;
       }
       void executeMutation("backlog.move", { id: ticketId, to });
+    };
+  }
+
+  // ../board-ui/src/mount/viewport.ts
+  function measureWidth(root) {
+    const rectWidth = root.getBoundingClientRect().width;
+    if (rectWidth > 0) {
+      return Math.round(rectWidth);
+    }
+    if (typeof window !== "undefined" && window.innerWidth > 0) {
+      return window.innerWidth;
+    }
+    return 1024;
+  }
+  function observeViewportWidth(root, state, mode, render, onSameMode = () => {
+  }) {
+    if (mode === "editor") {
+      return () => {
+      };
+    }
+    const handleResize = () => {
+      const nextWidth = measureWidth(root);
+      const prevMode = resolveViewMode(state.surface, state.viewportWidth);
+      const nextMode = resolveViewMode(state.surface, nextWidth);
+      state.viewportWidth = nextWidth;
+      if (prevMode !== nextMode) {
+        render();
+      } else {
+        onSameMode();
+      }
+    };
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(handleResize) : null;
+    observer?.observe(root);
+    if (typeof window !== "undefined") {
+      window.addEventListener("resize", handleResize);
+    }
+    return () => {
+      observer?.disconnect();
+      if (typeof window !== "undefined") {
+        window.removeEventListener("resize", handleResize);
+      }
+    };
+  }
+
+  // ../board-ui/src/mount/project-scope.ts
+  var UNSCOPED_METHODS = /* @__PURE__ */ new Set([
+    "backlog.panelAck",
+    "backlog.openWorktree",
+    "backlog.focusWorkerChat",
+    "backlog.openBoard",
+    "backlog.setLoomworkPath"
+  ]);
+  function projectIdentity(snapshot) {
+    if (!snapshot) {
+      return null;
+    }
+    if (snapshot.projectKey) {
+      return snapshot.projectKey;
+    }
+    return snapshot.project?.path ? `none:${snapshot.project.path}` : null;
+  }
+  function scopePayload(method, payload, key) {
+    if (!method.startsWith("backlog.") || UNSCOPED_METHODS.has(method)) {
+      return payload;
+    }
+    const base = payload && typeof payload === "object" && !Array.isArray(payload) ? payload : {};
+    return key === null ? base : { ...base, projectKey: key };
+  }
+  function isOwnProject(eventKey, ownKey) {
+    return eventKey === void 0 || eventKey === ownKey;
+  }
+  function resetStateForProject(state) {
+    state.modal = { kind: "none" };
+    state.rejectedDrag = null;
+    state.errorBanner = null;
+    state.draggingTicketId = null;
+    state.dragOverColumn = null;
+    state.selectedTicketId = null;
+    state.focusedTicketId = null;
+    state.proposalsOpen = false;
+    state.editorFallbackDrawerOpen = false;
+    state.compactFiltersOpen = false;
+    state.filters = { ...DEFAULT_FILTERS };
+    state.collapsedListGroups = {};
+    state.kanbanColumnsExpanded = {};
+    state.discardedExpanded = false;
+  }
+
+  // ../board-ui/src/mount/phase-scroll.ts
+  function updatePhaseTabsFade(tabsEl) {
+    const wrap = tabsEl.closest(".phase-tabs-wrap");
+    if (!wrap) {
+      return;
+    }
+    const maxScroll = Math.max(0, tabsEl.scrollWidth - tabsEl.clientWidth);
+    wrap.classList.toggle("can-scroll-left", tabsEl.scrollLeft > 1);
+    wrap.classList.toggle("can-scroll-right", maxScroll > 1 && tabsEl.scrollLeft < maxScroll - 1);
+  }
+  function syncPhaseTabsScroll(root, previousScrollLeft, scrollActiveIntoView) {
+    const tabsEl = root.querySelector(".phase-tabs");
+    if (!tabsEl) {
+      return;
+    }
+    tabsEl.scrollLeft = previousScrollLeft;
+    if (scrollActiveIntoView) {
+      const activeTab = tabsEl.querySelector(".phase-tab.is-active");
+      if (activeTab) {
+        const tabLeft = activeTab.offsetLeft;
+        const tabRight = tabLeft + activeTab.offsetWidth;
+        const viewLeft = tabsEl.scrollLeft;
+        const viewRight = viewLeft + tabsEl.clientWidth;
+        if (tabLeft < viewLeft) {
+          tabsEl.scrollLeft = Math.max(0, tabLeft - 12);
+        } else if (tabRight > viewRight) {
+          tabsEl.scrollLeft = Math.max(0, tabRight - tabsEl.clientWidth + 12);
+        }
+      }
+    }
+    tabsEl.addEventListener(
+      "scroll",
+      () => {
+        updatePhaseTabsFade(tabsEl);
+      },
+      { passive: true }
+    );
+    updatePhaseTabsFade(tabsEl);
+  }
+
+  // ../board-ui/src/mount/mount.ts
+  function mountBoard(root, host) {
+    const { mode, actions } = host;
+    const protocolSurface = mode === "editor" ? "editor" : "panel";
+    let disposed = false;
+    let readyNotified = false;
+    const isBound = typeof host.resolveProjectKey === "function";
+    let boundKey = null;
+    let lastScrolledPhase = null;
+    const state = createInitialPanelState({
+      mode,
+      capabilities: {
+        openWorktree: Boolean(actions.openWorktree),
+        focusWorkerChat: Boolean(actions.focusWorkerChat),
+        openBoard: mode === "sidebar" && Boolean(actions.openBoard),
+        openProjectBoard: Boolean(actions.openProjectBoard)
+      },
+      viewportWidth: measureWidth(root),
+      readOnly: host.readOnly === true
+    });
+    function currentKey() {
+      return isBound ? boundKey : state.snapshot?.projectKey ?? null;
+    }
+    const transport = {
+      subscribe: host.transport.subscribe,
+      request: (method, payload) => {
+        const isRead = method === "backlog.snapshot" || method === "backlog.refresh";
+        const scoped = isRead && !isBound ? payload : scopePayload(method, payload, currentKey());
+        return host.transport.request(method, scoped);
+      }
+    };
+    function adoptSnapshot(next, via) {
+      const previous = state.snapshot;
+      if (isBound) {
+        if (next.projectKey !== boundKey) {
+          return false;
+        }
+      } else if (projectIdentity(previous) !== projectIdentity(next) && next.active === false) {
+        if (via === "event" || previous !== null) {
+          return false;
+        }
+      }
+      if (next.status !== "ready" && next.language === void 0 && host.locale?.startsWith("es")) {
+        next.language = "es";
+      }
+      state.snapshot = next;
+      if (previous && projectIdentity(previous) !== projectIdentity(next)) {
+        resetStateForProject(state);
+        void reloadUiState();
+      }
+      return true;
+    }
+    async function reloadUiState() {
+      if (!state.snapshot?.projectKey) {
+        return;
+      }
+      const identity = projectIdentity(state.snapshot);
+      try {
+        const uiState = await transport.request("backlog.getUiState");
+        if (!disposed && projectIdentity(state.snapshot) === identity) {
+          applyUiStatePatch(state, uiState);
+          render();
+        }
+      } catch {
+      }
+    }
+    async function resolveBoundKey() {
+      if (!host.resolveProjectKey) {
+        return true;
+      }
+      boundKey = await host.resolveProjectKey().catch(() => null);
+      state.fatalMessage = boundKey ? null : getPanelStrings(host.locale?.startsWith("es") ? "es" : "en").errors.boardWithoutProject;
+      return boundKey !== null;
+    }
+    function applySurfaceClasses() {
+      const viewMode = resolveViewMode(state.surface, state.viewportWidth);
+      root.classList.toggle("read-only", state.readOnly);
+      root.classList.toggle("surface-editor", state.surface === "editor");
+      root.classList.toggle("surface-panel", state.surface !== "editor");
+      root.classList.toggle("view-kanban", viewMode === "kanban");
+      root.classList.toggle("view-list", viewMode === "list");
+      root.classList.toggle(
+        "view-narrow",
+        viewMode === "list" && state.viewportWidth > 0 && state.viewportWidth < 420
+      );
+    }
+    function render() {
+      if (disposed) {
+        return;
+      }
+      applySurfaceClasses();
+      const scrollPositions = /* @__PURE__ */ new Map();
+      for (const col of root.querySelectorAll(".col-cards")) {
+        const status = col.closest("[data-status-col]")?.dataset.statusCol;
+        if (status) {
+          scrollPositions.set(status, col.scrollTop);
+        }
+      }
+      const boardEl = root.querySelector(".kanban-board");
+      const boardScrollLeft = boardEl?.scrollLeft ?? 0;
+      const listEl = root.querySelector(".compact-list");
+      const listScrollTop = listEl?.scrollTop ?? 0;
+      const phaseTabsEl = root.querySelector(".phase-tabs");
+      const phaseTabsScrollLeft = phaseTabsEl?.scrollLeft ?? 0;
+      root.innerHTML = [
+        renderBoardHtml(state),
+        renderDetailDrawerHtml(state),
+        renderProposalsTrayHtml(state),
+        renderModalHtml(state)
+      ].join("");
+      const nextBoardEl = root.querySelector(".kanban-board");
+      if (nextBoardEl) {
+        nextBoardEl.scrollLeft = boardScrollLeft;
+      }
+      const nextListEl = root.querySelector(".compact-list");
+      if (nextListEl) {
+        nextListEl.scrollTop = listScrollTop;
+      }
+      for (const col of root.querySelectorAll(".col-cards")) {
+        const status = col.closest("[data-status-col]")?.dataset.statusCol;
+        if (status && scrollPositions.has(status)) {
+          col.scrollTop = scrollPositions.get(status) ?? 0;
+        }
+      }
+      const phaseKey = state.snapshot?.status === "ready" ? String(state.filters.phase) : null;
+      const shouldScrollActivePhase = phaseKey !== null && phaseKey !== lastScrolledPhase;
+      if (phaseKey !== null) {
+        lastScrolledPhase = phaseKey;
+      }
+      syncPhaseTabsScroll(root, phaseTabsScrollLeft, shouldScrollActivePhase);
+    }
+    async function syncUiState(patch) {
+      try {
+        const payload = {
+          discardedExpanded: state.discardedExpanded,
+          kanbanColumnsExpanded: state.kanbanColumnsExpanded,
+          collapsedListGroups: state.collapsedListGroups,
+          filters: state.filters,
+          rejectedDragNotice: state.rejectedDrag,
+          ...patch
+        };
+        await transport.request("backlog.setUiState", payload);
+      } catch {
+      }
+    }
+    function notifyHostReady() {
+      if (readyNotified) {
+        return;
+      }
+      readyNotified = true;
+      host.onReady?.();
+    }
+    async function loadInitial() {
+      state.loading = true;
+      render();
+      try {
+        if (!await resolveBoundKey()) {
+          return;
+        }
+        const snapshot = await transport.request("backlog.snapshot");
+        if (disposed) {
+          return;
+        }
+        adoptSnapshot(snapshot, "read");
+        if (snapshot.projectKey) {
+          const uiState = await transport.request("backlog.getUiState").catch(() => ({}));
+          if (!disposed) {
+            applyUiStatePatch(state, uiState);
+          }
+        }
+      } catch (error) {
+        if (!disposed) {
+          state.errorBanner = error instanceof Error ? error.message : String(error);
+        }
+      } finally {
+        if (!disposed) {
+          state.loading = false;
+          render();
+          notifyHostReady();
+        }
+      }
+    }
+    async function refreshBacklog() {
+      state.busy = true;
+      try {
+        if (isBound && boundKey === null && !await resolveBoundKey()) {
+          return;
+        }
+        adoptSnapshot(await transport.request("backlog.refresh"), "read");
+        state.errorBanner = null;
+      } catch (error) {
+        state.errorBanner = error instanceof Error ? error.message : String(error);
+      } finally {
+        state.busy = false;
+        render();
+      }
+    }
+    async function executeMutation(method, payload, mutOptions = {}) {
+      if (state.readOnly) {
+        return false;
+      }
+      state.busy = true;
+      state.errorBanner = null;
+      const startedIn = projectIdentity(state.snapshot);
+      try {
+        const res = await transport.request(method, payload);
+        if (projectIdentity(state.snapshot) !== startedIn) {
+          return res.ok;
+        }
+        if (!res.ok) {
+          state.errorBanner = res.errorMessage ?? getPanelStrings(state.snapshot?.language).errors.operationFailed;
+          render();
+          return false;
+        }
+        if (res.snapshot && projectIdentity(res.snapshot) === startedIn) {
+          state.snapshot = res.snapshot;
+        }
+        if (mutOptions.closeModal) {
+          state.modal = { kind: "none" };
+        }
+        state.rejectedDrag = null;
+        render();
+        return true;
+      } catch (error) {
+        state.errorBanner = error instanceof Error ? error.message : String(error);
+        render();
+        return false;
+      } finally {
+        state.busy = false;
+      }
     }
     function selectTicket(ticketId) {
       state.selectedTicketId = ticketId;
@@ -3048,23 +3565,37 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
     function subscribeTransportEvents() {
       const unsubs = [
         transport.subscribe("backlog.updated", (snapshot) => {
-          state.snapshot = snapshot;
+          if (!adoptSnapshot(snapshot, "event")) {
+            return;
+          }
           state.loading = false;
           render();
         }),
         transport.subscribe("backlog.prUpdated", (event) => {
+          if (!isOwnProject(event.projectKey, currentKey())) {
+            return;
+          }
           applyPrUpdateToSnapshot(state.snapshot, event);
           render();
         }),
         transport.subscribe("backlog.agentUpdated", (event) => {
+          if (!isOwnProject(event.projectKey, currentKey())) {
+            return;
+          }
           applyAgentUpdateToSnapshot(state.snapshot, event);
           render();
         }),
         transport.subscribe("backlog.uiState", (uiState) => {
+          if (!isOwnProject(uiState.projectKey, currentKey())) {
+            return;
+          }
           applyUiStatePatch(state, uiState);
           render();
         }),
         transport.subscribe("backlog.ticketSelected", (event) => {
+          if (!isOwnProject(event.projectKey, currentKey())) {
+            return;
+          }
           if (mode === "sidebar" && event.probeId) {
             const isVisible = typeof document !== "undefined" && document.visibilityState === "visible" && root.getBoundingClientRect().width > 0;
             if (isVisible) {
@@ -3096,32 +3627,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
         }
       };
     }
-    function observeViewportWidth() {
-      if (mode === "editor") {
-        return () => {
-        };
-      }
-      const handleResize = () => {
-        const nextWidth = measureWidth(root);
-        const prevMode = resolveViewMode(state.surface, state.viewportWidth);
-        const nextMode = resolveViewMode(state.surface, nextWidth);
-        state.viewportWidth = nextWidth;
-        if (prevMode !== nextMode) {
-          render();
-        }
-      };
-      const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(handleResize) : null;
-      observer?.observe(root);
-      if (typeof window !== "undefined") {
-        window.addEventListener("resize", handleResize);
-      }
-      return () => {
-        observer?.disconnect();
-        if (typeof window !== "undefined") {
-          window.removeEventListener("resize", handleResize);
-        }
-      };
-    }
+    const triggerTransition = createTransitionTrigger(state, render, executeMutation);
     const cleanupEvents = bindPanelEvents(root, state, actions, {
       render,
       refreshBacklog,
@@ -3131,7 +3637,13 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
       syncUiState
     });
     const cleanupTransport = subscribeTransportEvents();
-    const cleanupViewport = observeViewportWidth();
+    const cleanupViewport = observeViewportWidth(root, state, mode, render, () => {
+      applySurfaceClasses();
+      const tabsEl = root.querySelector(".phase-tabs");
+      if (tabsEl) {
+        updatePhaseTabsFade(tabsEl);
+      }
+    });
     void loadInitial();
     return {
       unmount: () => {
@@ -3151,9 +3663,37 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
     }
     return el;
   }
+  async function readBoardFileProjectKey(orca2) {
+    try {
+      const doc = await orca2.document?.get();
+      if (!doc || doc.content.kind !== "text") {
+        return null;
+      }
+      const parsed = JSON.parse(doc.content.text);
+      const key = parsed?.projectKey;
+      return typeof key === "string" && key.length > 0 ? key : null;
+    } catch {
+      return null;
+    }
+  }
+  function copyWithSelection(text) {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    try {
+      document.execCommand("copy");
+    } finally {
+      area.remove();
+    }
+  }
   function createOrcaBoardHost(mode, orca2) {
     return {
       mode,
+      locale: orca2.locale,
+      ...mode === "editor" ? { resolveProjectKey: () => readBoardFileProjectKey(orca2) } : {},
       transport: {
         request: (method, payload) => orca2.plugin.request(method, payload),
         subscribe: (event, handler) => {
@@ -3169,8 +3709,16 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
         },
         openWorktree: (workspaceId) => orca2.plugin.request("backlog.openWorktree", { workspaceId }),
         focusWorkerChat: (terminalId) => orca2.plugin.request("backlog.focusWorkerChat", { terminalId }),
+        copyText: async (text) => {
+          try {
+            await navigator.clipboard.writeText(text);
+          } catch {
+            copyWithSelection(text);
+          }
+        },
         ...mode === "sidebar" ? {
-          openBoard: () => orca2.plugin.request("backlog.openBoard")
+          openBoard: () => orca2.plugin.request("backlog.openBoard"),
+          openProjectBoard: (projectKey) => orca2.plugin.request("backlog.openBoard", { projectKey })
         } : {}
       },
       ...mode === "editor" ? {

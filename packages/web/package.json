@@ -15,6 +15,7 @@
     "typecheck": "tsc -p tsconfig.json",
     "test:unit": "vitest run --project=unit",
     "test:integration": "vitest run --project=integration",
+    "test:layout": "node scripts/bundle.mjs && playwright test",
     "test": "node scripts/bundle.mjs && vitest run"
   },
   "prettier": "@loomwork/config/prettier",
@@ -24,6 +25,7 @@
   },
   "devDependencies": {
     "@loomwork/config": "workspace:*",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.1",
     "esbuild": "^0.28.2",
     "eslint": "^10.16.0",

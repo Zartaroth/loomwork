@@ -22,6 +22,7 @@ export const en: PanelStrings = {
     depsDoneTitle: 'All dependencies are done',
     moveToPrefix: 'Move to',
     rolePrefix: 'Role:',
+    closeModalAria: 'Close dialog',
   },
   statuses: {
     proposed: 'Proposals',
@@ -250,5 +251,16 @@ export const en: PanelStrings = {
   errors: {
     operationFailed: 'The operation could not be completed.',
     openBoardFailed: 'Could not open the board in a tab.',
+    boardWithoutProject:
+      'This board is not linked to a project that is open. Open it again with "Loomwork: open board" from the project.',
+  },
+  noLoomwork: {
+    noProject: 'No project in focus',
+    body: 'This project does not use Loomwork.',
+    commandLabel: 'To set it up, run this in the project folder:',
+    copy: 'Copy',
+    copied: 'Copied',
+    otherBoardsHeading: "Open another project's board",
+    openBoardAria: 'Open the board of {name}',
   },
 };

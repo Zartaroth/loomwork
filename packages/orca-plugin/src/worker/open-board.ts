@@ -1,22 +1,39 @@
-import { existsSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { OpenBoardResponse } from '@loomwork/board-ui';
 import type { OrcaWorkerApi, WorkspaceContext, WorkspaceListItem } from '../types/orca-api.ts';
-import type { ResolvedBacklogLocation } from './location.ts';
+import type { ProjectLocation } from './projects/registry.ts';
 
 export const BOARD_FILE_NAME = 'board.loomwork';
-const BOARD_FILE_INITIAL_CONTENT =
-  JSON.stringify({ kind: 'loomwork-board', version: 1 }, null, 2) + '\n';
+
+function boardFileContent(projectKey: string): string {
+  return JSON.stringify({ kind: 'loomwork-board', version: 2, projectKey }, null, 2) + '\n';
+}
+
+/**
+ * Writes the key of the project into its own `board.loomwork` (gitignored, local to this machine).
+ * The large view reads it to know its project; the worker still validates it on every request.
+ */
+async function bindBoardFile(boardFilePath: string, projectKey: string): Promise<boolean> {
+  const current = await fs.readFile(boardFilePath, 'utf8').catch(() => null);
+  const next = boardFileContent(projectKey);
+  if (current === next) {
+    return false;
+  }
+  await fs.writeFile(boardFilePath, next, 'utf8');
+  return true;
+}
 
 export async function openBacklogBoardTab(options: {
   orca: OrcaWorkerApi;
-  located: ResolvedBacklogLocation;
+  location: ProjectLocation | null;
+  errorMessage?: string;
   focusedContext: WorkspaceContext | null;
-  workspaces: readonly WorkspaceListItem[];
-  onBeforeCreateFile?: () => void;
+  /** The open workspaces of that project (its main checkout and linked worktrees). */
+  projectWorkspaces: readonly WorkspaceListItem[];
+  onBeforeWriteFile?: () => void;
 }): Promise<OpenBoardResponse> {
-  const { orca, located, focusedContext, workspaces, onBeforeCreateFile } = options;
+  const { orca, location, focusedContext, projectWorkspaces, onBeforeWriteFile } = options;
 
   if (!orca.host.has('editor.open')) {
     return {
@@ -25,27 +42,21 @@ export async function openBacklogBoardTab(options: {
     };
   }
 
-  if (!located.backlogDir || !located.mainWorktreeDir) {
+  if (!location) {
     return {
       ok: false,
       error:
-        located.errorMessage ?? 'There is no initialized .loomwork/ directory to open the board.',
+        options.errorMessage ?? 'There is no initialized .loomwork/ directory to open the board.',
     };
   }
 
-  const boardFilePath = path.resolve(located.backlogDir, BOARD_FILE_NAME);
-  if (!existsSync(boardFilePath)) {
-    onBeforeCreateFile?.();
-    await fs.writeFile(boardFilePath, BOARD_FILE_INITIAL_CONTENT, 'utf8');
-  }
+  const boardFilePath = path.resolve(location.backlogDir, BOARD_FILE_NAME);
+  onBeforeWriteFile?.();
+  await bindBoardFile(boardFilePath, location.key);
 
-  const resolvedMain = path.resolve(located.mainWorktreeDir);
+  const resolvedMain = path.resolve(location.mainWorktreeDir);
   const matchingWorkspace =
-    workspaces.find((ws) => path.resolve(ws.path) === resolvedMain) ??
-    workspaces.find((ws) => {
-      const wsPath = path.resolve(ws.path);
-      return boardFilePath === wsPath || boardFilePath.startsWith(`${wsPath}${path.sep}`);
-    });
+    projectWorkspaces.find((ws) => path.resolve(ws.path) === resolvedMain) ?? projectWorkspaces[0];
 
   const targetWorkspaceId = matchingWorkspace?.id ?? focusedContext?.workspaceId;
   if (!targetWorkspaceId) {
@@ -55,9 +66,13 @@ export async function openBacklogBoardTab(options: {
     };
   }
 
-  const editorPath = matchingWorkspace
-    ? path.relative(path.resolve(matchingWorkspace.path), boardFilePath).split(path.sep).join('/')
-    : boardFilePath;
+  const workspaceRoot = matchingWorkspace ? path.resolve(matchingWorkspace.path) : null;
+  const insideWorkspace =
+    workspaceRoot !== null && boardFilePath.startsWith(`${workspaceRoot}${path.sep}`);
+  const editorPath =
+    workspaceRoot && insideWorkspace
+      ? path.relative(workspaceRoot, boardFilePath).split(path.sep).join('/')
+      : boardFilePath;
 
   try {
     await orca.host.call('editor.open', {

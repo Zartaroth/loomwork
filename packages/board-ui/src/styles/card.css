@@ -11,12 +11,21 @@
   border-radius: var(--lw-radius, 6px);
   box-shadow: var(--shadow-sm);
   cursor: pointer;
-  transition: border-color 120ms ease, transform 120ms ease, box-shadow 120ms ease;
+  transition:
+    border-color 120ms ease,
+    transform 120ms ease,
+    box-shadow 120ms ease;
 }
 
-.kanban-card.prio-alta { border-left-color: var(--tone-danger); }
-.kanban-card.prio-media { border-left-color: var(--tone-warning); }
-.kanban-card.prio-baja { border-left-color: var(--tone-neutral); }
+.kanban-card.prio-alta {
+  border-left-color: var(--tone-danger);
+}
+.kanban-card.prio-media {
+  border-left-color: var(--tone-warning);
+}
+.kanban-card.prio-baja {
+  border-left-color: var(--tone-neutral);
+}
 
 .kanban-card:hover {
   border-color: color-mix(in srgb, var(--lw-foreground) 25%, var(--border-subtle));
@@ -68,9 +77,15 @@
   flex-shrink: 0;
 }
 
-.prio-dot.prio-alta { background: var(--tone-danger); }
-.prio-dot.prio-media { background: var(--tone-warning); }
-.prio-dot.prio-baja { background: var(--tone-neutral); }
+.prio-dot.prio-alta {
+  background: var(--tone-danger);
+}
+.prio-dot.prio-media {
+  background: var(--tone-warning);
+}
+.prio-dot.prio-baja {
+  background: var(--tone-neutral);
+}
 
 .card-title {
   margin: 0;
@@ -198,8 +213,15 @@
 }
 
 @keyframes pulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.45; transform: scale(0.8); }
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.8);
+  }
 }
 
 .chip-dor-warn {

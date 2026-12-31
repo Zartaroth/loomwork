@@ -20,10 +20,16 @@ function sanitizeHref(raw: string): string | null {
 }
 
 function renderInline(raw: string): string {
-  let html = escapeHtml(raw);
-  html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
-  html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-  html = html.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  const codeSpans: string[] = [];
+  const urls: string[] = [];
+  let html = escapeHtml(raw.replaceAll('\uE000', ''));
+
+  html = html.replace(/`([^`]+)`/g, (_m, code: string) => {
+    const idx = codeSpans.length;
+    codeSpans.push(`<code>${code}</code>`);
+    return `\uE000C${idx}\uE000`;
+  });
+
   html = html.replace(
     /\[([^\]]+)\]\(((?:[^()\s]+|\([^)]*\))+)\)/g,
     (_m, label: string, url: string) => {
@@ -31,9 +37,25 @@ function renderInline(raw: string): string {
       if (!safeUrl) {
         return label;
       }
-      return `<a href="${escapeHtml(safeUrl)}" data-external-href="${escapeHtml(safeUrl)}">${label}</a>`;
+      const idx = urls.length;
+      urls.push(escapeHtml(safeUrl));
+      return `<a href="\uE000U${idx}\uE000" data-external-href="\uE000U${idx}\uE000">${label}</a>`;
     },
   );
+
+  html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  html = html.replace(
+    /(^|[^\p{L}\p{N}_])__([^_\s](?:[^_]*?[^_\s])?)__(?=$|[^\p{L}\p{N}_])/gu,
+    '$1<strong>$2</strong>',
+  );
+  html = html.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  html = html.replace(
+    /(^|[^\p{L}\p{N}_])_([^_\s](?:[^_]*?[^_\s])?)_(?=$|[^\p{L}\p{N}_])/gu,
+    '$1<em>$2</em>',
+  );
+
+  html = html.replace(/\uE000U(\d+)\uE000/g, (_m, idx: string) => urls[Number(idx)] ?? '');
+  html = html.replace(/\uE000C(\d+)\uE000/g, (_m, idx: string) => codeSpans[Number(idx)] ?? '');
   return html;
 }
 

@@ -1,7 +1,9 @@
 import type { PanelUiState, SelectTicketPayload, SelectTicketResponse } from '@loomwork/board-ui';
 import type { JsonValue, OrcaWorkerApi } from '../types/orca-api.ts';
 
-const UI_STATE_STORAGE_KEY = 'panel-ui-state-v1';
+const UI_STATE_STORAGE_KEY = 'panel-ui-state-v2';
+/** Unscoped state of the old version: filters and groups were shared by every project. */
+export const LEGACY_UI_STATE_STORAGE_KEY = 'panel-ui-state-v1';
 
 function sanitizePersistedUiState(raw: unknown): PanelUiState {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
@@ -18,6 +20,14 @@ function sanitizePersistedUiState(raw: unknown): PanelUiState {
     !Array.isArray(obj.collapsedListGroups)
   ) {
     cleaned.collapsedListGroups = obj.collapsedListGroups as PanelUiState['collapsedListGroups'];
+  }
+  if (
+    obj.kanbanColumnsExpanded &&
+    typeof obj.kanbanColumnsExpanded === 'object' &&
+    !Array.isArray(obj.kanbanColumnsExpanded)
+  ) {
+    cleaned.kanbanColumnsExpanded =
+      obj.kanbanColumnsExpanded as PanelUiState['kanbanColumnsExpanded'];
   }
   if (obj.filters && typeof obj.filters === 'object' && !Array.isArray(obj.filters)) {
     cleaned.filters = obj.filters as PanelUiState['filters'];
@@ -39,17 +49,41 @@ export class WorkerUiStateCoordinator {
     this.orca = orca;
   }
 
-  async getUiState(): Promise<PanelUiState> {
-    const raw = await this.orca.storage.get(UI_STATE_STORAGE_KEY);
-    return sanitizePersistedUiState(raw);
+  /** Drops the unscoped state of the old version; it belonged to no project and is not guessed. */
+  async dropLegacyState(): Promise<void> {
+    try {
+      await this.orca.storage.delete(LEGACY_UI_STATE_STORAGE_KEY);
+    } catch {
+      // Nothing to drop
+    }
   }
 
-  async setUiState(input: PanelUiState): Promise<PanelUiState> {
-    const existing = await this.getUiState();
+  private async readAll(): Promise<Record<string, unknown>> {
+    const raw = await this.orca.storage.get(UI_STATE_STORAGE_KEY);
+    return raw && typeof raw === 'object' && !Array.isArray(raw)
+      ? (raw as Record<string, unknown>)
+      : {};
+  }
+
+  async getUiState(projectKey: string): Promise<PanelUiState> {
+    return sanitizePersistedUiState((await this.readAll())[projectKey]);
+  }
+
+  async setUiState(projectKey: string, input: PanelUiState): Promise<PanelUiState> {
+    const all = await this.readAll();
+    const existing = sanitizePersistedUiState(all[projectKey]);
     const sanitizedInput = sanitizePersistedUiState(input);
     const merged: PanelUiState = {
       ...existing,
       ...sanitizedInput,
+      ...(existing.kanbanColumnsExpanded || sanitizedInput.kanbanColumnsExpanded
+        ? {
+            kanbanColumnsExpanded: {
+              ...existing.kanbanColumnsExpanded,
+              ...sanitizedInput.kanbanColumnsExpanded,
+            },
+          }
+        : {}),
       ...(existing.collapsedListGroups || sanitizedInput.collapsedListGroups
         ? {
             collapsedListGroups: {
@@ -59,7 +93,10 @@ export class WorkerUiStateCoordinator {
           }
         : {}),
     };
-    await this.orca.storage.set(UI_STATE_STORAGE_KEY, merged as unknown as JsonValue);
+    await this.orca.storage.set(UI_STATE_STORAGE_KEY, {
+      ...all,
+      [projectKey]: merged,
+    } as unknown as JsonValue);
     return merged;
   }
 
@@ -84,6 +121,7 @@ export class WorkerUiStateCoordinator {
           resolve(visible);
         });
         this.orca.panels.post('backlog.ticketSelected', {
+          projectKey: input.projectKey ?? null,
           ticketId: input.ticketId,
           fromSurface: input.fromSurface,
           probeId,
@@ -93,6 +131,7 @@ export class WorkerUiStateCoordinator {
     }
 
     this.orca.panels.post('backlog.ticketSelected', {
+      projectKey: input.projectKey ?? null,
       ticketId: input.ticketId,
       fromSurface: input.fromSurface,
     });

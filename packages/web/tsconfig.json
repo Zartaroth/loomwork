@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["src", "*.mjs", "scripts/*.mjs"]
+  "include": ["src", "layout-tests", "playwright.config.ts", "*.mjs", "scripts/*.mjs"]
 }
