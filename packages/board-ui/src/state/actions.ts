@@ -113,7 +113,16 @@ export function applyDragStylesOnDom(root: HTMLElement, state: PanelAppState): v
     }
     const existingHint = col.querySelector('.drop-hint');
     existingHint?.remove();
-    col.classList.remove('drop-origin', 'drop-allowed', 'drop-disabled', 'is-over');
+    for (const tempEl of col.querySelectorAll('[data-drag-temp]')) {
+      tempEl.remove();
+    }
+    col.classList.remove(
+      'drop-origin',
+      'drop-allowed',
+      'drop-disabled',
+      'is-over',
+      'is-drag-expanded',
+    );
 
     if (draggedCard.frontmatter.status === status) {
       col.classList.add('drop-origin');
@@ -135,6 +144,54 @@ export function applyDragStylesOnDom(root: HTMLElement, state: PanelAppState): v
         : match?.spec.requiresPr
           ? t.drag.dropAskPr
           : t.drag.dropHere;
+
+      if (col.classList.contains('is-collapsed')) {
+        const rail = col.querySelector<HTMLElement>('.collapsed-rail');
+        const titleText = rail?.querySelector('.collapsed-title')?.textContent ?? status;
+        const countText = rail?.querySelector('.col-count')?.textContent ?? '0';
+        if (rail) {
+          rail.hidden = true;
+        }
+        col.classList.remove('is-collapsed');
+        col.classList.add('is-drag-expanded');
+        col.dataset.dragExpanded = '1';
+
+        const headerEl = document.createElement('div');
+        headerEl.className = 'col-header';
+        headerEl.dataset.dragTemp = '1';
+
+        const titleWrap = document.createElement('div');
+        titleWrap.className = 'col-title-wrap';
+        const titleEl = document.createElement('h2');
+        titleEl.className = 'col-title';
+        titleEl.textContent = titleText;
+        titleWrap.appendChild(titleEl);
+
+        const rightEl = document.createElement('div');
+        rightEl.className = 'col-header-right';
+        const countEl = document.createElement('span');
+        countEl.className = 'col-count';
+        countEl.textContent = countText;
+        rightEl.appendChild(countEl);
+
+        headerEl.appendChild(titleWrap);
+        headerEl.appendChild(rightEl);
+
+        hintEl.dataset.dragTemp = '1';
+
+        const cardsEl = document.createElement('div');
+        cardsEl.className = 'col-cards';
+        cardsEl.dataset.dragTemp = '1';
+        const emptyEl = document.createElement('div');
+        emptyEl.className = 'col-empty';
+        emptyEl.textContent = t.common.noTickets;
+        cardsEl.appendChild(emptyEl);
+
+        col.appendChild(headerEl);
+        col.appendChild(hintEl);
+        col.appendChild(cardsEl);
+        continue;
+      }
     } else {
       col.classList.add('drop-disabled');
       hintEl.className = 'drop-hint drop-hint-no';
@@ -145,7 +202,9 @@ export function applyDragStylesOnDom(root: HTMLElement, state: PanelAppState): v
     const header = col.querySelector('.col-header');
     if (header && header.parentElement === col) {
       header.insertAdjacentElement('afterend', hintEl);
-    } else if (!col.classList.contains('is-collapsed')) {
+    } else if (col.classList.contains('is-collapsed')) {
+      col.appendChild(hintEl);
+    } else {
       col.prepend(hintEl);
     }
   }
@@ -154,8 +213,25 @@ export function applyDragStylesOnDom(root: HTMLElement, state: PanelAppState): v
 export function clearDragStylesOnDom(root: HTMLElement): void {
   const cols = root.querySelectorAll<HTMLElement>('[data-status-col]');
   for (const col of cols) {
-    col.classList.remove('drop-origin', 'drop-allowed', 'drop-disabled', 'is-over');
+    col.classList.remove(
+      'drop-origin',
+      'drop-allowed',
+      'drop-disabled',
+      'is-over',
+      'is-drag-expanded',
+    );
     col.querySelector('.drop-hint')?.remove();
+    for (const tempEl of col.querySelectorAll('[data-drag-temp]')) {
+      tempEl.remove();
+    }
+    if (col.dataset.dragExpanded === '1') {
+      delete col.dataset.dragExpanded;
+      col.classList.add('is-collapsed');
+      const rail = col.querySelector<HTMLElement>('.collapsed-rail');
+      if (rail) {
+        rail.hidden = false;
+      }
+    }
   }
   const draggingCards = root.querySelectorAll<HTMLElement>('.kanban-card.is-dragging');
   for (const card of draggingCards) {

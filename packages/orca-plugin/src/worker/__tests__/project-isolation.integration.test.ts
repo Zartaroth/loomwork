@@ -354,6 +354,29 @@ describe('LW-0056 AC4: nothing of A appears in B', () => {
     expect(mock.storage.has('pr-status-cache-v1')).toBe(false);
   });
 
+  it('keeps the expanded Kanban columns per project and across a reload', async () => {
+    const { mock } = await twoProjects();
+    const keyA = keyOf(await mock.request<BacklogSnapshot>('backlog.snapshot'));
+    await mock.focus('ws_b');
+    const keyB = keyOf(await mock.request<BacklogSnapshot>('backlog.snapshot'));
+    await mock.request('backlog.setUiState', {
+      projectKey: keyA,
+      kanbanColumnsExpanded: { backlog: true },
+    });
+    await mock.request('backlog.setUiState', {
+      projectKey: keyA,
+      kanbanColumnsExpanded: { done: true },
+    });
+
+    deactivate();
+    await activate(mock.orca);
+    type Expanded = { kanbanColumnsExpanded?: Record<string, boolean> };
+    const uiA = await mock.request<Expanded>('backlog.getUiState', { projectKey: keyA });
+    const uiB = await mock.request<Expanded>('backlog.getUiState', { projectKey: keyB });
+    expect(uiA.kanbanColumnsExpanded).toEqual({ backlog: true, done: true });
+    expect(uiB.kanbanColumnsExpanded).toBeUndefined();
+  });
+
   it('tags ticket selection with the project key', async () => {
     const { mock } = await twoProjects();
     const keyA = keyOf(await mock.request<BacklogSnapshot>('backlog.snapshot'));

@@ -1,5 +1,10 @@
 import type { TicketId, TicketStatus } from '@loomwork/core';
-import { DEFAULT_FILTERS, isListGroupCollapsed } from '../domain/index.ts';
+import {
+  DEFAULT_FILTERS,
+  filterTickets,
+  isKanbanColumnCollapsed,
+  isListGroupCollapsed,
+} from '../domain/index.ts';
 import type { BoardHostActions, PanelUiState } from '../protocol/index.ts';
 import { getPanelStrings } from '../i18n/index.ts';
 import { parsePhaseInput, type PanelAppState } from '../state/index.ts';
@@ -56,16 +61,22 @@ export function bindPanelEvents(
     }
 
     if (target.closest('#btn-open-board') && actions.openBoard) {
+      const fallback = getPanelStrings(state.snapshot?.language).errors.openBoardFailed;
       void Promise.resolve(actions.openBoard())
         .then((res) => {
           if (res && typeof res === 'object' && 'ok' in res && !res.ok) {
-            state.errorBanner =
-              res.error ?? getPanelStrings(state.snapshot?.language).errors.openBoardFailed;
+            const errObj = res as { error?: unknown; errorMessage?: unknown };
+            const msg =
+              (typeof errObj.error === 'string' && errObj.error.trim()) ||
+              (typeof errObj.errorMessage === 'string' && errObj.errorMessage.trim()) ||
+              fallback;
+            state.errorBanner = msg;
             render();
           }
         })
         .catch((error) => {
-          state.errorBanner = error instanceof Error ? error.message : String(error);
+          const msg = error instanceof Error ? error.message.trim() : String(error ?? '').trim();
+          state.errorBanner = msg || fallback;
           render();
         });
       return;
@@ -123,9 +134,40 @@ export function bindPanelEvents(
       return;
     }
 
+    const colToggleBtn = target.closest<HTMLElement>('[data-toggle-kanban-col]');
+    if (colToggleBtn) {
+      const status = colToggleBtn.dataset.toggleKanbanCol as TicketStatus | undefined;
+      if (status) {
+        const filtered = state.snapshot ? filterTickets(state.snapshot.tickets, state.filters) : [];
+        const itemsCount = filtered.filter((item) => item.frontmatter.status === status).length;
+        const currentCollapsed = isKanbanColumnCollapsed(status, itemsCount, state);
+        const nextExpanded = currentCollapsed;
+        state.kanbanColumnsExpanded = {
+          ...state.kanbanColumnsExpanded,
+          [status]: nextExpanded,
+        };
+        if (status === 'discarded') {
+          state.discardedExpanded = nextExpanded;
+        }
+        void syncUiState({
+          kanbanColumnsExpanded: state.kanbanColumnsExpanded,
+          ...(status === 'discarded' ? { discardedExpanded: state.discardedExpanded } : {}),
+        });
+        render();
+      }
+      return;
+    }
+
     if (target.closest('#btn-toggle-discarded')) {
       state.discardedExpanded = !state.discardedExpanded;
-      void syncUiState({});
+      state.kanbanColumnsExpanded = {
+        ...state.kanbanColumnsExpanded,
+        discarded: state.discardedExpanded,
+      };
+      void syncUiState({
+        discardedExpanded: state.discardedExpanded,
+        kanbanColumnsExpanded: state.kanbanColumnsExpanded,
+      });
       render();
       return;
     }

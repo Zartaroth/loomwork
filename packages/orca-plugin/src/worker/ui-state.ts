@@ -21,6 +21,14 @@ function sanitizePersistedUiState(raw: unknown): PanelUiState {
   ) {
     cleaned.collapsedListGroups = obj.collapsedListGroups as PanelUiState['collapsedListGroups'];
   }
+  if (
+    obj.kanbanColumnsExpanded &&
+    typeof obj.kanbanColumnsExpanded === 'object' &&
+    !Array.isArray(obj.kanbanColumnsExpanded)
+  ) {
+    cleaned.kanbanColumnsExpanded =
+      obj.kanbanColumnsExpanded as PanelUiState['kanbanColumnsExpanded'];
+  }
   if (obj.filters && typeof obj.filters === 'object' && !Array.isArray(obj.filters)) {
     cleaned.filters = obj.filters as PanelUiState['filters'];
   }
@@ -68,6 +76,14 @@ export class WorkerUiStateCoordinator {
     const merged: PanelUiState = {
       ...existing,
       ...sanitizedInput,
+      ...(existing.kanbanColumnsExpanded || sanitizedInput.kanbanColumnsExpanded
+        ? {
+            kanbanColumnsExpanded: {
+              ...existing.kanbanColumnsExpanded,
+              ...sanitizedInput.kanbanColumnsExpanded,
+            },
+          }
+        : {}),
       ...(existing.collapsedListGroups || sanitizedInput.collapsedListGroups
         ? {
             collapsedListGroups: {

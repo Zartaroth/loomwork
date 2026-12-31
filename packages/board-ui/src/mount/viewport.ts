@@ -18,6 +18,7 @@ export function observeViewportWidth(
   state: PanelAppState,
   mode: 'sidebar' | 'editor',
   render: () => void,
+  onSameMode: () => void = () => {},
 ): () => void {
   if (mode === 'editor') {
     return () => {};
@@ -29,6 +30,8 @@ export function observeViewportWidth(
     state.viewportWidth = nextWidth;
     if (prevMode !== nextMode) {
       render();
+    } else {
+      onSameMode();
     }
   };
 

@@ -62,5 +62,6 @@ export function resetStateForProject(state: PanelAppState): void {
   state.compactFiltersOpen = false;
   state.filters = { ...DEFAULT_FILTERS };
   state.collapsedListGroups = {};
+  state.kanbanColumnsExpanded = {};
   state.discardedExpanded = false;
 }

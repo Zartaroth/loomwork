@@ -198,6 +198,7 @@ export interface PanelUiState {
   /** Project the state belongs to; carried by requests and by the `backlog.uiState` event. */
   projectKey?: string | null;
   discardedExpanded?: boolean;
+  kanbanColumnsExpanded?: Partial<Record<TicketStatus, boolean>>;
   collapsedListGroups?: Partial<Record<TicketStatus, boolean>>;
   filters?: BoardFilters;
   rejectedDragNotice?: {

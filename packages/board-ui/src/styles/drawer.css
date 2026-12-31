@@ -59,6 +59,8 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
+  scrollbar-color: var(--lw-muted-foreground) var(--lw-background);
+  scrollbar-width: thin;
 }
 
 .status-badge {

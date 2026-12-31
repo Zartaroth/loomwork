@@ -22,6 +22,7 @@ export const es: PanelStrings = {
     depsDoneTitle: 'Todas las dependencias están hechas',
     moveToPrefix: 'Mover a',
     rolePrefix: 'Rol:',
+    closeModalAria: 'Cerrar diálogo',
   },
   statuses: {
     proposed: 'Propuestas',

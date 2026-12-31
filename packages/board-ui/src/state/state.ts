@@ -1,5 +1,10 @@
 import type { TicketFrontmatter, TicketId, TicketStatus } from '@loomwork/core';
-import { DEFAULT_FILTERS, isListGroupCollapsed, type BoardViewMode } from '../domain/index.ts';
+import {
+  DEFAULT_FILTERS,
+  isKanbanColumnCollapsed,
+  isListGroupCollapsed,
+  type BoardViewMode,
+} from '../domain/index.ts';
 import type {
   AgentUpdatedEvent,
   BacklogSnapshot,
@@ -47,6 +52,7 @@ export interface PanelAppState {
   filters: BoardFilters;
   compactFiltersOpen: boolean;
   discardedExpanded: boolean;
+  kanbanColumnsExpanded: Partial<Record<TicketStatus, boolean>>;
   collapsedListGroups: Partial<Record<TicketStatus, boolean>>;
   focusedTicketId: TicketId | null;
   selectedTicketId: TicketId | null;
@@ -85,6 +91,7 @@ export function createInitialPanelState(options?: {
     filters: { ...DEFAULT_FILTERS },
     compactFiltersOpen: false,
     discardedExpanded: false,
+    kanbanColumnsExpanded: {},
     collapsedListGroups: {},
     focusedTicketId: null,
     selectedTicketId: null,
@@ -109,6 +116,9 @@ export function findTicketCard(state: PanelAppState, id: TicketId | null): Ticke
 export function applyUiStatePatch(state: PanelAppState, patch: PanelUiState): void {
   if (patch.discardedExpanded !== undefined) {
     state.discardedExpanded = patch.discardedExpanded;
+  }
+  if (patch.kanbanColumnsExpanded !== undefined) {
+    state.kanbanColumnsExpanded = { ...patch.kanbanColumnsExpanded };
   }
   if (patch.collapsedListGroups !== undefined) {
     state.collapsedListGroups = { ...patch.collapsedListGroups };
@@ -172,6 +182,7 @@ export function getVisibleTicketOrder(
   options: {
     mode: BoardViewMode;
     discardedExpanded: boolean;
+    kanbanColumnsExpanded?: Partial<Record<TicketStatus, boolean>>;
     collapsedListGroups: Partial<Record<TicketStatus, boolean>>;
   },
 ): TicketFrontmatter['id'][] {
@@ -181,7 +192,12 @@ export function getVisibleTicketOrder(
       if (isListGroupCollapsed(status, options.collapsedListGroups)) {
         continue;
       }
-    } else if (status === 'discarded' && !options.discardedExpanded) {
+    } else if (
+      isKanbanColumnCollapsed(status, grouped[status].length, {
+        discardedExpanded: options.discardedExpanded,
+        kanbanColumnsExpanded: options.kanbanColumnsExpanded ?? {},
+      })
+    ) {
       continue;
     }
     for (const card of grouped[status]) {
