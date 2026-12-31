@@ -4,6 +4,7 @@ import type { BacklogService } from '@loomwork/core';
 import { printJson } from '../../format/index.ts';
 import { addJsonOption, isJsonMode } from '../../lib/index.ts';
 import { loadAgentsContext } from './context.ts';
+import { findRosterGaps } from './roster-gaps.ts';
 import { printCheckReport, printSyncReport, warnUnknownTools } from './report.ts';
 
 interface SyncFlags {
@@ -66,11 +67,17 @@ export function registerAgentsCommand(
       tools: context.selection.tools,
       templateVars: context.templateVars,
     });
+    const rosterGaps = context.toolsOverridden ? [] : findRosterGaps(context, result.missing);
     if (isJsonMode(cmd)) {
-      printJson({ tools: context.selection.tools, unknown: context.selection.unknown, ...result });
+      printJson({
+        tools: context.selection.tools,
+        unknown: context.selection.unknown,
+        rosterGaps,
+        ...result,
+      });
     } else {
       warnUnknownTools(context.selection);
-      printCheckReport(result, context.selection.tools);
+      printCheckReport(result, context.selection.tools, rosterGaps);
     }
     process.exitCode = result.ok ? 0 : 1;
   });

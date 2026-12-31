@@ -32,8 +32,17 @@ function detectPackageManager(root: string): string {
   return existsSync(path.join(root, 'package-lock.json')) ? 'npm' : 'pnpm';
 }
 
+export interface RosterTool {
+  readonly role: string;
+  readonly tool: string;
+}
+
 export interface AgentsContext {
   readonly root: string;
+  /** The tool of each role in `roster`. */
+  readonly roster: readonly RosterTool[];
+  /** True when `--tools` replaced the usual selection for this run. */
+  readonly toolsOverridden: boolean;
   readonly selection: ResolvedTools;
   readonly templateVars: TemplateVars;
 }
@@ -48,7 +57,7 @@ function parseFlagTools(raw: string | undefined): string[] | null {
     .filter((tool) => tool !== '');
 }
 
-/** Reads the config and resolves root, tools (flag > `agents.tools` > roster) and template vars. */
+/** Reads the config and resolves root, tools (`--tools`, else roster plus `agents.tools`) and template vars. */
 export async function loadAgentsContext(
   getService: () => BacklogService,
   callerCwd: string,
@@ -56,13 +65,17 @@ export async function loadAgentsContext(
 ): Promise<AgentsContext> {
   const config = await getService().getConfig();
   const root = resolveRepoRoot(callerCwd);
+  const roster = Object.entries(config.roster).map(([role, entry]) => ({ role, tool: entry.tool }));
+  const flagTools = parseFlagTools(toolsFlag);
   const selection = resolveTools({
-    rosterTools: Object.values(config.roster).map((entry) => entry.tool),
+    rosterTools: roster.map((entry) => entry.tool),
     configTools: config.agents?.tools ?? null,
-    flagTools: parseFlagTools(toolsFlag),
+    flagTools,
   });
   return {
     root,
+    roster,
+    toolsOverridden: flagTools !== null,
     selection,
     templateVars: {
       projectName: config.project.name,

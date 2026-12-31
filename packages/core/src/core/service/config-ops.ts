@@ -1,6 +1,7 @@
 import {
   BacklogConfigSchema,
   BacklogError,
+  assertKnownRosterTools,
   canActorPerformAction,
   type BacklogConfig,
 } from '../../domain/index.ts';
@@ -124,6 +125,7 @@ export async function executeConfigSet(
 
   const key = parseConfigKeyPath(rawKey).join('.');
   const nextConfig = applyConfigValueAtPath(ctx.config, key, value);
+  assertKnownRosterTools(nextConfig, parseConfigKeyPath(key));
   if (JSON.stringify(ctx.config) === JSON.stringify(nextConfig)) {
     return {
       key,

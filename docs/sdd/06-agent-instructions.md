@@ -31,10 +31,18 @@ one, and inside the block in `AGENTS.md`.
   summary and skills table). Text outside the markers is never changed; without
   markers the block is appended; without a file, the `@loomwork/templates`
   `AGENTS.md` is used.
-- **Which tools.** Distinct `roster.<role>.tool` values (`claude`, `codex`,
-  `antigravity` or `gemini`, `cursor`, `copilot`, `windsurf`, `aider`, `zed`; `manual` has no target); the optional
-  `agents.tools` list in `loomwork.yaml` overrides them, and `--tools` overrides both
-  for one run. Unknown tools are reported and skipped.
+- **Which tools.** The union of the distinct `roster.<role>.tool` values (`claude`, `codex`,
+  `antigravity` or `gemini`, `cursor`, `copilot`, `windsurf`, `aider`, `zed`; `manual` has no target)
+  and the optional `agents.tools` list in `loomwork.yaml`, which adds extra tools beyond the roster.
+  `--tools` replaces both for one run. A role's tool therefore never goes without instructions.
+  Unknown tools are reported and skipped.
+- **Changing a role's tool.** `loomwork config set` on `roster`, `roster.<role>` or
+  `roster.<role>.tool` refuses a tool that is not in that list (or `manual`) and names the
+  known ones; nothing is committed. A file that already holds an unknown tool still loads, and
+  `agents check` warns about it. After a roster change that needs new files, `config set` says to
+  run `loomwork agents sync`; it never writes outside `.loomwork/` itself. `agents check` fails
+  when a roster tool has no generated files and names the role, the tool and that command
+  (`rosterGaps` in `--json`); it skips this check when `--tools` is given.
 - **Stale and conflicting files.** `sync` deletes generated files no selected tool
   produces any more, only if they carry the header. A target that exists without the
   header is the project's own: `sync` reports a conflict and leaves it, `check`

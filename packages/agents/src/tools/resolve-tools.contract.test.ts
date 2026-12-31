@@ -13,9 +13,23 @@ describe('AC3: tool selection', () => {
     expect(result.tools).toEqual(['antigravity']);
   });
 
-  it('AC3: agents.tools overrides the roster', () => {
+  it('AC4: agents.tools adds extra tools to the roster tools', () => {
     const result = resolveTools({ rosterTools: ['claude'], configTools: ['cursor', 'copilot'] });
-    expect([...result.tools].sort()).toEqual(['copilot', 'cursor']);
+    expect([...result.tools].sort()).toEqual(['claude', 'copilot', 'cursor']);
+  });
+
+  it('AC1: a roster tool missing from agents.tools is still generated', () => {
+    const result = resolveTools({ rosterTools: ['cursor'], configTools: ['claude'] });
+    expect([...result.tools].sort()).toEqual(['claude', 'cursor']);
+  });
+
+  it('AC4: a tool in both lists is generated once, and unknown names from both are reported', () => {
+    const result = resolveTools({
+      rosterTools: ['claude', 'emacs'],
+      configTools: ['claude', 'vim'],
+    });
+    expect(result.tools).toEqual(['claude']);
+    expect([...result.unknown].sort()).toEqual(['emacs', 'vim']);
   });
 
   it('AC3: --tools overrides both the config and the roster', () => {
