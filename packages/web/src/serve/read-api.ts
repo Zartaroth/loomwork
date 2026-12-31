@@ -56,13 +56,16 @@ export function createReadApi(buildSnapshot: () => Promise<BacklogSnapshot>): Re
         case 'backlog.getUiState':
           sendJson(res, 200, uiStates.get(viewer.name) ?? {});
           return;
-        case 'backlog.setUiState':
+        case 'backlog.setUiState': {
+          // The board serves one project: the key the client sends is not part of the saved state
+          const { projectKey: _projectKey, ...state } = payload;
           uiStates.set(
             viewer.name,
-            mergeUiState(uiStates.get(viewer.name) ?? {}, payload as PanelUiState),
+            mergeUiState(uiStates.get(viewer.name) ?? {}, state as PanelUiState),
           );
           sendJson(res, 200, { ok: true });
           return;
+        }
         case 'backlog.selectTicket': {
           const input = payload as Partial<SelectTicketPayload>;
           sendJson(res, 200, {

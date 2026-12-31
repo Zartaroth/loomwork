@@ -1801,6 +1801,43 @@ input[type=checkbox]:focus-visible {
   flex-shrink: 0;
 }
 
+/* ../board-ui/src/styles/no-loomwork.css */
+.no-loomwork-hint {
+  margin-top: 12px;
+}
+.no-loomwork-command {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+  margin: 6px 0 4px;
+}
+.no-loomwork-command code {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--lw-muted);
+  color: var(--lw-foreground);
+  user-select: all;
+}
+.no-loomwork-others {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--lw-border);
+}
+.no-loomwork-others h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+.no-loomwork-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 /* ../board-ui/src/styles/index.css */
 
 /* src/host/theme.css */

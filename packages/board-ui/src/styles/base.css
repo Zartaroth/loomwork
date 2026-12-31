@@ -153,7 +153,10 @@ body {
   font-family: inherit;
   font-weight: 500;
   cursor: pointer;
-  transition: background 120ms ease, border-color 120ms ease, opacity 120ms ease;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease,
+    opacity 120ms ease;
   white-space: nowrap;
 }
 

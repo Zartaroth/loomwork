@@ -7,7 +7,9 @@ export { resolveGithubRepoUrl } from '@loomwork/board-ui/backend';
 
 const execFileAsync = promisify(execFile);
 
-const PR_CACHE_STORAGE_KEY = 'pr-status-cache-v1';
+const PR_CACHE_STORAGE_KEY = 'pr-status-cache-v2';
+/** Unscoped entries of the old cache: PR numbers of different repositories collided. */
+export const LEGACY_PR_CACHE_STORAGE_KEY = 'pr-status-cache-v1';
 const PR_CACHE_TTL_MS = 5 * 60 * 1000;
 
 interface GhPrViewResponse {
@@ -41,12 +43,37 @@ function mapGhToBadge(raw: GhPrViewResponse): { state: PrBadgeState; label: stri
   return { state: 'open', label: 'Open' };
 }
 
+function parseEntry(value: unknown): PrStatusInfo | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return null;
+  }
+  const rec = value as Record<string, JsonValue>;
+  if (
+    typeof rec.pr === 'number' &&
+    typeof rec.state === 'string' &&
+    typeof rec.label === 'string' &&
+    typeof rec.checkedAt === 'number'
+  ) {
+    return {
+      pr: rec.pr,
+      state: rec.state as PrBadgeState,
+      label: rec.label,
+      url: typeof rec.url === 'string' ? rec.url : null,
+      checkedAt: rec.checkedAt,
+    };
+  }
+  return null;
+}
+
+export type PrUpdateListener = (projectKey: string, updates: Record<number, PrStatusInfo>) => void;
+
 /**
- * Asynchronous, non-blocking cache of the PR state queried with `gh pr view`.
+ * Asynchronous, non-blocking cache of the PR state queried with `gh pr view`. Every entry belongs
+ * to one project: PR #44 of two repositories are two entries, in memory and in storage.
  */
 export class PrStatusCache {
-  private readonly cache = new Map<number, PrStatusInfo>();
-  private readonly inFlight = new Set<number>();
+  private readonly cache = new Map<string, Map<number, PrStatusInfo>>();
+  private readonly inFlight = new Set<string>();
   private loadedFromStorage = false;
 
   async hydrate(storage: StorageApi): Promise<void> {
@@ -55,32 +82,19 @@ export class PrStatusCache {
     }
     this.loadedFromStorage = true;
     try {
+      await storage.delete(LEGACY_PR_CACHE_STORAGE_KEY);
       const stored = await storage.get(PR_CACHE_STORAGE_KEY);
-      if (stored && typeof stored === 'object' && !Array.isArray(stored)) {
-        for (const [key, value] of Object.entries(stored)) {
-          const num = Number(key);
-          if (
-            !Number.isInteger(num) ||
-            !value ||
-            typeof value !== 'object' ||
-            Array.isArray(value)
-          ) {
-            continue;
-          }
-          const rec = value as Record<string, JsonValue>;
-          if (
-            typeof rec.pr === 'number' &&
-            typeof rec.state === 'string' &&
-            typeof rec.label === 'string' &&
-            typeof rec.checkedAt === 'number'
-          ) {
-            this.cache.set(num, {
-              pr: rec.pr,
-              state: rec.state as PrBadgeState,
-              label: rec.label,
-              url: typeof rec.url === 'string' ? rec.url : null,
-              checkedAt: rec.checkedAt,
-            });
+      if (!stored || typeof stored !== 'object' || Array.isArray(stored)) {
+        return;
+      }
+      for (const [projectKey, entries] of Object.entries(stored)) {
+        if (!entries || typeof entries !== 'object' || Array.isArray(entries)) {
+          continue;
+        }
+        for (const [key, value] of Object.entries(entries)) {
+          const info = parseEntry(value);
+          if (info && Number.isInteger(Number(key))) {
+            this.forProject(projectKey).set(Number(key), info);
           }
         }
       }
@@ -89,36 +103,38 @@ export class PrStatusCache {
     }
   }
 
-  getCached(prNumber: number): PrStatusInfo | null {
-    return this.cache.get(prNumber) ?? null;
+  private forProject(projectKey: string): Map<number, PrStatusInfo> {
+    let entries = this.cache.get(projectKey);
+    if (!entries) {
+      entries = new Map();
+      this.cache.set(projectKey, entries);
+    }
+    return entries;
   }
 
-  snapshotAll(): Record<number, PrStatusInfo> {
-    const out: Record<number, PrStatusInfo> = {};
-    for (const [pr, info] of this.cache.entries()) {
-      out[pr] = info;
-    }
-    return out;
+  getCached(projectKey: string, prNumber: number): PrStatusInfo | null {
+    return this.cache.get(projectKey)?.get(prNumber) ?? null;
   }
 
   /**
    * Schedules the update in the background without blocking the panel snapshot.
    */
   scheduleRefresh(
+    projectKey: string,
     prNumbers: readonly number[],
     repoDir: string | null,
     storage: StorageApi,
-    onUpdated: (updates: Record<number, PrStatusInfo>) => void,
+    onUpdated: PrUpdateListener,
   ): void {
     if (!repoDir) {
       return;
     }
     const now = Date.now();
     const stale = [...new Set(prNumbers)].filter((pr) => {
-      if (pr <= 0 || this.inFlight.has(pr)) {
+      if (pr <= 0 || this.inFlight.has(`${projectKey}#${pr}`)) {
         return false;
       }
-      const existing = this.cache.get(pr);
+      const existing = this.getCached(projectKey, pr);
       return !existing || now - existing.checkedAt > PR_CACHE_TTL_MS;
     });
 
@@ -127,17 +143,18 @@ export class PrStatusCache {
     }
 
     for (const pr of stale) {
-      this.inFlight.add(pr);
+      this.inFlight.add(`${projectKey}#${pr}`);
     }
 
-    void this.fetchBatch(stale, repoDir, storage, onUpdated);
+    void this.fetchBatch(projectKey, stale, repoDir, storage, onUpdated);
   }
 
   private async fetchBatch(
+    projectKey: string,
     prNumbers: readonly number[],
     repoDir: string,
     storage: StorageApi,
-    onUpdated: (updates: Record<number, PrStatusInfo>) => void,
+    onUpdated: PrUpdateListener,
   ): Promise<void> {
     const updates: Record<number, PrStatusInfo> = {};
 
@@ -158,21 +175,29 @@ export class PrStatusCache {
             url: typeof parsed.url === 'string' ? parsed.url : null,
             checkedAt: Date.now(),
           };
-          this.cache.set(pr, info);
+          this.forProject(projectKey).set(pr, info);
           updates[pr] = info;
         } catch {
           // If `gh` is not authenticated, there is no network or the PR belongs to another repo, keep the cache or null.
         } finally {
-          this.inFlight.delete(pr);
+          this.inFlight.delete(`${projectKey}#${pr}`);
         }
       }),
     );
 
     if (Object.keys(updates).length > 0) {
-      try {
-        const serialized: Record<string, JsonValue> = {};
-        for (const [key, val] of this.cache.entries()) {
-          serialized[String(key)] = {
+      await this.persist(storage);
+      onUpdated(projectKey, updates);
+    }
+  }
+
+  private async persist(storage: StorageApi): Promise<void> {
+    try {
+      const serialized: Record<string, JsonValue> = {};
+      for (const [projectKey, entries] of this.cache.entries()) {
+        const byPr: Record<string, JsonValue> = {};
+        for (const [pr, val] of entries.entries()) {
+          byPr[String(pr)] = {
             pr: val.pr,
             state: val.state,
             label: val.label,
@@ -180,11 +205,11 @@ export class PrStatusCache {
             checkedAt: val.checkedAt,
           };
         }
-        await storage.set(PR_CACHE_STORAGE_KEY, serialized);
-      } catch {
-        // Ignore cache persistence failure
+        serialized[projectKey] = byPr;
       }
-      onUpdated(updates);
+      await storage.set(PR_CACHE_STORAGE_KEY, serialized);
+    } catch {
+      // Ignore cache persistence failure
     }
   }
 }

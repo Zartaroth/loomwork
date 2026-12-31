@@ -15,9 +15,44 @@ function getBoardRoot(): HTMLElement {
   return el;
 }
 
+/**
+ * The project of a large view is the key its own `board.loomwork` holds. The worker validates it
+ * on every request, so the file is only a hint: a file without a key or with a stale one yields
+ * null and the view shows no board.
+ */
+async function readBoardFileProjectKey(orca: OrcaFrameApi): Promise<string | null> {
+  try {
+    const doc = await orca.document?.get();
+    if (!doc || doc.content.kind !== 'text') {
+      return null;
+    }
+    const parsed: unknown = JSON.parse(doc.content.text);
+    const key = (parsed as { projectKey?: unknown } | null)?.projectKey;
+    return typeof key === 'string' && key.length > 0 ? key : null;
+  } catch {
+    return null;
+  }
+}
+
+function copyWithSelection(text: string): void {
+  const area = document.createElement('textarea');
+  area.value = text;
+  area.style.position = 'fixed';
+  area.style.opacity = '0';
+  document.body.appendChild(area);
+  area.select();
+  try {
+    document.execCommand('copy');
+  } finally {
+    area.remove();
+  }
+}
+
 export function createOrcaBoardHost(mode: BoardMode, orca: OrcaFrameApi): BoardHost {
   return {
     mode,
+    locale: orca.locale,
+    ...(mode === 'editor' ? { resolveProjectKey: () => readBoardFileProjectKey(orca) } : {}),
     transport: {
       request: <T = unknown>(method: string, payload?: unknown) =>
         orca.plugin.request<T>(method, payload),
@@ -39,9 +74,18 @@ export function createOrcaBoardHost(mode: BoardMode, orca: OrcaFrameApi): BoardH
         orca.plugin.request('backlog.openWorktree', { workspaceId }),
       focusWorkerChat: (terminalId: string) =>
         orca.plugin.request('backlog.focusWorkerChat', { terminalId }),
+      copyText: async (text: string) => {
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          copyWithSelection(text);
+        }
+      },
       ...(mode === 'sidebar'
         ? {
             openBoard: () => orca.plugin.request<OpenBoardResponse>('backlog.openBoard'),
+            openProjectBoard: (projectKey: string) =>
+              orca.plugin.request<OpenBoardResponse>('backlog.openBoard', { projectKey }),
           }
         : {}),
     },

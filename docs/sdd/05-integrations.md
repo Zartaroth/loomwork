@@ -33,7 +33,8 @@ The Loomwork Orca plugin (id `loomwork`, name `Loomwork`):
 
 - sidebar panel (`Loomwork`): compact list when narrow, Kanban when wide;
 - full-width board (`Loomwork Board`) as a custom editor (`.loomwork/board.loomwork`);
-- command **Loomwork: open board** and optional `loomworkPath` setting;
+- command **Loomwork: open board** and optional `loomworkPath` setting (it pins the sidebar to one project and the header names it);
+- **one board per project, never another project's**: the sidebar follows the focused workspace resolved to its main checkout (a linked worktree is its project) with no fallback to other workspaces; a project without Loomwork gets a screen with its name, `npx loomwork init` and the list of the other open boards, with no control that writes; each snapshot carries a `projectKey` (canonical real path of the backlog directory) that every request and event carries back, the worker resolves the service from that key and refuses an unknown, foreign or missing one with `PROJECT_MISMATCH` without writing; the large view is bound to the key stored in its own `board.loomwork`; PR cache, UI state, live agents and worktree links are partitioned by project;
 - the detail opens in the sidebar, with an editor fallback;
 - live agent status per card;
 - single-file worker bundle (`worker/worker.mjs`) and panel/editor bundles with no `node_modules` at runtime; background sync triggers `loomwork sync --quiet` (from `<repo>/node_modules/.bin/loomwork` or `PATH`, skipping and logging once if absent; disabled via `LOOMWORK_DISABLE_SYNC=1`);
@@ -99,7 +100,13 @@ export interface BoardHost {
     openWorktree?: (workspaceId: string) => void | Promise<unknown>;
     focusWorkerChat?: (terminalId: string) => void | Promise<unknown>;
     openBoard?: () => void | Promise<OpenBoardResponse | void>;
+    openProjectBoard?: (projectKey: string) => void | Promise<OpenBoardResponse | void>;
+    copyText?: (text: string) => void | Promise<unknown>;
   };
+  readOnly?: boolean;
+  /** A surface bound to one project for its whole life (the large view). */
+  resolveProjectKey?: () => Promise<string | null>;
+  locale?: string;
   onReady?: () => void;
 }
 ```
@@ -110,6 +117,13 @@ export interface BoardHost {
   `backlog.selectTicket`, `backlog.panelAck`) and `subscribe` (`backlog.updated`,
   `backlog.prUpdated`, `backlog.agentUpdated`, `backlog.uiState`,
   `backlog.ticketSelected`, `theme`).
+- **Project scope**: a snapshot has `projectKey` (and `active`, `project` and
+  `otherBoards` for a project without a board). Every request except reads of the
+  active project carries `projectKey`; `backlog.updated`, `backlog.prUpdated`,
+  `backlog.agentUpdated`, `backlog.uiState` and `backlog.ticketSelected` carry it
+  too. A surface bound by `resolveProjectKey` accepts only its own key; a surface
+  that follows the host accepts the snapshots marked `active` and drops its modal,
+  drag, drafts, selection and filters when the project changes.
 - **Host actions**: `openExternal(url)` is required (PR links and Markdown
   links). Optional actions (`openWorktree`, `focusWorkerChat`, `openBoard`) only
   render their buttons when provided by the host.

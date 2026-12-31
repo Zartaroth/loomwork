@@ -11,6 +11,7 @@ import { getColumnDropEvaluation, renderKanbanCard, renderWipBadge } from './car
 import { escapeHtmlText, getColumnLabel, renderExpandIconSvg, STATUS_META } from './icons.ts';
 import { getPanelStrings } from '../i18n/index.ts';
 import { renderCompactListHtml } from './list-view.ts';
+import { renderNoLoomworkHtml } from './no-loomwork-view.ts';
 import { findTicketCard, type PanelAppState } from '../state/index.ts';
 
 export function renderBoardHtml(state: PanelAppState): string {
@@ -38,7 +39,7 @@ export function renderBoardHtml(state: PanelAppState): string {
 
   const projectLabel =
     snapshot?.source === 'setting'
-      ? t.board.manualPath
+      ? `${t.board.manualPath}: ${snapshot.config?.project.name ?? 'backlog'}`
       : (snapshot?.config?.project.name ?? 'backlog');
   const projectTitle = snapshot?.backlogDir
     ? `${projectLabel} — ${snapshot.backlogDir}`
@@ -63,9 +64,10 @@ export function renderBoardHtml(state: PanelAppState): string {
       <span class="count-pill${proposalsCount > 0 ? ' is-accent' : ''}">${proposalsCount}</span>
     </button>
   `;
-  const newTicketBtnHtml = state.readOnly
-    ? ''
-    : `<button type="button" id="btn-new-ticket" class="btn btn-primary btn-sm" ${snapshot?.status !== 'ready' ? 'disabled' : ''}>
+  const newTicketBtnHtml =
+    state.readOnly || snapshot?.status === 'not-initialized'
+      ? ''
+      : `<button type="button" id="btn-new-ticket" class="btn btn-primary btn-sm" ${snapshot?.status !== 'ready' ? 'disabled' : ''}>
         ${escapeHtmlText(t.board.newTicket)}
       </button>`;
   const refreshBtnHtml = `
@@ -144,6 +146,28 @@ export function renderBoardHtml(state: PanelAppState): string {
           )
           .join('')}
       </div>
+    `;
+  }
+
+  if (!snapshot && state.fatalMessage) {
+    return `
+      ${headerHtml}
+      <section class="empty-screen">
+        <div class="empty-card">
+          <h2>${escapeHtmlText(t.board.loadErrorHeading)}</h2>
+          <p>${escapeHtmlText(state.fatalMessage)}</p>
+          <div class="empty-actions">
+            <button type="button" id="btn-retry-load" class="btn btn-primary btn-sm">${escapeHtmlText(t.board.retry)}</button>
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  if (snapshot?.status === 'not-initialized' && snapshot.project !== undefined) {
+    return `
+      ${headerHtml}
+      ${renderNoLoomworkHtml(snapshot, Boolean(state.capabilities.openProjectBoard))}
     `;
   }
 

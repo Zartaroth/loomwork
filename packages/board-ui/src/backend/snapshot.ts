@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import {
   LOOMWORK_CONFIG_FILE,
@@ -61,6 +61,15 @@ export interface CreateBacklogSnapshotOptions {
   location?: SnapshotLocation;
   actor?: ActorContext;
   enricher?: SnapshotCardEnricher;
+}
+
+/** Canonical real path of a backlog directory: the identity of its project. */
+export function canonicalProjectKey(backlogDir: string): string {
+  try {
+    return realpathSync(backlogDir);
+  } catch {
+    return path.resolve(backlogDir);
+  }
 }
 
 export function computePendingDeps(
@@ -198,6 +207,7 @@ export async function createBacklogSnapshot(
   if (!located.backlogDir && !options.service) {
     return {
       status: located.errorMessage ? 'error' : 'not-initialized',
+      projectKey: null,
       backlogDir: null,
       mainWorktreeDir: null,
       source: located.source,
@@ -270,6 +280,7 @@ export async function createBacklogSnapshot(
 
     return {
       status: 'ready',
+      projectKey: located.backlogDir ? canonicalProjectKey(located.backlogDir) : null,
       backlogDir: located.backlogDir,
       mainWorktreeDir: located.mainWorktreeDir,
       source: located.source,
@@ -293,6 +304,7 @@ export async function createBacklogSnapshot(
     const message = error instanceof Error ? error.message : String(error);
     return {
       status: 'error',
+      projectKey: located.backlogDir ? canonicalProjectKey(located.backlogDir) : null,
       backlogDir: located.backlogDir,
       mainWorktreeDir: located.mainWorktreeDir,
       source: located.source,
