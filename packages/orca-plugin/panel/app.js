@@ -1286,10 +1286,16 @@
     const tr = es.transitionReasons;
     if (reason.startsWith("Definition of Ready:")) {
       const body = reason.slice("Definition of Ready:".length).trim();
-      const translatedBody = body.replace(/\bmissing\b/gi, es.dor.missingSuffix).replace(/Missing or empty Spec sections \(### headings\):/gi, es.dor.sectionsMissingPrefix).replace(/"Done when" needs at least one checkbox \(- \[ \] AC1 …\)\./gi, es.dor.doneWhenMissing).replace(
+      const translatedBody = body.replace(/\bmissing\b/gi, es.dor.missingSuffix).replace(/Missing or empty Spec sections \(### headings\):/gi, es.dor.sectionsMissingPrefix).replace(
+        /"Done when" needs at least one checkbox \(- \[ \] AC1 …\)\./gi,
+        es.dor.doneWhenMissing
+      ).replace(
         /"Done when" needs at least one acceptance criterion with an id \(- \[ \] AC1 …\)\./gi,
         es.dor.acceptanceIdsMissing
-      ).replace(/Dependencies not done:/gi, es.dor.depsPendingPrefix).replace(/A bug must name its regression test in "Done when"\./gi, es.dor.bugRegressionMissing);
+      ).replace(/Dependencies not done:/gi, es.dor.depsPendingPrefix).replace(
+        /A bug must name its regression test in "Done when"\./gi,
+        es.dor.bugRegressionMissing
+      );
       return `${tr.definitionOfReadyPrefix} ${translatedBody}`;
     }
     const alreadyMatch = /^Ticket\s+(\S+)\s+is already in status\s+"([^"]+)"\.?$/i.exec(reason);
@@ -3751,16 +3757,7 @@ ${failing.join("\n")}`)}">\u26A0 DoR</span>`;
 
   // ../board-ui/src/mount/transport-events.ts
   function subscribeTransportEvents(deps) {
-    const {
-      root,
-      mode,
-      state,
-      transport,
-      currentKey,
-      adoptSnapshot,
-      onLanguageChange,
-      render
-    } = deps;
+    const { root, mode, state, transport, currentKey, adoptSnapshot, onLanguageChange, render } = deps;
     const unsubs = [
       transport.subscribe("backlog.updated", (snapshot) => {
         if (!adoptSnapshot(snapshot, "event")) {
