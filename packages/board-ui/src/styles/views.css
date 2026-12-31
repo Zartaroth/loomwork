@@ -203,9 +203,15 @@
   border-bottom: none;
 }
 
-.list-row.prio-alta { border-left-color: var(--tone-danger); }
-.list-row.prio-media { border-left-color: var(--tone-warning); }
-.list-row.prio-baja { border-left-color: var(--tone-neutral); }
+.list-row.prio-alta {
+  border-left-color: var(--tone-danger);
+}
+.list-row.prio-media {
+  border-left-color: var(--tone-warning);
+}
+.list-row.prio-baja {
+  border-left-color: var(--tone-neutral);
+}
 
 .list-row:hover {
   background: color-mix(in srgb, var(--lw-accent) 50%, var(--surface-card));

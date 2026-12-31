@@ -250,5 +250,16 @@ export const es: PanelStrings = {
   errors: {
     operationFailed: 'No se pudo completar la operación.',
     openBoardFailed: 'No se pudo abrir la vista grande en una pestaña.',
+    boardWithoutProject:
+      'Este tablero no está vinculado a un proyecto abierto. Ábrelo de nuevo con "Loomwork: open board" desde el proyecto.',
+  },
+  noLoomwork: {
+    noProject: 'Ningún proyecto en foco',
+    body: 'Este proyecto no usa Loomwork.',
+    commandLabel: 'Para configurarlo, ejecuta esto en la carpeta del proyecto:',
+    copy: 'Copiar',
+    copied: 'Copiado',
+    otherBoardsHeading: 'Abrir el tablero de otro proyecto',
+    openBoardAria: 'Abrir el tablero de {name}',
   },
 };

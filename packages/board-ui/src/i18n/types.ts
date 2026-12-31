@@ -220,5 +220,16 @@ export interface PanelStrings {
   errors: {
     operationFailed: string;
     openBoardFailed: string;
+    boardWithoutProject: string;
+  };
+  noLoomwork: {
+    noProject: string;
+    body: string;
+    commandLabel: string;
+    copy: string;
+    copied: string;
+    otherBoardsHeading: string;
+    /** `{name}` is replaced with the project name. */
+    openBoardAria: string;
   };
 }

@@ -88,8 +88,24 @@ export interface EpicSummaryDto {
   status: EpicStatus;
 }
 
+/** A project open in the host, named for the user. `key` is null when it has no board. */
+export interface ProjectInfo {
+  key: string | null;
+  name: string;
+  path: string;
+}
+
 export interface BacklogSnapshot {
   status: SnapshotStatus;
+  /** Canonical real path of the backlog directory: the identity of the project. Null when none. */
+  projectKey?: string | null;
+  /** The snapshot is of the project the user is looking at (a sidebar follows only these). */
+  active?: boolean;
+  /** The project the snapshot is about when it has no board (shown on the set-up screen). */
+  project?: ProjectInfo | null;
+  /** Other projects open in the host that do have a board. */
+  otherBoards?: ProjectInfo[];
+  errorCode?: string;
   backlogDir: string | null;
   mainWorktreeDir: string | null;
   source: 'setting' | 'workspace' | 'none';
@@ -179,6 +195,8 @@ export interface ConvertProposalPayload {
 }
 
 export interface PanelUiState {
+  /** Project the state belongs to; carried by requests and by the `backlog.uiState` event. */
+  projectKey?: string | null;
   discardedExpanded?: boolean;
   collapsedListGroups?: Partial<Record<TicketStatus, boolean>>;
   filters?: BoardFilters;
@@ -199,6 +217,11 @@ export interface BoardMutationResponse {
   errorMessage?: string;
 }
 
+export interface OpenBoardPayload {
+  /** Project whose large view opens; absent means the active project. */
+  projectKey?: string | null;
+}
+
 export interface OpenBoardResponse {
   ok: boolean;
   path?: string;
@@ -206,6 +229,7 @@ export interface OpenBoardResponse {
 }
 
 export interface SelectTicketPayload {
+  projectKey?: string | null;
   ticketId: TicketId | null;
   fromSurface: PluginSurface;
 }
@@ -217,6 +241,7 @@ export interface SelectTicketResponse {
 }
 
 export interface TicketSelectedEvent {
+  projectKey?: string | null;
   ticketId: TicketId | null;
   fromSurface: PluginSurface;
   probeId?: string;
@@ -228,10 +253,12 @@ export interface PanelAckPayload {
 }
 
 export interface PrUpdatedEvent {
+  projectKey?: string | null;
   prStates: Record<number, PrStatusInfo>;
 }
 
 export interface AgentUpdatedEvent {
+  projectKey?: string | null;
   agentsByTicketId: Record<string, LiveAgentInfo | null>;
   linksByTicketId: Record<string, TicketLinks>;
 }

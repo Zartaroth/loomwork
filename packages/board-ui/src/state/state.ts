@@ -56,6 +56,8 @@ export interface PanelAppState {
   dragOverColumn: TicketStatus | null;
   rejectedDrag: RejectedDragBanner | null;
   errorBanner: string | null;
+  /** Why the surface shows no board at all (a large view that cannot tell its project). */
+  fatalMessage: string | null;
   modal: ActiveModal;
 }
 
@@ -73,6 +75,7 @@ export function createInitialPanelState(options?: {
       openWorktree: options?.capabilities?.openWorktree ?? false,
       focusWorkerChat: options?.capabilities?.focusWorkerChat ?? false,
       openBoard: options?.capabilities?.openBoard ?? surface !== 'editor',
+      openProjectBoard: options?.capabilities?.openProjectBoard ?? false,
     },
     readOnly: options?.readOnly ?? false,
     viewportWidth: options?.viewportWidth ?? 1024,
@@ -91,6 +94,7 @@ export function createInitialPanelState(options?: {
     dragOverColumn: null,
     rejectedDrag: null,
     errorBanner: null,
+    fatalMessage: null,
     modal: { kind: 'none' },
   };
 }

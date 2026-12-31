@@ -3,6 +3,8 @@ export {
   dispatchBacklogMutation,
   executeBacklogMutation,
   formatMutationError,
+  readProjectKey,
+  splitProjectKey,
   isBacklogMutationMethod,
   type BacklogMutationMethod,
   type DispatchMutationOptions,
@@ -10,6 +12,7 @@ export {
 export { resolveGithubRepoUrl } from './github-url.ts';
 export {
   applyDorToTransitions,
+  canonicalProjectKey,
   computePendingDeps,
   createBacklogSnapshot,
   type CreateBacklogSnapshotOptions,

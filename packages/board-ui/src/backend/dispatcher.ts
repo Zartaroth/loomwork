@@ -41,6 +41,24 @@ export function formatMutationError(error: unknown): BoardMutationResponse {
   return { ok: false, errorCode: 'UNKNOWN_ERROR', errorMessage: message };
 }
 
+/** The project key a request carries, or null when it carries none. */
+export function readProjectKey(payload: unknown): string | null {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    return null;
+  }
+  const key = (payload as { projectKey?: unknown }).projectKey;
+  return typeof key === 'string' && key.length > 0 ? key : null;
+}
+
+/** Splits the project key off a request so it never reaches the service as ticket data. */
+export function splitProjectKey(payload: unknown): { projectKey: string | null; rest: unknown } {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    return { projectKey: null, rest: payload };
+  }
+  const { projectKey: _projectKey, ...rest } = payload as Record<string, unknown>;
+  return { projectKey: readProjectKey(payload), rest };
+}
+
 function asRecord(payload: unknown): Record<string, unknown> {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
     throw new BacklogError('VALIDATION_ERROR', 'Expected an object payload.');
@@ -54,8 +72,9 @@ function asRecord(payload: unknown): Record<string, unknown> {
 export async function executeBacklogMutation(
   service: BacklogService,
   method: BacklogMutationMethod,
-  payload: unknown,
+  rawPayload: unknown,
 ): Promise<void> {
+  const payload = splitProjectKey(rawPayload).rest;
   switch (method) {
     case 'backlog.create': {
       await service.create(payload as CreateTicketPayload);

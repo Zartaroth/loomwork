@@ -5,6 +5,7 @@ import { getPanelStrings } from '../i18n/index.ts';
 import { parsePhaseInput, type PanelAppState } from '../state/index.ts';
 import { bindChangeAndSubmitEvents } from './drawer-events.ts';
 import { bindDragAndKeyboardEvents } from './input-events.ts';
+import { handleProjectClick } from './project-events.ts';
 
 export interface PanelEventHandlers {
   render: () => void;
@@ -42,6 +43,10 @@ export function bindPanelEvents(
       if (href) {
         void actions.openExternal(href);
       }
+      return;
+    }
+
+    if (handleProjectClick(target, state, actions, render)) {
       return;
     }
 

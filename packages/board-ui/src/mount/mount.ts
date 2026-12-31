@@ -1,4 +1,4 @@
-import type { TicketId, TicketStatus } from '@loomwork/core';
+import type { TicketId } from '@loomwork/core';
 import { resolveViewMode } from '../domain/index.ts';
 import type {
   AgentUpdatedEvent,
@@ -15,7 +15,6 @@ import type {
 import { bindPanelEvents } from '../events/index.ts';
 import { getPanelStrings } from '../i18n/index.ts';
 import {
-  getColumnDropEvaluation,
   renderBoardHtml,
   renderDetailDrawerHtml,
   renderModalHtml,
@@ -26,25 +25,24 @@ import {
   applyPrUpdateToSnapshot,
   applyUiStatePatch,
   createInitialPanelState,
-  findTicketCard,
 } from '../state/index.ts';
-
-function measureWidth(root: HTMLElement): number {
-  const rectWidth = root.getBoundingClientRect().width;
-  if (rectWidth > 0) {
-    return Math.round(rectWidth);
-  }
-  if (typeof window !== 'undefined' && window.innerWidth > 0) {
-    return window.innerWidth;
-  }
-  return 1024;
-}
+import { createTransitionTrigger } from './transitions.ts';
+import { measureWidth, observeViewportWidth } from './viewport.ts';
+import {
+  isOwnProject,
+  projectIdentity,
+  resetStateForProject,
+  scopePayload,
+} from './project-scope.ts';
 
 export function mountBoard(root: HTMLElement, host: BoardHost): BoardInstance {
-  const { mode, transport, actions } = host;
+  const { mode, actions } = host;
   const protocolSurface: PluginSurface = mode === 'editor' ? 'editor' : 'panel';
   let disposed = false;
   let readyNotified = false;
+  /** A bound surface (the large view) keeps the project of its own board file for its whole life. */
+  const isBound = typeof host.resolveProjectKey === 'function';
+  let boundKey: string | null = null;
 
   const state = createInitialPanelState({
     mode,
@@ -52,10 +50,78 @@ export function mountBoard(root: HTMLElement, host: BoardHost): BoardInstance {
       openWorktree: Boolean(actions.openWorktree),
       focusWorkerChat: Boolean(actions.focusWorkerChat),
       openBoard: mode === 'sidebar' && Boolean(actions.openBoard),
+      openProjectBoard: Boolean(actions.openProjectBoard),
     },
     viewportWidth: measureWidth(root),
     readOnly: host.readOnly === true,
   });
+
+  function currentKey(): string | null {
+    return isBound ? boundKey : (state.snapshot?.projectKey ?? null);
+  }
+
+  const transport: BoardHost['transport'] = {
+    subscribe: host.transport.subscribe,
+    request: <T = unknown>(method: string, payload?: unknown) => {
+      const isRead = method === 'backlog.snapshot' || method === 'backlog.refresh';
+      const scoped = isRead && !isBound ? payload : scopePayload(method, payload, currentKey());
+      return host.transport.request<T>(method, scoped);
+    },
+  };
+
+  /**
+   * Takes a snapshot only when it is about the project this surface shows: a large view accepts
+   * its own key and nothing else; a sidebar follows the snapshots the host marks as active.
+   * Moving to another project drops what belonged to the previous one.
+   */
+  function adoptSnapshot(next: BacklogSnapshot, via: 'event' | 'read'): boolean {
+    const previous = state.snapshot;
+    if (isBound) {
+      if (next.projectKey !== boundKey) {
+        return false;
+      }
+    } else if (via === 'event' && projectIdentity(previous) !== projectIdentity(next)) {
+      if (next.active === false) {
+        return false;
+      }
+    }
+    if (next.status !== 'ready' && next.language === undefined && host.locale?.startsWith('es')) {
+      next.language = 'es';
+    }
+    state.snapshot = next;
+    if (previous && projectIdentity(previous) !== projectIdentity(next)) {
+      resetStateForProject(state);
+      void reloadUiState();
+    }
+    return true;
+  }
+
+  async function reloadUiState(): Promise<void> {
+    if (!state.snapshot?.projectKey) {
+      return;
+    }
+    const identity = projectIdentity(state.snapshot);
+    try {
+      const uiState = await transport.request<PanelUiState>('backlog.getUiState');
+      if (!disposed && projectIdentity(state.snapshot) === identity) {
+        applyUiStatePatch(state, uiState);
+        render();
+      }
+    } catch {
+      // A missing saved state leaves the defaults
+    }
+  }
+
+  async function resolveBoundKey(): Promise<boolean> {
+    if (!host.resolveProjectKey) {
+      return true;
+    }
+    boundKey = await host.resolveProjectKey().catch(() => null);
+    state.fatalMessage = boundKey
+      ? null
+      : getPanelStrings(host.locale?.startsWith('es') ? 'es' : 'en').errors.boardWithoutProject;
+    return boundKey !== null;
+  }
 
   function applySurfaceClasses(): void {
     const viewMode = resolveViewMode(state.surface, state.viewportWidth);
@@ -134,15 +200,22 @@ export function mountBoard(root: HTMLElement, host: BoardHost): BoardInstance {
     state.loading = true;
     render();
     try {
-      const [snapshot, uiState] = await Promise.all([
-        transport.request<BacklogSnapshot>('backlog.snapshot'),
-        transport.request<PanelUiState>('backlog.getUiState').catch(() => ({})),
-      ]);
+      if (!(await resolveBoundKey())) {
+        return;
+      }
+      const snapshot = await transport.request<BacklogSnapshot>('backlog.snapshot');
       if (disposed) {
         return;
       }
-      state.snapshot = snapshot;
-      applyUiStatePatch(state, uiState);
+      adoptSnapshot(snapshot, 'read');
+      if (snapshot.projectKey) {
+        const uiState = await transport
+          .request<PanelUiState>('backlog.getUiState')
+          .catch(() => ({}));
+        if (!disposed) {
+          applyUiStatePatch(state, uiState);
+        }
+      }
     } catch (error) {
       if (!disposed) {
         state.errorBanner = error instanceof Error ? error.message : String(error);
@@ -159,7 +232,10 @@ export function mountBoard(root: HTMLElement, host: BoardHost): BoardInstance {
   async function refreshBacklog(): Promise<void> {
     state.busy = true;
     try {
-      state.snapshot = await transport.request<BacklogSnapshot>('backlog.refresh');
+      if (isBound && boundKey === null && !(await resolveBoundKey())) {
+        return;
+      }
+      adoptSnapshot(await transport.request<BacklogSnapshot>('backlog.refresh'), 'read');
       state.errorBanner = null;
     } catch (error) {
       state.errorBanner = error instanceof Error ? error.message : String(error);
@@ -179,15 +255,19 @@ export function mountBoard(root: HTMLElement, host: BoardHost): BoardInstance {
     }
     state.busy = true;
     state.errorBanner = null;
+    const startedIn = projectIdentity(state.snapshot);
     try {
       const res = await transport.request<BoardMutationResponse>(method, payload);
+      if (projectIdentity(state.snapshot) !== startedIn) {
+        return res.ok;
+      }
       if (!res.ok) {
         state.errorBanner =
           res.errorMessage ?? getPanelStrings(state.snapshot?.language).errors.operationFailed;
         render();
         return false;
       }
-      if (res.snapshot) {
+      if (res.snapshot && projectIdentity(res.snapshot) === startedIn) {
         state.snapshot = res.snapshot;
       }
       if (mutOptions.closeModal) {
@@ -203,41 +283,6 @@ export function mountBoard(root: HTMLElement, host: BoardHost): BoardInstance {
     } finally {
       state.busy = false;
     }
-  }
-
-  function triggerTransition(ticketId: TicketId, to: TicketStatus): void {
-    const card = findTicketCard(state, ticketId);
-    if (!card) {
-      return;
-    }
-    const evalRes = getColumnDropEvaluation(card, to, state.snapshot?.language);
-    if (!evalRes.allowed) {
-      state.rejectedDrag = {
-        ticketId,
-        from: card.frontmatter.status,
-        to,
-        reason: evalRes.reason,
-      };
-      render();
-      return;
-    }
-
-    if (evalRes.spec?.requiresReason || evalRes.spec?.requiresPr) {
-      state.modal = {
-        kind: 'transition',
-        ticketId,
-        from: card.frontmatter.status,
-        to,
-        requiresReason: evalRes.spec.requiresReason,
-        requiresPr: evalRes.spec.requiresPr,
-        defaultPr: card.frontmatter.pr,
-        defaultBranch: card.frontmatter.branch,
-      };
-      render();
-      return;
-    }
-
-    void executeMutation('backlog.move', { id: ticketId, to });
   }
 
   function selectTicket(ticketId: TicketId | null): void {
@@ -274,27 +319,41 @@ export function mountBoard(root: HTMLElement, host: BoardHost): BoardInstance {
   function subscribeTransportEvents(): () => void {
     const unsubs = [
       transport.subscribe<BacklogSnapshot>('backlog.updated', (snapshot) => {
-        state.snapshot = snapshot;
+        if (!adoptSnapshot(snapshot, 'event')) {
+          return;
+        }
         state.loading = false;
         render();
       }),
 
       transport.subscribe<PrUpdatedEvent>('backlog.prUpdated', (event) => {
+        if (!isOwnProject(event.projectKey, currentKey())) {
+          return;
+        }
         applyPrUpdateToSnapshot(state.snapshot, event);
         render();
       }),
 
       transport.subscribe<AgentUpdatedEvent>('backlog.agentUpdated', (event) => {
+        if (!isOwnProject(event.projectKey, currentKey())) {
+          return;
+        }
         applyAgentUpdateToSnapshot(state.snapshot, event);
         render();
       }),
 
       transport.subscribe<PanelUiState>('backlog.uiState', (uiState) => {
+        if (!isOwnProject(uiState.projectKey, currentKey())) {
+          return;
+        }
         applyUiStatePatch(state, uiState);
         render();
       }),
 
       transport.subscribe<TicketSelectedEvent>('backlog.ticketSelected', (event) => {
+        if (!isOwnProject(event.projectKey, currentKey())) {
+          return;
+        }
         if (mode === 'sidebar' && event.probeId) {
           const isVisible =
             typeof document !== 'undefined' &&
@@ -339,35 +398,7 @@ export function mountBoard(root: HTMLElement, host: BoardHost): BoardInstance {
     };
   }
 
-  function observeViewportWidth(): () => void {
-    if (mode === 'editor') {
-      return () => {};
-    }
-    const handleResize = () => {
-      const nextWidth = measureWidth(root);
-      const prevMode = resolveViewMode(state.surface, state.viewportWidth);
-      const nextMode = resolveViewMode(state.surface, nextWidth);
-      state.viewportWidth = nextWidth;
-      if (prevMode !== nextMode) {
-        render();
-      }
-    };
-
-    const observer =
-      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(handleResize) : null;
-    observer?.observe(root);
-    if (typeof window !== 'undefined') {
-      window.addEventListener('resize', handleResize);
-    }
-
-    return () => {
-      observer?.disconnect();
-      if (typeof window !== 'undefined') {
-        window.removeEventListener('resize', handleResize);
-      }
-    };
-  }
-
+  const triggerTransition = createTransitionTrigger(state, render, executeMutation);
   const cleanupEvents = bindPanelEvents(root, state, actions, {
     render,
     refreshBacklog,
@@ -377,7 +408,7 @@ export function mountBoard(root: HTMLElement, host: BoardHost): BoardInstance {
     syncUiState,
   });
   const cleanupTransport = subscribeTransportEvents();
-  const cleanupViewport = observeViewportWidth();
+  const cleanupViewport = observeViewportWidth(root, state, mode, render);
   void loadInitial();
 
   return {
