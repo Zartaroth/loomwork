@@ -1114,7 +1114,13 @@
       for (const tempEl of col.querySelectorAll("[data-drag-temp]")) {
         tempEl.remove();
       }
-      col.classList.remove("drop-origin", "drop-allowed", "drop-disabled", "is-over", "is-drag-expanded");
+      col.classList.remove(
+        "drop-origin",
+        "drop-allowed",
+        "drop-disabled",
+        "is-over",
+        "is-drag-expanded"
+      );
       if (draggedCard.frontmatter.status === status) {
         col.classList.add("drop-origin");
         continue;
